@@ -17,23 +17,39 @@
   "scope": {
     "contracts": [
       "change-governance",
-      "bot-decision-observability"
+      "bot-decision-observability",
+      "patient-journey-funnel-followups"
     ],
     "files": [
       "apps-script/clinica-liv-leads/OperationalEvents.gs",
       "apps-script/clinica-liv-leads/OperationalEvents.test.mjs",
-      "ops/CHANGE-CANDIDATE.json"
+      "ops/CHANGE-CANDIDATE.json",
+      "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+      "docs/estrategia-abordagem-bruna.md",
+      "netlify/functions/lib/bruna-policy/CHANGELOG.md"
     ]
   },
   "impact": {
     "consumers": [
       "AGENTS.md",
+      "apps-script/clinica-liv-leads/CentralAtendimento.gs",
       "apps-script/clinica-liv-leads/Code.gs",
+      "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
+      "apps-script/clinica-liv-leads/KnowledgeBase.gs",
+      "apps-script/clinica-liv-leads/LeadClassification.gs",
+      "apps-script/clinica-liv-leads/LembretesConsultas.gs",
+      "apps-script/clinica-liv-leads/MetaAdsFunnelReview.gs",
+      "apps-script/clinica-liv-leads/PainelDecisoesDiarias.gs",
       "docs/ARQUITETURA-JORNADA-PACIENTE.md",
       "docs/GOVERNANCA-OPERACIONAL-LOCAL-E-DRIVE.md",
+      "netlify/functions/classify-leads-background.mjs",
+      "netlify/functions/classify-leads.mjs",
+      "netlify/functions/human-resume-background.mjs",
       "netlify/functions/human-resume.mjs",
+      "netlify/functions/lib/human-resume-dispatch.mjs",
       "netlify/functions/lib/openai-shadow.mjs",
       "netlify/functions/lib/ycloud-review-alert.mjs",
+      "netlify/functions/scheduled-followup.mjs",
       "netlify/functions/ycloud-webhook.mjs"
     ],
     "preservedInvariants": [
@@ -49,6 +65,10 @@
       {
         "contract": "bot-decision-observability",
         "reference": "Consulta das quatro semanas na LEADS de 2 a 29 de novembro. 484 entradas e 48 envios vinculados."
+      },
+      {
+        "reference": "LEADS canônica e aba Revisões do Bot confirmadas. Rotas de envio e retomada fora do escopo.",
+        "contract": "patient-journey-funnel-followups"
       }
     ]
   },
@@ -56,17 +76,29 @@
     "status": "passed_local",
     "commands": [
       "git diff --check",
+      "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs netlify/functions/lib/commercial-contact.test.mjs netlify/functions/lib/procedure-context.test.mjs",
+      "node --test apps-script/clinica-liv-leads/Code.schema.test.mjs apps-script/clinica-liv-leads/DataQualityRepair.test.mjs apps-script/clinica-liv-leads/BusinessMilestones.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs",
+      "node --test apps-script/clinica-liv-leads/ConsultasSync.calendar.test.mjs",
+      "node --test apps-script/clinica-liv-leads/ConsultasSync.test.mjs apps-script/clinica-liv-leads/OpportunityStore.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs",
+      "node --test apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs apps-script/clinica-liv-leads/Code.schema.test.mjs netlify/functions/lib/profile-name.test.mjs netlify/functions/lib/conversation-ledger.test.mjs netlify/functions/lib/lead-classifier.test.mjs netlify/functions/lib/classify-leads.test.mjs",
       "node --test netlify/functions/lib/ai-usage.test.mjs netlify/functions/lib/operational-log-safety.test.mjs netlify/functions/lib/openai-shadow.test.mjs",
       "node --test netlify/functions/lib/bruna-marketing-care.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-procedimento-contextual.integration.test.mjs",
+      "node --test netlify/functions/lib/human-resume-runtime.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-ledger.test.mjs",
+      "node --test netlify/functions/lib/patient-relationship.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
       "node --test netlify/functions/lib/professional-registry.test.mjs netlify/functions/lib/external-professional-context.test.mjs netlify/functions/lib/appointment-confirmation.test.mjs netlify/functions/lib/human-review-envelope.test.mjs apps-script/clinica-liv-leads/OperationalEvents.test.mjs apps-script/clinica-liv-leads/AgendaCuidados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
+      "node --test netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
       "npm.cmd run architecture:check",
       "npm.cmd run change:check",
       "npm.cmd run ops:check",
+      "npm.cmd run site:build",
+      "npm.cmd run site:check",
       "npm.cmd test"
-    ]
+    ],
+    "result": "2390 testes integrais e 15 testes focados aprovados. Reexecução preservou Decision ID, nota e motivo. Repetição após falha parcial completou a amostra."
   },
   "externalChecksPending": [
-    "Integração do painel e amostra humana"
+    "Publicação autorizada e verificação do painel e da amostra no ambiente da clínica"
   ],
   "rollback": {
     "local": "Reverter a alteração na branch da Fase 0",
@@ -84,25 +116,29 @@
       "linked": 67,
       "eligible": 138,
       "week": "2026-11-02",
-      "automatic": 9
+      "automatic": 9,
+      "selectedForReview": 9
     },
     {
       "linked": 70,
       "eligible": 134,
       "week": "2026-11-09",
-      "automatic": 14
+      "automatic": 14,
+      "selectedForReview": 10
     },
     {
       "linked": 51,
       "eligible": 105,
       "week": "2026-11-16",
-      "automatic": 11
+      "automatic": 11,
+      "selectedForReview": 10
     },
     {
       "linked": 61,
       "eligible": 107,
       "week": "2026-11-23",
-      "automatic": 14
+      "automatic": 14,
+      "selectedForReview": 10
     }
   ]
 }

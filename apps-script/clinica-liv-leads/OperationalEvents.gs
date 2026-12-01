@@ -716,7 +716,7 @@ function atualizarResumoSlaOperacional(periodDays, overdueP0P1) {
 }
 
 /** Uma semana fechada. O chamador fornece os limites locais e o catálogo de códigos aprovados. */
-function agregarQualidadeSemanal_(entradas, eventos, inicio, fim, catalogo) {
+function agregarQualidadeSemanal_(entradas, eventos, inicio, fim, catalogo, candidatos) {
   if (!(inicio < fim)) throw new Error("Intervalo semanal inválido");
   const ausente = "sem_registro";
   const grupos = new Map();
@@ -760,7 +760,14 @@ function agregarQualidadeSemanal_(entradas, eventos, inicio, fim, catalogo) {
     g.entradas++;
     if (linhas.length) g.vinculadas++;
     const auto = linhas.some(l => l[3] === "automatic_reply_sent");
-    if (auto) g.automaticas++;
+    if (auto) {
+      g.automaticas++;
+      if (candidatos) {
+        for (const linha of linhas) {
+          if (linha[3] === "automatic_reply_sent" && /^evt_[A-Za-z0-9_-]{8,180}$/.test(linha[8])) candidatos.add(linha[8]);
+        }
+      }
+    }
     const rota = codigo("rotas", decisao[12]);
     incrementar(g.rotas, rota);
     const etapa = enumEventoOperacional_(decisao[11], OPERATIONAL_JOURNEY_PHASES, ausente);
@@ -803,13 +810,16 @@ function agregarQualidadeSemanal_(entradas, eventos, inicio, fim, catalogo) {
 }
 
 function auditarQualidadeSemanalBruna(segundaFeira) {
+  return lerQualidadeSemanalBruna_(SpreadsheetApp.openById(CONFIG.spreadsheetId), segundaFeira);
+}
+
+function lerQualidadeSemanalBruna_(planilha, segundaFeira, candidatos) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(segundaFeira)) throw new Error("Informe a segunda-feira em AAAA-MM-DD");
   const inicio = new Date(segundaFeira + "T00:00:00-03:00");
   if (!Number.isFinite(inicio.getTime()) || inicio.getUTCDay() !== 1 ||
       inicio.toISOString().slice(0,10) !== segundaFeira) throw new Error("Segunda-feira inválida");
   const fim = new Date(inicio.getTime() + 7 * 86400000);
   if (fim > new Date()) throw new Error("Semana ainda aberta");
-  const planilha = SpreadsheetApp.openById(CONFIG.spreadsheetId);
   function ler(nome, largura) {
     const aba = planilha.getSheetByName(nome);
     if (!aba) throw new Error("Fonte ausente: " + nome);
@@ -832,5 +842,102 @@ function auditarQualidadeSemanalBruna(segundaFeira) {
       "open_question_for_ai","unsupported_or_empty_message","official_instagram_request","consultation_information_request",
       "insurance_acceptance_request","pending_hospital_quote_followup","otoplasty_price_range_direct","cardiology_or_dr_daniel",
       "commercial_supplier","consultation_question_bundle","returning_patient_reconnection"]
-  });
+  }, candidatos);
+}
+
+const QUALIDADE_SEMANAL_HEADERS = ["Semana", "Versão da política", "Métrica", "Grupo", "Valor"];
+const AMOSTRA_SEMANAL_HEADERS = ["Decision ID da amostra", "Nota de 1 a 5", "Código da avaliação"];
+const MOTIVOS_AVALIACAO_SEMANAL = ["adequada", "clareza", "tom", "contexto", "precisao", "seguranca"];
+
+function linhasQualidadeSemanal_(semana, resumo) {
+  const linhas = [];
+  function incluir(versao, metrica, grupo, valor) {
+    linhas.push([semana, versao, metrica, grupo, valor]);
+  }
+  incluir("", "entradas", "total", resumo.entradas);
+  incluir("", "linhas_invalidas", "total", resumo.invalidas);
+  for (const [versao, g] of Object.entries(resumo.versoes)) {
+    for (const nome of ["entradas","vinculadas","automaticas"]) incluir(versao, nome, "total", g[nome]);
+    for (const nome of ["rotas","sugestoes","revisoes","bloqueios"]) {
+      const itens = Array.isArray(g[nome]) ? g[nome] : Object.entries(g[nome]);
+      for (const [grupo, valor] of itens) incluir(versao, nome, grupo, valor);
+    }
+    for (const nome of ["taxas","latencias"]) {
+      for (const [grupo, valores] of Object.entries(g[nome])) {
+        for (const [medida, valor] of Object.entries(valores)) incluir(versao, nome+"_"+medida, grupo, valor);
+      }
+    }
+  }
+  return linhas;
+}
+
+function garantirLinhasQualidade_(aba, ultima) {
+  if (ultima > aba.getMaxRows()) aba.insertRowsAfter(aba.getMaxRows(), ultima - aba.getMaxRows());
+}
+
+function atualizarQualidadeSemanalInterna_(planilha, segunda, resumo, candidatos) {
+  // O prefixo mantém a chave semanal textual em qualquer locale da planilha.
+  const semana = "semana_" + segunda;
+  const nome = "_BOT_QUALIDADE_SEMANAL";
+  let painel = planilha.getSheetByName(nome);
+  if (!painel) {
+    painel = planilha.insertSheet(nome);
+    painel.getRange(1,1,1,5).setValues([QUALIDADE_SEMANAL_HEADERS]);
+  }
+  if (!painel.isSheetHidden()) painel.hideSheet();
+  garantirCabecalhosAditivos_(painel, QUALIDADE_SEMANAL_HEADERS);
+  const cabecalhos = painel.getRange(1,1,1,5).getDisplayValues()[0];
+  if (!QUALIDADE_SEMANAL_HEADERS.every((h,i) => h === cabecalhos[i])) throw new Error("Cabeçalho inesperado no painel semanal");
+  const tamanho = painel.getLastRow() - 1;
+  const anteriores = tamanho ? painel.getRange(2,1,tamanho,5).getValues() : [];
+  const amostra = new Set(anteriores.filter(l => l[0] === semana && l[2] === "amostra").map(l => l[3]));
+  for (const id of Array.from(candidatos).sort()) {
+    if (amostra.size >= 10) break;
+    amostra.add(id);
+  }
+  const atuais = linhasQualidadeSemanal_(semana, resumo);
+  for (const id of amostra) atuais.push([semana,"","amostra",id,1]);
+  const resultado = anteriores.filter(l => l[0] && l[0] !== semana).concat(atuais);
+  while (resultado.length < tamanho) resultado.push(["","","","",""]);
+  garantirLinhasQualidade_(painel, resultado.length + 1);
+  painel.getRange(2,1,resultado.length,5).setValues(resultado);
+
+  const revisoes = obterPlanilhaRevisoesBot_(planilha);
+  garantirCabecalhosAditivos_(revisoes, AMOSTRA_SEMANAL_HEADERS);
+  const headers = revisoes.getRange(1,1,1,revisoes.getLastColumn()).getDisplayValues()[0];
+  const [colId,colNota,colMotivo] = AMOSTRA_SEMANAL_HEADERS.map(h => headers.indexOf(h)+1);
+  const n = revisoes.getLastRow()-1;
+  const existentes = new Set(n ? revisoes.getRange(2,colId,n,1).getDisplayValues().map(l => l[0]) : []);
+  const novas = Array.from(amostra).filter(id => !existentes.has(id));
+  if (novas.length) {
+    const primeira = revisoes.getLastRow()+1;
+    garantirLinhasQualidade_(revisoes, primeira+novas.length-1);
+    function validar(coluna, opcoes) {
+      const regra = SpreadsheetApp.newDataValidation().requireValueInList(opcoes,true).setAllowInvalid(false).build();
+      revisoes.getRange(primeira,coluna,novas.length,1).setDataValidation(regra);
+    }
+    validar(colNota, ["1","2","3","4","5"]);
+    validar(colMotivo, MOTIVOS_AVALIACAO_SEMANAL);
+    revisoes.getRange(primeira,colId,novas.length,1).setValues(novas.map(id => [id]));
+  }
+  return { semana: segunda, amostra: amostra.size, adicionadas: novas.length };
+}
+
+function atualizarQualidadeSemanalBruna(segunda) {
+  if (!segunda) {
+    const hoje = Utilities.formatDate(new Date(), "America/Sao_Paulo", "yyyy-MM-dd");
+    const dia = new Date(hoje + "T12:00:00Z");
+    dia.setUTCDate(dia.getUTCDate() - (dia.getUTCDay()+6)%7 - 7);
+    segunda = dia.toISOString().slice(0,10);
+  }
+  const planilha = SpreadsheetApp.openById(CONFIG.spreadsheetId);
+  const candidatos = new Set();
+  const trava = LockService.getScriptLock();
+  trava.waitLock(30000);
+  try {
+    const resumo = lerQualidadeSemanalBruna_(planilha, segunda, candidatos);
+    return atualizarQualidadeSemanalInterna_(planilha, segunda, resumo, candidatos);
+  } finally {
+    try { SpreadsheetApp.flush(); } finally { trava.releaseLock(); }
+  }
 }

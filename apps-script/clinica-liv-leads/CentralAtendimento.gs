@@ -72,6 +72,7 @@ function onOpen() {
       "comoUsarCentralAtendimento",
     )
     .addSeparator()
+    .addItem("Atualizar qualidade da última semana fechada", "atualizarQualidadeSemanalBruna")
     .addItem("Aprovar resposta selecionada da Bruna", "aprovarRespostaSelecionadaBruna")
     .addItem(
       "Processar decisões marcadas",

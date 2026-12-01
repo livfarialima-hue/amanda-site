@@ -1,3 +1,7 @@
+# 2026-12-01 — candidato local da Fase 0
+
+O Apps Script reúne métricas semanais de qualidade e prepara até dez envios automáticos para avaliação humana na aba Revisões do Bot.
+
 # 2026-11-10.1 — candidato local
 
 - A validação compartilhada descarta respostas curtas tratadas como nome, preservando a saudação sem vocativo.

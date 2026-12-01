@@ -698,6 +698,12 @@ O conjunto inicial contém padrões sintéticos de abertura, preço, foto, pausa
 
 ## 19. Métricas de qualidade e conversão
 
+**Qualidade semanal — candidato local da Fase 0.** Após a publicação, o menu Central LIV → Atualizar qualidade da última semana fechada calcula a semana de segunda a domingo em São Paulo. Para recalcular uma semana histórica, a função atualizarQualidadeSemanalBruna recebe a data da segunda-feira em AAAA-MM-DD.
+
+A aba oculta _BOT_QUALIDADE_SEMANAL reúne contagens por versão da política, rotas, motivos, sugestões, taxas por família/etapa e latências em milissegundos. Leia as entradas vinculadas junto aos envios confirmados. Uma entrada sem evento vinculado tem desfecho desconhecido. A métrica amostra identifica os Decision IDs selecionados na semana.
+
+Em Revisões do Bot, procure o Decision ID da amostra e consulte a decisão correspondente no registro restrito. Preencha Nota de 1 a 5 (1 = inadequada, 5 = adequada) e escolha o código da avaliação. Ao recalcular, a amostra mantém os IDs anteriores e pode completar vagas até dez. As células já avaliadas permanecem associadas ao mesmo ID.
+
 Medir por etapa da jornada, não somente quantidade de respostas:
 
 - tempo até a primeira resposta elegível;

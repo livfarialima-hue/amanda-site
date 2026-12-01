@@ -434,3 +434,76 @@ test("weekly rankings retain the fifteen most common codes across distinct decis
   assert.equal(ranking[0][1],2);
   assert.equal(ranking[1][0],"reason_00");
 });
+
+test("weekly review freezes ten decisions and preserves grades, reasons and other weeks on retry", () => {
+  function sheet(initial) {
+    const rows = initial;
+    return {
+      rows, hidden:false, validations:[],
+      getLastRow: () => rows.length,
+      getMaxRows: () => 1000,
+      getLastColumn: () => rows[0].length,
+      isSheetHidden() { return this.hidden; },
+      hideSheet() { this.hidden=true; },
+      getRange(r,c,h,w) {
+        const read = () => Array.from({length:h},(_,i) => Array.from({length:w},(_,j) => rows[r+i-1]?.[c+j-1] ?? ""));
+        return { getValues:read, getDisplayValues:read,
+          setDataValidation: rule => this.validations.push({c,rule}),
+          setValues(values) {
+            for (let i=0;i<h;i++) {
+              rows[r+i-1] ||= [];
+              for (let j=0;j<w;j++) rows[r+i-1][c+j-1]=values[i][j];
+            }
+          }
+        };
+      }
+    };
+  }
+  const review=sheet([["Tipo"],["Resposta"]]);
+  let hidden;
+  const book={getSheetByName:()=>hidden,insertSheet:()=>(hidden=sheet([]))};
+  const api={Date, obterPlanilhaRevisoesBot_:()=>review,
+    garantirCabecalhosAditivos_(s,headers) { for(const h of headers) if(!s.rows[0].includes(h)) s.rows[0].push(h); },
+    SpreadsheetApp:{newDataValidation:()=>({requireValueInList(options){this.options=options;return this;},
+      setAllowInvalid(allowed){assert.equal(allowed,false);return this;},build(){return this.options;}})}
+  };
+  let interromper = false;
+  const abrirRevisoes = api.obterPlanilhaRevisoesBot_;
+  api.obterPlanilhaRevisoesBot_ = () => {
+    if (interromper) throw new Error("interrupção simulada");
+    return abrirRevisoes();
+  };
+  const update=vm.runInNewContext(source+"\natualizarQualidadeSemanalInterna_",api);
+  const summary=semana([entrada("a")],[]);
+  const ids=Array.from({length:15},(_,i)=>"evt_synthetic"+String(i).padStart(2,"0"));
+  assert.equal(update(book,"2026-11-02",summary,ids).adicionadas,10);
+  assert.equal(hidden.hidden,true);
+  assert.equal(review.rows.length,12);
+  assert.deepEqual(review.rows[1],["Resposta"]);
+  const graded=review.rows[2];
+  graded[2]=4;
+  graded[3]="clareza";
+  const snapshot=JSON.stringify(review.rows);
+  assert.equal(update(book,"2026-11-02",summary,["evt_00000000",...ids.reverse()]).adicionadas,0);
+  assert.equal(JSON.stringify(review.rows),snapshot);
+  const original=hidden.rows.filter(r=>r[0]==="semana_2026-11-02");
+  interromper = true;
+  assert.throws(() => update(book,"2026-11-09",summary,["evt_another01"]), /interrupção simulada/);
+  interromper = false;
+  assert.equal(update(book,"2026-11-09",summary,[]).adicionadas,1);
+  assert.equal(update(book,"2026-11-09",summary,[]).amostra,1);
+  assert.deepEqual(hidden.rows.filter(r=>r[0]==="semana_2026-11-02"),original);
+  assert.equal(JSON.stringify(review.rows.slice(0,12)),snapshot);
+  assert.deepEqual(Array.from(review.validations[0].rule),["1","2","3","4","5"]);
+});
+test("sample candidates come only from linked automatic sends with a technical decision ID", () => {
+  const candidates=new Set();
+  const rows=["automatic_reply_sent","human_reply_sent","automatic_reply_sent"].map((type,i)=>{
+    const row=evento("out-"+i,"a",type,"standard_reply");
+    row[8]=["evt_valid12345","evt_human12345","Paciente Exemplo"][i];
+    return row;
+  });
+  const agg=vm.runInNewContext(source+"\nagregarQualidadeSemanal_",{Date});
+  agg([entrada("a")],rows,new Date("2026-11-02T03:00Z"),new Date("2026-11-09T03:00Z"),{},candidates);
+  assert.deepEqual([...candidates],["evt_valid12345"]);
+});
