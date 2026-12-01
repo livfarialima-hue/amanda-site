@@ -1519,3 +1519,19 @@ test("bounded recovery selects only the dated technical failures with one exact 
   }
   assert.equal(crm[7],"Qualificado");
 });
+
+test("commercial disposition requires exact unowned event and verifies write; repeats are inert", () => {
+  const at = "2026-10-01T12:00:00Z";
+  const ctx={Date}; vm.runInNewContext(codeSource+"\n"+classificationSource,ctx);
+  const phone="+5511900000000", key={phone,at,messageId:"m",eventId:"e",disposition:"commercial_terminal"};
+  let writes=0, row=["m","e",phone,at,"","route_pending","","unknown","pending"];
+  ctx.findProcessedEvent_=()=>({eventRow:2});
+  const sheet={getRange:(_r,c,_n,w)=>({getValues:()=>[row.slice(c-1,c-1+w)],setValues:([v])=>{writes++;row.splice(c-1,w,...v)}})};
+  const apply=(i)=>ctx.registrarDestinoEventoRecebido_({getSheetByName:()=>sheet},i);
+  for(const broken of [{messageId:"other"},{eventId:"other"},{phone:"+5511900000001"}])assert.equal(apply({...key,...broken}).ok,false);
+  row[6]="existing";assert.equal(apply(key).ok,false);row[6]="";assert.equal(writes,0);
+  assert.equal(apply(key).disposition,"commercial_terminal");assert.equal(apply(key).ok,true);assert.equal(writes,1);
+  let saved;ctx.recordLeadMessageOnly_=(_s,leadRow,input,direction)=>{saved={leadRow,input,direction};return {eventId:"e"}};
+  assert.equal(apply({...key,disposition:"external_context_review",text:"teste",messageType:"text"}).messageEventId,"e");
+  assert.equal(saved.direction,"IN");assert.equal(saved.input.opportunityId,null);assert.equal(writes,1);
+});

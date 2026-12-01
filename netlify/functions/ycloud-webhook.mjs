@@ -1,3 +1,4 @@
+import { hasRecentCommercialSolicitationContext } from "./lib/commercial-contact.mjs";
 import { BRUNA_RUNTIME_VERSION } from "./lib/bruna-runtime-version.mjs";
 import { archiveEnabled, archiveRecordFromEnvelope, queueConversationArchive } from "./lib/conversation-archive-outbox.mjs";
 import { isReactionMessageType } from "./lib/inbound-message-kind.mjs";
@@ -1419,6 +1420,15 @@ export function isSemanticTextAssessmentEligible({
 
 export function isAutomatedAppointmentMutationEnabled(automationMode) {
   return String(automationMode || "").trim().toLowerCase() === "active";
+}
+
+export function isTerminalCommercialAssessment(result, plan) {
+  const d = result?.decision;
+  return result?.status === "completed" && d?.confidence === "high" && d.urgent === false &&
+    d.automaticAllowed === false && !d.suggestedReply?.trim() &&
+    ["ignore","human_review"].includes(d.route) && !["amanda","daniel"].includes(d.professional) &&
+    d.conversationState?.contextConfidence === "high" && plan?.reason !== "possible_urgent_symptoms" &&
+    ["contato_comercial_alheio_ao_atendimento","commercial_solicitation_or_partnership"].includes(d.reviewReason);
 }
 
 export function semanticDecisionCanRecoverPendingRoute(result) {
@@ -4773,9 +4783,13 @@ export async function handleYCloudWebhook(
     detectExternalProfessionalAppointment(text);
   if (!externalProfessionalContext) {
     rememberedConversation = await readConversationTurns(phone);
-    const rememberedExternalAppointment = rememberedConversation.turns
-      .map((turn) => detectExternalProfessionalAppointment(turn.text))
-      .find(Boolean);
+    // A later explicit internal request supersedes older external memory.
+    let rememberedExternalAppointment = null;
+    for (const turn of [...rememberedConversation.turns].reverse()) {
+      if (isExplicitAmandaInquiry(turn.text)) break;
+      rememberedExternalAppointment = detectExternalProfessionalAppointment(turn.text);
+      if (rememberedExternalAppointment) break;
+    }
 
     if (directExternalProfessionalRequest || rememberedExternalAppointment) {
       const detectedProfessional =
@@ -4808,25 +4822,37 @@ export async function handleYCloudWebhook(
     externalProfessionalContext &&
     !isExplicitAmandaInquiry(text)
   ) {
+    const receipt = await deliverSheetsAction("record_inbound_disposition", { inbound: {
+      disposition:"external_context_review", explicitExternalRequest:Boolean(directExternalProfessionalRequest), phone, at:contactAt, text, messageType:originalMessageType,
+      eventId:String(eventId), messageId:String(message.wamid || message.id || eventId),
+      relatedMessageId:String(message.context?.id || ""),
+    }});
+    if (receipt.responseData?.disposition !== "external_context_review" || !receipt.ok) {
+      return json({received:false, automaticWorkFinished:false, recoveryStatus:"pending",error:"inbound_ledger_not_verified"},503);
+    }
     if (isReviewAlertConfigured()) {
-      await completeReviewAlert({
+      const alert = await completeReviewAlert({
         from: String(message.to || ""),
         eventId: `${String(eventId)}-external-professional`,
         patientName: String(message.customerProfile?.name || ""),
         patientPhone: phone,
         messageText: [
-          "OUTRO PROFISSIONAL — atendimento humano",
-          "A conversa não foi incluída nos Leads da Amanda nem do Daniel.",
-          "Encaminhar manualmente ao profissional solicitado.",
+          "Atendimento humano — conferir profissional no contexto atual.",
+          "Entrada registrada. Preservar a oportunidade e a equipe atuais até esclarecer a intenção.",
           `Mensagem recebida: ${text}`,
         ].join("\n"),
       });
+      if (alert.status !== "completed" && alert.emailStatus !== "completed") {
+        return json({received:false, inboundRecorded:true, automaticWorkFinished:false, recoveryStatus:"pending",error:"external_review_alert_not_verified"},503);
+      }
     }
     const recoveryStatus = await finishEarlyRecovery(
       "external_professional_handoff",
     );
     return json({
       received: true,
+      automaticWorkFinished: recoveryStatus === "completed",
+      terminalDisposition:"external_context_review",
       ignored: true,
       ignoreReason: "external_professional_conversation",
       leadRecorded: false,
@@ -4903,11 +4929,9 @@ export async function handleYCloudWebhook(
     platform: attribution.platform,
     referralContext,
     templateId: prefillTemplateId,
-    recentConversation:
-      rememberedConversation?.turns ||
-      (["image", "video", "document"].includes(normalizedMessageType)
-        ? (await readConversationTurns(phone)).turns
-        : []),
+    recentConversation: (rememberedConversation?.turns ||
+      ((!text.trim() || ["image", "video", "document"].includes(normalizedMessageType))
+        ? (await readConversationTurns(phone)).turns : [])).filter(turn => turn.eventId !== String(eventId)),
     contactAt,
   });
 
@@ -4935,7 +4959,7 @@ export async function handleYCloudWebhook(
         source: "patient",
         templateId: prefillTemplateId,
       });
-      const appointmentSelection =
+      const appointmentSelection = preliminaryAutomationPlan.reason !== "commercial_solicitation_or_partnership" &&
         detectPatientAppointmentSelection({
           currentText: text,
           recentConversation:
@@ -4982,7 +5006,7 @@ export async function handleYCloudWebhook(
         });
       }
 
-      const appointmentReply = detectPatientAppointmentReply({
+      const appointmentReply = preliminaryAutomationPlan.reason !== "commercial_solicitation_or_partnership" && detectPatientAppointmentReply({
         currentText: text,
         recentConversation: ignoredMemory.historyAfter,
         at: contactAt,
@@ -5034,6 +5058,8 @@ export async function handleYCloudWebhook(
       received: true,
       ignored: true,
       ignoreReason: preliminaryAutomationPlan.reason,
+      terminalDisposition: preliminaryAutomationPlan.reason === "commercial_solicitation_or_partnership" ? "commercial_terminal" : undefined,
+      automaticWorkFinished: recoveryStatus === "completed",
       leadRecorded: false,
       appointmentReplySyncStatus,
       replyDebounceMarkerStatus:
@@ -5050,6 +5076,13 @@ export async function handleYCloudWebhook(
   lead.professional = preliminaryAutomationPlan.professional;
 
   let delivery = await deliverLead(lead, { backgroundExecution });
+  const finishCommercial = async () => {
+    const recoveryStatus = await finishEarlyRecovery("commercial_terminal");
+    const complete = ["completed","duplicate","skipped"].includes(recoveryStatus);
+    return json({received:complete, terminalDisposition:"commercial_terminal", ignored:true, ignoreReason:"commercial_solicitation_or_partnership",
+      leadRecorded:false, automaticWorkFinished:complete, recoveryStatus},complete ? 200 : 503);
+  };
+  if (delivery.ok && delivery.routeStatus === "commercial_terminal") return finishCommercial();
   let patientRelationship = {
     ...(delivery.patientRelationship || {}),
     lookupStatus: delivery.patientRelationship
@@ -5257,6 +5290,17 @@ export async function handleYCloudWebhook(
     );
   }
 
+  const persistCommercial = async () => {
+      const receipt = await deliverSheetsAction("record_inbound_disposition",{inbound:{
+        phone, at:contactAt,eventId:String(eventId),messageId:String(messageId),disposition:"commercial_terminal"}});
+      if (!receipt.ok || receipt.responseData?.disposition !== "commercial_terminal")
+        return json({received:false,automaticWorkFinished:false,recoveryStatus:"pending",error:"commercial_disposition_not_verified"},503);
+      return finishCommercial();
+  };
+  if (automationMode === "active" && delivery.ok && delivery.routed === false && delivery.routeStatus === "pending" &&
+      !delivery.opportunityId && !delivery.humanTakeoverToday && !text.trim() &&
+      hasRecentCommercialSolicitationContext(conversationHistory, {at:contactAt})) return persistCommercial();
+
   const patientDisplayName = resolvePatientDisplayName({
     profileName: String(message.customerProfile?.name || ""),
     currentText: text,
@@ -5371,6 +5415,11 @@ export async function handleYCloudWebhook(
         eventId: String(eventId),
         result: semanticRouteAssessment,
       });
+    }
+
+    if (automationMode === "active" && !delivery.opportunityId && !delivery.humanTakeoverToday &&
+        isTerminalCommercialAssessment(semanticRouteAssessment, semanticRoutePlan)) {
+      return persistCommercial();
     }
 
     const semanticRouteRecoveryCandidate =

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
 
-import webhook from "../ycloud-webhook.mjs";
+import webhook, {isTerminalCommercialAssessment} from "../ycloud-webhook.mjs";
 
 function conversationState(overrides = {}) {
   return {
@@ -674,4 +674,16 @@ test("a first generic inquiry with a semantically approved uncoded greeting is a
     assert.match(patientRequests[0].text.body, /explicar um pouco melhor/i);
     assert.equal((patientRequests[0].text.body.match(/\?/g) || []).length, 1);
   });
+});
+
+test("only an explicit, high-confidence nonclinical disposition may close an unrouted event", () => {
+  const decision={route:"human_review",confidence:"high",urgent:false,automaticAllowed:false,
+    reviewReason:"contato_comercial_alheio_ao_atendimento",professional:"unknown",
+    suggestedReply:"",conversationState:{contextConfidence:"high"}};
+  const check=(overrides={},reason="unknown")=>isTerminalCommercialAssessment({status:"completed",
+    decision:{...decision,...overrides}}, {reason});
+  assert.ok(check());
+  assert.equal(check({},"possible_urgent_symptoms"),false);
+  for (const overrides of [{urgent:true},{professional:"amanda"},{confidence:"low"},{reviewReason:"unknown"},
+    {suggestedReply:"resposta"},{conversationState:{contextConfidence:"low"}}]) assert.equal(check(overrides),false);
 });

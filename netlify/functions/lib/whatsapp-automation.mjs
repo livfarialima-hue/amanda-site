@@ -668,14 +668,16 @@ function buildAutomationPlan({
     isSiteServicePickerPrefill(normalizedText);
 
   const mediaContinuesCommercialOutreach =
-    ["image", "video", "document"].includes(normalizedType) &&
+    (!normalizedText || ["image", "video", "document"].includes(normalizedType)) &&
     hasRecentCommercialSolicitationContext(recentConversation, {
       at: contactAt,
     });
 
+  const hasUrgentHelpRequest = /\b(?:preciso|quero|necessito|me ajudem|socorro)\b.{0,75}\b(?:atendimento m[eé]dico|ajuda urgente|urg[eê]ncia|emerg[eê]ncia|socorro)\b/i.test(normalizedText);
+  const hasConcreteUrgentSignal = matchesAny(normalizedText.replace(/\b(?:urg[eê]ncia|emerg[eê]ncia)\b/gi, ""), URGENT_PATTERNS);
   if (
-    isCommercialSolicitation(normalizedText) ||
-    mediaContinuesCommercialOutreach
+    (isCommercialSolicitation(normalizedText) || mediaContinuesCommercialOutreach) &&
+    !hasUrgentHelpRequest && !hasConcreteUrgentSignal
   ) {
     return {
       route: "ignore",
