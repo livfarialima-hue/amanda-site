@@ -714,3 +714,123 @@ function atualizarResumoSlaOperacional(periodDays, overdueP0P1) {
     now: new Date(),
   });
 }
+
+/** Uma semana fechada. O chamador fornece os limites locais e o catálogo de códigos aprovados. */
+function agregarQualidadeSemanal_(entradas, eventos, inicio, fim, catalogo) {
+  if (!(inicio < fim)) throw new Error("Intervalo semanal inválido");
+  const ausente = "sem_registro";
+  const grupos = new Map();
+  const turnos = new Map();
+  const vistos = new Set();
+  let invalidas = 0;
+
+  function codigo(campo, valor) {
+    return (catalogo[campo] || []).includes(valor) ? valor : ausente;
+  }
+  function incrementar(contagens, chave) {
+    contagens[chave] = (contagens[chave] || 0) + 1;
+  }
+  function criarGrupo() {
+    return { entradas: 0, vinculadas: 0, automaticas: 0, rotas: Object.create(null),
+      taxas: Object.create(null), revisoes: Object.create(null), bloqueios: Object.create(null),
+      sugestoes: Object.create(null), latencias: Object.create(null) };
+  }
+  for (const linha of entradas) {
+    const data = parseDataEventoOperacional_(linha[3]);
+    if (!data || !linha[1]) { invalidas++; continue; }
+    if (data < inicio || data >= fim || classificarRotaInboundSla_(linha) === "nonlead") continue;
+    if (!turnos.has(linha[1])) turnos.set(linha[1], { data, oportunidade: linha[6], eventos: [] });
+  }
+  for (const linha of eventos) {
+    const turno = turnos.get(linha[1]);
+    if (!turno) continue;
+    const data = parseDataEventoOperacional_(linha[5]);
+    if (!data || data < turno.data || !linha[0] || !OPERATIONAL_EVENT_TYPES.includes(linha[3]) ||
+        (linha[2] && turno.oportunidade && linha[2] !== turno.oportunidade)) { invalidas++; continue; }
+    if (data >= fim || vistos.has(linha[0])) continue;
+    vistos.add(linha[0]);
+    turno.eventos.push({ data, linha });
+  }
+  for (const turno of turnos.values()) {
+    const linhas = turno.eventos.sort((a,b) => a.data-b.data || String(a.linha[0]).localeCompare(String(b.linha[0]))).map(e => e.linha);
+    const decisao = linhas.find(l => l[12] || l[18]) || [];
+    const versao = /^\d{4}-\d{2}-\d{2}\.\d{1,3}$/.test(decisao[18]) ? decisao[18] : ausente;
+    if (!grupos.has(versao)) grupos.set(versao, criarGrupo());
+    const g = grupos.get(versao);
+    g.entradas++;
+    if (linhas.length) g.vinculadas++;
+    const auto = linhas.some(l => l[3] === "automatic_reply_sent");
+    if (auto) g.automaticas++;
+    const rota = codigo("rotas", decisao[12]);
+    incrementar(g.rotas, rota);
+    const etapa = enumEventoOperacional_(decisao[11], OPERATIONAL_JOURNEY_PHASES, ausente);
+    const familia = codigo("familias", String(decisao[14] || "").split("-")[0]);
+    const chave = familia + "/" + etapa;
+    const taxa = g.taxas[chave] || (g.taxas[chave] = { entradas: 0, automaticas: 0 });
+    taxa.entradas++;
+    if (auto) taxa.automaticas++;
+    const ms = decisao[23];
+    if (typeof ms === "number" && Number.isFinite(ms) && ms >= 0 && ms <= 86400000) {
+      (g.latencias[rota] || (g.latencias[rota] = [])).push(ms);
+    }
+    const revisoes = new Map(), bloqueios = new Map();
+    for (const l of linhas) {
+      if (!l[8]) continue;
+      if (l[12] === "human_review") revisoes.set(l[8], l);
+      if (l[16] === "blocked") bloqueios.set(l[8], l);
+    }
+    for (const l of revisoes.values()) {
+      incrementar(g.revisoes, codigo("motivos", l[13]));
+      incrementar(g.sugestoes, codigo("situacoes", l[25]));
+    }
+    for (const l of bloqueios.values()) incrementar(g.bloqueios, codigo("motivosGate", l[17]));
+  }
+  function ranking(obj) {
+    return Object.entries(obj).sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0])).slice(0,15);
+  }
+  for (const g of grupos.values()) {
+    for (const [rota, valores] of Object.entries(g.latencias)) {
+      valores.sort((a,b) => a-b);
+      const meio = Math.floor(valores.length / 2);
+      g.latencias[rota] = { n: valores.length, mediana: (valores[meio] + valores[Math.floor((valores.length-1)/2)])/2,
+        p95: percentileOperacional_(valores, 0.95) };
+    }
+    g.revisoes = ranking(g.revisoes);
+    g.bloqueios = ranking(g.bloqueios);
+    for (const taxa of Object.values(g.taxas)) taxa.fracao = taxa.automaticas / taxa.entradas;
+  }
+  return { entradas: turnos.size, invalidas, versoes: Object.fromEntries(grupos) };
+}
+
+function auditarQualidadeSemanalBruna(segundaFeira) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(segundaFeira)) throw new Error("Informe a segunda-feira em AAAA-MM-DD");
+  const inicio = new Date(segundaFeira + "T00:00:00-03:00");
+  if (!Number.isFinite(inicio.getTime()) || inicio.getUTCDay() !== 1 ||
+      inicio.toISOString().slice(0,10) !== segundaFeira) throw new Error("Segunda-feira inválida");
+  const fim = new Date(inicio.getTime() + 7 * 86400000);
+  if (fim > new Date()) throw new Error("Semana ainda aberta");
+  const planilha = SpreadsheetApp.openById(CONFIG.spreadsheetId);
+  function ler(nome, largura) {
+    const aba = planilha.getSheetByName(nome);
+    if (!aba) throw new Error("Fonte ausente: " + nome);
+    return aba.getLastRow() < 2 ? [] : aba.getRange(2,1,aba.getLastRow()-1,largura).getValues();
+  }
+  const eventos = ler(CONFIG.operationalEventSheetName, OPERATIONAL_EVENT_HEADERS.length);
+  for (const linha of eventos) {
+    // O sufixo do digest pode conter texto derivado da conversa.
+    if (String(linha[13]).startsWith("unknown_digest:")) linha[13] = "unknown_digest";
+    if (String(linha[13]).startsWith("knowledge:")) linha[13] = "knowledge";
+    if (String(linha[14]).startsWith("KB:")) linha[14] = "KB";
+  }
+  return agregarQualidadeSemanal_(ler(CONFIG.eventSheetName,9), eventos, inicio, fim, {
+    rotas: ["standard_reply","human_review","daniel_greeting_and_alert","ignore"],
+    familias: ["LIFTING","MARKETING","UNKNOWN","AMANDA","ORG","KB","ADMIN","DANIEL","OTOPLASTY","BLEF"],
+    situacoes: ["ready_for_human_review","ready_in_context","none_safe","not_applicable"],
+    motivosGate: ["completed","human_review_alert_queued","appointment_review_queued","unknown_review_alert_delivered"],
+    motivos: ["unknown_digest","knowledge","known_procedure","known_patient_active_care","lifting_price_range_direct",
+      "amanda_scheduling_without_procedure","price_without_confirmed_procedure","short_direct_initial_inquiry",
+      "open_question_for_ai","unsupported_or_empty_message","official_instagram_request","consultation_information_request",
+      "insurance_acceptance_request","pending_hospital_quote_followup","otoplasty_price_range_direct","cardiology_or_dr_daniel",
+      "commercial_supplier","consultation_question_bundle","returning_patient_reconnection"]
+  });
+}

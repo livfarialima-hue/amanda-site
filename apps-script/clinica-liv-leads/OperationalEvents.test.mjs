@@ -353,3 +353,84 @@ test("SLA percentiles are deterministic for small operational samples", () => {
     2026,
   );
 });
+
+function semana(entradas, eventos) {
+  const agregar = vm.runInNewContext(source + "\nagregarQualidadeSemanal_", {Date});
+  return agregar(entradas, eventos, new Date("2026-11-02T03:00Z"), new Date("2026-11-09T03:00Z"),
+    {rotas:["human_review","standard_reply"], familias:["ADMIN"], motivos:["review_required"],
+      motivosGate:["unsafe"], situacoes:["none_safe"]});
+}
+const instante = "2026-11-03T12:00Z";
+function entrada(id) { return ["",id,"",instante,"","","opp","amanda","valid"]; }
+function evento(id, pai, tipo, rota) {
+  const linha = [id,pai,"opp",tipo,"",instante,"","","d-"+pai,"","","qualification",rota,
+    "review_required","ADMIN-01","","blocked","unsafe","2026-11-02.1"];
+  linha[25]="none_safe";
+  return linha;
+}
+test("weekly quality handles empty weeks and rejects invalid input dates", () => {
+  const r=semana([["","bad","","not a date"]],[]);
+  assert.equal(r.entradas,0);
+  assert.equal(r.invalidas,1);
+  assert.equal(Object.keys(r.versoes).length,0);
+});
+test("weekly quality counts each inbound once and preserves missing evidence", () => {
+  const a=evento("evt1","a","automatic_reply_sent","standard_reply");
+  const b=evento("evt2","b","human_handoff_queued","human_review");
+  a[23]=100;
+  b[18]="2026-11-03.2";
+  b[13]="Paciente Exemplo +55 11999999999";
+  const r=semana(["a","b","c","c"].map(entrada),[a,b,b]);
+  assert.equal(r.entradas,3);
+  const g=r.versoes["2026-11-02.1"];
+  assert.equal(g.automaticas,1);
+  assert.equal(g.taxas["ADMIN/qualification"].fracao,1);
+  assert.equal(g.latencias.standard_reply.p95,100);
+  const h=r.versoes["2026-11-03.2"];
+  assert.equal(h.revisoes[0][0],"sem_registro");
+  assert.equal(h.bloqueios[0][1],1);
+  assert.equal(h.sugestoes.none_safe,1);
+  assert.equal(r.versoes.sem_registro.vinculadas,0);
+  assert.doesNotMatch(JSON.stringify(r),/Paciente|11999999999/);
+});
+
+test("weekly distribution measures four eligible turns and five valid latencies", () => {
+  const ids=["a","b","c","d","e","f"];
+  const linhas=ids.map((id,i) => evento("out-"+id,id,"automatic_reply_sent","standard_reply"));
+  [100,200,300,400,900,""].forEach((v,i) => {linhas[i][23]=v;});
+  const g=semana(ids.map(entrada),linhas).versoes["2026-11-02.1"];
+  assert.deepEqual({...g.latencias.standard_reply},{n:5,mediana:300,p95:900});
+  linhas[2][3]="human_handoff_queued";
+  linhas[2][12]="human_review";
+  const r=semana(ids.slice(0,4).map(entrada),linhas.slice(0,3));
+  assert.equal(r.entradas,4);
+  assert.equal(r.versoes["2026-11-02.1"].automaticas,2);
+  assert.equal(r.versoes["2026-11-02.1"].rotas.human_review,1);
+  assert.equal(r.versoes.sem_registro.entradas,1);
+});
+test("weekly quality excludes mismatched opportunities and events after closing", () => {
+  const a=evento("a1","a","automatic_reply_sent","standard_reply");
+  a[2]="another-opportunity";
+  const b=evento("a2","a","automatic_reply_sent","standard_reply");
+  b[5]="2026-11-09T03:00:00Z";
+  const r=semana([entrada("a")],[a,b]);
+  assert.equal(r.invalidas,1);
+  assert.equal(r.versoes.sem_registro.automaticas,0);
+});
+
+test("weekly rankings retain the fifteen most common codes across distinct decisions", () => {
+  const reasons = Array.from({ length: 16 }, (_, i) => "reason_" + String(i).padStart(2,"0"));
+  const events = [...reasons,reasons[15]].map((reason,i) => {
+    const row = evento("out-"+i,"in-"+i,"human_handoff_queued","human_review");
+    row[13] = reason;
+    return row;
+  });
+  const aggregate = vm.runInNewContext(source + "\nagregarQualidadeSemanal_", {Date});
+  const result = aggregate(events.map(row => entrada(row[1])),events,
+    new Date("2026-11-02T03:00Z"),new Date("2026-11-09T03:00Z"),{motivos:reasons});
+  const ranking = result.versoes["2026-11-02.1"].revisoes;
+  assert.equal(ranking.length,15);
+  assert.equal(ranking[0][0],"reason_15");
+  assert.equal(ranking[0][1],2);
+  assert.equal(ranking[1][0],"reason_00");
+});
