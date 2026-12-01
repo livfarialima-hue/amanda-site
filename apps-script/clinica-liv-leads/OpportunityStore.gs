@@ -434,6 +434,13 @@ function nomeAbaLeadOportunidade_(professional) {
 }
 
 function resolverRotaLead_(lead) {
+  // The shared website picker lists both services before the patient chooses one.
+  const opening = String(lead && lead.text || "").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  if (/cirurgia plastica\s*\/\s*estetica, cardiologia ou duvida sobre procedimento/.test(opening) &&
+      /origem do contato:\s*site liv faria lima[.!]?$/i.test(opening)) {
+    return { professional: "unknown", routeStatus: "pending", sheetName: "" };
+  }
   const explicit = normalizarProfissionalOportunidade_(
     lead && lead.professional,
   );

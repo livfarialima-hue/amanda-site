@@ -54,6 +54,7 @@ const URGENT_PATTERNS = [
 ];
 
 const DANIEL_PATTERNS = [
+  /(?:^|[,.!?]\s*)\s*(?:eu\s+)?(?:preciso|quero|gostaria de)\s+(?:fazer\s+)?(?:exames? cardiolog(?:istas?|icos?)|avaliação cardiológica)\s+pr[ée][- ]?operat[óo]ri[oa]\b/i,
   /\b(?:dr\.?|doutor)\s+daniel\b/i,
   /\bcardiolog(?:ia|ista)\b/i,
   /\bconsulta\s+(?:de\s+)?cardio\b/i,

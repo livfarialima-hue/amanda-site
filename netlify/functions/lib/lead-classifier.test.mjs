@@ -552,3 +552,11 @@ test("an isolated installment query cannot become readiness for scheduling", () 
     assert.equal(c.recommendedStatus,"Novo",text); assert.doesNotMatch(c.nextAction,/Oferecer datas/);
   }
 });
+
+test("personal request for a remote visit survives a price question in the same turn", () => {
+  const result = enforceCommercialEvidenceGuard({ currentStatus: "Novo", messages: [
+    {direction:"IN", text:"Qual o valor da consulta com a Dra. Amanda? Não moro em São Paulo, teria como ser consulta online?"}
+  ], classification: validClassification({professional:"amanda", confidence:"high", recommendedStatus:"Novo", appointmentOutcome:"none", procedureMilestone:"none"}) });
+  assert.equal(result.recommendedStatus, "Qualificado");
+  assert.equal(result.professional, "amanda");
+});

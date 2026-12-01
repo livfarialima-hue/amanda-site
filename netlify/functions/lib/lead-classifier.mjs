@@ -141,6 +141,8 @@ Use exatamente estas definições:
 - Paciente convertido: há evidência explícita de que fechou o procedimento.
 - Não qualificado: há evidência comercial explícita de inadequação, recusa definitiva ou encerramento como não qualificado.
 
+Reavalie a fase e o profissional a cada manifestação pessoal. A aba atual e a origem podem refletir uma hipótese anterior. Uma abertura genérica seguida de procura pessoal por avaliação cardiológica pré-operatória e identificação do Dr. Daniel pela equipe sustenta daniel e Qualificado. Perguntar se a própria consulta pode ocorrer online por morar longe demonstra intenção de avaliação mesmo que a mesma mensagem pergunte preço. Nenhum desses pedidos confirma agendamento.
+
 Use professional para proteger a separação das bases:
 - amanda: a pessoa procura explicitamente atendimento da Dra. Amanda ou cirurgia plástica/injetáveis oferecidos por ela.
 - daniel: a pessoa procura explicitamente atendimento do Dr. Daniel.
@@ -429,7 +431,14 @@ export function enforceCommercialEvidenceGuard({ currentStatus = "Novo", message
       ...message,
       role: message.direction === "OUT" ? "assistant" : "user",
     })));
-  const practicalIntent = acceptedCurrentOffer || /\b(?:quero|gostaria de|pretendo|vou|preciso)\s+(?:mesmo\s+)?(?:marcar|agendar|fazer (?:a|uma) (?:consulta|avalia[cç][aã]o))|\b(?:quais? (?:os )?(?:dias|hor[aá]rios|datas)|como (?:fa[cç]o para )?(?:agendar|marcar)|pode (?:ver|verificar|marcar|agendar))\b/i.test(personalText);
+  const personalRemoteConsultation = inbound.some(message => {
+    if (message.contentUnavailable) return false;
+    const text = String(message.text || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const distance = /\b(?:nao moro (?:em|perto)|moro (?:longe|fora|em outra cidade))\b/.test(text);
+    const remoteRequest = /\b(?:teria como|tem como|posso|poderia|consigo|pode ser)\b[^.!?\n]{0,50}\b(?:consulta|avaliacao)\s+(?:online|a distancia)\b/.test(text);
+    return distance && remoteRequest;
+  });
+  const practicalIntent = acceptedCurrentOffer || personalRemoteConsultation || /\b(?:quero|gostaria de|pretendo|vou|preciso)\s+(?:mesmo\s+)?(?:marcar|agendar|fazer (?:a|uma) (?:consulta|avalia[cç][aã]o))|\b(?:quais? (?:os )?(?:dias|hor[aá]rios|datas)|como (?:fa[cç]o para )?(?:agendar|marcar)|pode (?:ver|verificar|marcar|agendar))\b/i.test(personalText);
   // The shared linguistic signal only prevents a mixed personal/price message
   // from being treated as research alone. It never promotes a lead or authorizes
   // scheduling: the semantic classification and the independent owners still decide.
@@ -442,6 +451,16 @@ export function enforceCommercialEvidenceGuard({ currentStatus = "Novo", message
     /(?:qual|quanto|onde|como).*(?:valor|custa|pre[cç]o|fica|funciona|avalia[cç][aã]o)|avalia[cç][aã]o.*(?:saber|melhor procedimento)|^(?:voc[eê]s? |a cl[ií]nica )?(?:parcelam|parcela|tem parcelamento|aceitam cart[aã]o|aceita cart[aã]o|quais (?:as )?formas de pagamento)[?!.\s]*$/i.test(String(message.text || "")));
   const hasPersonalEvidence = !researchOnly && (hasPersonalConcern || explicitIntent.hasTreatmentRequest);
   const onlyResearch = !hasPersonalEvidence && researchLikeMessages;
+  // Apply this narrow correction only to the latest personal inquiry.
+  // Later turns, conflicting identity and reported uncertainty need their own assessment.
+  if (currentStatus === "Novo" && result.recommendedStatus === "Novo" &&
+      result.confidence === "high" && ["amanda", "daniel"].includes(result.professional) &&
+      inbound.length === 1 && personalRemoteConsultation && !researchOnly &&
+      !/\b(?:apenas|somente|s[oó]) (?:queria|quero) saber|\bn[aã]o (?:quero|pretendo|tenho interesse)\b/i.test(personalText) &&
+      result.appointmentOutcome === "none" && result.procedureMilestone === "none") {
+    result.recommendedStatus = "Qualificado";
+    result.evidence = "A pessoa perguntou sobre realizar a própria consulta à distância.";
+  }
   if (currentStatus === "Novo" && result.recommendedStatus === "Qualificado" &&
       (researchOnly || (onlyResearch && !practicalIntent))) {
     result.recommendedStatus = "Novo";

@@ -1068,3 +1068,12 @@ test("leaves unknown pending appointment layouts and populated column J untouche
     assert.equal(sheet.getWriteCount(), 0);
   }
 });
+
+test("shared service opening with acquisition hints waits for the patient choice", () => {
+  const { resolverRotaLead_ } = load();
+  const opening = { professional: "amanda", reference: "SITE-LIV", text:
+    "Meu interesse e: cirurgia plastica/estetica, cardiologia ou duvida sobre procedimento. Origem do contato: site LIV Faria Lima" };
+  assert.equal(resolverRotaLead_(opening).routeStatus, "pending");
+  const next = resolverRotaLead_({ professional: "daniel", text: "Preciso de avaliação cardiológica." });
+  assert.equal(next.professional, "daniel");
+});

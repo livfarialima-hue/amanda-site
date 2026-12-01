@@ -1462,3 +1462,10 @@ test("older supplier context survives unavailable content but not a later person
   assert.notEqual(enrichAutomationPlanFromConversation(planAutomation({ text: "Quero marcar uma avaliação para mim com a Dra. Amanda.", messageType: "text" }), history).route, "ignore");
   assert.equal(enrichAutomationPlanFromConversation(planAutomation({ text: "Estou com falta de ar após cirurgia.", messageType: "text" }), history).reason, "possible_urgent_symptoms");
 });
+
+test("personal preoperative cardiology request clarifies a generic website opening", () => {
+  const plan = planAutomation({messageType:"text", text:"Bom dia, preciso fazer exames cardiologistas pré operatório."});
+  assert.equal(plan.professional, "daniel");
+  const declined = planAutomation({messageType:"text", text:"Não preciso fazer exames cardiologistas pré operatório."});
+  assert.notEqual(declined.professional, "daniel");
+});
