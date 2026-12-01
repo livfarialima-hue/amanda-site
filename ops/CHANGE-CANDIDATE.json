@@ -1,136 +1,99 @@
 {
   "schemaVersion": 1,
-  "changeId": "BRUNA-ABERTURA-SEM-ROTA-2026-11-13",
-  "title": "Acolhimento neutro para primeiro contato sem rota profissional",
-  "status": "published_verified",
-  "baseCommit": "8521ab45780f63c6524ac706b93924cc428993e1",
+  "changeId": "BRUNA-VALOR-CARDIOLOGIA-2026-12-01",
+  "title": "Informar o valor aprovado da consulta de cardiologia na primeira resposta",
+  "status": "tested_local",
+  "baseCommit": "34414e8d842ed5a62175666b0106a2bee634e983",
   "authorization": {
     "required": true,
     "recording": "external_release_preflight",
-    "publicationAuthorizedInCommit": false,
-    "note": "Daniel explicitly requested correction, publication and activation for the contact, then explicitly confirmed public disclosure of the corrected code and operational documentation to livfarialima-hue/amanda-site. No patient data included."
+    "publicationAuthorizedInCommit": false
   },
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": true,
-    "note": "First-contact clarification through existing outbound gates; no new endpoint, flags or provider."
+    "externalWritesPerformed": false,
+    "note": "Existing deterministic cardiology response"
   },
   "scope": {
     "files": [
-      "auditorias/bruna-abertura-sem-rota-2026-11-13/PUBLICACAO.json",
-      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
-      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
-      "docs/estrategia-abordagem-bruna.md",
-      "docs/whatsapp-clinica-liv-operacao.md",
-      "netlify/functions/lib/bruna-policy/manifest.json",
-      "netlify/functions/lib/conversation-guidelines.mjs",
-      "netlify/functions/lib/semantic-reply-policy.mjs",
-      "netlify/functions/lib/semantic-reply-policy.test.mjs",
-      "netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
+      "netlify/functions/lib/bruna-teleconsulta.integration.test.mjs",
+      "netlify/functions/lib/patient-replies.mjs",
       "netlify/functions/ycloud-webhook.mjs",
-      "ops/CHANGE-CANDIDATE.json",
-      "ops/IMPACT-REGISTRY.json",
-      "scripts/check-bruna-model-live.mjs",
-      "scripts/check-bruna-model-live.test.mjs"
+      "ops/CHANGE-CANDIDATE.json"
     ],
     "contracts": [
       "bruna-conversation-safety",
       "professional-routing",
-      "bot-decision-observability",
-      "bruna-model-runtime",
       "change-governance"
     ]
   },
   "impact": {
     "consumers": [
       "AGENTS.md",
-      "apps-script/clinica-liv-leads/AgendaCuidados.gs",
+      "docs/GOVERNANCA-OPERACIONAL-LOCAL-E-DRIVE.md",
+      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
       "apps-script/clinica-liv-leads/Code.gs",
       "apps-script/clinica-liv-leads/LeadClassification.gs",
-      "apps-script/clinica-liv-leads/LembretesConsultas.gs",
       "apps-script/clinica-liv-leads/PainelDecisoesDiarias.gs",
       "apps-script/clinica-liv-leads/Retomadas.gs",
-      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
-      "docs/GOVERNANCA-OPERACIONAL-LOCAL-E-DRIVE.md",
-      "netlify.toml",
-      "netlify/functions/appointment-review.mjs",
-      "netlify/functions/classify-leads-background.mjs",
-      "netlify/functions/classify-leads.mjs",
       "netlify/functions/human-resume.mjs",
-      "netlify/functions/lib/appointment-confirmation.mjs",
-      "netlify/functions/lib/appointment-suggestions.mjs",
-      "netlify/functions/lib/bruna-conversion-experience.mjs",
-      "netlify/functions/lib/consultation-question-bundle.mjs",
       "netlify/functions/lib/conversation-action-controller.mjs",
-      "netlify/functions/lib/external-professional-context.mjs",
-      "netlify/functions/lib/extract-inbound-text.mjs",
-      "netlify/functions/lib/extreme-night-policy.mjs",
-      "netlify/functions/lib/inbound-message-kind.mjs",
-      "netlify/functions/lib/knowledge-learning.mjs",
-      "netlify/functions/lib/knowledge-wording.mjs",
       "netlify/functions/lib/lead-classifier.mjs",
+      "netlify/functions/lib/whatsapp-automation.mjs",
+      "netlify/functions/ycloud-webhook.mjs",
+      "netlify/functions/lib/patient-replies.mjs",
+      "netlify/functions/lib/surgical-price-review.mjs",
+      "netlify/functions/lib/appointment-suggestions.mjs",
+      "netlify/functions/lib/appointment-confirmation.mjs",
+      "netlify/functions/lib/extreme-night-policy.mjs",
+      "netlify/functions/lib/knowledge-learning.mjs",
+      "netlify/functions/lib/consultation-question-bundle.mjs",
       "netlify/functions/lib/lifting-information.mjs",
       "netlify/functions/lib/openai-shadow.mjs",
-      "netlify/functions/lib/outbound-reply-gate.mjs",
-      "netlify/functions/lib/patient-replies.mjs",
       "netlify/functions/lib/professional-fact-review.mjs",
-      "netlify/functions/lib/scheduled-followup-context-review.mjs",
+      "netlify/functions/appointment-review.mjs",
+      "netlify/functions/lib/inbound-message-kind.mjs",
+      "netlify/functions/lib/extract-inbound-text.mjs",
+      "netlify/functions/lib/bruna-conversion-experience.mjs",
+      "netlify/functions/lib/outbound-reply-gate.mjs",
+      "netlify/functions/lib/knowledge-wording.mjs",
       "netlify/functions/lib/semantic-reply-policy.mjs",
-      "netlify/functions/lib/surgical-price-review.mjs",
-      "netlify/functions/lib/whatsapp-automation.mjs",
-      "netlify/functions/lib/ycloud-review-alert.mjs",
       "netlify/functions/scheduled-followup.mjs",
-      "netlify/functions/ycloud-webhook.mjs",
-      "scripts/check-bruna-model-live.mjs"
+      "apps-script/clinica-liv-leads/AgendaCuidados.gs",
+      "apps-script/clinica-liv-leads/LembretesConsultas.gs",
+      "netlify/functions/lib/external-professional-context.mjs"
     ],
     "preservedInvariants": [
-      "No inferred professional, opportunity, procedure, price or appointment.",
-      "Semantic approval, human review, consent, takeover, care, latest-message and idempotency gates preserved.",
-      "Only synthetic examples in source; Apps Script v168 unchanged."
+      "Preserve professional routing, takeover, clinical review and duplicate suppression."
     ],
     "liveReadOnlyPreflight": [
       {
         "contract": "bruna-conversation-safety",
-        "status": "verified",
-        "observedAt": "2026-11-13T14:16:11.261150+00:00",
-        "source": "Production Netlify API, bounded LEADS, private alert email and correlated function logs",
-        "evidence": "Canonical Netlify deploy 6af3a78c remains READY; public Git branch remains 8521ab4. Target history and takeover rechecked before any response; no patient side effects from this task."
+        "source": "Netlify active deployment, public branch and bounded LEADS review",
+        "evidence": "Production baseline deploy 6af71c6d3423efc08b1cfc0b. Consultation fee verified from operational correspondence.",
+        "status": "observed"
       },
       {
         "contract": "professional-routing",
-        "status": "verified",
-        "observedAt": "2026-11-13T14:16:11.261150+00:00",
-        "source": "Production Netlify API, bounded LEADS, private alert email and correlated function logs",
-        "evidence": "Canonical Netlify deploy 6af3a78c remains READY; public Git branch remains 8521ab4. Target history and takeover rechecked before any response; no patient side effects from this task."
-      },
-      {
-        "contract": "bot-decision-observability",
-        "status": "verified",
-        "observedAt": "2026-11-13T14:16:11.261150+00:00",
-        "source": "Production Netlify API, bounded LEADS, private alert email and correlated function logs",
-        "evidence": "Canonical Netlify deploy 6af3a78c remains READY; public Git branch remains 8521ab4. Target history and takeover rechecked before any response; no patient side effects from this task."
-      },
-      {
-        "contract": "bruna-model-runtime",
-        "status": "verified",
-        "observedAt": "2026-11-13T14:16:11.261150+00:00",
-        "source": "Production Netlify API, bounded LEADS, private alert email and correlated function logs",
-        "evidence": "Canonical Netlify deploy 6af3a78c remains READY; public Git branch remains 8521ab4. Target history and takeover rechecked before any response; no patient side effects from this task."
+        "source": "Netlify active deployment, public branch and bounded LEADS review",
+        "evidence": "Production baseline deploy 6af71c6d3423efc08b1cfc0b. Consultation fee verified from operational correspondence.",
+        "status": "observed"
       },
       {
         "contract": "change-governance",
-        "status": "verified",
-        "observedAt": "2026-11-13T14:16:11.261150+00:00",
-        "source": "Production Netlify API, bounded LEADS, private alert email and correlated function logs",
-        "evidence": "Canonical Netlify deploy 6af3a78c remains READY; public Git branch remains 8521ab4. Target history and takeover rechecked before any response; no patient side effects from this task."
+        "source": "Netlify active deployment, public branch and bounded LEADS review",
+        "evidence": "Production baseline deploy 6af71c6d3423efc08b1cfc0b. Consultation fee verified from operational correspondence.",
+        "status": "observed"
       }
     ]
   },
   "verification": {
     "commands": [
       "git diff --check",
-      "node --test netlify/functions/lib/ai-usage.test.mjs netlify/functions/lib/operational-log-safety.test.mjs netlify/functions/lib/openai-shadow.test.mjs",
+      "npm.cmd run architecture:check",
+      "npm.cmd run change:check",
+      "npm.cmd test",
       "node --test netlify/functions/lib/appointment-review-webhook.test.mjs netlify/functions/lib/automation-identity-guard.test.mjs netlify/functions/lib/pediatric-handoff-webhook.test.mjs",
       "node --test netlify/functions/lib/bruna-aprendizado-clinico.integration.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
       "node --test netlify/functions/lib/bruna-autonomia.integration.test.mjs apps-script/clinica-liv-leads/KnowledgeBase.test.mjs",
@@ -149,55 +112,30 @@
       "node --test netlify/functions/lib/bruna-procedimento-contextual.integration.test.mjs",
       "node --test netlify/functions/lib/bruna-procedimento-preco-recuperacao.integration.test.mjs",
       "node --test netlify/functions/lib/bruna-reacoes.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-runtime.test.mjs",
-      "node --test netlify/functions/lib/bruna-sol61.integration.test.mjs",
       "node --test netlify/functions/lib/bruna-teleconsulta.integration.test.mjs",
       "node --test netlify/functions/lib/human-resume-policy.test.mjs netlify/functions/lib/human-resume-queue.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs",
       "node --test netlify/functions/lib/interaction-continuity.test.mjs",
       "node --test netlify/functions/lib/knowledge-learning.test.mjs",
       "node --test netlify/functions/lib/overnight-webhook.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs",
-      "node --test netlify/functions/lib/professional-registry.test.mjs netlify/functions/lib/external-professional-context.test.mjs netlify/functions/lib/appointment-confirmation.test.mjs netlify/functions/lib/human-review-envelope.test.mjs apps-script/clinica-liv-leads/OperationalEvents.test.mjs apps-script/clinica-liv-leads/AgendaCuidados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
       "node --test netlify/functions/lib/protected-facts.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs",
       "node --test netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
-      "node --test scripts/check-bruna-model-live.test.mjs",
-      "npm.cmd run architecture:check",
-      "npm.cmd run change:check",
-      "npm.cmd run ops:check",
+      "node --test netlify/functions/lib/professional-registry.test.mjs netlify/functions/lib/external-professional-context.test.mjs netlify/functions/lib/appointment-confirmation.test.mjs netlify/functions/lib/human-review-envelope.test.mjs apps-script/clinica-liv-leads/OperationalEvents.test.mjs apps-script/clinica-liv-leads/AgendaCuidados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
       "npm.cmd run site:build",
       "npm.cmd run site:check",
-      "npm.cmd test",
-      "npm.cmd run change:check",
-      "npm.cmd run architecture:check",
-      "npm.cmd test",
-      "npm.cmd run site:build",
-      "npm.cmd run site:check",
-      "git diff --check",
       "npm.cmd run ops:check"
     ],
     "status": "passed_local",
     "results": {
-      "fullSuite": {
-        "passed": 2379,
-        "total": 2379
-      },
-      "ownerAndWebhook": {
-        "passed": 26,
-        "total": 26
-      },
-      "hostedHarness": {
-        "passed": 21,
-        "total": 21
-      },
+      "tests": 2380,
+      "passed": 2380,
       "architecture": "passed",
-      "changeContract": "passed",
-      "siteBuild": "passed",
-      "siteCheck": "passed",
-      "diffCheck": "passed",
-      "hostedLiveGate": "passed_29_of_29_plus_3_audio",
-      "productionHealth": "passed_domain_and_immutable_url"
+      "build": "passed",
+      "siteCheck": "passed"
     }
   },
-  "externalChecksPending": [],
+  "externalChecksPending": [
+    "Hosted build and verification of active deployment"
+  ],
   "rollback": {
     "local": "Discard only this isolated branch.",
     "production": "Revert this delta with a new build preserving data, receipts, Apps Script v168 and parallel changes."
@@ -206,43 +144,7 @@
     "owner": "Daniel e supervisão existente",
     "window": "Primeiro caso natural e 48h",
     "signals": [
-      "Zero duplicate messages, professional guesses or overridden human/clinical decisions.",
-      "Eligible generic first inquiries receive one neutral clarification."
+      "Observe first eligible cardiology fee inquiry and duplicate suppression."
     ]
-  },
-  "release": {
-    "approvedCommit": "8132af4d6d52d932988c25d5936af4593b44a333",
-    "originalApprovedCommit": "86b904d67575e48393596b1aa3dbe12a85546551",
-    "approvedTree": "f22ccb4bb0eb4b2e0f44f36fb522ce4f5df760e1",
-    "netlifyDeployId": "6af71c6d3423efc08b1cfc0b",
-    "appsScriptVersion": 168,
-    "verifiedAt": "2026-11-13T14:27:26.628599+00:00",
-    "drivePlanSha256": "ee5a0b4683ac7824b71e89683095cc8a928359e2fc174d945270296f3ed1f43e",
-    "liveModel": {
-      "status": "passed",
-      "passed": 29,
-      "total": 29,
-      "fullHistoryPassed": 2,
-      "firstUnroutedGenericInquiry": {
-        "passed": true,
-        "gateAllowed": true,
-        "replyCode": "CONTEXT-CLARIFY-01",
-        "modelRequests": 1
-      },
-      "checkedAt": "2026-11-13T14:23:12.809Z",
-      "evidence": "Final production build log observed directly in Netlify."
-    },
-    "liveAudio": {
-      "status": "passed",
-      "passed": 3,
-      "total": 3,
-      "evidence": "Final production build log observed directly in Netlify."
-    },
-    "receipt": "auditorias/bruna-abertura-sem-rota-2026-11-13/PUBLICACAO.json"
-  },
-  "individualFollowup": {
-    "status": "human_response_observed_before_release_no_duplicate_send",
-    "automaticResponseConfirmed": false,
-    "note": "Existing human-resume owner and ten-minute preference retained; no replay, new job or takeover reset."
   }
 }

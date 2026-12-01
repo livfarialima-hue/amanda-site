@@ -6463,6 +6463,7 @@ export async function handleYCloudWebhook(
   }
 
   const patientReplyBody = buildPatientReply({
+    currentText: automationPlan.currentText,
     replyCode: automationPlan.replyCode,
     patientName: patientDisplayName,
     procedure: automationPlan.procedure,

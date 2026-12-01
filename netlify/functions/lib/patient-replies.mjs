@@ -1,3 +1,4 @@
+import { isConsultationCostInquiry } from "./patient-turn-context.mjs";
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { usableProfileFirstName } from "./profile-name.mjs";
 import {
@@ -507,6 +508,7 @@ export function buildAppearanceDistressReviewReply({ patientName }) {
 
 export function buildPatientReply({
   replyCode,
+  currentText = "",
   patientName,
   procedure,
 }) {
@@ -525,6 +527,9 @@ export function buildPatientReply({
   }
 
   if (replyCode === "DANIEL-ENC-01") {
+    if (isConsultationCostInquiry(currentText)) {
+      return [hello, BRUNA_INTRODUCTION, "A consulta com o Dr. Daniel custa R$ 700,00."].join(" ");
+    }
     return [
       hello,
       BRUNA_INTRODUCTION,

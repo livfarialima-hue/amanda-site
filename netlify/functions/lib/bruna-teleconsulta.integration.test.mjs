@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { consultationQuestionTopics, latestConsultationModality, isConsultationCostInquiry } from './patient-turn-context.mjs';
 import { planAutomation, enrichAutomationPlanFromConversation } from './whatsapp-automation.mjs';
+import { buildPatientReply } from './patient-replies.mjs';
 import { buildConsultationQuestionBundle } from './consultation-question-bundle.mjs';
 import { decideConversationAction } from './conversation-action-controller.mjs';
 import { validateOutboundReply } from './outbound-reply-gate.mjs';
@@ -157,4 +158,11 @@ test('morning and team drafts share remote facts without presumed payment or sch
   assert.doesNotMatch(buildContextualHumanSuggestion({messageText:'A Dra. Amanda atende online?'}),/500/);
   assert.equal(buildContextualHumanSuggestion({messageText:'Quanto custa a teleconsulta do Dr. Daniel?'}),'');
   assert.match(buildContextualHumanSuggestion({messageText:'Quanto custa a consulta presencial?'}),/presencial.*R\$ 500/);
+});
+
+test('cardiology opening answers the requested consultation fee on the first turn', () => {
+  const plan = planFor('Bom dia, qual o valor da consulta com o Dr. Daniel?');
+  assert.equal(plan.route, 'daniel_greeting_and_alert');
+  assert.match(buildPatientReply(plan), /Dr\. Daniel custa R\$ 700,00/);
+  assert.doesNotMatch(buildPatientReply(planFor('Quero falar com o Dr. Daniel.')), /700/);
 });
