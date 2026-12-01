@@ -132,16 +132,18 @@ export async function processInboundRecoveryJob(
   }
 
   const activeStatus = String(body?.aiActiveStatus || "");
+  const terminalNonlead = body?.ignored === true && body?.recoveryStatus === "completed" &&
+    ["commercial_terminal","external_context_review"].includes(body?.terminalDisposition);
   const completed = Boolean(
     response?.ok &&
     body &&
-    body?.leadRecorded !== false &&
+    (body?.leadRecorded !== false || terminalNonlead) &&
     body?.automaticWorkFinished === true &&
     !["failed", "deferred"].includes(activeStatus),
   );
   if (completed) {
     const completion = await completeInboundRecoveryImpl(job, {
-      outcome: body?.humanTakeoverToday
+      outcome: terminalNonlead ? body.terminalDisposition : body?.humanTakeoverToday
         ? "human_takeover"
         : "processed",
     });

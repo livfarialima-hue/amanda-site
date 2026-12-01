@@ -468,6 +468,15 @@ function carregarCompromissosCentral_(
 
   if (!sheet || sheet.getLastRow() < 2) return [];
 
+  const terminal = new Set();
+  const events = spreadsheet.getSheetByName("_WHATSAPP_EVENTOS");
+  if (events && events.getLastRow() > 1) {
+    events.getRange(2, 1, events.getLastRow()-1, 9).getValues().forEach(function(row) {
+      if (row[5] !== "nonlead" || row[8] !== "commercial_terminal" || row[4] || row[6]) return;
+      [row[0], row[1]].filter(Boolean).forEach(function(id) {terminal.add(normalizarTelefoneCentral_(row[2]) + "|" + id);});
+    });
+  }
+
   return sheet
     .getRange(2, 1, sheet.getLastRow() - 1, 10)
     .getValues()
@@ -481,6 +490,7 @@ function carregarCompromissosCentral_(
       const profile = profiles[phone] || {};
       const overdue = dueAt && dueAt.getTime() < now.getTime();
       const eventId = textoCentral_(row[0], 180);
+      if (terminal.has(phone + "|" + eventId)) return items;
       const sourceMessage = mensagemOrigemCompromissoCentral_(
         conversations && conversations[phone],
         eventId,

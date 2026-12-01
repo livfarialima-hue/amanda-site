@@ -1730,6 +1730,55 @@ function normalizeLeadMessageSource_(direction, source, messageId, eventId) {
   return "equipe_humana";
 }
 
+// Called under the existing script lock. Never mutate a lead or its owner.
+function registrarDestinoEventoRecebido_(spreadsheet, inbound) {
+  const phone = normalizePhone_(inbound.phone);
+  const messageId = safeText_(inbound.messageId, 500);
+  const eventId = safeText_(inbound.eventId, 200);
+  const at = new Date(inbound.at || "");
+  if (!phone || !messageId || !eventId || !Number.isFinite(at.getTime()))
+    return {ok:false,error:"invalid_inbound_identity"};
+  if (inbound.disposition === "external_context_review") {
+    // Link only an explicit reply to a human turn in the same active opportunity.
+    // An unquoted or conflicting message stays in the ledger without attribution.
+    let link = null;
+    const msgs = spreadsheet.getSheetByName(CONFIG.messageSheetName);
+    if (msgs && inbound.relatedMessageId && !inbound.explicitExternalRequest) {
+      const parentRow = findMessageRowInSheet_(msgs, inbound.relatedMessageId);
+      const parent = parentRow && msgs.getRange(parentRow,1,1,14).getValues()[0];
+      if (parent && normalizePhone_(parent[0]) === phone && parent[1] === "OUT" &&
+          parent[10] === "equipe_humana" && parent[7]) {
+        const active = localizarContextoRotaUnicoPorTelefone_(spreadsheet,phone);
+        if (active && active.opportunityId === String(parent[7]) && active.professional === parent[8]) link = active;
+      }
+    }
+    const existing = link && findMessageRowInSheet_(msgs,messageId);
+    if (existing) {
+      const prior = msgs.getRange(existing,7,1,4).getValues()[0];
+      if ((prior[1] && prior[1] !== link.opportunityId) || (prior[2] && prior[2] !== link.professional) ||
+          (prior[3] && prior[3] !== link.sheetName) || (prior[0] && Number(prior[0]) !== link.leadRow)) link=null;
+    }
+    const receipt = recordLeadMessageOnly_(spreadsheet, link && link.leadRow, {phone, messageId, eventId,
+      opportunityId:link && link.opportunityId, professional:link && link.professional, leadSheetName:link && link.sheetName,
+      contactAt:at, text:inbound.text, messageType:inbound.messageType, relatedMessageId:inbound.relatedMessageId}, "IN");
+    return receipt ? {ok:true, disposition:"external_context_review", messageEventId:receipt.eventId}
+      : {ok:false,error:"inbound_content_conflict"};
+  }
+  if (inbound.disposition !== "commercial_terminal") return {ok:false,error:"invalid_disposition"};
+  const sheet = spreadsheet.getSheetByName(CONFIG.eventSheetName);
+  const found = sheet && findProcessedEvent_(sheet, [messageId, eventId]);
+  if (!found) return {ok:false,error:"missing_event"};
+  const row = sheet.getRange(found.eventRow, 1, 1, 9).getValues()[0];
+  if (String(row[0]) !== messageId || String(row[1]) !== eventId || normalizePhone_(row[2]) !== phone ||
+      row[4] || row[6]) return {ok:false,error:"disposition_conflict"};
+  if (row[5] === "nonlead" && row[8] === "commercial_terminal") return {ok:true,disposition:"commercial_terminal"};
+  if (row[5] !== "route_pending" || row[8] !== "pending") return {ok:false,error:"disposition_conflict"};
+  sheet.getRange(found.eventRow, 5, 1, 5).setValues([["","nonlead","","unknown","commercial_terminal"]]);
+  const final = sheet.getRange(found.eventRow, 5, 1, 5).getValues()[0];
+  return final[1] === "nonlead" && final[4] === "commercial_terminal" && !final[0] && !final[2]
+    ? {ok:true,disposition:"commercial_terminal"} : {ok:false,error:"disposition_not_verified"};
+}
+
 function recordLeadMessageOnly_(spreadsheet, leadRow, lead, direction) {
   const phone = normalizePhone_(lead.phone);
   const messageId = safeText_(lead.messageId || lead.eventId, 500);

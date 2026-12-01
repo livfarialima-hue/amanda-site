@@ -445,26 +445,38 @@ function manualAppointmentSlotsFromText(
   const slots = [];
 
   for (const fragment of fragments) {
-    const scheduledDate = extractDate(fragment, baseDate);
-    const scheduledTime = extractTime(fragment);
+    // A manual offer may contain several dates on one line. Keep every
+    // time inside its original date clause; never invent the Cartesian product.
+    const dateAnchor = /\b(?:\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|dia\s+\d{1,2}(?:\/\d{1,2}(?:\/\d{2,4})?)?|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo|amanh[ãa]|hoje)\b/giu;
+    const anchors = [...fragment.matchAll(dateAnchor)];
+    const pieces = anchors.length ? anchors.map((a, i) =>
+      fragment.slice(a.index, anchors[i + 1]?.index ?? fragment.length)) : [fragment];
+    for (const piece of pieces) {
+      const scheduledDate = extractDate(piece, baseDate);
+      // Time ranges are not offers of their individual endpoints.
+      if (/\b(?:das?\s+\d{1,2}(?:h|:\d{2})?|\d{1,2}(?:h|:\d{2}))\s*(?:at[eé]|[àa]s?|[-–—])\s*\d/iu.test(piece)) continue;
+      for (const token of piece.matchAll(/\b\d{1,2}(?::\d{2}|h(?:\d{2})?)\b/giu)) {
+        const scheduledTime = extractTime(token[0]);
 
-    if (!scheduledDate || !scheduledTime) continue;
+        if (!scheduledDate || !scheduledTime) continue;
 
-    const professional = detectProfessional(fragment, professionalHint);
-    if (!professional) continue;
-    const consultationType = detectConsultationType(fragment);
-    slots.push({
-      option: null,
-      scheduledDate,
-      scheduledTime,
-      professional,
-      consultationType,
-      location:
-        consultationType === "Teleconsulta"
-          ? "Teleconsulta"
-          : "Clínica LIV Faria Lima",
-      _turnIndex: turnIndex,
-    });
+        const professional = detectProfessional(fragment, professionalHint);
+        if (!professional) continue;
+        const consultationType = detectConsultationType(fragment);
+        slots.push({
+          option: null,
+          scheduledDate,
+          scheduledTime,
+          professional,
+          consultationType,
+          location:
+            consultationType === "Teleconsulta"
+              ? "Teleconsulta"
+              : "Clínica LIV Faria Lima",
+          _turnIndex: turnIndex,
+        });
+      }
+    }
   }
 
   return slots;
@@ -549,25 +561,13 @@ function offeredAppointmentSlots(
 
 function selectedOptionNumber(text) {
   const comparable = normalize(text);
-  const numeric = comparable.match(
-    /\b(?:opcao|horario|alternativa)\s*(?:numero\s*)?([1-9])\b/,
-  );
+  const choice = comparable.replace(/^(?:pode ser|prefiro|quero|escolho|fico com|confirmo)\s+/, "")
+    .replace(/^(?:a|o)\s+/, "").replace(/\s+por favor$/, "");
+  const numeric = choice.match(/^(?:(?:opcao|horario|alternativa)\s+(?:numero\s*)?)?([1-9])$/);
   if (numeric) return Number(numeric[1]);
-
-  if (/^[1-9]$/.test(comparable)) return Number(comparable);
-
-  const ordinals = [
-    ["primeira", 1],
-    ["primeiro", 1],
-    ["segunda opcao", 2],
-    ["segundo", 2],
-    ["terceira", 3],
-    ["terceiro", 3],
-  ];
-
-  return ordinals.find(([label]) =>
-    comparable.includes(label),
-  )?.[1] || null;
+  const ordinal = choice.match(/^(primeir[oa]|segund[oa]|terceir[oa])(?:\s+(?:opcao|horario|alternativa))?$/);
+  if (!ordinal || choice === "segunda") return null;
+  return ordinal[1].startsWith("primeir") ? 1 : ordinal[1].startsWith("segund") ? 2 : 3;
 }
 
 function selectedWeekday(text) {
@@ -650,12 +650,10 @@ function explicitOfferedDayOfMonth(text, offeredSlots) {
 function hasSelectionIntent(text) {
   const comparable = normalize(text);
 
-  return (
-    /\b(?:pode ser|prefiro|fico com|quero|confirmo|essa|esse|serve|funciona|consigo|fechado|combinado)\b/.test(
-      comparable,
-    ) ||
-    comparable.length <= 80
-  );
+  if (!comparable || String(text).includes("?") || /\b(?:nao|talvez|se|mas|aguard\w*|esper\w*|verificar|consultar|depois|depende|ainda|ou|vou ver|vou confirmar|vou falar|preciso ver)\b/i.test(comparable)) return false;
+  if (isPatientConfirmation(text) || selectedOptionNumber(text)) return true;
+  if (/\b(?:pode ser|prefiro|fico com|quero|confirmo|serve|funciona|consigo|fechado|combinado)\b/.test(comparable)) return true;
+  return /^(?:(?:na |no |dia |as |a |feira |agora |de |segunda |terca |quarta |quinta |sexta |sabado |domingo |\d{1,4}(?:[h:/]\d{0,4})* )+)$/.test(comparable + " ");
 }
 
 function hasAttendanceConfirmationContext(recentConversation) {
@@ -699,14 +697,25 @@ export function detectPatientAppointmentSelection({
   ) {
     return null;
   }
-  const acceptedNegotiatedAppointment =
-    isPatientConfirmation(currentText) &&
-    !Number.isNaN(baseDate.getTime())
-      ? hasConfirmedAppointmentContext(
-          recentConversation,
-          baseDate,
-        )
-      : null;
+  // A generic assent may refer to a single concrete agreement, not to
+  // independently extracted fields from a list or unrelated prior turns.
+  const history = [...recentConversation];
+  if (history.at(-1)?.text === currentText) history.pop();
+  const last = history.at(-1);
+  const lastIsClinic = last && !["patient","user"].includes(last.role);
+  let acceptedNegotiatedAppointment = null;
+  if (lastIsClinic && isPatientConfirmation(currentText) && isConfirmation(last.text) && !Number.isNaN(baseDate.getTime())) {
+    const own = manualAppointmentSlotsFromText(last.text,baseDate,0,professionalHint);
+    const before = history.at(-2);
+    const candidate = own.length ? own : ["patient","user"].includes(before?.role) &&
+      !extractDate(last.text,baseDate) && !extractTime(last.text) &&
+      !/\b(?:nao|talvez|aguard\w*|esper\w*|ou|depende)\b/.test(normalize(before.text))
+      ? manualAppointmentSlotsFromText(before.text,baseDate,0,professionalHint) : [];
+    if (candidate.length === 1 && !/\b(?:ou|nao)\b/.test(normalize(last.text))) {
+      const {scheduledDate,scheduledTime} = candidate[0];
+      acceptedNegotiatedAppointment = {scheduledDate,scheduledTime};
+    }
+  }
   if (acceptedNegotiatedAppointment) {
     const contextText = (Array.isArray(recentConversation)
       ? recentConversation
@@ -745,15 +754,14 @@ export function detectPatientAppointmentSelection({
   );
   if (!slots.length) return null;
 
-  const patientSelectionTexts = [
-    currentText,
-    ...recentConversation
-      .slice(-6)
-      .reverse()
-      .filter((turn) => turn?.role === "user" || turn?.role === "patient")
-      .map((turn) => turn?.text)
-      .filter((text) => text && text !== currentText),
-  ];
+  const prior = history.at(-1);
+  const choice = isPatientConfirmation(currentText) && ["user", "patient"].includes(prior?.role)
+    ? prior.text : currentText;
+  if (/\b(?:nao|ou|talvez|aguard\w*|esper\w*|depende)\b/.test(normalize(choice))) return null;
+  const patientSelectionTexts = [choice];
+  // An explicit unavailable date must not silently degrade into a time-only match.
+  if (/\b\d{1,2}\/\d{1,2}\b/.test(choice) && !explicitOfferedDate(choice, slots)) return null;
+  if (/\bdia\s+\d{1,2}\b/i.test(choice) && !explicitOfferedDayOfMonth(choice, slots)) return null;
   const option = patientSelectionTexts
     .map(selectedOptionNumber)
     .find(Boolean);

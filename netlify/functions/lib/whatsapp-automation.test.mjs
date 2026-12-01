@@ -1462,3 +1462,16 @@ test("older supplier context survives unavailable content but not a later person
   assert.notEqual(enrichAutomationPlanFromConversation(planAutomation({ text: "Quero marcar uma avaliação para mim com a Dra. Amanda.", messageType: "text" }), history).route, "ignore");
   assert.equal(enrichAutomationPlanFromConversation(planAutomation({ text: "Estou com falta de ar após cirurgia.", messageType: "text" }), history).reason, "possible_urgent_symptoms");
 });
+
+test("supplier context cannot suppress an actual urgent request; an unknown empty sender remains reviewable", () => {
+  for(const text of ["Sou da empresa de gestão de tráfego. É uma emergência, preciso de atendimento médico agora!",
+    "Falo da empresa de marketing digital. Estou com dor no peito."]) {
+    assert.equal(planAutomation({text,messageType:"text"}).reason,"possible_urgent_symptoms");
+  }
+  const at="2026-10-01T12:01:00Z";
+  const prev={at:"2026-10-01T12:00:00Z",text:"Falo da empresa de marketing digital",role:"patient"};
+  const check=history=>planAutomation({text:"",messageType:"unknown",recentConversation:history,contactAt:at}).reason;
+  assert.equal(check([prev]),"commercial_solicitation_or_partnership");
+  assert.equal(check([]),"unsupported_or_empty_message");
+  assert.equal(check([prev,{role:"assistant",text:"Vamos conferir o seu retorno."}]),"unsupported_or_empty_message");
+});

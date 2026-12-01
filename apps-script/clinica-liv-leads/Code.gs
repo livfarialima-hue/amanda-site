@@ -297,6 +297,7 @@ function doPost(e, internalOptions) {
       body.action !== "get_patient_relationship" &&
       body.action !== "record_patient_commitment" &&
       body.action !== "resolve_patient_commitments" &&
+      body.action !== "record_inbound_disposition" &&
       body.action !== "record_external_professional_contact" &&
       body.action !== "remove_external_professional_contact" &&
       body.action !== "get_bot_knowledge_context" &&
@@ -721,6 +722,12 @@ function doPost(e, internalOptions) {
       });
     }
 
+    if (body.action === "record_inbound_disposition") {
+      stage = "record_inbound_disposition";
+      if (!lock.tryLock(5000)) return json_({ ok: false, error: "busy_retry" });
+      return json_(registrarDestinoEventoRecebido_(SpreadsheetApp.openById(CONFIG.spreadsheetId), body.inbound || {}));
+    }
+
     if (
       body.action === "record_external_professional_contact" ||
       body.action === "remove_external_professional_contact"
@@ -930,6 +937,12 @@ function doPost(e, internalOptions) {
       return json_({ ok: false, error: "administrative_route_precondition_changed" });
     }
 
+    if (processedEvent && processedEvent.routeStatus === "commercial_terminal") {
+      const key = eventSheet.getRange(processedEvent.eventRow, 1, 1, 3).getDisplayValues()[0];
+      if (String(key[0]) !== lead.messageId || String(key[1]) !== lead.eventId || normalizePhone_(key[2]) !== normalizePhone_(lead.phone))
+        return json_({ok:false,error:"inbound_content_conflict"});
+      return json_({ok:true,duplicate:true,routed:false,routeStatus:"commercial_terminal"});
+    }
     if (processedEvent) {
       const duplicateRouted =
         processedEvent.result !== "route_pending" &&
@@ -1258,6 +1271,7 @@ function doPost(e, internalOptions) {
       "record_bot_unknown_question",
       "record_human_learning_answer",
       "record_bot_knowledge_usage",
+      "record_inbound_disposition",
       "record_external_professional_contact",
       "archive_nonlead_contact",
       "record_operational_event",

@@ -1,4 +1,5 @@
 const COMMERCIAL_SOLICITATION_PATTERNS = [
+  /\b(?:central|contrato|reserva|proposta)\s+de\s+(?:loca[cç][aã]o|aluguel)\s+de\s+(?:carros?|ve[ií]culos?|frotas?)\b/i,
   /\b(?:proposta|contato)\s+(?:comercial|de\s+parceria)\b/i,
   /\b(?:propor|fazer)\s+(?:uma\s+)?parceria\b/i,
   /\b(?:gostaria|queria|venho)\s+(?:de\s+)?(?:apresentar|oferecer)\s+(?:nossos?|meus?)\s+(?:servicos?|produtos?|solucoes?)\b/i,
@@ -153,6 +154,10 @@ export function hasRecentCommercialSolicitationContext(
 
   const latestPatientTurn = latestInboundTextTurn(turns);
   if (!latestPatientTurn) return false;
+
+  // A later clinic intervention changes the context of a contentless reply.
+  const lastTurn = turns.at(-1);
+  if (lastTurn !== latestPatientTurn && (lastTurn?.role === "assistant" || lastTurn?.direction === "OUT")) return false;
 
   const turnAt = new Date(latestPatientTurn.at || "").getTime();
   if (!Number.isFinite(turnAt)) return false;

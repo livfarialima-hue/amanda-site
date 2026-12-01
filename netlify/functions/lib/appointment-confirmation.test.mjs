@@ -777,3 +777,27 @@ test("builds a complete deterministic booking confirmation", () => {
   assert.match(reply, /Clínica LIV Faria Lima/);
   assert.match(reply, /enviaremos um lembrete/);
 });
+
+test("manual offers preserve each date/time and require a present choice", () => {
+  const offer = { role: "assistant", text: "Temos 03/12 às 16h ou 08/12 às 11h com a Dra. Amanda." };
+  const select = (currentText, history = []) => detectPatientAppointmentSelection({
+    currentText, recentConversation: [offer, ...history], professionalHint: "amanda", at: "2026-11-30T15:00:00Z",
+  });
+  for (const text of ["03/12 às 11h", "09/12 às 11h", "Vou ver com meu marido sobre 03/12 às 16h", "Pode ser 03/12 às 16h?"]) {
+    assert.equal(select(text), null, text);
+  }
+  assert.equal(select("Aguardo", [{role:"user",text:"03/12 às 16h"}]), null);
+  assert.equal(select("03/12 às 16h")?.scheduledTime, "16:00");
+  assert.equal(select("08/12 às 11h")?.scheduledDate, "2026-12-08");
+});
+
+test("generic assent does not combine different dates or accept an earlier refusal", () => {
+  const select = (currentText, offers) => detectPatientAppointmentSelection({currentText,
+    recentConversation:offers,at:"2026-11-30T15:00:00Z",professionalHint:"amanda"});
+  const offer = text => ({role:"assistant",text});
+  assert.equal(select("sim",[offer("Consulta confirmada 03/12 às 16h ou 08/12 às 11h")]),null);
+  assert.equal(select("sim",[offer("Consulta 03/12 às 16h"),{role:"user",text:"Não posso 03/12 às 16h"}]),null);
+  assert.equal(select("03/12 às 16h",[offer("Temos 03/12 das 10h às 16h")]),null);
+  const numbered = [offer("1. quinta (03/12/2026) às 16:00\n2. terça (08/12/2026) às 11:00")];
+  for (const text of ["É a minha primeira vez na clínica","Primeiro preciso conversar com minha família","Prefiro 03/12 às 16h ou 08/12 às 11h"]) assert.equal(select(text,numbered),null);
+});

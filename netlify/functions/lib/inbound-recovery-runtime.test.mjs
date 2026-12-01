@@ -194,3 +194,13 @@ test("newer inbound must not discard primary intake before its message is record
   assert.equal(recorded, true);
   assert.equal(result.status, "completed");
 });
+
+test("a verified commercial disposition ends recovery without a lead or a patient alert", async () => {
+  const result = await processInboundRecoveryJob(job, {now,
+    getLatestInboundReplyMarkerImpl:async()=>({status:"completed",found:false}),
+    processImpl:async()=>Response.json({leadRecorded:false,ignored:true,terminalDisposition:"commercial_terminal",
+      automaticWorkFinished:true,recoveryStatus:"completed"}),
+    completeInboundRecoveryImpl:async(_job,{outcome})=>{ assert.equal(outcome,"commercial_terminal");return {status:"completed"}; },
+    rescheduleInboundRecoveryImpl:async()=>assert.fail("terminal event must not retry")});
+  assert.equal(result.status,"completed");
+});
