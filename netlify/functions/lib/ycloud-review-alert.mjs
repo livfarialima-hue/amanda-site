@@ -28,6 +28,10 @@ function limitText(value, maximumLength) {
     .join("");
 }
 
+function templateText(value, maximumLength) {
+  return limitText(String(value || "").replace(/\s+/gu, " "), maximumLength);
+}
+
 function normalizePhone(value) {
   const compact = String(value || "").replace(/[\s()-]/g, "");
   return /^\+\d{8,15}$/.test(compact) ? compact : null;
@@ -350,7 +354,7 @@ export async function sendYCloudReviewAlert(
                 {
                   type: "text",
                   text:
-                    limitText(patientName, 120) ||
+                    templateText(patientName, 120) ||
                     "Não informado",
                 },
                 {
@@ -362,7 +366,7 @@ export async function sendYCloudReviewAlert(
                 {
                   type: "text",
                   text:
-                    limitText(
+                    templateText(
                       alertMessageText,
                       MAX_ALERT_TEXT_LENGTH,
                     ) || "Mensagem sem texto.",

@@ -66,7 +66,7 @@ test("review alert uses the approved template shape", async () => {
     [
       INPUT.patientName,
       INPUT.patientPhone,
-      ensureReviewAlertSuggestion(INPUT),
+      ensureReviewAlertSuggestion(INPUT).replace(/\s+/gu, " "),
     ],
   );
   assert.equal(calls[0].options.body.includes("test-key"), false);

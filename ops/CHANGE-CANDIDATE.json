@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE1-PORTAO",
-  "title": "Calibrar o portão de saída",
+  "title": "Calibrar o portão de saída e corrigir alertas de revisão",
   "status": "tested_local",
-  "baseCommit": "e267982c5518e5e76936d98e23c4c251b9c21167",
+  "baseCommit": "c1bcb4ccdf6b652c3a40f19c3f1347ba7334e56c",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -24,6 +24,8 @@
       "netlify/functions/lib/gate-patterns.mjs",
       "netlify/functions/lib/outbound-reply-gate.mjs",
       "netlify/functions/lib/outbound-reply-gate.test.mjs",
+      "netlify/functions/lib/ycloud-review-alert.mjs",
+      "netlify/functions/lib/ycloud-review-alert.test.mjs",
       "netlify/functions/ycloud-webhook.mjs",
       "ops/CHANGE-CANDIDATE.json",
       "ops/IMPACT-REGISTRY.json"
@@ -79,7 +81,7 @@
       },
       {
         "contract": "bot-decision-observability",
-        "reference": "Painel da Fase 0 e ledger das quatro semanas conferidos. Ausência histórica de blocked."
+        "reference": "Painel da Fase 0 e ledger das quatro semanas conferidos. Ausência histórica de blocked. YCloud erro 100 no terceiro parâmetro. LEADS: 1396 chaves e status nas colunas A e C, cabeçalho observado em B:Y e realinhado em A:X."
       }
     ],
     "preservedInvariants": [
