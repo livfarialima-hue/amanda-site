@@ -17,28 +17,28 @@
   "humanConfirmationRequiredForAppointments": true,
   "release": {
     "status": "published",
-    "functionalCommit": "65c8473ef72536f21eb3633fb7a316b461481448",
-    "lastObservedProductionCommit": "65c8473ef72536f21eb3633fb7a316b461481448",
-    "functionalDeployId": "6b0f617940cbce23bfbb66f7",
-    "lastObservedProductionDeployId": "6b0f617940cbce23bfbb66f7",
-    "rollbackCommit": "212b0a9ed6eaf55c94a185a326be9b7bc69a437b",
-    "rollbackDeployId": "6b0f5793dc2b838166399634",
+    "functionalCommit": "909c3fc86d89fda6caf3946d06df10e51f2f7773",
+    "lastObservedProductionCommit": "909c3fc86d89fda6caf3946d06df10e51f2f7773",
+    "functionalDeployId": "6b0f6abb1c7e1c73261ada57",
+    "lastObservedProductionDeployId": "6b0f6abb1c7e1c73261ada57",
+    "rollbackCommit": "65c8473ef72536f21eb3633fb7a316b461481448",
+    "rollbackDeployId": "6b0f617940cbce23bfbb66f7",
     "rollbackConstraint": "Novo commit/build restrito para o comportamento anterior, preservando dados, filas, recibos, Apps Script e trabalho paralelo; sem replay.",
-    "publishedAt": "2026-12-02T00:08:48Z",
+    "publishedAt": "2026-12-02T00:52:13.950Z",
     "publishedTimePrecision": "Netlify API published_at",
-    "lastVerifiedAt": "2026-12-02T00:15:17.5476067Z",
-    "candidateChangeId": "BRUNA-FASE0-QUALIDADE-SEMANAL",
+    "lastVerifiedAt": "2026-12-02T00:54:21.089Z",
+    "candidateChangeId": "BRUNA-FASE1-PORTAO",
     "candidateStatus": "published_verified",
-    "bundleVersion": "2026-11-13.1",
-    "appsScriptVersion": 170,
-    "note": "Qualidade semanal e amostra de revisão humana."
+    "bundleVersion": "2026-12-01.1",
+    "appsScriptVersion": 171,
+    "note": "Portão de saída, telemetria e alerta de revisão."
   },
   "documentation": {
     "canonicalLocalPath": "docs/estrategia-abordagem-bruna.md",
     "driveActiveFileId": "17eOwn4Z7v7josBnnPJhBHn31wY-2P1YF",
     "conversationEvalPath": "netlify/functions/lib/bruna-policy/conversation-evals.jsonl",
-    "driveProjectionSha256": "5d2f2ec505d133ffe3a17a80feffe75b7a8c3199629fa3140bddb86db558f093",
-    "driveProjectionVerifiedAt": "2026-12-02T00:15:17.5476067Z",
+    "driveProjectionSha256": "1fcf5438915ee054682ad63ef3713cc15a162ae0f9e51a3f701b39f2ba4444b1",
+    "driveProjectionVerifiedAt": "2026-12-02T00:54:21.089Z",
     "restrictedEvidence": "Archived in the authenticated private workspace; internal folder/document identifiers omitted from public metadata.",
     "status": "written_verified",
     "note": "Same existing manual projection verified byte for byte."
@@ -46,17 +46,5 @@
   "reliabilityContract": "durable-storage-conditional-writes",
   "siteContinuityContract": "website-conversation-continuity",
   "replyContinuityContract": "reply-continuity",
-  "followupCopyContract": "followup-message-copy",
-  "pendingRelease": {
-    "changeId": "BRUNA-FASE1-PORTAO",
-    "status": "tested_local",
-    "liveModelCheckRequired": true,
-    "audioTranscriptionCheckRequired": true,
-    "fullHistoryCheckRequired": true,
-    "liveModelScenarioCount": 29,
-    "baselineCommit": "e267982c5518e5e76936d98e23c4c251b9c21167",
-    "baselineDeployId": "6b0f617940cbce23bfbb66f7",
-    "baselineAppsScriptVersion": 169,
-    "bundleVersion": "2026-12-01.1"
-  }
+  "followupCopyContract": "followup-message-copy"
 }

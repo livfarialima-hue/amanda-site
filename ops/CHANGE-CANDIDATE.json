@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE1-PORTAO",
   "title": "Calibrar o portão de saída e corrigir alertas de revisão",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "c1bcb4ccdf6b652c3a40f19c3f1347ba7334e56c",
   "authorization": {
     "recording": "external_release_preflight",
@@ -11,14 +11,18 @@
   },
   "risk": {
     "level": "high",
-    "externalWritesPerformed": false,
+    "externalWritesPerformed": true,
     "patientEffects": true
   },
   "scope": {
     "files": [
       "apps-script/clinica-liv-leads/OperationalEvents.gs",
       "apps-script/clinica-liv-leads/OperationalEvents.test.mjs",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
       "docs/estrategia-abordagem-bruna.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
       "netlify/functions/lib/bruna-policy/CHANGELOG.md",
       "netlify/functions/lib/bruna-policy/manifest.json",
       "netlify/functions/lib/gate-patterns.mjs",
@@ -130,7 +134,6 @@
     "telemetry": "2396 testes integrais. 93 focados. Comparação local do agregador nas quatro semanas: resultados e IDs amostrais idênticos. Produção não modificada."
   },
   "externalChecksPending": [
-    "Publicar primeiro o Apps Script e depois o Netlify somente após aprovação do commit.",
     "Conferir primeiro bloqueio natural e reconciliação da semana fechada.",
     "Medir os falsos bloqueios com revisão humana antes de afrouxar as regras."
   ],
@@ -141,5 +144,12 @@
   "monitoring": {
     "window": "Quatro semanas após publicação",
     "owner": "Daniel"
+  },
+  "release": {
+    "approvedCommit": "909c3fc86d89fda6caf3946d06df10e51f2f7773",
+    "netlifyDeployId": "6b0f6abb1c7e1c73261ada57",
+    "appsScriptVersion": 171,
+    "drivePlanSha256": "c66cd02b9ee6708a10f7fd0444d45a6060cf02ac24ed84dd954c56048fdcfff3",
+    "verifiedAt": "2026-12-02T00:54:21.089Z"
   }
 }

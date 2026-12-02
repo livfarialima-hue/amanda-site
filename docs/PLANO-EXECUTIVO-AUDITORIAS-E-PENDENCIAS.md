@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Fase 1 da Bruna publicada em 1 de dezembro de 2026
+
+Commit 909c3fc8, Netlify 6b0f6abb1c7e1c73261ada57 e Apps Script v171. O portão registra vetos de saída. O alerta de revisão normaliza os espaços dos parâmetros do modelo. Na LEADS, o cabeçalho de custos foi realinhado em A:X após validar 1.396 linhas. Um evento natural de entrega foi gravado após a correção. Verificar o primeiro alerta natural de revisão e acompanhar os vetos na amostra semanal. Referência anterior 65c8473e, deploy 6b0f617940cbce23bfbb66f7 e Apps Script v170.
+
 ## Fase 0 da Bruna publicada em 1 de dezembro de 2026
 
 Commit funcional 65c8473e, Netlify 6b0f617940cbce23bfbb66f7 e Apps Script v169 na implantação canônica. A LEADS confirmou 484 entradas e 39 avaliações disponíveis nas quatro semanas de 2 a 29 de novembro. A aba oculta foi relida integralmente e as 39 linhas de revisão têm validação de nota e motivo. A carga inicial usou a API do Sheets e o agregador publicado. A execução remota direta via clasp retornou NOT_FOUND. Para contenção, interromper o recálculo e preservar as avaliações. Referência anterior do site 212b0a9e, deploy 6b0f5793dc2b838166399634, e Apps Script v168.

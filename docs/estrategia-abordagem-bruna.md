@@ -698,7 +698,7 @@ O conjunto inicial contém padrões sintéticos de abertura, preço, foto, pausa
 
 ## 19. Métricas de qualidade e conversão
 
-**Fase 1, candidato local.** A métrica bloqueios conta uma decisão vetada pelo portão final por entrada recebida e versão da política. O mesmo turno pode ter um veto, uma revisão e um envio confirmado posterior. O bloqueio tem seu próprio tipo de evento. Falhas de transporte ficam no log operacional. O histórico anterior à instrumentação tem cobertura desconhecida.
+**Fase 1, publicada em 1 de dezembro de 2026.** A métrica bloqueios conta uma decisão vetada pelo portão final por entrada recebida e versão da política. O mesmo turno pode ter um veto, uma revisão e um envio confirmado posterior. O bloqueio tem seu próprio tipo de evento. Falhas de transporte ficam no log operacional. O histórico anterior à instrumentação tem cobertura desconhecida.
 
 **Qualidade semanal — publicada na versão 169.** O menu Central LIV → Atualizar qualidade da última semana fechada calcula a semana de segunda a domingo em São Paulo. Para recalcular uma semana histórica, a função atualizarQualidadeSemanalBruna recebe a data da segunda-feira em AAAA-MM-DD.
 
