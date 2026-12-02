@@ -28,7 +28,7 @@ import {
   buildSemanticReplyConversationAction,
 } from "./semantic-reply-policy.mjs";
 import { CONVERSATION_ACTIONS } from './conversation-action-controller.mjs';
-import { approvedProcedureInformationFacts } from "./lifting-information.mjs";
+import { approvedProcedureInformationFacts, procedureReplyExample } from "./lifting-information.mjs";
 import { assessReplyContinuity, buildReplyContinuityContext } from "./reply-continuity.mjs";
 import { replyStyleRevisionReason } from "./outbound-reply-gate.mjs";
 
@@ -1107,6 +1107,7 @@ export async function runOpenAIShadow(
             priorInteractionKnown === true,
           approvedKnowledge: normalizedLearningContext.candidates,
           approvedClinicalFacts,
+          procedureReplyExamples: approvedClinicalFacts?.facts.map(fact => procedureReplyExample(fact, procedure)).filter(Boolean) || [],
           pendingUnknownQuestion:
             normalizedLearningContext.pendingQuestion,
           replyContract: normalizedReplyContract,

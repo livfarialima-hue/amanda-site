@@ -162,7 +162,7 @@ O histórico documental integral anterior foi arquivado em área restrita. Esta 
 
 > **Fonte canônica:** este arquivo versionado é o único manual ativo do comportamento da Bruna. O Drive contém somente uma projeção de leitura deste conteúdo. Estratégia de aquisição e estado vivo seguem suas fontes próprias.
 
-**Versão:** 2026-12-01.1
+**Versão:** 2026-12-01.2
 
 Projeção ativa: 17eOwn4Z7v7josBnnPJhBHn31wY-2P1YF. O identificador não concede acesso; as permissões existentes são preservadas.
 
@@ -697,6 +697,8 @@ Regras de uso:
 O conjunto inicial contém padrões sintéticos de abertura, preço, foto, pausa, recusa por orçamento, resposta a humano, agenda, cuidado ativo, espera genérica, confirmação indevida, faixa aprovada, diagnóstico à distância e excesso de menus/links. Ele deve crescer por cobertura de situações, não por volume de cópias.
 
 ## 19. Métricas de qualidade e conversão
+
+**Conversa para consulta.** Responder primeiro à pergunta atual. Foco em face, formação, hospitais e consulta cardiológica do pacote cirúrgico entram somente quando pertinentes. Respeitar pausa e limites da agenda. Medir consultas confirmadas e realizadas por coorte.
 
 **Fase 1, publicada em 1 de dezembro de 2026.** A métrica bloqueios conta uma decisão vetada pelo portão final por entrada recebida e versão da política. O mesmo turno pode ter um veto, uma revisão e um envio confirmado posterior. O bloqueio tem seu próprio tipo de evento. Falhas de transporte ficam no log operacional. O histórico anterior à instrumentação tem cobertura desconhecida.
 

@@ -125,6 +125,33 @@ export function approvedLiftingFacialFacts({ text, procedure } = {}) {
   };
 }
 
+const procedureReplyExamples = Object.freeze({
+  "deep_plane": "Sim. A Dra. Amanda é cirurgiã plástica com atuação focada em face e realiza o lifting deep plane quando há indicação. Na consulta, ela examina o rosto e conversa com você sobre o que gostaria de mudar e o que quer preservar.",
+  "procedure_explanation": "O lifting reposiciona tecidos que dão sustentação ao rosto. Dependendo do que mudou, o planejamento pode incluir o pescoço. O que fez você começar a pesquisar o lifting?",
+  "scars": "As incisões costumam acompanhar a linha do cabelo e os contornos das orelhas. Em alguns casos também há uma incisão sob o queixo. Na avaliação, a Dra. Amanda pode mostrar onde elas ficariam no seu planejamento.",
+  "anesthesia": "Pode ser anestesia geral ou sedação. A escolha depende da extensão da cirurgia e da avaliação clínica. Se você seguir para a cirurgia, o pacote cirúrgico inclui a consulta cardiológica pré-operatória aqui na LIV.",
+  "hospital": "O lifting pode ser programado no Sírio-Libanês, no Alemão Oswaldo Cruz, no Nove de Julho ou em outra instituição adequada. A Dra. Amanda conversa com você sobre as opções depois de definir a extensão da cirurgia.",
+  "scope_comparison": "O minilifting costuma ter alcance mais limitado. O lifting facial pode incluir bochechas, mandíbula e pescoço. Se você está em dúvida entre os dois, pode chegar à consulta contando o que incomoda, mesmo sem ter escolhido um procedimento.",
+  "lifting_facial:recovery": "Algumas pessoas retomam atividades sociais leves em cerca de 10 a 14 dias. A volta à rotina é progressiva e depende da evolução. Qual atividade você tem em mente quando pensa na recuperação?",
+  "indication": "A idade, sozinha, não define a indicação. A Dra. Amanda avalia a pele, a sustentação do rosto e o que incomoda você. A consulta também pode ajudar a decidir se vale esperar.",
+  "consultation_preparation": "Leve a lista dos medicamentos que usa, os exames que já tiver e informações sobre cirurgias anteriores. Vale anotar o que você quer perguntar para aproveitar a conversa com a Dra. Amanda.",
+  "eye_face_assessment": "Sim. A Dra. Amanda examina as pálpebras, a posição das sobrancelhas e a região ao redor dos olhos. Como a atuação dela é focada em face, você pode começar contando o que mudou no seu olhar, mesmo sem saber o nome da cirurgia.",
+  "lipo_papada:neck_procedure_explanation": "A lipo de papada trata a gordura localizada abaixo do queixo. Pele, musculatura e formato do queixo também influenciam o contorno. Na avaliação, a Dra. Amanda examina esses pontos e explica o que a lipo conseguiria tratar.",
+  "platisma": "O platisma é um músculo do pescoço. A lipo atua na gordura, e a avaliação do músculo ajuda a entender se outra abordagem precisa ser discutida. O que você percebeu no contorno do pescoço?",
+  "lifting_cervical:neck_procedure_explanation": "A cervicoplastia pode tratar a pele e o músculo do pescoço, além da gordura, conforme o exame. Na consulta, a Dra. Amanda avalia pescoço, queixo e mandíbula em conjunto e explica as possibilidades para a sua queixa.",
+  "lipo_papada:surgical_setting": "A anestesia e o local da lipo são definidos depois da avaliação, conforme a extensão do procedimento. Você pode levar essa dúvida à consulta e entender como seria feito o seu planejamento.",
+  "lifting_cervical:surgical_setting": "Entre as opções estão Sírio-Libanês, Alemão Oswaldo Cruz e Nove de Julho. O hospital é definido conforme o planejamento da cirurgia e a estrutura necessária para o caso.",
+  "neck_contour": "A gordura é um dos fatores. A pele, os músculos do pescoço e o formato do queixo também influenciam o contorno. O que você percebe nessa região que gostaria de conversar com a Dra. Amanda?",
+  "lipo_papada:recovery": "Nos primeiros dias podem aparecer inchaço, sensibilidade e roxos. Atividades leves voltam aos poucos. A equipe orienta se você precisa de faixa e quando pode retomar cada atividade.",
+  "lifting_cervical:recovery": "Nos primeiros dias pode haver inchaço, sensação de tensão e curativo. A volta às atividades é gradual. Você está tentando planejar o trabalho ou algum compromisso específico?",
+  "otoplastia:recovery": "No início pode haver curativo ou faixa, inchaço e sensibilidade. A volta ao trabalho é progressiva, e atividades com risco de bater a orelha dependem de liberação da equipe."
+});
+
+export function procedureReplyExample(fact, procedure) {
+  if (procedure === "lipo_papada" && fact.topic === "neck_procedure_explanation" && fact.statement.includes("cervicoplastia")) return procedureReplyExamples.platisma;
+  return procedureReplyExamples[procedure + ":" + fact.topic] || procedureReplyExamples[fact.topic] || "";
+}
+
 export function approvedProcedureInformationFacts({ text, procedure, recentConversation = [] } = {}) {
   const request = informationRequestText({ text, recentConversation });
   const facial = approvedLiftingFacialFacts({ text: request, procedure });
@@ -170,7 +197,9 @@ export function approvedProcedureInformationFacts({ text, procedure, recentConve
     facts.push({
       topic: "surgical_setting",
       source: procedure === "lipo_papada" ? "lipo-de-papada/index.html" : "lifting-cervical/index.html",
-      statement: "A cirurgia é realizada em ambiente hospitalar, com anestesista e estrutura compatível. A instituição e o tipo de anestesia são definidos conforme o procedimento, a extensão e a avaliação clínica.",
+      statement: procedure === "lipo_papada"
+        ? "A extensão da cirurgia, a anestesia e o local são definidos após a avaliação. Os anestesistas são selecionados conforme as necessidades do caso."
+        : "A cirurgia pode ser realizada em hospitais como Sírio-Libanês, Alemão Oswaldo Cruz e Nove de Julho. Hospital e anestesia dependem da avaliação.",
     });
     boundaries.push("Não confirmar hospital reservado, anestesia individual, risco individual, internação ou alta.");
   }

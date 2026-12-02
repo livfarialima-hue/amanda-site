@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   approvedLiftingFacialFacts,
+  approvedProcedureInformationFacts,
+  procedureReplyExample,
   buildLiftingFacialInformationReply,
   liftingFacialInformationTopics,
   liftingFacialInformationReplyCode,
@@ -125,4 +127,16 @@ test("mentioning minilifting without a comparison does not invent an answer", ()
     }),
     "",
   );
+});
+
+test("consultation examples respect procedure, package and pending duration source", () => {
+  function examples(procedure, text) {
+    const selection = approvedProcedureInformationFacts({ procedure, text });
+    return (selection?.facts || []).map(fact => procedureReplyExample(fact, procedure)).filter(Boolean).join(" ");
+  }
+  assert.match(examples("lifting_facial", "Que anestesia pode ser usada?"), /pacote cirúrgico inclui a consulta cardiológica pré-operatória/);
+  assert.doesNotMatch(examples("lipo_papada", "Que anestesia pode ser usada?"), /pacote|Sírio-Libanês/);
+  assert.match(examples("lifting_cervical", "Em qual hospital?"), /planejamento/);
+  assert.equal(examples("lifting_facial", "Quanto tempo dura a cirurgia?"), "");
+  assert.equal(examples("otoplastia_infantil", "Como é a recuperação?"), "");
 });
