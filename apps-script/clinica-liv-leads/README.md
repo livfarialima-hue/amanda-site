@@ -1,5 +1,9 @@
 # Apps Script da Clínica LIV
 
+## Apps Script v170 — 1 de dezembro de 2026
+
+Na implantação canônica, a v170 incorpora a correção de roteamento de 212b0a9e sobre a v169. A fonte publicada de OpportunityStore foi baixada e comparada com a fonte aprovada. A correção administrativa individual foi executada pelo editor e conferida no CRM e nas duas abas operacionais. O recibo permanece na LEADS restrita.
+
 ## Fase 0 da Bruna publicada em 1 de dezembro de 2026
 
 Commit funcional 65c8473e, Netlify 6b0f617940cbce23bfbb66f7 e Apps Script v169 na implantação canônica. A LEADS confirmou 484 entradas e 39 avaliações disponíveis nas quatro semanas de 2 a 29 de novembro. A aba oculta foi relida integralmente e as 39 linhas de revisão têm validação de nota e motivo. A carga inicial usou a API do Sheets e o agregador publicado. A execução remota direta via clasp retornou NOT_FOUND. Para contenção, interromper o recálculo e preservar as avaliações. Referência anterior do site 212b0a9e, deploy 6b0f5793dc2b838166399634, e Apps Script v168.
