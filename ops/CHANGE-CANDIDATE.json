@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE0-QUALIDADE-SEMANAL",
   "title": "Agregação semanal de qualidade da Bruna",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "212b0a9ed6eaf55c94a185a326be9b7bc69a437b",
   "authorization": {
     "publicationAuthorizedInCommit": false,
@@ -12,7 +12,7 @@
   "risk": {
     "level": "low",
     "patientEffects": false,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "contracts": [
@@ -97,9 +97,7 @@
     ],
     "result": "2390 testes integrais e 15 testes focados aprovados. Reexecução preservou Decision ID, nota e motivo. Repetição após falha parcial completou a amostra."
   },
-  "externalChecksPending": [
-    "Publicação autorizada e verificação do painel e da amostra no ambiente da clínica"
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter a alteração na branch da Fase 0",
     "production": "Nenhuma publicação efetuada"
@@ -140,5 +138,17 @@
       "automatic": 14,
       "selectedForReview": 10
     }
-  ]
+  ],
+  "release": {
+    "reviewRows": 39,
+    "reviewRange": "N140:P178",
+    "appsScriptVersion": 169,
+    "netlifyDeployId": "6b0f617940cbce23bfbb66f7",
+    "approvedCommit": "65c8473ef72536f21eb3633fb7a316b461481448",
+    "backfill": "Sheets API with approved aggregation; clasp run-function unavailable",
+    "verifiedAt": "2026-12-02T00:15:17.5476067Z",
+    "drivePlanSha256": "a356343df74813fcad8c696e43c08a5132828cecf923f8579b2d8f4d61c86fa5",
+    "gradeAndReasonValidations": 78,
+    "panelRows": 317
+  }
 }

@@ -1,5 +1,10 @@
 # Apps Script da Clínica LIV
 
+## Fase 0 da Bruna publicada em 1 de dezembro de 2026
+
+Commit funcional 65c8473e, Netlify 6b0f617940cbce23bfbb66f7 e Apps Script v169 na implantação canônica. A LEADS confirmou 484 entradas e 39 avaliações disponíveis nas quatro semanas de 2 a 29 de novembro. A aba oculta foi relida integralmente e as 39 linhas de revisão têm validação de nota e motivo. A carga inicial usou a API do Sheets e o agregador publicado. A execução remota direta via clasp retornou NOT_FOUND. Para contenção, interromper o recálculo e preservar as avaliações. Referência anterior do site 212b0a9e, deploy 6b0f5793dc2b838166399634, e Apps Script v168.
+
+
 ## Pacote de coerência da lógica — 10/11/2026
 
 Commit funcional 9de9f447c8888edcd8fc057477e02adad2e50cc9; Netlify 6af38567abdf034950290235, pacote 2026-11-10.2. Apps Script v168 publicado em 10/11/2026 às 18h37 BRT na implantação canônica, com a mesma URL, conta de execução e acesso. Antes da escrita, 28 fontes visíveis coincidiram com a base e69bf442; após salvar e recarregar, as quatro fontes alteradas coincidiram por SHA-256 com 9de9f447c8888edcd8fc057477e02adad2e50cc9. Saúde GET 200 e POST sem segredo recusado. 133/133 testes focados e 2371/2371 na validação integral original. Sem execução de rotinas, mensagens, mudanças de acionadores ou edições de dados.
