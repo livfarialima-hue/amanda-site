@@ -109,7 +109,8 @@
       "npm.cmd run change:check",
       "npm.cmd test"
     ],
-    "checkpoint": "Primeiro incremento local. 2392 testes integrais e 74 do portão aprovados. Os seis exemplos eram allowed antes do ajuste. Fonte histórica: 692 unknown, 48 passed e 53 review."
+    "checkpoint": "Primeiro incremento local. 2392 testes integrais e 74 do portão aprovados. Os seis exemplos eram allowed antes do ajuste. Fonte histórica: 692 unknown, 48 passed e 53 review.",
+    "extracao": "Quarenta expressões existentes extraídas nas duas funções. 640 comparações com 0bf8f3fb idênticas. 75 testes focados e 2393 integrais aprovados."
   },
   "externalChecksPending": [
     "Revisão antes de publicar; medição de bloqueios e nota humana"

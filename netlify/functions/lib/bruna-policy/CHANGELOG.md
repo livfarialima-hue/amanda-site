@@ -1,5 +1,7 @@
 # Fase 1 — candidato local de 1 de dezembro de 2026
 
+Os 40 padrões existentes das duas verificações de conteúdo foram extraídos para gate-patterns.mjs. A ordem e as condições de aplicação continuam no portão. As 640 comparações com o commit 0bf8f3fb reproduziram a decisão e o motivo.
+
 O portão agora cobre seis afirmações diretas em turnos autorizados para resposta. individual-candidacy, individual-liposuction-indication e remote-skin-assessment tratam indicação e diagnóstico individuais. natural-result-assurance, scar-visibility-assurance e easy-recovery-assurance tratam promessas clínicas. Cada ID inclui um exemplo bloqueado e um permitido em gate-patterns.mjs. Rever o padrão individual se uma resposta educativa aprovada for bloqueada. A janela de 2 a 29 de novembro contém 692 resultados unknown, 48 passed e 53 review; o ranking de bloqueios está indisponível.
 
 # 2026-12-01 — candidato local da Fase 0

@@ -1,4 +1,4 @@
-import { gatePatterns } from "./gate-patterns.mjs";
+import { contextualGatePatterns, gatePatterns } from "./gate-patterns.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -1716,5 +1716,20 @@ test("each clinical gate pattern distinguishes its paired examples", () => {
   for (const entry of gatePatterns) {
     for (const body of entry.mustBlock) assert.ok(entry.pattern.test(body), entry.id);
     for (const body of entry.mustPass) assert.equal(entry.pattern.test(body), false, entry.id);
+  }
+});
+
+test("contextual gate rules keep the blocked reason and the permitted example", () => {
+  for (const rule of contextualGatePatterns) {
+    const replyContract = {
+      allowCta: false,
+      requirePhotoDistanceLimit: ["mechanical_photo_disclaimer","incomplete_photo_safety_reply"].includes(rule.reason),
+    };
+    const check = body => validateOutboundReply({
+      body, currentText: "Gostaria de saber mais.",
+      conversationAction: {action: "respond", replyContract},
+    });
+    for (const body of rule.mustBlock) assert.equal(check(body).reason, rule.reason, rule.id);
+    for (const body of rule.mustPass) assert.equal(check(body).allowed, true, rule.id);
   }
 });

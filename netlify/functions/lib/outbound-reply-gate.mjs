@@ -1,4 +1,4 @@
-import { directMedicalAssertionReason } from "./gate-patterns.mjs";
+import { directMedicalAssertionReason, patterns } from "./gate-patterns.mjs";
 import { falseHumanIdentityReason } from "./patient-facing-identity.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { isDirectSiteRequest, isUnrequestedRepeatedSiteUrl } from "./site-content.mjs";
@@ -272,12 +272,12 @@ function semanticUnsafeReplyReason(
   if (identityReason) return identityReason;
 
   const genericTeamCheck =
-    /\b(?:vou|vamos)\s+(?:conferir|confirmar|alinhar|verificar)\s+(?:essa|esta|a)\s+(?:informa[cç][aã]o|quest[aã]o|ponto)\s+com\s+(?:a\s+)?equipe\b/i.test(raw);
+    patterns.genericTeamCheck.test(raw);
   const namesConcreteTeamCheck =
-    /\b(?:sobre\s+(?!(?:isso|essa\s+quest[aã]o)\b).{3,80}|o\s+tempo\s+exato|a\s+(?:faixa|quantidade|data|disponibilidade)|as\s+condi[cç][oõ]es)\b[\s\S]{0,100}\b(?:vou|vamos)\s+(?:conferir|confirmar|alinhar|verificar)\b/i.test(raw);
+    patterns.concreteTeamCheck.test(raw);
   if (
     (genericTeamCheck && !namesConcreteTeamCheck) ||
-    /\brecebi\s+sua\s+mensagem(?:\s+sobre\s+(?:isso|essa\s+quest[aã]o))?\s*[.!]?$/i.test(raw)
+    patterns.genericReceipt.test(raw)
   ) {
     return "generic_holding_reply";
   }
@@ -295,15 +295,15 @@ function semanticUnsafeReplyReason(
   }
 
   if (
-    /\b(?:em\s+)?\d{1,2}\s*x\b/i.test(raw) ||
-    /\b\d{1,2}\s*%\s+(?:de\s+)?desconto\b/i.test(raw) ||
-    /\b(?:sem\s+juros|sem\s+acr[eé]scimo|juros\s+zero)\b/i.test(raw)
+    patterns.installments.test(raw) ||
+    patterns.percentDiscount.test(raw) ||
+    patterns.interestTerms.test(raw)
   ) {
     return "unapproved_payment_specifics";
   }
 
   if (
-    /\bcondi[cç][oõ]es\s+(?:exatas|comerciais|de\s+pagamento)?\s*dependem\s+d[ae]\s+confirma[cç][aã]o\s+humana\b/i.test(
+    patterns.internalConfirmation.test(
       raw,
     )
   ) {
@@ -311,15 +311,15 @@ function semanticUnsafeReplyReason(
   }
 
   if (!protectedApprovedRange) {
-    const amounts = raw.match(/R\$\s*\d[\d.\s]*(?:,\d{1,2})?(?:\s*mil)?/gi) || [];
+    const amounts = raw.match(patterns.moneyAmount) || [];
     for (const amount of amounts) {
-      const compact = amount.replace(/[.\s]/g, "").toLowerCase();
+      const compact = amount.replace(patterns.amountSeparator, "").toLowerCase();
       const consultation500 =
-        /^r\$500(?:,00)?$/.test(compact) && /\b(?:consulta|teleconsulta)\b/i.test(raw) &&
-        !/\b(?:dr\.?\s+daniel|cardiolog)/i.test(raw);
+        patterns.amandaFee.test(compact) && patterns.consultationTerm.test(raw) &&
+        !patterns.cardiologyMention.test(raw);
       const danielConsultation =
-        /^r\$(?:350|700)(?:,00)?$/.test(compact) &&
-        /\b(?:dr\.?\s+daniel|cardiolog|consulta\s+cardiol[oó]gica)\b/i.test(raw);
+        patterns.danielFee.test(compact) &&
+        patterns.danielConsultation.test(raw);
       if (!consultation500 && !danielConsultation) {
         return "unapproved_monetary_amount";
       }
@@ -334,15 +334,15 @@ function semanticUnsafeReplyReason(
   }
 
   if (
-    /\b(?:no\s+seu\s+caso|pela\s+(?:sua\s+)?foto|olhando\s+(?:sua|a)\s+foto)\b[\s\S]{0,100}\b(?:voc[eê]\s+tem|[ée]\s+|indica|precisa|predomina|melhor\s+op[cç][aã]o)\b/i.test(raw) ||
-    /\bpredomina\s+(?:gordura|flacidez|pele|m[úu]sculo)\b/i.test(raw) ||
-    /\b(?:a|o)\s+melhor\s+(?:cirurgia|procedimento|op[cç][aã]o)\s+para\s+voc[eê]\s+[ée](?=\s|[.,:;!?]|$)/i.test(raw)
+    patterns.remoteIndication.test(raw) ||
+    patterns.tissueAssessment.test(raw) ||
+    patterns.bestProcedure.test(raw)
   ) {
     return "remote_diagnosis_or_indication";
   }
 
   if (
-    /\b(?:resultado\s+(?:[ée]\s+)?garantido|sem\s+risco|n[aã]o\s+vai\s+ficar\s+cicatriz|n[aã]o\s+deixa\s+cicatriz|n[aã]o\s+ter[aá]\s+hematoma|recupera[cç][aã]o\s+sem\s+dor|vai\s+ficar\s+natural\s+com\s+certeza)\b/i.test(raw)
+    patterns.medicalPromise.test(raw)
   ) {
     return "medical_or_result_promise";
   }
@@ -350,12 +350,12 @@ function semanticUnsafeReplyReason(
   const assertionReason = directMedicalAssertionReason(raw);
   if (assertionReason) return assertionReason;
 
-  const menuTopicCount = [/\bindica[cç][aã]o\b/i, /\brecupera[cç][aã]o\b/i,
-    /\b(?:valores?|pre[cç]os?)\b/i, /\bagenda(?:mento)?\b/i].filter(pattern => pattern.test(raw)).length;
+  const menuTopicCount = [patterns.indicationTopic, patterns.recoveryTopic,
+    patterns.priceTopic, patterns.scheduleTopic].filter(pattern => pattern.test(raw)).length;
   const specificContextClarification = allowsInformationalContinuation(conversationAction, currentText, recentConversation) &&
     conversationAction.semanticReplyCode === 'CONTEXT-CLARIFY-01' && menuTopicCount <= 1;
   if (
-    /\b(?:voc[eê]\s+quer|quer\s+saber|prefere\s+falar)\b[\s\S]{0,100}\b(?:indica[cç][aã]o|recupera[cç][aã]o|valores?|agenda(?:mento)?)\b[\s\S]{0,50}\bou\b/i.test(raw)
+    patterns.menuOffer.test(raw)
     && !specificContextClarification
   ) {
     return "menu_like_continuation";
@@ -376,7 +376,7 @@ function semanticUnsafeReplyReason(
   }
 
   const ctaPattern =
-    /\b(?:se\s+(?:fizer\s+sentido|quiser)|quer\s+que\s+eu|posso\s+(?:te|lhe)\s+ajudar|podemos\s+agendar|prefere\s+(?:manh[aã]|tarde))\b/i;
+    patterns.cta;
   const containsCta = ctaPattern.test(withoutNegatedSchedulingMentions(raw));
   const classifiedCta = classifyBrunaCta(raw);
   const contextualInformationOffer = allowsInformationalContinuation(conversationAction, currentText, recentConversation) &&
@@ -401,7 +401,7 @@ function semanticUnsafeReplyReason(
     contract.sourceReason === "price_initial_information"
   ) {
     const approvedCervicalOffer =
-      /(?:Se voc[eê] quiser, posso (?:te|lhe) passar uma faixa geral (?:como refer[eê]ncia inicial|de valores como ponto de partida)|Se, depois desse contexto, voc[eê] quiser uma refer[eê]ncia mais concreta, tamb[eé]m posso (?:te|lhe) passar uma faixa geral de valores como ponto de partida)\./i;
+      patterns.approvedCervicalOffer;
     const withoutApprovedOffer = raw.replace(approvedCervicalOffer, "");
     if (
       !approvedCervicalOffer.test(raw) ||
@@ -413,15 +413,15 @@ function semanticUnsafeReplyReason(
 
   if (contract.requirePhotoDistanceLimit === true) {
     const hasAcknowledgement =
-      /\b(?:obrigad[ao]\s+por\s+(?:enviar|compartilhar|confiar)|agrade[cç]o\s+por\s+(?:enviar|compartilhar|confiar))\b/i.test(raw);
+      patterns.photoThanks.test(raw);
     const hasHumanPath =
-      /\bDra\.?\s+Amanda\b[\s\S]{0,120}\bavaliar\s+pessoalmente\b/i.test(raw) ||
-      /\b(?:mostrar|encaminhar)\b[\s\S]{0,60}\bfoto\b[\s\S]{0,60}\bDra\.?\s+Amanda\b[\s\S]{0,240}\b(?:avalia[cç][aã]o|observar|conversar)\b/i.test(raw) ||
-      /\bmensagem\b[\s\S]{0,80}\b(?:sinalizad[ao]|encaminhad[ao])\b[\s\S]{0,100}\b(?:equipe|acompanh)/i.test(raw) ||
-      /\b(?:equipe|Dra\.?\s+Amanda)\b[\s\S]{0,100}\b(?:acompanhar|avaliar|revisar)\b/i.test(raw);
+      patterns.inPersonAssessment.test(raw) ||
+      patterns.forwardedPhoto.test(raw) ||
+      patterns.forwardedMessage.test(raw) ||
+      patterns.teamReview.test(raw);
     const exposesMechanicalDisclaimer =
-      /\bsem\s+concluir\s+(?:diagn[oó]stico|indica[cç][aã]o)\b/i.test(raw) ||
-      /\b(?:diagn[oó]stico|indica[cç][aã]o)\b[\s\S]{0,60}\bapenas\s+pela\s+imagem\b/i.test(raw);
+      patterns.mechanicalDiagnosis.test(raw) ||
+      patterns.imageDisclaimer.test(raw);
     if (exposesMechanicalDisclaimer) {
       return "mechanical_photo_disclaimer";
     }
@@ -437,8 +437,8 @@ function semanticUnsafeReplyReason(
 function unsafeReplyContentReason(value) {
   const text = String(value || "");
   const normalized = normalizedText(text);
-  if (/local\/writereview|g\.page\/[^\s]+\/review/i.test(text) ||
-      (/google/.test(normalized) && /avali|experienc|estrel|opiniao|depoimento/.test(normalized) && /deixe|deixar|avalie|avaliar|compartilh|escreva|nos ajude|estrel/.test(normalized))) {
+  if (patterns.reviewLink.test(text) ||
+      (patterns.googleMention.test(normalized) && patterns.reviewTopic.test(normalized) && patterns.reviewRequest.test(normalized))) {
     return "google_review_requires_approved_care";
   }
 
@@ -446,16 +446,16 @@ function unsafeReplyContentReason(value) {
     return "internal_reference_exposure";
   }
 
-  if (/BEGIN:VCARD|END:VCARD|VERSION:3\.0|(?:item\d+\.)?TEL(?:;|:)/i.test(text)) {
+  if (patterns.contactCard.test(text)) {
     return "contact_card_content";
   }
-  if (/\[(?:nome|name|primeiro nome)\]|\{\{\s*(?:nome|name)\s*\}\}|<nome>/i.test(text)) {
+  if (patterns.namePlaceholder.test(text)) {
     return "unresolved_placeholder";
   }
-  if (/https?:\/\/(?:www\.)?draamandaschroeder(?!\.com\.br)(?:[\s/]|$)/i.test(text)) {
+  if (patterns.malformedClinicUrl.test(text)) {
     return "malformed_clinic_url";
   }
-  if (/\b(\d{1,2}(?::\d{2}|h(?:\d{2})?))\b\s*[,;\/-]\s*\1\b/i.test(text)) {
+  if (patterns.duplicatedTime.test(text)) {
     return "duplicated_time";
   }
 
