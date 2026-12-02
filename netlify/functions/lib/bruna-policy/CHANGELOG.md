@@ -1,5 +1,7 @@
 # Fase 1 — candidato local de 1 de dezembro de 2026
 
+No candidato 2026-12-01.1, a recusa do portão final grava outbound_reply_blocked com o código da regra, a versão e a entrada de origem. O painel conta a decisão por versão, preserva o envio ou encaminhamento posterior e trata a repetição pelo par Event ID e Tipo usado no ledger. A publicação requer atualizar primeiro o leitor e o coletor do Apps Script.
+
 Os 40 padrões existentes das duas verificações de conteúdo foram extraídos para gate-patterns.mjs. A ordem e as condições de aplicação continuam no portão. As 640 comparações com o commit 0bf8f3fb reproduziram a decisão e o motivo.
 
 O portão agora cobre seis afirmações diretas em turnos autorizados para resposta. individual-candidacy, individual-liposuction-indication e remote-skin-assessment tratam indicação e diagnóstico individuais. natural-result-assurance, scar-visibility-assurance e easy-recovery-assurance tratam promessas clínicas. Cada ID inclui um exemplo bloqueado e um permitido em gate-patterns.mjs. Rever o padrão individual se uma resposta educativa aprovada for bloqueada. A janela de 2 a 29 de novembro contém 692 resultados unknown, 48 passed e 53 review; o ranking de bloqueios está indisponível.

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE1-PORTAO",
   "title": "Calibrar o portão de saída",
-  "status": "implementing_local",
+  "status": "tested_local",
   "baseCommit": "e267982c5518e5e76936d98e23c4c251b9c21167",
   "authorization": {
     "recording": "external_release_preflight",
@@ -16,16 +16,22 @@
   },
   "scope": {
     "files": [
-      "ops/CHANGE-CANDIDATE.json",
-      "ops/IMPACT-REGISTRY.json",
-      "netlify/functions/lib/outbound-reply-gate.mjs",
+      "apps-script/clinica-liv-leads/OperationalEvents.gs",
+      "apps-script/clinica-liv-leads/OperationalEvents.test.mjs",
+      "docs/estrategia-abordagem-bruna.md",
+      "netlify/functions/lib/bruna-policy/CHANGELOG.md",
+      "netlify/functions/lib/bruna-policy/manifest.json",
       "netlify/functions/lib/gate-patterns.mjs",
+      "netlify/functions/lib/outbound-reply-gate.mjs",
       "netlify/functions/lib/outbound-reply-gate.test.mjs",
-      "netlify/functions/lib/bruna-policy/CHANGELOG.md"
+      "netlify/functions/ycloud-webhook.mjs",
+      "ops/CHANGE-CANDIDATE.json",
+      "ops/IMPACT-REGISTRY.json"
     ],
     "contracts": [
       "change-governance",
-      "bruna-conversation-safety"
+      "bruna-conversation-safety",
+      "bot-decision-observability"
     ]
   },
   "impact": {
@@ -58,6 +64,7 @@
       "netlify/functions/lib/semantic-reply-policy.mjs",
       "netlify/functions/lib/surgical-price-review.mjs",
       "netlify/functions/lib/whatsapp-automation.mjs",
+      "netlify/functions/lib/ycloud-review-alert.mjs",
       "netlify/functions/scheduled-followup.mjs",
       "netlify/functions/ycloud-webhook.mjs"
     ],
@@ -69,6 +76,10 @@
       {
         "contract": "bruna-conversation-safety",
         "reference": "LEADS: 793 eventos nas quatro semanas, nenhum marcado blocked. Sem ranking para relaxamento."
+      },
+      {
+        "contract": "bot-decision-observability",
+        "reference": "Painel da Fase 0 e ledger das quatro semanas conferidos. Ausência histórica de blocked."
       }
     ],
     "preservedInvariants": [
@@ -77,9 +88,10 @@
     ]
   },
   "verification": {
-    "status": "in_progress",
+    "status": "passed_local",
     "commands": [
       "git diff --check",
+      "node --test netlify/functions/lib/ai-usage.test.mjs netlify/functions/lib/operational-log-safety.test.mjs netlify/functions/lib/openai-shadow.test.mjs",
       "node --test netlify/functions/lib/appointment-review-webhook.test.mjs netlify/functions/lib/automation-identity-guard.test.mjs netlify/functions/lib/pediatric-handoff-webhook.test.mjs",
       "node --test netlify/functions/lib/bruna-aprendizado-clinico.integration.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
       "node --test netlify/functions/lib/bruna-autonomia.integration.test.mjs apps-script/clinica-liv-leads/KnowledgeBase.test.mjs",
@@ -103,17 +115,22 @@
       "node --test netlify/functions/lib/interaction-continuity.test.mjs",
       "node --test netlify/functions/lib/knowledge-learning.test.mjs",
       "node --test netlify/functions/lib/overnight-webhook.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs",
+      "node --test netlify/functions/lib/professional-registry.test.mjs netlify/functions/lib/external-professional-context.test.mjs netlify/functions/lib/appointment-confirmation.test.mjs netlify/functions/lib/human-review-envelope.test.mjs apps-script/clinica-liv-leads/OperationalEvents.test.mjs apps-script/clinica-liv-leads/AgendaCuidados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
       "node --test netlify/functions/lib/protected-facts.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs",
       "node --test netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
       "npm.cmd run architecture:check",
       "npm.cmd run change:check",
+      "npm.cmd run ops:check",
       "npm.cmd test"
     ],
     "checkpoint": "Primeiro incremento local. 2392 testes integrais e 74 do portão aprovados. Os seis exemplos eram allowed antes do ajuste. Fonte histórica: 692 unknown, 48 passed e 53 review.",
-    "extracao": "Quarenta expressões existentes extraídas nas duas funções. 640 comparações com 0bf8f3fb idênticas. 75 testes focados e 2393 integrais aprovados."
+    "extracao": "Quarenta expressões existentes extraídas nas duas funções. 640 comparações com 0bf8f3fb idênticas. 75 testes focados e 2393 integrais aprovados.",
+    "telemetry": "2396 testes integrais. 93 focados. Comparação local do agregador nas quatro semanas: resultados e IDs amostrais idênticos. Produção não modificada."
   },
   "externalChecksPending": [
-    "Revisão antes de publicar; medição de bloqueios e nota humana"
+    "Publicar primeiro o Apps Script e depois o Netlify somente após aprovação do commit.",
+    "Conferir primeiro bloqueio natural e reconciliação da semana fechada.",
+    "Medir os falsos bloqueios com revisão humana antes de afrouxar as regras."
   ],
   "rollback": {
     "production": "Restaurar o pacote funcional anterior preservando filas e dados",

@@ -29,6 +29,7 @@ const OPERATIONAL_EVENT_HEADERS = Object.freeze([
 
 const OPERATIONAL_EVENT_TYPES = Object.freeze([
   "automatic_reply_sent",
+  "outbound_reply_blocked",
   "human_reply_sent",
   "human_handoff_queued",
   "automation_paused",
@@ -226,6 +227,22 @@ function normalizarEventoOperacional_(input) {
 }
 
 function resolverOportunidadeEventoOperacional_(spreadsheet, event) {
+  if (event.type === "outbound_reply_blocked") {
+    // A first inquiry may have no assigned opportunity. Its exact inbound ID
+    // still identifies the turn, even if this phone has several opportunities.
+    const inbound = spreadsheet.getSheetByName(CONFIG.eventSheetName);
+    if (!event.parentEventId || !inbound || inbound.getLastRow() < 2) {
+      return { ok: false, reason: "inbound_event_required" };
+    }
+    const parent = inbound.getRange(2, 2, inbound.getLastRow() - 1, 1)
+      .createTextFinder(event.parentEventId).matchEntireCell(true).matchCase(true).findNext();
+    if (!parent) return { ok: false, reason: "inbound_event_required" };
+    const [opportunityId, professional] = inbound.getRange(parent.getRow(), 7, 1, 2).getDisplayValues()[0];
+    if (event.opportunityId && opportunityId && event.opportunityId !== opportunityId) {
+      return { ok: false, reason: "opportunity_conflict" };
+    }
+    return { ok: true, opportunityId, professional };
+  }
   if (event.opportunityId) {
     const resolution = resolverOportunidadeCanonica_(spreadsheet, {
       opportunityId: event.opportunityId,
@@ -747,16 +764,21 @@ function agregarQualidadeSemanal_(entradas, eventos, inicio, fim, catalogo, cand
     const data = parseDataEventoOperacional_(linha[5]);
     if (!data || data < turno.data || !linha[0] || !OPERATIONAL_EVENT_TYPES.includes(linha[3]) ||
         (linha[2] && turno.oportunidade && linha[2] !== turno.oportunidade)) { invalidas++; continue; }
-    if (data >= fim || vistos.has(linha[0])) continue;
-    vistos.add(linha[0]);
+    const chaveEvento = JSON.stringify([linha[0], linha[3]]);
+    if (data >= fim || vistos.has(chaveEvento)) continue;
+    vistos.add(chaveEvento);
     turno.eventos.push({ data, linha });
+  }
+  function grupoDaPolitica(linha) {
+    const versao = /^\d{4}-\d{2}-\d{2}\.\d{1,3}$/.test(linha[18]) ? linha[18] : ausente;
+    if (!grupos.has(versao)) grupos.set(versao, criarGrupo());
+    return grupos.get(versao);
   }
   for (const turno of turnos.values()) {
     const linhas = turno.eventos.sort((a,b) => a.data-b.data || String(a.linha[0]).localeCompare(String(b.linha[0]))).map(e => e.linha);
-    const decisao = linhas.find(l => l[12] || l[18]) || [];
-    const versao = /^\d{4}-\d{2}-\d{2}\.\d{1,3}$/.test(decisao[18]) ? decisao[18] : ausente;
-    if (!grupos.has(versao)) grupos.set(versao, criarGrupo());
-    const g = grupos.get(versao);
+    const desfecho = linhas.find(l => l[3] !== "outbound_reply_blocked" && (l[12] || l[18]));
+    const decisao = desfecho || linhas.find(l => l[18]) || [];
+    const g = grupoDaPolitica(decisao);
     g.entradas++;
     if (linhas.length) g.vinculadas++;
     const auto = linhas.some(l => l[3] === "automatic_reply_sent");
@@ -768,7 +790,7 @@ function agregarQualidadeSemanal_(entradas, eventos, inicio, fim, catalogo, cand
         }
       }
     }
-    const rota = codigo("rotas", decisao[12]);
+    const rota = codigo("rotas", desfecho && desfecho[12]);
     incrementar(g.rotas, rota);
     const etapa = enumEventoOperacional_(decisao[11], OPERATIONAL_JOURNEY_PHASES, ausente);
     const familia = codigo("familias", String(decisao[14] || "").split("-")[0]);
@@ -783,14 +805,14 @@ function agregarQualidadeSemanal_(entradas, eventos, inicio, fim, catalogo, cand
     const revisoes = new Map(), bloqueios = new Map();
     for (const l of linhas) {
       if (!l[8]) continue;
-      if (l[12] === "human_review") revisoes.set(l[8], l);
+      if (l[3] !== "outbound_reply_blocked" && l[12] === "human_review") revisoes.set(l[8], l);
       if (l[16] === "blocked") bloqueios.set(l[8], l);
     }
     for (const l of revisoes.values()) {
       incrementar(g.revisoes, codigo("motivos", l[13]));
       incrementar(g.sugestoes, codigo("situacoes", l[25]));
     }
-    for (const l of bloqueios.values()) incrementar(g.bloqueios, codigo("motivosGate", l[17]));
+    for (const l of bloqueios.values()) incrementar(grupoDaPolitica(l).bloqueios, codigo("motivosGate", l[17]));
   }
   function ranking(obj) {
     return Object.entries(obj).sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0])).slice(0,15);
@@ -836,7 +858,22 @@ function lerQualidadeSemanalBruna_(planilha, segundaFeira, candidatos) {
     rotas: ["standard_reply","human_review","daniel_greeting_and_alert","ignore"],
     familias: ["LIFTING","MARKETING","UNKNOWN","AMANDA","ORG","KB","ADMIN","DANIEL","OTOPLASTY","BLEF"],
     situacoes: ["ready_for_human_review","ready_in_context","none_safe","not_applicable"],
-    motivosGate: ["completed","human_review_alert_queued","appointment_review_queued","unknown_review_alert_delivered"],
+    motivosGate: [
+      "completed","human_review_alert_queued","appointment_review_queued","unknown_review_alert_delivered",
+      "reply_too_long","empty_reply","empty_semantic_reply","google_review_requires_approved_care",
+      "internal_reference_exposure","contact_card_content","unresolved_placeholder","malformed_clinic_url",
+      "duplicated_time","pending_human_commitment_acknowledged","conversation_action_blocks_reply",
+      "patient_decision_pause","patient_closed_or_deferred","patient_answer_belongs_to_human_context",
+      "planned_reply_restarts_context","reply_continuity_no_progress","substantially_repeated_reply","repeated_resource",
+      "surgical_range_not_authorized","surgical_range_already_sent","surgical_range_procedure_mismatch",
+      "unapproved_monetary_amount","mechanical_result_disclaimer","mechanical_safety_disclaimer",
+      "internal_policy_disclosure","internal_review_disclosure","false_human_identity","generic_holding_reply",
+      "consultation_credit_claim","tax_benefit_claim","reimbursement_promise","unapproved_payment_specifics",
+      "internal_confirmation_language","unverified_appointment_confirmation","remote_diagnosis_or_indication",
+      "medical_or_result_promise","menu_like_continuation","too_many_questions_for_context",
+      "too_many_links_for_context","cta_not_allowed_for_context","cta_type_not_allowed_for_context",
+      "mechanical_photo_disclaimer","incomplete_photo_safety_reply"
+    ],
     motivos: ["unknown_digest","knowledge","known_procedure","known_patient_active_care","lifting_price_range_direct",
       "amanda_scheduling_without_procedure","price_without_confirmed_procedure","short_direct_initial_inquiry",
       "open_question_for_ai","unsupported_or_empty_message","official_instagram_request","consultation_information_request",

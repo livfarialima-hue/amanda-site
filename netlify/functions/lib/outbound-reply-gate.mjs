@@ -905,6 +905,7 @@ export async function sendControlledPatientReply(
   if (!validation.allowed) {
     return {
       status: "blocked",
+      gateResult: "blocked",
       errorCode: validation.reason,
     };
   }

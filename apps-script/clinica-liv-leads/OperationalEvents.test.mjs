@@ -34,7 +34,7 @@ function load() {
       "normalizarEventoOperacional_, percentileOperacional_, " +
       "parseDataEventoOperacional_, minutosUteisSlaOperacional_, " +
       "auditarSlaOperacionalInterno_, atualizarResumoSlaOperacionalInterno_, " +
-      "OPERATIONAL_EVENT_TYPES };",
+      "resolverOportunidadeEventoOperacional_, OPERATIONAL_EVENT_TYPES };",
     sandbox,
   );
   return sandbox.__test;
@@ -358,7 +358,7 @@ function semana(entradas, eventos) {
   const agregar = vm.runInNewContext(source + "\nagregarQualidadeSemanal_", {Date});
   return agregar(entradas, eventos, new Date("2026-11-02T03:00Z"), new Date("2026-11-09T03:00Z"),
     {rotas:["human_review","standard_reply"], familias:["ADMIN"], motivos:["review_required"],
-      motivosGate:["unsafe"], situacoes:["none_safe"]});
+      motivosGate:["unsafe","medical_or_result_promise"], situacoes:["none_safe"]});
 }
 const instante = "2026-11-03T12:00Z";
 function entrada(id) { return ["",id,"",instante,"","","opp","amanda","valid"]; }
@@ -506,4 +506,40 @@ test("sample candidates come only from linked automatic sends with a technical d
   const agg=vm.runInNewContext(source+"\nagregarQualidadeSemanal_",{Date});
   agg([entrada("a")],rows,new Date("2026-11-02T03:00Z"),new Date("2026-11-09T03:00Z"),{},candidates);
   assert.deepEqual([...candidates],["evt_valid12345"]);
+});
+
+test("a blocked attempt, handoff and subsequent send remain distinct on replay", () => {
+  const block = evento("shared","a","outbound_reply_blocked","standard_reply");
+  block[17]="medical_or_result_promise";
+  const handoff = evento("shared","a","human_handoff_queued","human_review");
+  handoff[16]="review";
+  const sent = evento("shared","a","automatic_reply_sent","standard_reply");
+  sent[16]="passed";
+  const group=semana([entrada("a")],[block,block,handoff,sent,sent]).versoes["2026-11-02.1"];
+  assert.equal(group.entradas,1);
+  assert.equal(group.automaticas,1);
+  assert.equal(group.rotas.human_review,1);
+  assert.equal(group.revisoes[0][1],1);
+  assert.equal(group.bloqueios.length,1);
+  assert.deepEqual(Array.from(group.bloqueios[0]),["medical_or_result_promise",1]);
+});
+
+test("gate observations use the exact inbound identity even before assignment", () => {
+  const resolve = load().resolverOportunidadeEventoOperacional_;
+  let identity = ["",""];
+  const finder = {
+    matchEntireCell(flag) { assert.equal(flag,true); return this; },
+    matchCase(flag) { assert.equal(flag,true); return this; },
+    findNext() { return {getRow:()=>2}; },
+  };
+  const sheet = {getLastRow:()=>2, getRange:(r,c) => c===2 ? {
+    createTextFinder(id) { assert.equal(id,"inbound-a"); return finder; },
+  } : {getDisplayValues:()=>[identity]}};
+  const db = {getSheetByName:()=>sheet};
+  const event = {type:"outbound_reply_blocked",parentEventId:"inbound-a"};
+  assert.equal(resolve(db,event).opportunityId,"");
+  identity = ["opp-a","amanda"];
+  assert.equal(resolve(db,event).opportunityId,"opp-a");
+  assert.equal(resolve(db,{...event,opportunityId:"opp-b"}).reason,"opportunity_conflict");
+  assert.equal(resolve(db,{...event,parentEventId:""}).ok,false);
 });

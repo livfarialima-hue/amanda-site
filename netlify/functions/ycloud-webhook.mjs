@@ -1324,7 +1324,7 @@ function operationalDecisionMetadata({
   };
 }
 
-async function recordAutomaticReplyOperationally({
+export async function recordAutomaticReplyOperationally({
   result,
   eventId,
   parentEventId,
@@ -1332,23 +1332,33 @@ async function recordAutomaticReplyOperationally({
   phone,
   professional,
   decisionTrace = {},
-}) {
-  if (!["completed", "duplicate"].includes(result?.status)) return;
+}, record = recordOperationalEvent) {
+  const gateBlocked = result?.status === "blocked" && result.gateResult === "blocked";
+  const sent = result?.status === "completed" ||
+    (result?.status === "duplicate" && result.errorCode === "already_sent");
+  if (!sent && !gateBlocked) return;
   try {
-    await recordOperationalEvent({
+    const receipt = await record({
       eventId,
       parentEventId,
       opportunityId,
-      phone,
+      phone: gateBlocked ? undefined : phone,
       professional,
-      type: "automatic_reply_sent",
+      type: gateBlocked ? "outbound_reply_blocked" : "automatic_reply_sent",
       source: "bruna",
       at: new Date().toISOString(),
       outcome: result.status,
-      gateResult: "passed",
-      gateReason: result.status,
-      ...decisionTrace,
+      policyVersion: BRUNA_RUNTIME_VERSION.policyVersion,
+      ...(gateBlocked ? {
+        journeyPhase: decisionTrace.journeyPhase,
+        replyCode: decisionTrace.replyCode,
+        route: decisionTrace.route,
+        latencyMs: Number.isFinite(decisionTrace.latencyMs) ? decisionTrace.latencyMs : undefined,
+      } : decisionTrace),
+      gateResult: gateBlocked ? "blocked" : "passed",
+      gateReason: gateBlocked ? result.errorCode : result.status,
     });
+    if (!receipt?.ok) throw new Error("operational_event_unconfirmed");
   } catch (error) {
     writeOperationalLog({
       source: "operational_event_write_failed",

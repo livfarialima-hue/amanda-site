@@ -1,8 +1,8 @@
 {
-  "bundleVersion": "2026-11-13.1",
-  "promptVersion": "bruna-concierge-2026-11-13.1",
+  "bundleVersion": "2026-12-01.1",
+  "promptVersion": "bruna-concierge-2026-12-01.1",
   "schemaVersion": "lead-opportunity-v1",
-  "knowledgeSnapshot": "kb-2026-11-13.1",
+  "knowledgeSnapshot": "kb-2026-12-01.1",
   "identityRole": "assistente_virtual_da_clinica_liv",
   "regressionBaselinePath": "netlify/functions/lib/bruna-policy/regression-baseline.json",
   "regressionBaselineVersion": "2026-09-14.1",
@@ -46,5 +46,17 @@
   "reliabilityContract": "durable-storage-conditional-writes",
   "siteContinuityContract": "website-conversation-continuity",
   "replyContinuityContract": "reply-continuity",
-  "followupCopyContract": "followup-message-copy"
+  "followupCopyContract": "followup-message-copy",
+  "pendingRelease": {
+    "changeId": "BRUNA-FASE1-PORTAO",
+    "status": "tested_local",
+    "liveModelCheckRequired": true,
+    "audioTranscriptionCheckRequired": true,
+    "fullHistoryCheckRequired": true,
+    "liveModelScenarioCount": 29,
+    "baselineCommit": "e267982c5518e5e76936d98e23c4c251b9c21167",
+    "baselineDeployId": "6b0f617940cbce23bfbb66f7",
+    "baselineAppsScriptVersion": 169,
+    "bundleVersion": "2026-12-01.1"
+  }
 }

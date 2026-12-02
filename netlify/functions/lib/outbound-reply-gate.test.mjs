@@ -1733,3 +1733,28 @@ test("contextual gate rules keep the blocked reason and the permitted example", 
     for (const body of rule.mustPass) assert.equal(check(body).allowed, true, rule.id);
   }
 });
+
+test("only a content veto records a blocked attempt, separately from transport and dispatch", async () => {
+  const { recordAutomaticReplyOperationally } = await import("../ycloud-webhook.mjs");
+  const blocked = await sendControlledPatientReply({
+    eventId:"evt_synthetic", body:"O resultado é garantido.", currentText:"Pode me orientar?",
+    conversationAction:respond,
+  });
+  const entries=[];
+  const record = async event => { entries.push(event); return {ok:true}; };
+  const trace = result => recordAutomaticReplyOperationally({
+    result, eventId:"evt_synthetic", parentEventId:"evt_parent", opportunityId:"opp_synthetic",
+    decisionTrace:{gateResult:"passed",gateReason:"completed"},
+  },record);
+  await trace(blocked);
+  await trace({status:"blocked",errorCode:"reply_claim_unavailable"});
+  await trace({status:"duplicate",errorCode:"delivery_uncertain"});
+  await trace({status:"duplicate",errorCode:"already_processing"});
+  await trace({status:"completed"});
+  await trace({status:"duplicate",errorCode:"already_sent"});
+  assert.deepEqual(entries.map(e=>[e.type,e.gateResult,e.gateReason]),[
+    ["outbound_reply_blocked","blocked","medical_or_result_promise"],
+    ["automatic_reply_sent","passed","completed"],["automatic_reply_sent","passed","duplicate"],
+  ]);
+  assert.ok(entries.every(e=>e.parentEventId==="evt_parent" && e.policyVersion && !("body" in e)));
+});
