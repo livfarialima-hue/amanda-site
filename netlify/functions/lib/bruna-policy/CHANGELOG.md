@@ -1,3 +1,7 @@
+# Fase 1 — candidato local de 1 de dezembro de 2026
+
+O portão agora cobre seis afirmações diretas em turnos autorizados para resposta. individual-candidacy, individual-liposuction-indication e remote-skin-assessment tratam indicação e diagnóstico individuais. natural-result-assurance, scar-visibility-assurance e easy-recovery-assurance tratam promessas clínicas. Cada ID inclui um exemplo bloqueado e um permitido em gate-patterns.mjs. Rever o padrão individual se uma resposta educativa aprovada for bloqueada. A janela de 2 a 29 de novembro contém 692 resultados unknown, 48 passed e 53 review; o ranking de bloqueios está indisponível.
+
 # 2026-12-01 — candidato local da Fase 0
 
 O Apps Script reúne métricas semanais de qualidade e prepara até dez envios automáticos para avaliação humana na aba Revisões do Bot.

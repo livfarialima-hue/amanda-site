@@ -524,6 +524,7 @@
         "netlify/functions/scheduled-followup.mjs"
       ],
       "coveredPaths": [
+        "netlify/functions/lib/gate-patterns.mjs",
         "apps-script/clinica-liv-leads/Code.gs",
         "apps-script/clinica-liv-leads/Code.schema.test.mjs",
         "apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs",

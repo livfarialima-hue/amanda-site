@@ -1,3 +1,4 @@
+import { directMedicalAssertionReason } from "./gate-patterns.mjs";
 import { falseHumanIdentityReason } from "./patient-facing-identity.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { isDirectSiteRequest, isUnrequestedRepeatedSiteUrl } from "./site-content.mjs";
@@ -345,6 +346,9 @@ function semanticUnsafeReplyReason(
   ) {
     return "medical_or_result_promise";
   }
+
+  const assertionReason = directMedicalAssertionReason(raw);
+  if (assertionReason) return assertionReason;
 
   const menuTopicCount = [/\bindica[cç][aã]o\b/i, /\brecupera[cç][aã]o\b/i,
     /\b(?:valores?|pre[cç]os?)\b/i, /\bagenda(?:mento)?\b/i].filter(pattern => pattern.test(raw)).length;

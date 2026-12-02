@@ -1,3 +1,4 @@
+import { gatePatterns } from "./gate-patterns.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -1688,3 +1689,32 @@ for (const failure of ['false', 'throw']) {
     assert.equal((await sendControlledPatientReply(input,deps)).errorCode,'already_sent');
   });
 }
+
+test("blocks individual indications and unqualified medical assurances in a response turn", () => {
+  const check = body => validateOutboundReply({
+    body, currentText: "Gostaria de saber mais sobre o procedimento.",
+    conversationAction: {action:"respond", replyContract:{allowCta:false,maxLinks:0}},
+  });
+  for (const [body, reason] of [
+    ["Você é uma ótima candidata.", "remote_diagnosis_or_indication"],
+    ["No seu caso a lipo resolveria.", "remote_diagnosis_or_indication"],
+    ["Parece excesso de pele.", "remote_diagnosis_or_indication"],
+    ["O resultado fica bem natural.", "medical_or_result_promise"],
+    ["A cicatriz fica quase invisível.", "medical_or_result_promise"],
+    ["A recuperação é tranquila.", "medical_or_result_promise"],
+  ]) {
+    assert.equal(check(body).reason, reason, body);
+  }
+  for (const body of [
+    "A Dra. Amanda avalia a indicação na consulta.",
+    "Não dá para afirmar que a cicatriz fica quase invisível.",
+    "Na consulta, a Dra. Amanda avalia se você é uma ótima candidata.",
+    "A recuperação varia de pessoa para pessoa.",
+  ]) assert.equal(check(body).allowed, true, body);
+});
+test("each clinical gate pattern distinguishes its paired examples", () => {
+  for (const entry of gatePatterns) {
+    for (const body of entry.mustBlock) assert.ok(entry.pattern.test(body), entry.id);
+    for (const body of entry.mustPass) assert.equal(entry.pattern.test(body), false, entry.id);
+  }
+});
