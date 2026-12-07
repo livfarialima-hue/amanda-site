@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-CONVERSAO-CONSULTA",
   "title": "Conversa para a primeira consulta",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "0eefb367b011233a6cea6a3a06ac8cef7a991ecc",
   "authorization": {
     "recording": "external_release_preflight",
@@ -11,12 +11,14 @@
   },
   "risk": {
     "level": "high",
-    "externalWritesPerformed": false,
+    "externalWritesPerformed": true,
     "patientEffects": true
   },
   "scope": {
     "files": [
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
       "docs/estrategia-abordagem-bruna.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
       "netlify/functions/lib/bruna-policy/CHANGELOG.md",
       "netlify/functions/lib/bruna-policy/manifest.json",
       "netlify/functions/lib/conversation-guidelines.mjs",
@@ -221,9 +223,7 @@
     ],
     "status": "passed_local"
   },
-  "externalChecksPending": [
-    "Conferir build hospedado, versão pública e projeções."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "production": "Restaurar o deploy funcional anterior da Bruna preservando dados e filas.",
     "local": "Reverter os padrões individualmente"
@@ -231,5 +231,12 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Sete dias e coorte de consultas realizadas após maturação"
+  },
+  "release": {
+    "approvedCommit": "75df97ab1b8d3d4b3c6cef406e421ab28e18a95e",
+    "netlifyDeployId": "6b0f719531d87c312d425068",
+    "appsScriptVersion": 171,
+    "drivePlanSha256": "a98078eefa6080abdf44244624a933b724c3fbbef7994411c2d12376a8ab8bcc",
+    "verifiedAt": "2026-12-07T23:27:06.055Z"
   }
 }

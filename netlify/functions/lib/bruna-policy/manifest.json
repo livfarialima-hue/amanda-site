@@ -17,28 +17,28 @@
   "humanConfirmationRequiredForAppointments": true,
   "release": {
     "status": "published",
-    "functionalCommit": "909c3fc86d89fda6caf3946d06df10e51f2f7773",
-    "lastObservedProductionCommit": "909c3fc86d89fda6caf3946d06df10e51f2f7773",
-    "functionalDeployId": "6b0f6abb1c7e1c73261ada57",
-    "lastObservedProductionDeployId": "6b0f6abb1c7e1c73261ada57",
-    "rollbackCommit": "65c8473ef72536f21eb3633fb7a316b461481448",
-    "rollbackDeployId": "6b0f617940cbce23bfbb66f7",
+    "functionalCommit": "75df97ab1b8d3d4b3c6cef406e421ab28e18a95e",
+    "lastObservedProductionCommit": "75df97ab1b8d3d4b3c6cef406e421ab28e18a95e",
+    "functionalDeployId": "6b0f719531d87c312d425068",
+    "lastObservedProductionDeployId": "6b0f719531d87c312d425068",
+    "rollbackCommit": "909c3fc86d89fda6caf3946d06df10e51f2f7773",
+    "rollbackDeployId": "6b0f6abb1c7e1c73261ada57",
     "rollbackConstraint": "Novo commit/build restrito para o comportamento anterior, preservando dados, filas, recibos, Apps Script e trabalho paralelo; sem replay.",
-    "publishedAt": "2026-12-02T00:52:13.950Z",
+    "publishedAt": "2026-12-02T01:21:21.884Z",
     "publishedTimePrecision": "Netlify API published_at",
-    "lastVerifiedAt": "2026-12-02T00:54:21.089Z",
-    "candidateChangeId": "BRUNA-FASE1-PORTAO",
+    "lastVerifiedAt": "2026-12-07T23:27:06.055Z",
+    "candidateChangeId": "BRUNA-CONVERSAO-CONSULTA",
     "candidateStatus": "published_verified",
-    "bundleVersion": "2026-12-01.1",
+    "bundleVersion": "2026-12-01.2",
     "appsScriptVersion": 171,
-    "note": "Portão de saída, telemetria e alerta de revisão."
+    "note": "Conversa contextual para consulta com diferenciais da Amanda."
   },
   "documentation": {
     "canonicalLocalPath": "docs/estrategia-abordagem-bruna.md",
     "driveActiveFileId": "17eOwn4Z7v7josBnnPJhBHn31wY-2P1YF",
     "conversationEvalPath": "netlify/functions/lib/bruna-policy/conversation-evals.jsonl",
-    "driveProjectionSha256": "1fcf5438915ee054682ad63ef3713cc15a162ae0f9e51a3f701b39f2ba4444b1",
-    "driveProjectionVerifiedAt": "2026-12-02T00:54:21.089Z",
+    "driveProjectionSha256": "9734b9d884e933eb73ae626770f959ebb881701df7a86471b3ca3c5d311ac252",
+    "driveProjectionVerifiedAt": "2026-12-07T23:27:06.055Z",
     "restrictedEvidence": "Archived in the authenticated private workspace; internal folder/document identifiers omitted from public metadata.",
     "status": "written_verified",
     "note": "Same existing manual projection verified byte for byte."
@@ -46,14 +46,5 @@
   "reliabilityContract": "durable-storage-conditional-writes",
   "siteContinuityContract": "website-conversation-continuity",
   "replyContinuityContract": "reply-continuity",
-  "followupCopyContract": "followup-message-copy",
-  "pendingRelease": {
-    "changeId": "BRUNA-CONVERSAO-CONSULTA",
-    "status": "tested_local",
-    "liveModelCheckRequired": true,
-    "audioTranscriptionCheckRequired": true,
-    "fullHistoryCheckRequired": true,
-    "liveModelScenarioCount": 29,
-    "bundleVersion": "2026-12-01.2"
-  }
+  "followupCopyContract": "followup-message-copy"
 }

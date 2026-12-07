@@ -1,5 +1,9 @@
 # WhatsApp Clínica LIV — rotina operacional
 
+## Conversão da primeira consulta · dezembro de 2026
+
+Commit 75df97ab, deploy 6b0f719531d87c312d425068, versão 2026-12-01.2. Exemplos educativos por procedimento e diferenciais da Amanda contextualizados. Acompanhar consultas confirmadas e realizadas por coorte. Rollback funcional 909c3fc8, deploy 6b0f6abb1c7e1c73261ada57. Apps Script v171.
+
 ## Fase 1 da Bruna publicada em 1 de dezembro de 2026
 
 Commit 909c3fc8, Netlify 6b0f6abb1c7e1c73261ada57 e Apps Script v171. O portão registra vetos de saída. O alerta de revisão normaliza os espaços dos parâmetros do modelo. Na LEADS, o cabeçalho de custos foi realinhado em A:X após validar 1.396 linhas. Um evento natural de entrega foi gravado após a correção. Verificar o primeiro alerta natural de revisão e acompanhar os vetos na amostra semanal. Referência anterior 65c8473e, deploy 6b0f617940cbce23bfbb66f7 e Apps Script v170.
