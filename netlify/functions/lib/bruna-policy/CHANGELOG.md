@@ -1,5 +1,7 @@
 # Fase 1 — candidato local de 1 de dezembro de 2026
 
+Etapa 2A — O catálogo approved-facts.json preserva os fatos educativos da versão 2026-12-01.2. source aponta ao trecho versionado de produção e sourceHash autentica o texto exato desse trecho. referencePage preserva a referência histórica, quando disponível. approved descreve o uso legado; approvedBy e approvedAt ficam nulos quando não há recibo nominal. Novas frases literais do site exigem a revisão da etapa B.
+
 2026-12-01.2 — Redação contextual por procedimento e diferenciais verificados da Dra. Amanda. Preserva vetos, preços e agenda.
 
 No candidato 2026-12-01.1, a recusa do portão final grava outbound_reply_blocked com o código da regra, a versão e a entrada de origem. O painel conta a decisão por versão, preserva o envio ou encaminhamento posterior e trata a repetição pelo par Event ID e Tipo usado no ledger. A publicação requer atualizar primeiro o leitor e o coletor do Apps Script.

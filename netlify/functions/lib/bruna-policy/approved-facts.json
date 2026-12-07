@@ -1,0 +1,491 @@
+[
+  {
+    "id": "lifting_facial.deep_plane",
+    "procedure": [
+      "lifting_facial"
+    ],
+    "topic": "deep_plane",
+    "statement": "Sim, a Dra. Amanda realiza lifting facial com abordagem deep plane quando há indicação. A escolha é feita na avaliação, conforme a anatomia, as regiões a tratar e os objetivos de cada pessoa.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L75",
+    "sourceHash": "sha256:1c6f183b7a46d09b1fbde1824a41e62b49b70634bccea924e3ea3fb0bc053d6e",
+    "referencePage": "lifting-facial/index.html",
+    "boundaries": [
+      "Não informar uma duração numérica exata sem uma referência aprovada.",
+      "Não concluir indicação individual pelo WhatsApp.",
+      "Realizar uma abordagem quando indicada não confirma que ela seja adequada para essa pessoa nem que seja superior às demais.",
+      "Não confirmar anestesia, hospital reservado, cicatriz, resultado ou alta para um caso individual; não descrever etapas operatórias nem inventar equipamentos ou credenciais.",
+      "Não prometer que o minilifting terá cicatriz menor, recuperação mais rápida ou será suficiente para o caso individual.",
+      "A avaliação pode inclusive concluir que a cirurgia ainda não está indicada."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lifting_facial.procedure_explanation",
+    "procedure": [
+      "lifting_facial"
+    ],
+    "topic": "procedure_explanation",
+    "statement": "O lifting facial reposiciona os tecidos da face e pode incluir o pescoço, conforme o planejamento. A extensão e a abordagem são definidas na avaliação, considerando a anatomia e os objetivos de cada pessoa.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L76",
+    "sourceHash": "sha256:0ef2827a0ad20201a87a1a89dab22bc9af1f2e0b3bf152b0a7fe08ec40fa29fc",
+    "referencePage": "lifting-facial/index.html",
+    "boundaries": [
+      "Não informar uma duração numérica exata sem uma referência aprovada.",
+      "Não concluir indicação individual pelo WhatsApp.",
+      "Realizar uma abordagem quando indicada não confirma que ela seja adequada para essa pessoa nem que seja superior às demais.",
+      "Não confirmar anestesia, hospital reservado, cicatriz, resultado ou alta para um caso individual; não descrever etapas operatórias nem inventar equipamentos ou credenciais.",
+      "Não prometer que o minilifting terá cicatriz menor, recuperação mais rápida ou será suficiente para o caso individual.",
+      "A avaliação pode inclusive concluir que a cirurgia ainda não está indicada."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lifting_facial.scars",
+    "procedure": [
+      "lifting_facial"
+    ],
+    "topic": "scars",
+    "statement": "As incisões do lifting facial costumam acompanhar a linha do cabelo e os contornos das orelhas. Conforme o planejamento, podem se estender atrás das orelhas ou incluir uma incisão abaixo do queixo. A posição e a extensão são discutidas na avaliação.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L77",
+    "sourceHash": "sha256:51128cdaa841bf24418d4af0247d7e506f5669af3570846d84df56384aec1e45",
+    "referencePage": "lifting-facial/index.html",
+    "boundaries": [
+      "Não informar uma duração numérica exata sem uma referência aprovada.",
+      "Não concluir indicação individual pelo WhatsApp.",
+      "Realizar uma abordagem quando indicada não confirma que ela seja adequada para essa pessoa nem que seja superior às demais.",
+      "Não confirmar anestesia, hospital reservado, cicatriz, resultado ou alta para um caso individual; não descrever etapas operatórias nem inventar equipamentos ou credenciais.",
+      "Não prometer que o minilifting terá cicatriz menor, recuperação mais rápida ou será suficiente para o caso individual.",
+      "A avaliação pode inclusive concluir que a cirurgia ainda não está indicada."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lifting_facial.anesthesia",
+    "procedure": [
+      "lifting_facial"
+    ],
+    "topic": "anesthesia",
+    "statement": "No lifting facial, pode ser usada anestesia geral ou sedação, conforme a extensão da cirurgia, os procedimentos associados, a estrutura e a avaliação clínica. A definição é individualizada pela equipe.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L78",
+    "sourceHash": "sha256:c2f192e5e7dcd2adffe8fb93d0288ad95d4e9f7ef2ee9a76340cf5c61df5b12a",
+    "referencePage": "lifting-facial/index.html",
+    "boundaries": [
+      "Não informar uma duração numérica exata sem uma referência aprovada.",
+      "Não concluir indicação individual pelo WhatsApp.",
+      "Realizar uma abordagem quando indicada não confirma que ela seja adequada para essa pessoa nem que seja superior às demais.",
+      "Não confirmar anestesia, hospital reservado, cicatriz, resultado ou alta para um caso individual; não descrever etapas operatórias nem inventar equipamentos ou credenciais.",
+      "Não prometer que o minilifting terá cicatriz menor, recuperação mais rápida ou será suficiente para o caso individual.",
+      "A avaliação pode inclusive concluir que a cirurgia ainda não está indicada."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lifting_facial.hospital",
+    "procedure": [
+      "lifting_facial"
+    ],
+    "topic": "hospital",
+    "statement": "A Dra. Amanda opera em hospitais como Sírio-Libanês, Alemão Oswaldo Cruz e Nove de Julho, além de outras instituições selecionadas com estrutura compatível. O local depende do procedimento e do planejamento de cada caso.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L79",
+    "sourceHash": "sha256:b21d1222345fefc6bcd6b663b87e8c1c7452be0bbeda64599e4542af97be4411",
+    "referencePage": "lifting-facial/index.html",
+    "boundaries": [
+      "Não informar uma duração numérica exata sem uma referência aprovada.",
+      "Não concluir indicação individual pelo WhatsApp.",
+      "Realizar uma abordagem quando indicada não confirma que ela seja adequada para essa pessoa nem que seja superior às demais.",
+      "Não confirmar anestesia, hospital reservado, cicatriz, resultado ou alta para um caso individual; não descrever etapas operatórias nem inventar equipamentos ou credenciais.",
+      "Não prometer que o minilifting terá cicatriz menor, recuperação mais rápida ou será suficiente para o caso individual.",
+      "A avaliação pode inclusive concluir que a cirurgia ainda não está indicada."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lifting_facial.scope_comparison",
+    "procedure": [
+      "lifting_facial",
+      "mini_lifting"
+    ],
+    "topic": "scope_comparison",
+    "statement": "O minilifting costuma ser considerado quando as alterações são mais localizadas e a anatomia permite uma abordagem de menor extensão. O lifting facial possibilita um planejamento mais amplo, podendo envolver bochechas, contorno da mandíbula, terço inferior do rosto e, conforme o caso, o pescoço.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L88",
+    "sourceHash": "sha256:74f2f5a233fe681cf03cb9e15feab02f615a64d92a16403306a32dca40736df4",
+    "referencePage": null,
+    "boundaries": [
+      "Não informar uma duração numérica exata sem uma referência aprovada.",
+      "Não concluir indicação individual pelo WhatsApp.",
+      "Realizar uma abordagem quando indicada não confirma que ela seja adequada para essa pessoa nem que seja superior às demais.",
+      "Não confirmar anestesia, hospital reservado, cicatriz, resultado ou alta para um caso individual; não descrever etapas operatórias nem inventar equipamentos ou credenciais.",
+      "Não prometer que o minilifting terá cicatriz menor, recuperação mais rápida ou será suficiente para o caso individual.",
+      "A avaliação pode inclusive concluir que a cirurgia ainda não está indicada."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lifting_facial.duration",
+    "procedure": [
+      "lifting_facial"
+    ],
+    "topic": "duration",
+    "statement": "A duração da cirurgia varia conforme o planejamento — somente face, face e pescoço ou algum procedimento associado — e é definida depois da avaliação.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L95",
+    "sourceHash": "sha256:577ce77bf1ba7c41961188359a7cc8a1eab2417dacd91c354a2a6e6ce806f379",
+    "referencePage": null,
+    "boundaries": [
+      "Não informar uma duração numérica exata sem uma referência aprovada.",
+      "Não concluir indicação individual pelo WhatsApp.",
+      "Realizar uma abordagem quando indicada não confirma que ela seja adequada para essa pessoa nem que seja superior às demais.",
+      "Não confirmar anestesia, hospital reservado, cicatriz, resultado ou alta para um caso individual; não descrever etapas operatórias nem inventar equipamentos ou credenciais.",
+      "Não prometer que o minilifting terá cicatriz menor, recuperação mais rápida ou será suficiente para o caso individual.",
+      "A avaliação pode inclusive concluir que a cirurgia ainda não está indicada."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lifting_facial.recovery",
+    "procedure": [
+      "lifting_facial"
+    ],
+    "topic": "recovery",
+    "statement": "Na primeira semana, são comuns inchaço, roxos, curativos e necessidade de apoio. Alguns pacientes retomam atividades sociais leves em cerca de 10 a 14 dias e a rotina, progressivamente, entre 3 e 4 semanas. Inchaço residual, sensibilidade e cicatrizes ainda evoluem por alguns meses.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L102",
+    "sourceHash": "sha256:1a97333cf80184c0cc4165ebee3ba3bbda002ccb0608fd6d4788b8bcf546a9d9",
+    "referencePage": null,
+    "boundaries": [
+      "Não informar uma duração numérica exata sem uma referência aprovada.",
+      "Não concluir indicação individual pelo WhatsApp.",
+      "Realizar uma abordagem quando indicada não confirma que ela seja adequada para essa pessoa nem que seja superior às demais.",
+      "Não confirmar anestesia, hospital reservado, cicatriz, resultado ou alta para um caso individual; não descrever etapas operatórias nem inventar equipamentos ou credenciais.",
+      "Não prometer que o minilifting terá cicatriz menor, recuperação mais rápida ou será suficiente para o caso individual.",
+      "A avaliação pode inclusive concluir que a cirurgia ainda não está indicada."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lifting_facial.indication",
+    "procedure": [
+      "lifting_facial"
+    ],
+    "topic": "indication",
+    "statement": "Não existe uma idade única. Em geral, o lifting pode fazer sentido quando há queda das bochechas, perda da linha da mandíbula ou flacidez na parte inferior da face e no pescoço. Alterações discretas ou ligadas principalmente a textura, manchas, linhas finas ou perda isolada de volume podem indicar outro caminho — ou que ainda não seja o momento de operar.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L109",
+    "sourceHash": "sha256:b5a78c6f80019fce27362e58625fb16ca89f88705cf84d816dc0c198e7c2a41a",
+    "referencePage": null,
+    "boundaries": [
+      "Não informar uma duração numérica exata sem uma referência aprovada.",
+      "Não concluir indicação individual pelo WhatsApp.",
+      "Realizar uma abordagem quando indicada não confirma que ela seja adequada para essa pessoa nem que seja superior às demais.",
+      "Não confirmar anestesia, hospital reservado, cicatriz, resultado ou alta para um caso individual; não descrever etapas operatórias nem inventar equipamentos ou credenciais.",
+      "Não prometer que o minilifting terá cicatriz menor, recuperação mais rápida ou será suficiente para o caso individual.",
+      "A avaliação pode inclusive concluir que a cirurgia ainda não está indicada."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "consultation_preparation",
+    "procedure": [
+      "*"
+    ],
+    "topic": "consultation_preparation",
+    "statement": "Para a consulta, leve informações de saúde, a relação dos medicamentos, informações sobre cirurgias anteriores, exames que já tiver e as dúvidas que deseja esclarecer.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L163",
+    "sourceHash": "sha256:76e1225ae916fc4476afd28351c6a5f62d740d8f33baac40173ae3dd2f08dc55",
+    "referencePage": "conteudos/consulta-cirurgia-plastica/index.html",
+    "boundaries": [
+      "Não solicitar novos exames, interpretar resultados, orientar suspensão de medicamento ou dar preparo para uma cirurgia. Exigências individuais dependem da equipe."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "eye_face_assessment",
+    "procedure": [
+      "lifting_facial",
+      "mini_lifting",
+      "avaliacao_facial",
+      "blefaroplastia"
+    ],
+    "topic": "eye_face_assessment",
+    "statement": "Na avaliação do olhar, a Dra. Amanda observa as pálpebras, a posição das sobrancelhas e a relação com o restante do rosto. A pessoa não precisa chegar sabendo qual cirurgia fazer; as possibilidades são discutidas após o exame.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L171",
+    "sourceHash": "sha256:42c0f1f053800793a6e17373eaa8164c920f97cf8a1a90d5d6ce59e18a8f994d",
+    "referencePage": "blefaroplastia/index.html",
+    "boundaries": [
+      "Não escolher cirurgia, concluir indicação ou atribuir a causa do olhar caído pelo relato, texto ou foto.",
+      "Não equiparar olhar caído a excesso de pele nem sugerir associação de cirurgias. Sintomas novos, alteração da visão e cuidado em andamento seguem os bloqueios clínicos existentes.",
+      "Usar o fato específico para avançar após a descrição, sem repetir toda a explicação da consulta nem obrigar a pessoa a escolher entre pálpebras e rosto."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lipo_papada.explanation",
+    "procedure": [
+      "lipo_papada"
+    ],
+    "topic": "neck_procedure_explanation",
+    "statement": "A lipo de papada remove gordura localizada abaixo do queixo. Quando há flacidez de pele ou alterações do platisma, retirar apenas gordura pode não tratar todos os componentes do contorno. A Dra. Amanda avalia essas situações para definir se outra abordagem é necessária.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L186",
+    "sourceHash": "sha256:7980026df43ac1fe53d6a3de329bd0527fbab9eb8852f8bfdb86a421841e1e86",
+    "referencePage": "lipo-de-papada/index.html",
+    "boundaries": [
+      "Não escolher técnica, concluir indicação, nem afirmar que lipo ou tratamento do platisma seja suficiente para essa pessoa.",
+      "A explicação de uma associação não autoriza transferir preço de cervicoplastia para lipo isolada ou platismoplastia isolada; valores dependem da política de preço separada.",
+      "Não descrever etapas operatórias individuais nem prometer resultado, alta ou duração de internação."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lipo_papada.setting",
+    "procedure": [
+      "lipo_papada"
+    ],
+    "topic": "surgical_setting",
+    "statement": "A extensão da cirurgia, a anestesia e o local são definidos após a avaliação. Os anestesistas são selecionados conforme as necessidades do caso.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L201",
+    "sourceHash": "sha256:82917074006b5a7a129590d3a08164112b5f4b92520566cc098effc948fa4dc8",
+    "referencePage": "lipo-de-papada/index.html",
+    "boundaries": [
+      "Não confirmar hospital reservado, anestesia individual, risco individual, internação ou alta."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lifting_cervical.explanation",
+    "procedure": [
+      "lifting_cervical"
+    ],
+    "topic": "neck_procedure_explanation",
+    "statement": "A lipo de papada trata a gordura localizada abaixo do queixo. A cervicoplastia pode tratar também a flacidez da pele e o músculo platisma. Essas abordagens podem ser associadas no planejamento do pescoço, conforme o exame; a necessidade e a extensão de cada parte são definidas na avaliação.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L187",
+    "sourceHash": "sha256:86bd3d9a4ed26c0fb265d2827ebe0e67bb0c37e3d4300f2e569bed4d0883058e",
+    "referencePage": "lifting-cervical/index.html",
+    "boundaries": [
+      "Não escolher técnica, concluir indicação, nem afirmar que lipo ou tratamento do platisma seja suficiente para essa pessoa.",
+      "A explicação de uma associação não autoriza transferir preço de cervicoplastia para lipo isolada ou platismoplastia isolada; valores dependem da política de preço separada.",
+      "Não descrever etapas operatórias individuais nem prometer resultado, alta ou duração de internação."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lifting_cervical.setting",
+    "procedure": [
+      "lifting_cervical"
+    ],
+    "topic": "surgical_setting",
+    "statement": "A cirurgia pode ser realizada em hospitais como Sírio-Libanês, Alemão Oswaldo Cruz e Nove de Julho. Hospital e anestesia dependem da avaliação.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L202",
+    "sourceHash": "sha256:e2bb566dbbc9a4acc6ef495b448e25b14adec26d6f7ca6d5b96e0ae5272bd93d",
+    "referencePage": "lifting-cervical/index.html",
+    "boundaries": [
+      "Não confirmar hospital reservado, anestesia individual, risco individual, internação ou alta."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lipo_papada.platisma",
+    "procedure": [
+      "lipo_papada"
+    ],
+    "topic": "neck_procedure_explanation",
+    "statement": "A lipo de papada trata a gordura localizada abaixo do queixo. A cervicoplastia pode tratar também a flacidez da pele e o músculo platisma. Essas abordagens podem ser associadas no planejamento do pescoço, conforme o exame; a necessidade e a extensão de cada parte são definidas na avaliação.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L187",
+    "sourceHash": "sha256:86bd3d9a4ed26c0fb265d2827ebe0e67bb0c37e3d4300f2e569bed4d0883058e",
+    "referencePage": "lipo-de-papada/index.html",
+    "boundaries": [
+      "Não escolher técnica, concluir indicação, nem afirmar que lipo ou tratamento do platisma seja suficiente para essa pessoa.",
+      "A explicação de uma associação não autoriza transferir preço de cervicoplastia para lipo isolada ou platismoplastia isolada; valores dependem da política de preço separada.",
+      "Não descrever etapas operatórias individuais nem prometer resultado, alta ou duração de internação."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "neck_contour",
+    "procedure": [
+      "lifting_facial",
+      "mini_lifting",
+      "avaliacao_facial",
+      "lipo_papada",
+      "lifting_cervical"
+    ],
+    "topic": "neck_contour",
+    "statement": "A papada pode ter relação com gordura, flacidez da pele, músculos e formato do queixo, em combinações diferentes. Essas diferenças são consideradas no exame para discutir as possibilidades de tratamento.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L213",
+    "sourceHash": "sha256:31afa2fb632fd7ba5656cf83d03f2ff8bfe559f1f44e56e8938e43a85c6f5b5a",
+    "referencePage": "conteudos/papada-contorno-cervical/index.html",
+    "boundaries": [
+      "Não concluir a causa, a indicação de lipo ou de lifting, nem a necessidade de cirurgia para essa pessoa.",
+      "O relato sobre peso ou emagrecimento não autoriza recomendar perder peso, estabelecer uma meta ou condicionar a consulta.",
+      "Não avaliar o corpo nem confirmar gordura localizada a partir de texto ou foto. Usar apenas contexto educativo geral."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lipo_papada.recovery",
+    "procedure": [
+      "lipo_papada"
+    ],
+    "topic": "recovery",
+    "statement": "Nos primeiros dias da lipo de papada, pode haver inchaço, sensibilidade e roxos. A melhora é gradual e o retorno às atividades leves depende da evolução. A necessidade de faixa e as liberações são orientadas individualmente pela equipe.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L226",
+    "sourceHash": "sha256:2497aa0fc5bddd56690751252050a5d18273267e47e87b0f07f002378875b548",
+    "referencePage": "lipo-de-papada/index.html#recuperacao",
+    "boundaries": [
+      "Contexto educativo para quem está pesquisando, não orientação de pós-operatório individual.",
+      "Não prescrever cuidados, posição, medicamento, exercícios, curativo ou tempo de uso de faixa.",
+      "Não definir liberação ou prazo individual; sintomas, complicações e cuidado em andamento exigem a equipe."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "lifting_cervical.recovery",
+    "procedure": [
+      "lifting_cervical"
+    ],
+    "topic": "recovery",
+    "statement": "Nos primeiros dias do lifting cervical, pode haver inchaço, sensação de tensão e curativos. O inchaço e os roxos diminuem gradualmente; a volta às atividades leves depende da evolução e do tipo de cirurgia. As orientações e os retornos são individualizados pela equipe.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L230",
+    "sourceHash": "sha256:a5548d7b43aa40dadba53245b6dfea0f74205bf573a6952b3c645be5eb1c80e3",
+    "referencePage": "lifting-cervical/index.html#recuperacao",
+    "boundaries": [
+      "Contexto educativo para quem está pesquisando, não orientação de pós-operatório individual.",
+      "Não prescrever cuidados, posição, medicamento, exercícios, curativo ou tempo de uso de faixa.",
+      "Não definir liberação ou prazo individual; sintomas, complicações e cuidado em andamento exigem a equipe."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  },
+  {
+    "id": "otoplastia.recovery",
+    "procedure": [
+      "otoplastia"
+    ],
+    "topic": "recovery",
+    "statement": "Nos primeiros dias da otoplastia, curativo ou faixa, inchaço e sensibilidade podem fazer parte da recuperação. Escola e trabalho retornam progressivamente; atividades com risco de trauma dependem de liberação da equipe. Cuidados com a incisão e uso da faixa são orientados para cada caso.",
+    "source": "git:75df97ab1b8d3d4b3c6cef406e421ab28e18a95e:netlify/functions/lib/lifting-information.mjs#L234",
+    "sourceHash": "sha256:258f0f6f75ade7b05b5329ef97369a9ef9d4fcbb54e0fe5692da54983e55ccc2",
+    "referencePage": "otoplastia/index.html#recuperacao",
+    "boundaries": [
+      "Contexto educativo para quem está pesquisando, não orientação de pós-operatório individual.",
+      "Não prescrever cuidados, posição, medicamento, exercícios, curativo ou tempo de uso de faixa.",
+      "Não definir liberação ou prazo individual; sintomas, complicações e cuidado em andamento exigem a equipe."
+    ],
+    "risk": "low",
+    "automatic": true,
+    "status": "approved",
+    "approvedBy": null,
+    "approvedAt": null,
+    "version": "2026-12-01.2",
+    "provenance": "existing_production_policy"
+  }
+]

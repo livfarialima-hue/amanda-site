@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -139,4 +140,21 @@ test("consultation examples respect procedure, package and pending duration sour
   assert.match(examples("lifting_cervical", "Em qual hospital?"), /planejamento/);
   assert.equal(examples("lifting_facial", "Quanto tempo dura a cirurgia?"), "");
   assert.equal(examples("otoplastia_infantil", "Como é a recuperação?"), "");
+});
+
+test("migrated catalog preserves provenance, boundaries and integrity of each production statement", () => {
+  const catalog = JSON.parse(readFileSync(new URL("./bruna-policy/approved-facts.json", import.meta.url)));
+  const migrated = catalog.filter(entry => entry.provenance === "existing_production_policy" && entry.version === "2026-12-01.2");
+  assert.equal(migrated.length, 20);
+  assert.equal(new Set(catalog.map(entry => entry.id)).size, catalog.length);
+  for (const entry of migrated) {
+    assert.ok(entry.procedure.length && entry.topic && entry.statement && entry.version);
+    assert.ok(entry.boundaries.length && entry.boundaries.every(limit => typeof limit === "string" && limit.trim()));
+    assert.equal(entry.provenance, "existing_production_policy");
+    assert.match(entry.source, /^git:[a-f0-9]{40}:.+#L[0-9]+$/);
+    assert.equal(entry.sourceHash, "sha256:" + createHash("sha256").update(entry.statement).digest("hex"));
+    assert.equal(entry.status, "approved");
+    assert.equal(entry.risk, "low");
+    assert.equal(entry.automatic, true);
+  }
 });

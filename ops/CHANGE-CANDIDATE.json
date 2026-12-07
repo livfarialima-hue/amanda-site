@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "BRUNA-CONVERSAO-CONSULTA",
-  "title": "Conversa para a primeira consulta",
-  "status": "published_verified",
-  "baseCommit": "0eefb367b011233a6cea6a3a06ac8cef7a991ecc",
+  "changeId": "BRUNA-FASE2A-CATALOGO",
+  "title": "Migrar os fatos educativos existentes para catálogo versionado",
+  "status": "tested_local",
+  "baseCommit": "f2a6cb27d2770d733d9bcb8ba99d37ba17f9b981",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -11,39 +11,92 @@
   },
   "risk": {
     "level": "high",
-    "externalWritesPerformed": true,
+    "externalWritesPerformed": false,
     "patientEffects": true
   },
   "scope": {
     "files": [
-      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
-      "docs/estrategia-abordagem-bruna.md",
-      "docs/whatsapp-clinica-liv-operacao.md",
       "netlify/functions/lib/bruna-policy/CHANGELOG.md",
-      "netlify/functions/lib/bruna-policy/manifest.json",
-      "netlify/functions/lib/conversation-guidelines.mjs",
+      "netlify/functions/lib/bruna-policy/approved-facts.json",
       "netlify/functions/lib/lifting-information.mjs",
       "netlify/functions/lib/lifting-information.test.mjs",
-      "netlify/functions/lib/openai-shadow.mjs",
       "ops/CHANGE-CANDIDATE.json",
       "ops/IMPACT-REGISTRY.json"
     ],
     "contracts": [
+      "site-editorial-copy",
       "change-governance",
       "bruna-conversation-safety",
-      "patient-journey-funnel-followups",
       "google-ads-acquisition-conversion",
       "bruna-conversion-experience",
-      "patient-lifecycle-governance",
       "bruna-regression-governance",
       "website-conversation-continuity",
       "reply-continuity",
-      "followup-message-copy",
-      "bruna-global-price-reference"
+      "followup-message-copy"
     ]
   },
   "impact": {
     "consumers": [
+      "abdominoplastia/index.html",
+      "avaliacao-facial/index.html",
+      "blefaroplastia/index.html",
+      "braquioplastia/index.html",
+      "conteudos/blefaroplastia-quando-faz-sentido/index.html",
+      "conteudos/botox-preenchimento-bioestimulador/index.html",
+      "conteudos/como-escolher-protese-de-mama/index.html",
+      "conteudos/consulta-cirurgia-plastica/index.html",
+      "conteudos/lifting-facial-ou-injetaveis/index.html",
+      "conteudos/lipoenxertia-facial/index.html",
+      "conteudos/naturalidade-envelhecimento/index.html",
+      "conteudos/quanto-custa-blefaroplastia-sao-paulo/index.html",
+      "conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo/index.html",
+      "conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo/index.html",
+      "conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/index.html",
+      "conteudos/quanto-custa-lifting-cervical-sao-paulo/index.html",
+      "conteudos/quanto-custa-lifting-facial-sao-paulo/index.html",
+      "conteudos/recuperacao-lifting-facial/index.html",
+      "conteudos/seguranca-cirurgia-plastica/index.html",
+      "contorno-corporal/index.html",
+      "dra-amanda-schroeder/index.html",
+      "index.html",
+      "injetaveis/index.html",
+      "lifting-cervical/index.html",
+      "lifting-facial/index.html",
+      "lip-lifting/index.html",
+      "lipo-de-papada/index.html",
+      "lipoaspiracao/index.html",
+      "mama/index.html",
+      "mamoplastia-redutora/index.html",
+      "mastopexia-com-protese/index.html",
+      "mastopexia/index.html",
+      "ninfoplastia/index.html",
+      "otoplastia-adulto/index.html",
+      "otoplastia-infantil/index.html",
+      "otoplastia/index.html",
+      "pos-bariatrica/index.html",
+      "procedimentos/index.html",
+      "protese-de-mama/index.html",
+      "conteudos/cicatrizes-cirurgia-de-mama/index.html",
+      "conteudos/cirurgia-plastica-apos-emagrecimento/index.html",
+      "conteudos/como-escolher-cirurgiao-plastico/index.html",
+      "conteudos/como-se-preparar-cirurgia-plastica/index.html",
+      "conteudos/cuidados-cicatrizacao-cirurgia/index.html",
+      "conteudos/index.html",
+      "conteudos/lip-lifting-ou-preenchimento-labial/index.html",
+      "conteudos/lipoaspiracao-ou-abdominoplastia/index.html",
+      "conteudos/mastopexia-com-ou-sem-protese/index.html",
+      "conteudos/minilifting-lifting-facial-deep-plane/index.html",
+      "conteudos/otomodelacao-ou-otoplastia/index.html",
+      "conteudos/papada-contorno-cervical/index.html",
+      "conteudos/recuperacao-blefaroplastia/index.html",
+      "conteudos/recuperacao-lifting-cervical/index.html",
+      "campanhas/article-conversion.js",
+      "campanhas/landing-behavior.js",
+      "campanhas/procedure-terra-fixes.js",
+      "campanhas/site-enhancements.js",
+      "campanhas/secondary-conversion.js",
+      "mama/mama.js",
+      "campanhas/cta-runtime.test.mjs",
       "AGENTS.md",
       "docs/GOVERNANCA-OPERACIONAL-LOCAL-E-DRIVE.md",
       "docs/ARQUITETURA-JORNADA-PACIENTE.md",
@@ -74,94 +127,65 @@
       "netlify/functions/lib/knowledge-wording.mjs",
       "netlify/functions/lib/semantic-reply-policy.mjs",
       "netlify/functions/scheduled-followup.mjs",
-      "apps-script/clinica-liv-leads/CentralAtendimento.gs",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
-      "apps-script/clinica-liv-leads/KnowledgeBase.gs",
-      "apps-script/clinica-liv-leads/MetaAdsFunnelReview.gs",
-      "netlify/functions/classify-leads-background.mjs",
-      "netlify/functions/classify-leads.mjs",
-      "netlify/functions/human-resume-background.mjs",
-      "netlify/functions/lib/human-resume-dispatch.mjs",
-      "apps-script/clinica-liv-leads/LembretesConsultas.gs",
-      "blefaroplastia/index.html",
       "campanhas/cost-guides.test.mjs",
       "campanhas/lifting-price-page.test.mjs",
       "google-ads-scripts/google-ads-search-review-email.js",
-      "conteudos/index.html",
-      "conteudos/lip-lifting-ou-preenchimento-labial/index.html",
-      "conteudos/quanto-custa-blefaroplastia-sao-paulo/index.html",
-      "conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo/index.html",
-      "conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo/index.html",
-      "conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/index.html",
-      "conteudos/quanto-custa-lifting-cervical-sao-paulo/index.html",
-      "conteudos/quanto-custa-lifting-facial-sao-paulo/index.html",
-      "lifting-facial/index.html",
-      "lifting-cervical/index.html",
-      "lipo-de-papada/index.html",
-      "otoplastia-adulto/index.html",
-      "otoplastia-infantil/index.html",
       "netlify/functions/lib/bruna-policy/conversation-evals.jsonl",
       "netlify/functions/lib/bruna-policy/rules.jsonl",
       "netlify/functions/lib/human-resume-processor.mjs",
       "netlify/functions/lib/human-resume-policy.mjs",
       "netlify/functions/lib/inbound-burst-context.mjs",
-      "netlify/functions/lib/scheduled-followup-context-review.mjs",
-      "netlify/functions/lib/conversation-guidelines.mjs",
-      "scripts/check-bruna-model-live.mjs"
+      "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+      "netlify/functions/lib/scheduled-followup-context-review.mjs"
     ],
     "liveReadOnlyPreflight": [
       {
+        "contract": "site-editorial-copy",
+        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
+      },
+      {
         "contract": "change-governance",
-        "reference": "Página pública do lifting e política comercial conferidas. Sem mudança de hospital, preço, agenda ou tráfego."
+        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
       },
       {
         "contract": "bruna-conversation-safety",
-        "reference": "Página pública do lifting e política comercial conferidas. Sem mudança de hospital, preço, agenda ou tráfego."
-      },
-      {
-        "contract": "patient-journey-funnel-followups",
-        "reference": "Página pública do lifting e política comercial conferidas. Sem mudança de hospital, preço, agenda ou tráfego."
+        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
       },
       {
         "contract": "google-ads-acquisition-conversion",
-        "reference": "Página pública do lifting e política comercial conferidas. Sem mudança de hospital, preço, agenda ou tráfego."
+        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
       },
       {
         "contract": "bruna-conversion-experience",
-        "reference": "Página pública do lifting e política comercial conferidas. Sem mudança de hospital, preço, agenda ou tráfego."
-      },
-      {
-        "contract": "patient-lifecycle-governance",
-        "reference": "Página pública do lifting e política comercial conferidas. Sem mudança de hospital, preço, agenda ou tráfego."
+        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
       },
       {
         "contract": "bruna-regression-governance",
-        "reference": "Página pública do lifting e política comercial conferidas. Sem mudança de hospital, preço, agenda ou tráfego."
+        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
       },
       {
         "contract": "website-conversation-continuity",
-        "reference": "Página pública do lifting e política comercial conferidas. Sem mudança de hospital, preço, agenda ou tráfego."
+        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
       },
       {
         "contract": "reply-continuity",
-        "reference": "Página pública do lifting e política comercial conferidas. Sem mudança de hospital, preço, agenda ou tráfego."
+        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
       },
       {
         "contract": "followup-message-copy",
-        "reference": "Página pública do lifting e política comercial conferidas. Sem mudança de hospital, preço, agenda ou tráfego."
-      },
-      {
-        "contract": "bruna-global-price-reference",
-        "reference": "Página pública do lifting e política comercial conferidas. Sem mudança de hospital, preço, agenda ou tráfego."
+        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
       }
     ],
     "preservedInvariants": [
-      "Precedência dos vetos existentes e do contrato do turno",
-      "Sem alteração de urgência, preço, agenda ou takeover"
+      "Texto, ordem, limites, fontes e respostas para combinações de tópicos."
     ]
   },
   "verification": {
+    "status": "passed_local",
     "commands": [
+      "node --test campanhas/site-communication.test.mjs",
+      "node --test campanhas/cta-runtime.test.mjs",
       "git diff --check",
       "npm.cmd run architecture:check",
       "npm.cmd run change:check",
@@ -191,18 +215,10 @@
       "node --test netlify/functions/lib/overnight-webhook.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs",
       "node --test netlify/functions/lib/protected-facts.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs",
       "node --test netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
-      "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs netlify/functions/lib/commercial-contact.test.mjs netlify/functions/lib/procedure-context.test.mjs",
-      "node --test apps-script/clinica-liv-leads/Code.schema.test.mjs apps-script/clinica-liv-leads/DataQualityRepair.test.mjs apps-script/clinica-liv-leads/BusinessMilestones.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs",
-      "node --test apps-script/clinica-liv-leads/ConsultasSync.calendar.test.mjs",
-      "node --test apps-script/clinica-liv-leads/ConsultasSync.test.mjs apps-script/clinica-liv-leads/OpportunityStore.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs",
-      "node --test apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs apps-script/clinica-liv-leads/Code.schema.test.mjs netlify/functions/lib/profile-name.test.mjs netlify/functions/lib/conversation-ledger.test.mjs netlify/functions/lib/lead-classifier.test.mjs netlify/functions/lib/classify-leads.test.mjs",
-      "node --test netlify/functions/lib/human-resume-runtime.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-ledger.test.mjs",
-      "node --test netlify/functions/lib/patient-relationship.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
-      "node --test netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
-      "npm.cmd run ops:check",
+      "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs campanhas/conversion-tracking.test.mjs google-ads-scripts/google-ads-search-review-email.test.mjs netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/procedure-context.test.mjs",
       "npm.cmd run site:build",
       "npm.cmd run site:check",
-      "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs campanhas/conversion-tracking.test.mjs google-ads-scripts/google-ads-search-review-email.test.mjs netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/procedure-context.test.mjs",
+      "npm.cmd run ops:check",
       "node --test campanhas/google-ads-settings.test.mjs",
       "node --test campanhas/google-ads-lift-max-conversions-20260913.test.mjs",
       "node --test campanhas/google-ads-ad-strength-20260913.test.mjs",
@@ -218,25 +234,19 @@
       "node --test netlify/functions/lib/reply-continuity.test.mjs netlify/functions/lib/reply-continuity.integration.test.mjs",
       "node --test netlify/functions/lib/openai-shadow.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-action-controller.test.mjs netlify/functions/lib/bruna-conversion-experience.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/human-resume-policy.test.mjs netlify/functions/lib/inbound-burst-context.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-conversation-evals.test.mjs netlify/functions/lib/site-continuity.test.mjs netlify/functions/lib/site-content.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
       "node --test apps-script/clinica-liv-leads/Retomadas.test.mjs",
-      "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
-      "node --test netlify/functions/lib/surgical-price-policy.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs"
+      "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs"
     ],
-    "status": "passed_local"
+    "comparison": "2295 entradas comparadas nos dois seletores e no gerador de resposta de lifting."
   },
-  "externalChecksPending": [],
+  "externalChecksPending": [
+    "Publicar e conferir o pacote após revisão da prévia."
+  ],
   "rollback": {
-    "production": "Restaurar o deploy funcional anterior da Bruna preservando dados e filas.",
-    "local": "Reverter os padrões individualmente"
+    "local": "Reverter a migração do catálogo.",
+    "production": "Retornar ao comportamento da versão 2026-12-01.2."
   },
   "monitoring": {
     "owner": "Daniel",
     "window": "Sete dias e coorte de consultas realizadas após maturação"
-  },
-  "release": {
-    "approvedCommit": "75df97ab1b8d3d4b3c6cef406e421ab28e18a95e",
-    "netlifyDeployId": "6b0f719531d87c312d425068",
-    "appsScriptVersion": 171,
-    "drivePlanSha256": "a98078eefa6080abdf44244624a933b724c3fbbef7994411c2d12376a8ab8bcc",
-    "verifiedAt": "2026-12-07T23:27:06.055Z"
   }
 }

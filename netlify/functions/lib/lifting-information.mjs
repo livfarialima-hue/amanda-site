@@ -1,3 +1,4 @@
+import catalog from "./bruna-policy/approved-facts.json" with { type: "json" };
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { usableProfileFirstName } from "./profile-name.mjs";
 import { informationRequestText, isProcedureExplanationInquiry } from "./patient-turn-context.mjs";
@@ -66,63 +67,24 @@ export function liftingFacialInformationReplyCode({
     : LIFTING_FACIAL_INFORMATION_REPLY_CODE;
 }
 
+const activeFacts = new Map(catalog
+  .filter(entry => entry.status === "approved" && entry.automatic && entry.risk === "low")
+  .map(entry => [entry.id, entry]));
+
+function selectedFact(entry) {
+  const { topic, statement, referencePage } = entry;
+  return referencePage ? { topic, source: referencePage, statement } : { topic, statement };
+}
+
 export function approvedLiftingFacialFacts({ text, procedure } = {}) {
   const topics = liftingFacialInformationTopics({ text, procedure });
   if (!topics.length) return null;
-
-  const facts = [];
-  const publicFaq = {
-    deep_plane: "Sim, a Dra. Amanda realiza lifting facial com abordagem deep plane quando há indicação. A escolha é feita na avaliação, conforme a anatomia, as regiões a tratar e os objetivos de cada pessoa.",
-    procedure_explanation: "O lifting facial reposiciona os tecidos da face e pode incluir o pescoço, conforme o planejamento. A extensão e a abordagem são definidas na avaliação, considerando a anatomia e os objetivos de cada pessoa.",
-    scars: "As incisões do lifting facial costumam acompanhar a linha do cabelo e os contornos das orelhas. Conforme o planejamento, podem se estender atrás das orelhas ou incluir uma incisão abaixo do queixo. A posição e a extensão são discutidas na avaliação.",
-    anesthesia: "No lifting facial, pode ser usada anestesia geral ou sedação, conforme a extensão da cirurgia, os procedimentos associados, a estrutura e a avaliação clínica. A definição é individualizada pela equipe.",
-    hospital: "A Dra. Amanda opera em hospitais como Sírio-Libanês, Alemão Oswaldo Cruz e Nove de Julho, além de outras instituições selecionadas com estrutura compatível. O local depende do procedimento e do planejamento de cada caso.",
-  };
-  for (const topic of topics) {
-    if (publicFaq[topic]) facts.push({topic, source: "lifting-facial/index.html", statement: publicFaq[topic]});
-  }
-  if (topics.includes("scope_comparison")) {
-    facts.push({
-      topic: "scope_comparison",
-      statement:
-        "O minilifting costuma ser considerado quando as alterações são mais localizadas e a anatomia permite uma abordagem de menor extensão. O lifting facial possibilita um planejamento mais amplo, podendo envolver bochechas, contorno da mandíbula, terço inferior do rosto e, conforme o caso, o pescoço.",
-    });
-  }
-  if (topics.includes("duration")) {
-    facts.push({
-      topic: "duration",
-      statement:
-        "A duração da cirurgia varia conforme o planejamento — somente face, face e pescoço ou algum procedimento associado — e é definida depois da avaliação.",
-    });
-  }
-  if (topics.includes("recovery")) {
-    facts.push({
-      topic: "recovery",
-      statement:
-        "Na primeira semana, são comuns inchaço, roxos, curativos e necessidade de apoio. Alguns pacientes retomam atividades sociais leves em cerca de 10 a 14 dias e a rotina, progressivamente, entre 3 e 4 semanas. Inchaço residual, sensibilidade e cicatrizes ainda evoluem por alguns meses.",
-    });
-  }
-  if (topics.includes("indication")) {
-    facts.push({
-      topic: "indication",
-      statement:
-        "Não existe uma idade única. Em geral, o lifting pode fazer sentido quando há queda das bochechas, perda da linha da mandíbula ou flacidez na parte inferior da face e no pescoço. Alterações discretas ou ligadas principalmente a textura, manchas, linhas finas ou perda isolada de volume podem indicar outro caminho — ou que ainda não seja o momento de operar.",
-    });
-  }
-
-  return {
-    procedure: "lifting_facial",
-    topics,
-    facts,
-    boundaries: [
-      "Não informar uma duração numérica exata sem uma referência aprovada.",
-      "Não concluir indicação individual pelo WhatsApp.",
-      "Realizar uma abordagem quando indicada não confirma que ela seja adequada para essa pessoa nem que seja superior às demais.",
-      "Não confirmar anestesia, hospital reservado, cicatriz, resultado ou alta para um caso individual; não descrever etapas operatórias nem inventar equipamentos ou credenciais.",
-      "Não prometer que o minilifting terá cicatriz menor, recuperação mais rápida ou será suficiente para o caso individual.",
-      "A avaliação pode inclusive concluir que a cirurgia ainda não está indicada.",
-    ],
-  };
+  // Catalog order preserves the original FAQ-first ordering for combined questions.
+  const selected = [...activeFacts.values()].filter(entry =>
+    entry.id.startsWith("lifting_facial.") && topics.includes(entry.topic));
+  if (!selected.length) return null;
+  return { procedure: "lifting_facial", topics, facts: selected.map(selectedFact),
+    boundaries: [...new Set(selected.flatMap(entry => entry.boundaries))] };
 }
 
 const procedureReplyExamples = Object.freeze({
@@ -157,90 +119,37 @@ export function approvedProcedureInformationFacts({ text, procedure, recentConve
   const facial = approvedLiftingFacialFacts({ text: request, procedure });
   const facts = [...(facial?.facts || [])];
   const boundaries = [...(facial?.boundaries || [])];
+  function appendFact(id) {
+    const entry = activeFacts.get(id);
+    if (!entry) return;
+    facts.push(selectedFact(entry));
+    boundaries.push(...entry.boundaries);
+  }
   if (/\b(?:consulta|avalia[cç][aã]o)\b/i.test(request) &&
       /\b(?:levar|preparar|preparo|documentos|exames|primeira vez)\b/i.test(request)) {
-    facts.push({ topic: "consultation_preparation", source: "conteudos/consulta-cirurgia-plastica/index.html",
-      statement: "Para a consulta, leve informações de saúde, a relação dos medicamentos, informações sobre cirurgias anteriores, exames que já tiver e as dúvidas que deseja esclarecer." });
-    boundaries.push("Não solicitar novos exames, interpretar resultados, orientar suspensão de medicamento ou dar preparo para uma cirurgia. Exigências individuais dependem da equipe.");
+    appendFact("consultation_preparation");
   }
   if (["lifting_facial", "mini_lifting", "avaliacao_facial", "blefaroplastia"].includes(procedure) &&
       /\b(?:olhar|p[aá]lpebras?|sobrancelhas?)\b/i.test(request)) {
-    facts.push({
-      topic: "eye_face_assessment",
-      source: "blefaroplastia/index.html",
-      statement: "Na avaliação do olhar, a Dra. Amanda observa as pálpebras, a posição das sobrancelhas e a relação com o restante do rosto. A pessoa não precisa chegar sabendo qual cirurgia fazer; as possibilidades são discutidas após o exame.",
-    });
-    boundaries.push(
-      "Não escolher cirurgia, concluir indicação ou atribuir a causa do olhar caído pelo relato, texto ou foto.",
-      "Não equiparar olhar caído a excesso de pele nem sugerir associação de cirurgias. Sintomas novos, alteração da visão e cuidado em andamento seguem os bloqueios clínicos existentes.",
-      "Usar o fato específico para avançar após a descrição, sem repetir toda a explicação da consulta nem obrigar a pessoa a escolher entre pálpebras e rosto.",
-    );
+    appendFact("eye_face_assessment");
   }
   const neckProcedure = ["lifting_cervical", "lipo_papada"].includes(procedure);
   const platysmaQuestion = /\b(?:platisma|platismoplastia|plastimoplastia)\b/i.test(request);
   if (neckProcedure && (isProcedureExplanationInquiry(request) || platysmaQuestion)) {
-    facts.push({
-      topic: "neck_procedure_explanation",
-      source: procedure === "lipo_papada" ? "lipo-de-papada/index.html" : "lifting-cervical/index.html",
-      statement: procedure === "lipo_papada" && !platysmaQuestion
-        ? "A lipo de papada remove gordura localizada abaixo do queixo. Quando há flacidez de pele ou alterações do platisma, retirar apenas gordura pode não tratar todos os componentes do contorno. A Dra. Amanda avalia essas situações para definir se outra abordagem é necessária."
-        : "A lipo de papada trata a gordura localizada abaixo do queixo. A cervicoplastia pode tratar também a flacidez da pele e o músculo platisma. Essas abordagens podem ser associadas no planejamento do pescoço, conforme o exame; a necessidade e a extensão de cada parte são definidas na avaliação.",
-    });
-    boundaries.push(
-      "Não escolher técnica, concluir indicação, nem afirmar que lipo ou tratamento do platisma seja suficiente para essa pessoa.",
-      "A explicação de uma associação não autoriza transferir preço de cervicoplastia para lipo isolada ou platismoplastia isolada; valores dependem da política de preço separada.",
-      "Não descrever etapas operatórias individuais nem prometer resultado, alta ou duração de internação.",
-    );
+    appendFact(procedure === "lipo_papada" && platysmaQuestion ? "lipo_papada.platisma" : procedure + ".explanation");
   }
   if (neckProcedure && /\b(?:hospital|anestes(?:ia|ista))\b/i.test(request) &&
       !/\b(?:internad[ao]|interna[cç][aã]o|alta|pernoit|passa a noite)\b/i.test(request)) {
-    facts.push({
-      topic: "surgical_setting",
-      source: procedure === "lipo_papada" ? "lipo-de-papada/index.html" : "lifting-cervical/index.html",
-      statement: procedure === "lipo_papada"
-        ? "A extensão da cirurgia, a anestesia e o local são definidos após a avaliação. Os anestesistas são selecionados conforme as necessidades do caso."
-        : "A cirurgia pode ser realizada em hospitais como Sírio-Libanês, Alemão Oswaldo Cruz e Nove de Julho. Hospital e anestesia dependem da avaliação.",
-    });
-    boundaries.push("Não confirmar hospital reservado, anestesia individual, risco individual, internação ou alta.");
+    appendFact(procedure + ".setting");
   }
   if (
     ["lifting_cervical", "lipo_papada", "avaliacao_facial", "lifting_facial", "mini_lifting"].includes(procedure) &&
     /\bpapada\b|contorno (?:do pesco[cç]o|cervical)/i.test(request)
   ) {
-    facts.push({
-      topic: "neck_contour",
-      source: "conteudos/papada-contorno-cervical/index.html",
-      statement: "A papada pode ter relação com gordura, flacidez da pele, músculos e formato do queixo, em combinações diferentes. Essas diferenças são consideradas no exame para discutir as possibilidades de tratamento.",
-    });
-    boundaries.push(
-      "Não concluir a causa, a indicação de lipo ou de lifting, nem a necessidade de cirurgia para essa pessoa.",
-      "O relato sobre peso ou emagrecimento não autoriza recomendar perder peso, estabelecer uma meta ou condicionar a consulta.",
-      "Não avaliar o corpo nem confirmar gordura localizada a partir de texto ou foto. Usar apenas contexto educativo geral.",
-    );
+    appendFact("neck_contour");
   }
-  // Educational excerpts from the already published canonical procedure pages.
-  // They describe recovery generally and never clear an individual activity.
-  const recovery = {
-    lipo_papada: {
-      source: "lipo-de-papada/index.html#recuperacao",
-      statement: "Nos primeiros dias da lipo de papada, pode haver inchaço, sensibilidade e roxos. A melhora é gradual e o retorno às atividades leves depende da evolução. A necessidade de faixa e as liberações são orientadas individualmente pela equipe.",
-    },
-    lifting_cervical: {
-      source: "lifting-cervical/index.html#recuperacao",
-      statement: "Nos primeiros dias do lifting cervical, pode haver inchaço, sensação de tensão e curativos. O inchaço e os roxos diminuem gradualmente; a volta às atividades leves depende da evolução e do tipo de cirurgia. As orientações e os retornos são individualizados pela equipe.",
-    },
-    otoplastia: {
-      source: "otoplastia/index.html#recuperacao",
-      statement: "Nos primeiros dias da otoplastia, curativo ou faixa, inchaço e sensibilidade podem fazer parte da recuperação. Escola e trabalho retornam progressivamente; atividades com risco de trauma dependem de liberação da equipe. Cuidados com a incisão e uso da faixa são orientados para cada caso.",
-    },
-  }[procedure];
-  if (recovery && RECOVERY_PATTERN.test(request)) {
-    facts.push({ topic: "recovery", ...recovery });
-    boundaries.push(
-      "Contexto educativo para quem está pesquisando, não orientação de pós-operatório individual.",
-      "Não prescrever cuidados, posição, medicamento, exercícios, curativo ou tempo de uso de faixa.",
-      "Não definir liberação ou prazo individual; sintomas, complicações e cuidado em andamento exigem a equipe.",
-    );
+  if (RECOVERY_PATTERN.test(request) && ["lipo_papada", "lifting_cervical", "otoplastia"].includes(procedure)) {
+    appendFact(procedure + ".recovery");
   }
   return facts.length ? { procedure, topics: facts.map(fact => fact.topic), facts, boundaries } : null;
 }

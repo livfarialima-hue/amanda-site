@@ -650,7 +650,8 @@
         "netlify/functions/lib/whatsapp-automation.test.mjs",
         "netlify/functions/ycloud-webhook.mjs",
         "netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
-        "netlify/functions/lib/lifting-information.test.mjs"
+        "netlify/functions/lib/lifting-information.test.mjs",
+        "netlify/functions/lib/bruna-policy/approved-facts.json"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/Code.schema.test.mjs",
