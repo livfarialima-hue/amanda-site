@@ -162,7 +162,7 @@ O histórico documental integral anterior foi arquivado em área restrita. Esta 
 
 > **Fonte canônica:** este arquivo versionado é o único manual ativo do comportamento da Bruna. O Drive contém somente uma projeção de leitura deste conteúdo. Estratégia de aquisição e estado vivo seguem suas fontes próprias.
 
-**Versão:** 2026-12-01.2
+**Versão:** 2026-12-07.1
 
 Projeção ativa: 17eOwn4Z7v7josBnnPJhBHn31wY-2P1YF. O identificador não concede acesso; as permissões existentes são preservadas.
 
@@ -697,6 +697,8 @@ Regras de uso:
 O conjunto inicial contém padrões sintéticos de abertura, preço, foto, pausa, recusa por orçamento, resposta a humano, agenda, cuidado ativo, espera genérica, confirmação indevida, faixa aprovada, diagnóstico à distância e excesso de menus/links. Ele deve crescer por cobertura de situações, não por volume de cópias.
 
 ## 19. Métricas de qualidade e conversão
+
+**Respostas por procedimento (Fase 2B).** O atendimento da Dra. Amanda pode usar as 37 redações de baixo risco aprovadas por Daniel em 7 de dezembro. A pergunta e o procedimento orientam a seleção. As 43 redações da equipe ficam no material privado. Menores, cuidado ativo, urgências e decisões individuais seguem o fluxo de revisão humana.
 
 **Catálogo educativo (Fase 2A).** Os fatos existentes estão em bruna-policy/approved-facts.json, com texto, limites e origem versionada. Novos fatos extraídos do site passam pela etapa 2B e pela revisão da equipe.
 

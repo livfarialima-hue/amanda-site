@@ -1,3 +1,4 @@
+import { reviewedProcedureAnswers } from "./procedure-answers.mjs";
 import { falseHumanIdentityReason, BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { normalizeAIUsage, summarizeAIExecution } from "./ai-usage.mjs";
@@ -1091,7 +1092,7 @@ export async function runOpenAIShadow(
         safety_identifier: createSafetyIdentifier(phone),
         instructions: buildConversationGuidelines({
           conversionExperienceEnabled,
-        }),
+        }) + "\nUse reviewedProcedureAnswers somente se a pergunta e o procedimento corresponderem à dúvida atual. Use a redação aprovada como referência, preservando os limites do item e o contrato do turno. Em cuidado ativo, urgência, paciente menor, pedido de indicação individual ou assunto reservado à equipe, prevalece a rota humana. Nunca transfira o texto de um procedimento para outro.",
         input: JSON.stringify({
           source: String(platform || "WhatsApp direto"),
           procedureContext: limitText(procedure, 100),
@@ -1106,6 +1107,11 @@ export async function runOpenAIShadow(
           priorInteractionKnown:
             priorInteractionKnown === true,
           approvedKnowledge: normalizedLearningContext.candidates,
+          reviewedProcedureAnswers: professional === "amanda" && !hasPendingHumanObligation &&
+            !normalizedPatientRelationship.hasPendingHumanTask &&
+            normalizedReplyContract?.risk !== "red" &&
+            !["active_care", "pause", "closed"].includes(normalizedReplyContract?.stage)
+            ? reviewedProcedureAnswers({text, procedure, recentConversation: normalizedConversation}) : [],
           approvedClinicalFacts,
           procedureReplyExamples: approvedClinicalFacts?.facts.map(fact => procedureReplyExample(fact, procedure)).filter(Boolean) || [],
           pendingUnknownQuestion:

@@ -1,0 +1,565 @@
+[
+  {
+    "id": "avaliacao-facial-geral",
+    "procedure": "avaliacao-facial",
+    "question": "Ainda não sei que procedimento procurar. Vale marcar uma avaliação?",
+    "answer": "Sim. Você pode chegar à consulta sabendo só o que incomoda ou o que quer preservar. A Dra. Amanda é cirurgiã plástica com foco em face. Ela examina a região e explica quais mudanças fazem sentido e quais podem esperar.",
+    "source": "https://draamandaschroeder.com.br/avaliacao-facial/",
+    "additionalSources": [
+      "https://draamandaschroeder.com.br/lifting-facial/"
+    ],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "fb5a8b0a67b25be8ff33c547f795a803efb8bac6abca16fbc4247a13f035f0f7",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "avaliacao-facial-consulta",
+    "procedure": "avaliacao-facial",
+    "question": "Preciso fazer algum exame antes da primeira consulta?",
+    "answer": "Se você já tem exames, pode levá-los, junto com a lista de medicamentos e suplementos que usa. A equipe pode confirmar se há algum preparo específico para a sua avaliação.",
+    "source": "https://draamandaschroeder.com.br/avaliacao-facial/#faq",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "856a17df4abca9cc4ada4a96fce3b50a5059554977c16a807dfdc92f06e5e06e",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "mama-geral",
+    "procedure": "mama",
+    "question": "Como saber se preciso levantar, diminuir ou colocar prótese?",
+    "answer": "Levantar, reduzir e acrescentar volume são objetivos diferentes. Na consulta, a Dra. Amanda avalia a pele, a posição e o volume das mamas e explica o que cada opção mudaria e quais cicatrizes deixaria. Qual dessas mudanças é a mais importante para você?",
+    "source": "https://draamandaschroeder.com.br/mama/#queixas",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "e91152d5a1866ca0eab9e12cb7056b045d3f26a810522599e3f6470236f96c17",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "mama-consulta",
+    "procedure": "mama",
+    "question": "O que a Dra. Amanda avalia além do tamanho?",
+    "answer": "Ela observa a pele, a posição das aréolas, o volume de cada mama e a largura do tórax. Também conversa sobre cicatrização, planos de gestação e o que você gostaria de preservar. Assim, as opções levam em conta tanto o exame quanto a sua rotina.",
+    "source": "https://draamandaschroeder.com.br/mama/#quem-conduz",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "db6570eac14ae45300863cd2340584402d91b6436c805c892fac47859e1a44cd",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "mastopexia-geral",
+    "procedure": "mastopexia",
+    "question": "Dá para levantar as mamas sem aumentar o tamanho?",
+    "answer": "Sim. A mastopexia pode levantar as mamas usando o próprio tecido. A prótese acrescenta volume. Se a sua prioridade é levantar mantendo o tamanho, a Dra. Amanda avalia se dá para chegar ao formato que você quer sem implante.",
+    "source": "https://draamandaschroeder.com.br/mastopexia/",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "18936bdb28b2a2d6fa0f8c01c0e1c094fa047e17ec64c5ecdac61bdd3f03d9ae",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "mastopexia-consulta",
+    "procedure": "mastopexia",
+    "question": "Posso ir à consulta sem saber se quero prótese?",
+    "answer": "Pode. A Dra. Amanda examina a posição da aréola, a pele e o volume da sua própria mama. Com isso, vocês conseguem comparar o que muda ao levantar com ou sem implante, inclusive nas cicatrizes.",
+    "source": "https://draamandaschroeder.com.br/mastopexia/#consulta",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "3a55e0346b97d9682bff904d09752baebc41265b4e84a07a79d50bc010a4acc3",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "mastopexia-com-protese-geral",
+    "procedure": "mastopexia-com-protese",
+    "question": "Quero levantar as mamas e ter mais colo. São a mesma coisa?",
+    "answer": "Levantar a mama e preencher o colo são objetivos diferentes. A mastopexia reposiciona a mama. A prótese acrescenta volume. Na consulta, a Dra. Amanda avalia quanto do colo pode ser preenchido com seu próprio tecido e o que mudaria com um implante.",
+    "source": "https://draamandaschroeder.com.br/mastopexia-com-protese/",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "3fc31ec8eaaae8245a082a5174f91f6fa82bbdc8d9117580d7c3ad678ce62219",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "mastopexia-com-protese-consulta",
+    "procedure": "mastopexia-com-protese",
+    "question": "Preciso escolher o tamanho do implante antes da avaliação?",
+    "answer": "Você pode chegar sem um número definido. Primeiro a Dra. Amanda avalia a queda, a pele, o volume da mama e as medidas do tórax. Depois compara com você a mastopexia sem prótese e a opção com implante.",
+    "source": "https://draamandaschroeder.com.br/mastopexia-com-protese/#consulta",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "069c2e43d96a43fbdf1748b5ce408bf7c3c9c7a4ce9be2bc2635502f93b71d38",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "mamoplastia-redutora-geral",
+    "procedure": "mamoplastia-redutora",
+    "question": "Dá para saber quanto volume posso reduzir?",
+    "answer": "A redutora retira parte do volume e reposiciona a mama. A quantidade que pode ser retirada com segurança depende do exame. Um bom ponto de partida para a consulta é contar quanto você gostaria de manter.",
+    "source": "https://draamandaschroeder.com.br/mamoplastia-redutora/#procedimento",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "bc966e8c9dfaa52221577c94f7bf17b4bacba12ef4b7cec254480e40d9ca0f29",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "mamoplastia-redutora-consulta",
+    "procedure": "mamoplastia-redutora",
+    "question": "O peso das mamas atrapalha meu dia. O que vamos discutir?",
+    "answer": "Vale contar em quais atividades o peso mais incomoda e quanto volume você gostaria de manter. A Dra. Amanda examina as mamas e o tórax e explica a redução possível, os limites e as cicatrizes esperadas.",
+    "source": "https://draamandaschroeder.com.br/mamoplastia-redutora/#consulta",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "faa56c6973d612adacd0567612315ff4ccd5c2ba226435e929c29c3a42a423ff",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "protese-de-mama-geral",
+    "procedure": "protese-de-mama",
+    "question": "Prótese sozinha também resolve a queda?",
+    "answer": "A principal mudança com a prótese é acrescentar ou recuperar volume. Quando existe queda importante e excesso de pele, o implante sozinho pode não atender ao objetivo. É essa diferença que a Dra. Amanda verifica no exame.",
+    "source": "https://draamandaschroeder.com.br/protese-de-mama/#procedimento",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "abafb0ff77d29c8aecebc5a71441488c4cf19004e45de94d2af5d7c77af7d696",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "protese-de-mama-consulta",
+    "procedure": "protese-de-mama",
+    "question": "Preciso chegar sabendo quantos mililitros quero?",
+    "answer": "Você pode ir sem escolher o tamanho. Se tiver uma referência do que gosta, vale levar. Na consulta, a Dra. Amanda compara o volume que você imagina com as opções que combinam com as medidas do tórax e os tecidos da mama.",
+    "source": "https://draamandaschroeder.com.br/protese-de-mama/",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "a491e488b1484deb188ca8689e8ec694152260dfaa8f4cd336978c83135433e0",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "injetaveis-geral",
+    "procedure": "injetaveis",
+    "question": "Tenho receio de perder a expressão com a toxina. Como ela age?",
+    "answer": "A toxina pode suavizar a ação de músculos específicos. Na avaliação, vale mostrar quais linhas incomodam quando você sorri ou franze a testa e quais movimentos gostaria de preservar.",
+    "source": "https://draamandaschroeder.com.br/injetaveis/#queixas",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "06fab02a6bede9699857fb4e172e1bebbea148bd3a550c032b9d7a1fc571dc3a",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "blefaroplastia-geral",
+    "procedure": "blefaroplastia",
+    "question": "Meu olhar parece cansado. Como saber se é a pálpebra?",
+    "answer": "A pálpebra é uma possibilidade. A posição da sobrancelha também pode deixar o olhar com esse aspecto. A Dra. Amanda tem atuação focada em face e examina as duas regiões antes de explicar se a blefaroplastia ajudaria.",
+    "source": "https://draamandaschroeder.com.br/blefaroplastia/#indicacao",
+    "additionalSources": [
+      "https://draamandaschroeder.com.br/lifting-facial/"
+    ],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "48f51138b4bc1befcc8f702979fa698b74d4d93af9bfc9b6b42a1d114ddd2656",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "blefaroplastia-consulta",
+    "procedure": "blefaroplastia",
+    "question": "O que a médica olha antes de indicar a cirurgia?",
+    "answer": "A Dra. Amanda observa como as pálpebras se movimentam e se fecham, além da pele, das bolsas, das sobrancelhas e de questões como olho seco. Depois explica o que a cirurgia pode tratar e conversa com você sobre alternativas, riscos e recuperação.",
+    "source": "https://draamandaschroeder.com.br/blefaroplastia/#consulta",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "6c5d890314506351da37eb4e2204d4fa125d39e4a3c0fe9a61368b2b651c7ffe",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "lifting-facial-geral",
+    "procedure": "lifting-facial",
+    "question": "Existe idade certa para fazer lifting?",
+    "answer": "Não existe uma idade única. A Dra. Amanda avalia a flacidez, o contorno do rosto, sua saúde e o que você gostaria de mudar. O tempo que você tem para a recuperação também entra nessa decisão.",
+    "source": "https://draamandaschroeder.com.br/lifting-facial/#faq",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "13ce1eace3ffe6bd96c8318174dd3bc80a699bb001b82f8e324873774e263336",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "lifting-facial-consulta",
+    "procedure": "lifting-facial",
+    "question": "E se eu fizer a avaliação e decidir esperar?",
+    "answer": "Sim, você pode decidir depois. Na consulta, a Dra. Amanda examina como o rosto e o pescoço se movimentam, explica o que um lifting poderia mudar e conversa sobre alternativas, riscos e recuperação.",
+    "source": "https://draamandaschroeder.com.br/lifting-facial/#consulta",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "091e0b1f2f4ec8e8e6cdd40c5ff2913801278530c88e6e0e6ecb8da41de72407",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "lifting-cervical-geral",
+    "procedure": "lifting-cervical",
+    "question": "O lifting de pescoço trata só a pele?",
+    "answer": "Ele também pode reposicionar tecidos e tratar o platisma, que é um músculo do pescoço. A Dra. Amanda avalia o que contribui para a mudança do contorno antes de definir o que faria parte da cirurgia.",
+    "source": "https://draamandaschroeder.com.br/lifting-cervical/#indicacao",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "f69276fe8ed4c554eabb487530620cb8619c4e4959fb2ef365a16e1ca6830539",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "lifting-cervical-consulta",
+    "procedure": "lifting-cervical",
+    "question": "Quero melhorar o pescoço, mas tenho medo de ficar com aspecto esticado.",
+    "answer": "Vale dizer à Dra. Amanda exatamente isso. Ela avalia como a pele, os músculos e o queixo influenciam o contorno do pescoço. Você pode mostrar quais traços quer preservar e pedir que ela explique o que a cirurgia conseguiria mudar.",
+    "source": "https://draamandaschroeder.com.br/lifting-cervical/#quem-conduz",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "6aa9c191add12579c6ff4c31adce3a67994cacc54535e629f95d1ce96213ddda",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "lipo-de-papada-geral",
+    "procedure": "lipo-de-papada",
+    "question": "Lipo de papada trata qualquer volume embaixo do queixo?",
+    "answer": "A lipo retira gordura localizada abaixo do queixo. Pele solta ou pouca projeção do queixo também podem influenciar o contorno. A Dra. Amanda tem atuação focada em face e examina essas diferenças para explicar até onde a lipo poderia ajudar.",
+    "source": "https://draamandaschroeder.com.br/lipo-de-papada/",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "82f641ac0048c825a54a7f818eca9ea1ba17116007ecf618ade965288fd4ab62",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "lipo-de-papada-consulta",
+    "procedure": "lipo-de-papada",
+    "question": "Como saber se a lipo sozinha seria suficiente?",
+    "answer": "A Dra. Amanda examina a pele, a gordura, o músculo do pescoço e a relação entre queixo e mandíbula. Com esse exame, ela explica o que a lipo conseguiria tratar, o que ficaria fora do seu alcance e como seria a recuperação.",
+    "source": "https://draamandaschroeder.com.br/lipo-de-papada/#consulta",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "75e64feb34a76960ce817d99c31f2342245c56470f08b5acbe924136bea4b834",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "lip-lifting-geral",
+    "procedure": "lip-lifting",
+    "question": "O lip lifting aumenta o volume dos lábios?",
+    "answer": "O lip lifting encurta a distância entre o nariz e o lábio superior. Isso pode mostrar mais da parte rosada do lábio, sem acrescentar volume como um preenchimento. Na avaliação, a Dra. Amanda observa o sorriso e mostra onde ficaria a cicatriz.",
+    "source": "https://draamandaschroeder.com.br/lip-lifting/",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "c842393e50731c15958a2c043d04063a14ab4f723c49cdecb3b720adfc420125",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "lip-lifting-consulta",
+    "procedure": "lip-lifting",
+    "question": "Já fiz preenchimento. Isso entra na avaliação do lip lifting?",
+    "answer": "Sim. A Dra. Amanda leva em conta os preenchimentos anteriores e observa o rosto e o sorriso em movimento. Você pode contar o que gostou do preenchimento e o que deseja preservar para discutir as alternativas.",
+    "source": "https://draamandaschroeder.com.br/lip-lifting/#consulta",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "b1503fcdecea47ae9ba5e4149c2d7bc405fbab90dae0a0ac5607f60717b5c601",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "otoplastia-geral",
+    "procedure": "otoplastia",
+    "question": "O que a otoplastia pode mudar nas orelhas?",
+    "answer": "A otoplastia pode aproximar as orelhas da cabeça e remodelar suas dobras. Na avaliação, você pode mostrar qual desses aspectos gostaria de mudar e o que quer preservar.",
+    "source": "https://draamandaschroeder.com.br/otoplastia/",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "ae356edc33e03e9a8ca9e4d5c3e560ab0d29215d16dc0afe7a20e5075763875b",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual.",
+      "Aprovação para adultos não autoriza uso automático em conversa sobre menor."
+    ]
+  },
+  {
+    "id": "otoplastia-consulta",
+    "procedure": "otoplastia",
+    "question": "Como funciona a consulta de otoplastia para adulto?",
+    "answer": "A Dra. Amanda examina a projeção, as dobras e as diferenças entre as orelhas. Você pode explicar o que gostaria de mudar e conversar sobre como a recuperação se encaixaria no seu trabalho.",
+    "source": "https://draamandaschroeder.com.br/otoplastia/#consulta",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "6f50af295c9706f60c93376c07b8b001fdab2975938d1b5090ed1c975f27a096",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe.",
+      "Aprovação para adultos não autoriza uso automático em conversa sobre menor."
+    ]
+  },
+  {
+    "id": "otoplastia-adulto-geral",
+    "procedure": "otoplastia-adulto",
+    "question": "Tenho medo de a orelha ficar colada demais. Dá para discutir isso?",
+    "answer": "Sim. O planejamento considera a distância em relação à cabeça e as curvas e dobras da orelha. Vale mostrar à Dra. Amanda o que você gostaria de preservar. As orelhas podem continuar com pequenas diferenças entre si.",
+    "source": "https://draamandaschroeder.com.br/otoplastia-adulto/",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "101bba5b377bd030904aa537369a61a652ec3a68e6750b838337c8b54ba73567",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual.",
+      "Aprovação para adultos não autoriza uso automático em conversa sobre menor."
+    ]
+  },
+  {
+    "id": "otoplastia-adulto-consulta",
+    "procedure": "otoplastia-adulto",
+    "question": "O que posso esclarecer na primeira consulta de otoplastia?",
+    "answer": "Depois de examinar as orelhas, a Dra. Amanda explica quais mudanças são possíveis e conversa sobre cicatrizes, anestesia, riscos e recuperação. Você pode começar pelo ponto que mais pesa na sua decisão.",
+    "source": "https://draamandaschroeder.com.br/otoplastia-adulto/#consulta",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "9c8d03cf728482dbc87a1cf0286e1732c549f2aa6492cb75012becda1a626df7",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe.",
+      "Aprovação para adultos não autoriza uso automático em conversa sobre menor."
+    ]
+  },
+  {
+    "id": "contorno-corporal-geral",
+    "procedure": "contorno-corporal",
+    "question": "Qual é a diferença entre lipo e abdominoplastia?",
+    "answer": "A lipo trata gordura localizada. A abdominoplastia retira excesso de pele e pode tratar a parede abdominal quando há indicação. Essa diferença também muda o tipo de cicatriz e a recuperação.",
+    "source": "https://draamandaschroeder.com.br/contorno-corporal/#queixas",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "b1717ab65bc6c821425b4a6cd094a35f5bfbaf11bf3e9ccfea0a794ea28614d9",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "contorno-corporal-consulta",
+    "procedure": "contorno-corporal",
+    "question": "Dá para tratar várias áreas na mesma cirurgia?",
+    "answer": "Em alguns casos, mas a quantidade de áreas precisa ser compatível com sua saúde e sua recuperação. Na consulta, a Dra. Amanda examina as regiões e conversa sobre sua rotina para discutir o que cabe em um mesmo planejamento.",
+    "source": "https://draamandaschroeder.com.br/contorno-corporal/#quem-conduz",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "5d9be9a510f1e5535aa27f5707966b5da8d25daabadc7c476e2595781fc01156",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "lipoaspiracao-geral",
+    "procedure": "lipoaspiracao",
+    "question": "A lipo tira pele que sobrou?",
+    "answer": "A lipoaspiração atua na gordura localizada. Quando a dúvida é excesso de pele ou alteração da parede abdominal, a avaliação pode incluir a abdominoplastia. O exame ajuda a distinguir o que está mudando o contorno.",
+    "source": "https://draamandaschroeder.com.br/lipoaspiracao/",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "7f15a1b5fd40b3c796bdc2b867dca7a36819d8a7b27ff818bbe190aec6567a3d",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "lipoaspiracao-consulta",
+    "procedure": "lipoaspiracao",
+    "question": "Treino e uma região da barriga continua me incomodando. Como avaliar?",
+    "answer": "Você pode mostrar a região e contar o que percebe nas roupas ou na rotina. A Dra. Amanda examina a pele, a gordura e o abdome para entender o que contribui para esse contorno.",
+    "source": "https://draamandaschroeder.com.br/lipoaspiracao/",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "34e8b5ea1f95b89084aa8929ebc60e86d87ef4b89946acf73ebda2f53d12936c",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "abdominoplastia-geral",
+    "procedure": "abdominoplastia",
+    "question": "Emagreci e fiquei com pele na barriga. Como escolher a cirurgia?",
+    "answer": "A abdominoplastia retira excesso de pele e pode abordar a parede abdominal. A lipo atua na gordura localizada. Na avaliação, a Dra. Amanda examina essas estruturas e explica qual delas contribui para a mudança que você percebeu.",
+    "source": "https://draamandaschroeder.com.br/abdominoplastia/",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "30e6fa6b500639076363e6cc9d1a970bdbf67c1629bfcbf7f929c35718a05d02",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "abdominoplastia-consulta",
+    "procedure": "abdominoplastia",
+    "question": "Como é a avaliação de quem ficou com pele sobrando depois de emagrecer?",
+    "answer": "Você pode começar contando onde a pele mais incomoda no dia a dia. A Dra. Amanda examina a região e explica o que a cirurgia plástica pode tratar e quais mudanças têm outras causas.",
+    "source": "https://draamandaschroeder.com.br/abdominoplastia/",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "05fc08df76a3f735c9e400d19ff7eff4c65042c721cf7b99b9c76637638492e3",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "pos-bariatrica-geral",
+    "procedure": "pos-bariatrica",
+    "question": "Tenho pele sobrando em mais de uma região após a bariátrica. Preciso resolver tudo junto?",
+    "answer": "O planejamento pode ser dividido em etapas. Vale começar pela região que mais atrapalha o seu dia para conversar sobre prioridades, inclusive o que pode esperar.",
+    "source": "https://draamandaschroeder.com.br/pos-bariatrica/#indicacoes",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "181de94bd32b1fabf551c7e58ba7fda17d951dc0540070d68cdf5317f865164e",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "pos-bariatrica-consulta",
+    "procedure": "pos-bariatrica",
+    "question": "O que define qual região operar primeiro depois da bariátrica?",
+    "answer": "A Dra. Amanda considera o impacto de cada região na sua rotina, a estabilidade do peso, a nutrição, os exames e a recuperação prevista. Você pode levar as suas prioridades para montar esse planejamento com ela.",
+    "source": "https://draamandaschroeder.com.br/pos-bariatrica/#indicacoes",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "050f34952e99c9399c570d195ee5ce600404aaa2e9b873c69b94878f2f2f9f59",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  },
+  {
+    "id": "braquioplastia-geral",
+    "procedure": "braquioplastia",
+    "question": "A cirurgia do braço tira a pele que sobrou depois de emagrecer?",
+    "answer": "A braquioplastia pode retirar esse excesso de pele. Ela deixa uma cicatriz, e a Dra. Amanda pode mostrar onde ela ficaria. Comparar a mudança esperada com essa cicatriz ajuda a decidir se a cirurgia faz sentido para você.",
+    "source": "https://draamandaschroeder.com.br/braquioplastia/",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "a41b4c6868b6e6ac0c0e36dc288a1da98fe052e0790ef3d21ba65d9025e40764",
+    "boundaries": [
+      "Explicação geral. A indicação, a escolha da técnica e o resultado dependem de avaliação individual."
+    ]
+  },
+  {
+    "id": "braquioplastia-consulta",
+    "procedure": "braquioplastia",
+    "question": "O que eu consigo saber já na consulta para os braços?",
+    "answer": "A Dra. Amanda examina a pele, a gordura e as axilas e mostra o desenho provável da cicatriz. Você também pode discutir o afastamento do trabalho e os cuidados da recuperação antes de decidir.",
+    "source": "https://draamandaschroeder.com.br/braquioplastia/#consulta",
+    "additionalSources": [],
+    "risk": "low",
+    "approvedBy": "Daniel",
+    "approvedAt": "2026-12-07",
+    "revision": "bfc87b2da28ee867844217a4ae3d73bc46909962d395dbf4ae058cce4c2a095a",
+    "boundaries": [
+      "Orientar a conversa na consulta. Exames novos, interpretação de resultados e ajustes de medicamentos dependem da equipe."
+    ]
+  }
+]
