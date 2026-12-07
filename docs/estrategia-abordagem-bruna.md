@@ -698,6 +698,8 @@ O conjunto inicial contém padrões sintéticos de abertura, preço, foto, pausa
 
 ## 19. Métricas de qualidade e conversão
 
+**Catálogo educativo (Fase 2A).** Os fatos existentes estão em bruna-policy/approved-facts.json, com texto, limites e origem versionada. Novos fatos extraídos do site passam pela etapa 2B e pela revisão da equipe.
+
 **Conversa para consulta.** Responder primeiro à pergunta atual. Foco em face, formação, hospitais e consulta cardiológica do pacote cirúrgico entram somente quando pertinentes. Respeitar pausa e limites da agenda. Medir consultas confirmadas e realizadas por coorte.
 
 **Fase 1, publicada em 1 de dezembro de 2026.** A métrica bloqueios conta uma decisão vetada pelo portão final por entrada recebida e versão da política. O mesmo turno pode ter um veto, uma revisão e um envio confirmado posterior. O bloqueio tem seu próprio tipo de evento. Falhas de transporte ficam no log operacional. O histórico anterior à instrumentação tem cobertura desconhecida.

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE2A-CATALOGO",
   "title": "Migrar os fatos educativos existentes para catálogo versionado",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "f2a6cb27d2770d733d9bcb8ba99d37ba17f9b981",
   "authorization": {
     "recording": "external_release_preflight",
@@ -11,13 +11,17 @@
   },
   "risk": {
     "level": "high",
-    "externalWritesPerformed": false,
+    "externalWritesPerformed": true,
     "patientEffects": true
   },
   "scope": {
     "files": [
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/estrategia-abordagem-bruna.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
       "netlify/functions/lib/bruna-policy/CHANGELOG.md",
       "netlify/functions/lib/bruna-policy/approved-facts.json",
+      "netlify/functions/lib/bruna-policy/manifest.json",
       "netlify/functions/lib/lifting-information.mjs",
       "netlify/functions/lib/lifting-information.test.mjs",
       "ops/CHANGE-CANDIDATE.json",
@@ -238,9 +242,7 @@
     ],
     "comparison": "2295 entradas comparadas nos dois seletores e no gerador de resposta de lifting."
   },
-  "externalChecksPending": [
-    "Publicar e conferir o pacote após revisão da prévia."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter a migração do catálogo.",
     "production": "Retornar ao comportamento da versão 2026-12-01.2."
@@ -248,5 +250,12 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Sete dias e coorte de consultas realizadas após maturação"
+  },
+  "release": {
+    "approvedCommit": "1a9e73417e2a63804a8c545bc6960616166c9c6b",
+    "netlifyDeployId": "6b17413488da93ffddd20d80",
+    "appsScriptVersion": 171,
+    "drivePlanSha256": "7589d361de72b49d67a0a7e549bde3fe74e1db2f105717b4990012f1ca03427e",
+    "verifiedAt": "2026-12-07T23:31:31.475Z"
   }
 }

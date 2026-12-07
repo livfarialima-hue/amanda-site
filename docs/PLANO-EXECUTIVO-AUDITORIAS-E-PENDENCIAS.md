@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Catálogo educativo da Bruna · Fase 2A
+
+Commit 1a9e7341, deploy 6b17413488da93ffddd20d80, versão 2026-12-01.2. Vinte entradas migradas, 2.295 combinações com saídas idênticas e 2.398 testes aprovados. A aprovação de novos textos do site pertence à etapa 2B. Rollback funcional 75df97ab, deploy 6b0f719531d87c312d425068. Apps Script v171.
+
 ## Conversão da primeira consulta · dezembro de 2026
 
 Commit 75df97ab, deploy 6b0f719531d87c312d425068, versão 2026-12-01.2. Exemplos educativos por procedimento e diferenciais da Amanda contextualizados. Acompanhar consultas confirmadas e realizadas por coorte. Rollback funcional 909c3fc8, deploy 6b0f6abb1c7e1c73261ada57. Apps Script v171.
