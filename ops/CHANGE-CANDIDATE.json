@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "BRUNA-FASE2A-CATALOGO",
-  "title": "Migrar os fatos educativos existentes para catálogo versionado",
-  "status": "published_verified",
-  "baseCommit": "f2a6cb27d2770d733d9bcb8ba99d37ba17f9b981",
+  "changeId": "BRUNA-FASE2B-EXTRACAO",
+  "title": "Extrair trechos públicos para revisão privada",
+  "status": "tested_local",
+  "baseCommit": "16d80ac6ab414ac89853f760cc13dd33c50ccd2d",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -11,29 +11,20 @@
   },
   "risk": {
     "level": "high",
-    "externalWritesPerformed": true,
+    "externalWritesPerformed": false,
     "patientEffects": true
   },
   "scope": {
     "files": [
-      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
-      "docs/estrategia-abordagem-bruna.md",
-      "docs/whatsapp-clinica-liv-operacao.md",
-      "netlify/functions/lib/bruna-policy/CHANGELOG.md",
-      "netlify/functions/lib/bruna-policy/approved-facts.json",
-      "netlify/functions/lib/bruna-policy/manifest.json",
-      "netlify/functions/lib/lifting-information.mjs",
-      "netlify/functions/lib/lifting-information.test.mjs",
       "ops/CHANGE-CANDIDATE.json",
-      "ops/IMPACT-REGISTRY.json"
+      "ops/IMPACT-REGISTRY.json",
+      "scripts/extract-site-facts.mjs"
     ],
     "contracts": [
       "site-editorial-copy",
       "change-governance",
       "bruna-conversation-safety",
       "google-ads-acquisition-conversion",
-      "bruna-conversion-experience",
-      "bruna-regression-governance",
       "website-conversation-continuity",
       "reply-continuity",
       "followup-message-copy"
@@ -135,8 +126,6 @@
       "campanhas/cost-guides.test.mjs",
       "campanhas/lifting-price-page.test.mjs",
       "google-ads-scripts/google-ads-search-review-email.js",
-      "netlify/functions/lib/bruna-policy/conversation-evals.jsonl",
-      "netlify/functions/lib/bruna-policy/rules.jsonl",
       "netlify/functions/lib/human-resume-processor.mjs",
       "netlify/functions/lib/human-resume-policy.mjs",
       "netlify/functions/lib/inbound-burst-context.mjs",
@@ -146,47 +135,38 @@
     "liveReadOnlyPreflight": [
       {
         "contract": "site-editorial-copy",
-        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
+        "reference": "21 páginas HTTP 200 no domínio da clínica. Texto comparado ao HTML local."
       },
       {
         "contract": "change-governance",
-        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
+        "reference": "21 páginas HTTP 200 no domínio da clínica. Texto comparado ao HTML local."
       },
       {
         "contract": "bruna-conversation-safety",
-        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
+        "reference": "21 páginas HTTP 200 no domínio da clínica. Texto comparado ao HTML local."
       },
       {
         "contract": "google-ads-acquisition-conversion",
-        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
-      },
-      {
-        "contract": "bruna-conversion-experience",
-        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
-      },
-      {
-        "contract": "bruna-regression-governance",
-        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
+        "reference": "21 páginas HTTP 200 no domínio da clínica. Texto comparado ao HTML local."
       },
       {
         "contract": "website-conversation-continuity",
-        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
+        "reference": "21 páginas HTTP 200 no domínio da clínica. Texto comparado ao HTML local."
       },
       {
         "contract": "reply-continuity",
-        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
+        "reference": "21 páginas HTTP 200 no domínio da clínica. Texto comparado ao HTML local."
       },
       {
         "contract": "followup-message-copy",
-        "reference": "Baseline do ramo de produção f2a6cb27, catálogo extraído dos fatos publicados em 75df97ab."
+        "reference": "21 páginas HTTP 200 no domínio da clínica. Texto comparado ao HTML local."
       }
     ],
     "preservedInvariants": [
-      "Texto, ordem, limites, fontes e respostas para combinações de tópicos."
+      "Revisão privada; nenhuma entrada ativa ou publicação."
     ]
   },
   "verification": {
-    "status": "passed_local",
     "commands": [
       "node --test campanhas/site-communication.test.mjs",
       "node --test campanhas/cta-runtime.test.mjs",
@@ -226,13 +206,6 @@
       "node --test campanhas/google-ads-settings.test.mjs",
       "node --test campanhas/google-ads-lift-max-conversions-20260913.test.mjs",
       "node --test campanhas/google-ads-ad-strength-20260913.test.mjs",
-      "node --test netlify/functions/lib/bruna-conversion-experience.test.mjs netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/conversation-action-controller.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs netlify/functions/lib/openai-shadow.test.mjs netlify/functions/lib/bruna-conversation-evals.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
-      "node --test netlify/functions/lib/lifting-information.test.mjs netlify/functions/lib/interaction-continuity.test.mjs",
-      "node --test netlify/functions/lib/bruna-acolhimento.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-perguntas-conjuntas.integration.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs",
-      "node --test netlify/functions/lib/appointment-suggestions.test.mjs",
-      "node --test netlify/functions/lib/professional-registry.test.mjs netlify/functions/lib/external-professional-context.test.mjs netlify/functions/lib/appointment-confirmation.test.mjs netlify/functions/lib/human-review-envelope.test.mjs apps-script/clinica-liv-leads/OperationalEvents.test.mjs apps-script/clinica-liv-leads/AgendaCuidados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
-      "node --test scripts/check-bruna-model-live.test.mjs",
       "node --test netlify/functions/lib/site-continuity.test.mjs netlify/functions/lib/site-content.test.mjs",
       "node --test netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/conversation-action-controller.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs netlify/functions/lib/openai-shadow.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-conversation-evals.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs netlify/functions/lib/human-resume-policy.test.mjs netlify/functions/lib/inbound-burst-context.test.mjs",
       "node --test netlify/functions/lib/reply-continuity.test.mjs netlify/functions/lib/reply-continuity.integration.test.mjs",
@@ -240,9 +213,12 @@
       "node --test apps-script/clinica-liv-leads/Retomadas.test.mjs",
       "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs"
     ],
-    "comparison": "2295 entradas comparadas nos dois seletores e no gerador de resposta de lifting."
+    "status": "passed_local",
+    "comparison": "80 trechos revistos; todas as fontes e âncoras verificadas."
   },
-  "externalChecksPending": [],
+  "externalChecksPending": [
+    "Revisão de Amanda e Daniel."
+  ],
   "rollback": {
     "local": "Reverter a migração do catálogo.",
     "production": "Retornar ao comportamento da versão 2026-12-01.2."
@@ -250,12 +226,5 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Sete dias e coorte de consultas realizadas após maturação"
-  },
-  "release": {
-    "approvedCommit": "1a9e73417e2a63804a8c545bc6960616166c9c6b",
-    "netlifyDeployId": "6b17413488da93ffddd20d80",
-    "appsScriptVersion": 171,
-    "drivePlanSha256": "7589d361de72b49d67a0a7e549bde3fe74e1db2f105717b4990012f1ca03427e",
-    "verifiedAt": "2026-12-07T23:31:31.475Z"
   }
 }
