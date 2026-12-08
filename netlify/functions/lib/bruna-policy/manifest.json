@@ -17,28 +17,28 @@
   "humanConfirmationRequiredForAppointments": true,
   "release": {
     "status": "published",
-    "functionalCommit": "1a9e73417e2a63804a8c545bc6960616166c9c6b",
-    "lastObservedProductionCommit": "1a9e73417e2a63804a8c545bc6960616166c9c6b",
-    "functionalDeployId": "6b17413488da93ffddd20d80",
-    "lastObservedProductionDeployId": "6b17413488da93ffddd20d80",
-    "rollbackCommit": "75df97ab1b8d3d4b3c6cef406e421ab28e18a95e",
-    "rollbackDeployId": "6b0f719531d87c312d425068",
+    "functionalCommit": "ff8f441628f8cff6976a9be2f01595cb5529ff53",
+    "lastObservedProductionCommit": "ff8f441628f8cff6976a9be2f01595cb5529ff53",
+    "functionalDeployId": "6b17464bd70b60072615b27c",
+    "lastObservedProductionDeployId": "6b17464bd70b60072615b27c",
+    "rollbackCommit": "1a9e73417e2a63804a8c545bc6960616166c9c6b",
+    "rollbackDeployId": "6b17413488da93ffddd20d80",
     "rollbackConstraint": "Novo commit/build restrito para o comportamento anterior, preservando dados, filas, recibos, Apps Script e trabalho paralelo; sem replay.",
-    "publishedAt": "2026-12-07T23:29:19.944Z",
+    "publishedAt": "2026-12-07T23:54:51.573Z",
     "publishedTimePrecision": "Netlify API published_at",
-    "lastVerifiedAt": "2026-12-07T23:31:31.475Z",
-    "candidateChangeId": "BRUNA-FASE2A-CATALOGO",
+    "lastVerifiedAt": "2026-12-08T00:01:05.979Z",
+    "candidateChangeId": "BRUNA-FASE2B-RESPOSTAS",
     "candidateStatus": "published_verified",
-    "bundleVersion": "2026-12-01.2",
+    "bundleVersion": "2026-12-07.1",
     "appsScriptVersion": 171,
-    "note": "Catálogo dos fatos educativos existentes, sem mudança de comportamento."
+    "note": "37 respostas educativas integradas; 43 redações reservadas à equipe."
   },
   "documentation": {
     "canonicalLocalPath": "docs/estrategia-abordagem-bruna.md",
     "driveActiveFileId": "17eOwn4Z7v7josBnnPJhBHn31wY-2P1YF",
     "conversationEvalPath": "netlify/functions/lib/bruna-policy/conversation-evals.jsonl",
-    "driveProjectionSha256": "fe0929587caf93b0185c201a3ed7862145944c22590651dc2560d5fcd7ceb2c9",
-    "driveProjectionVerifiedAt": "2026-12-07T23:31:31.475Z",
+    "driveProjectionSha256": "1e48cfc4f84f0c6c9d95815210dd13dce4b8f649f239414458adf716c1871f6b",
+    "driveProjectionVerifiedAt": "2026-12-08T00:01:05.979Z",
     "restrictedEvidence": "Archived in the authenticated private workspace; internal folder/document identifiers omitted from public metadata.",
     "status": "written_verified",
     "note": "Same existing manual projection verified byte for byte."
@@ -49,11 +49,12 @@
   "followupCopyContract": "followup-message-copy",
   "pendingRelease": {
     "changeId": "BRUNA-FASE2B-RESPOSTAS",
-    "status": "tested_local",
+    "status": "published_verified",
     "liveModelCheckRequired": true,
     "audioTranscriptionCheckRequired": true,
     "fullHistoryCheckRequired": true,
     "liveModelScenarioCount": 29,
-    "bundleVersion": "2026-12-07.1"
+    "bundleVersion": "2026-12-07.1",
+    "sourceCommit": "ff8f441628f8cff6976a9be2f01595cb5529ff53"
   }
 }

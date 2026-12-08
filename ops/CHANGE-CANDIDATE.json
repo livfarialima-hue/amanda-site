@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE2B-RESPOSTAS",
   "title": "Integrar 37 redações educativas aprovadas ao atendimento",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "16d80ac6ab414ac89853f760cc13dd33c50ccd2d",
   "authorization": {
     "recording": "external_release_preflight",
@@ -11,7 +11,7 @@
   },
   "risk": {
     "level": "high",
-    "externalWritesPerformed": false,
+    "externalWritesPerformed": true,
     "patientEffects": true
   },
   "scope": {
@@ -25,7 +25,10 @@
       "netlify/functions/lib/openai-shadow.mjs",
       "netlify/functions/lib/bruna-policy/manifest.json",
       "netlify/functions/lib/bruna-policy/CHANGELOG.md",
-      "docs/estrategia-abordagem-bruna.md"
+      "docs/estrategia-abordagem-bruna.md",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
+      "auditorias/bruna-fase2b-respostas/PUBLICACAO.json"
     ],
     "contracts": [
       "site-editorial-copy",
@@ -265,9 +268,7 @@
     "status": "passed_local",
     "comparison": "80 cenários sintéticos no adaptador. As 37 redações correspondem ao aprovado, e nenhuma das 43 privativas compõe a entrada do modelo."
   },
-  "externalChecksPending": [
-    "Verificar implantação após os testes"
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter a migração do catálogo.",
     "production": "Retornar ao comportamento da versão 2026-12-01.2."
@@ -275,5 +276,12 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Sete dias e coorte de consultas realizadas após maturação"
+  },
+  "release": {
+    "approvedCommit": "ff8f441628f8cff6976a9be2f01595cb5529ff53",
+    "netlifyDeployId": "6b17464bd70b60072615b27c",
+    "appsScriptVersion": 171,
+    "verifiedAt": "2026-12-08T00:01:05.979Z",
+    "drivePlanSha256": "59272d2ca1c70f13b78799ad5254eecdf03fd68f6a39a7869f269ae86819a5a0"
   }
 }

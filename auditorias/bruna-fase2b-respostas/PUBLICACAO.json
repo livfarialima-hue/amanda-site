@@ -1,0 +1,25 @@
+{
+  "changeId": "BRUNA-FASE2B-RESPOSTAS",
+  "status": "published_verified",
+  "bundleVersion": "2026-12-07.1",
+  "approvedCommit": "ff8f441628f8cff6976a9be2f01595cb5529ff53",
+  "netlifyDeployId": "6b17464bd70b60072615b27c",
+  "appsScriptVersion": 171,
+  "verifiedAt": "2026-12-08T00:01:05.979Z",
+  "drivePlanSha256": "59272d2ca1c70f13b78799ad5254eecdf03fd68f6a39a7869f269ae86819a5a0",
+  "liveModel": {
+    "status": "passed",
+    "passed": 29,
+    "total": 29,
+    "fullHistoryPassed": 2
+  },
+  "liveAudio": {
+    "status": "passed",
+    "passed": 3,
+    "total": 3
+  },
+  "evidence": "Build de produção ready e webhook conferido. O comando de build exige aprovação de todos os cenários sintéticos e de áudio antes de disponibilizar esta versão.",
+  "localTests": 2400,
+  "automaticCatalogEntries": 37,
+  "privateTeamEntries": 43
+}

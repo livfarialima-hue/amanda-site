@@ -1,5 +1,9 @@
 # WhatsApp Clínica LIV — rotina operacional
 
+## Respostas da Bruna para procedimentos · Fase 2B
+
+Commit ff8f4416, deploy 6b17464bd70b60072615b27c, versão 2026-12-07.1. O adaptador disponibiliza 37 respostas de baixo risco da Dra. Amanda. As 43 redações da equipe continuam fora do catálogo automático. Verificados 80 cenários de seleção, 2.400 testes locais e a versão do webhook em produção. Rollback funcional 1a9e7341, deploy 6b17413488da93ffddd20d80. Apps Script v171.
+
 ## Catálogo educativo da Bruna · Fase 2A
 
 Commit 1a9e7341, deploy 6b17413488da93ffddd20d80, versão 2026-12-01.2. Vinte entradas migradas, 2.295 combinações com saídas idênticas e 2.398 testes aprovados. A aprovação de novos textos do site pertence à etapa 2B. Rollback funcional 75df97ab, deploy 6b0f719531d87c312d425068. Apps Script v171.
