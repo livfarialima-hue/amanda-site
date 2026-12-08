@@ -446,3 +446,29 @@ test("approved catalog publication is idempotent and refuses unrelated or edited
   assert.equal(rows[1][6],"Resposta alterada pela equipe");rows[1][6]=original;
   rows.push(["unrelated-rule"]);assert.throws(()=>c.publicarBibliotecaAdministrativa20260918(),/knowledge_catalog_changed/);
 });
+
+test("procedure lookup filters before the 40-slot ranking and retains general knowledge", () => {
+  const { c, approved } = learningRuntime();
+  function add(id, scope, subject) {
+    approved.appendRow([id, "Aprovada", "Automática", "Baixo", subject, "", "Resposta sintética.",
+      "Limite sintético.", scope, "", "", "", 0, "", 0, "Revisão humana", "1", "active", "kb-synthetic"]);
+  }
+  for (let i = 0; i < 45; i++) add("OTHER-" + i, "lifting_cervical", "preparo");
+  add("EYE", "Blefaroplastia", "pálpebras");
+  add("GENERAL", "", "local");
+  const lookup = procedure => c.obterContextoConhecimentoBot_({ professional:"amanda", question:"preparo", procedure });
+  const eye = lookup("blefaroplastia");
+  assert.deepEqual(Array.from(eye.candidates, item => item.id), ["EYE", "GENERAL"]);
+  assert.equal(eye.candidateCount, 2);
+  assert.equal(eye.catalogTruncated, false);
+  for (const scope of ["", "unknown"]) {
+    const broad = lookup(scope);
+    assert.equal(broad.candidateCount, 47);
+    assert.equal(broad.catalogTruncated, true);
+    assert.equal(broad.candidates.length, 40);
+  }
+  const neck = lookup("Lifting cervical");
+  assert.equal(neck.candidateCount, 46);
+  assert.equal(neck.candidates.length, 40);
+  assert.equal(neck.catalogTruncated, true);
+});

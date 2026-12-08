@@ -407,7 +407,8 @@ function obterContextoConhecimentoBot_(input) {
   input = input || {};
   const question = textoSeguroConhecimento_(input && input.question, 2000);
   const phone = normalizarTelefoneConhecimento_(input && input.phone);
-  const procedure = textoSeguroConhecimento_(input && input.procedure, 120);
+  const procedure = normalizarTextoConhecimento_(input.procedure);
+  const filterByProcedure = procedure && !["unknown", "desconhecido", "geral", "nao identificado", "indefinido"].includes(procedure);
   const spreadsheet = SpreadsheetApp.openById(CONFIG.spreadsheetId);
   const approvedSheet = obterPlanilhaRespostasAprovadas_(spreadsheet);
   const questionsSheet = obterPlanilhaDuvidasBot_(spreadsheet);
@@ -434,6 +435,8 @@ function obterContextoConhecimentoBot_(input) {
         learningCandidates.push({ id: String(row[0]), subject: String(row[4]), answer: String(row[6]), boundaries: String(row[7]) });
       }
       if (!regraConhecimentoAtiva_(row, now, activeSnapshot)) return;
+      const ruleProcedure = normalizarTextoConhecimento_(row[8]);
+      if (filterByProcedure && ruleProcedure && ruleProcedure !== "geral" && ruleProcedure !== procedure) return;
       const score = pontuarConhecimento_(question, row[4], row[5], row[8]);
       // The model selects by meaning. Lexical overlap ranks a bounded library;
       // it is not a requirement for seeing an approved, current fact.
