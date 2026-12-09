@@ -1,4 +1,5 @@
 import { BRUNA_RUNTIME_VERSION } from "./lib/bruna-runtime-version.mjs";
+import { ACTIVE_GUIDELINES_MODE } from "./lib/conversation-guidelines.mjs";
 import { archiveEnabled, archiveRecordFromEnvelope, queueConversationArchive } from "./lib/conversation-archive-outbox.mjs";
 import { isReactionMessageType } from "./lib/inbound-message-kind.mjs";
 import { extractInboundText } from "./lib/extract-inbound-text.mjs";
@@ -4061,6 +4062,7 @@ export async function handleYCloudWebhook(
       ok: true,
       service: "ycloud-webhook",
       ...BRUNA_RUNTIME_VERSION,
+      guidelinesMode: ACTIVE_GUIDELINES_MODE,
       apiKeyConfigured: Boolean(process.env.YCLOUD_API_KEY),
       signatureProtection: webhookSecret ? "active" : "setup_pending",
       sheetsWebhookConfigured: Boolean(

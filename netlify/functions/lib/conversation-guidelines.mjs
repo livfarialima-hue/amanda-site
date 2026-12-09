@@ -298,6 +298,7 @@ Na dúvida entre responder e revisar, revise. automaticAllowed só pode ser true
 ];
 
 export const CONVERSATION_GUIDELINES = blocks.map(([, text]) => text).join("\n").trim();
+export const ACTIVE_GUIDELINES_MODE = "modular";
 
 function contextualBlocks({ contract, hints, relationship, hasKnowledge, hasSite, templateId, urgent, humanPending }) {
   if (!contract?.stage || !contract?.risk || !contract?.owner) return null;

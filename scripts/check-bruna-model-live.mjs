@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { ACTIVE_GUIDELINES_MODE } from '../netlify/functions/lib/conversation-guidelines.mjs';
 import { checkBrunaAudioLive } from './check-bruna-audio-live.mjs';
 import { pathToFileURL } from 'node:url';
 import { runOpenAIShadow } from '../netlify/functions/lib/openai-shadow.mjs';
@@ -346,7 +347,7 @@ export function writeBrunaModelPreflightLog(result, { log = console.log, secret 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const manifest = JSON.parse(fs.readFileSync(new URL('../netlify/functions/lib/bruna-policy/manifest.json', import.meta.url), 'utf8'));
   const compareGuidelines = process.argv.includes('--compare-guidelines');
-  for (const guidelinesMode of compareGuidelines ? ['full', 'modular'] : ['full']) {
+  for (const guidelinesMode of compareGuidelines ? ['full', 'modular'] : [ACTIVE_GUIDELINES_MODE]) {
     const result = await checkBrunaModelLive({ manifest, guidelinesMode, compareGuidelines, technicalRetest: process.argv.includes('--technical-retest') });
     console.log('BRUNA_GUIDELINES_MODE=' + guidelinesMode);
     if (compareGuidelines) {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE4A-PROMPT",
-  "title": "Comparar instruções completas e modulares sem ativação",
+  "title": "Ativar o modo modular aprovado no WhatsApp",
   "status": "tested_local",
   "baseCommit": "2944eaed4ae399ff3f7e4d49e05f8fe9a941adff",
   "authorization": {
@@ -16,6 +16,7 @@
   },
   "scope": {
     "files": [
+      "netlify/functions/ycloud-webhook.mjs",
       "netlify/functions/lib/knowledge-learning.mjs",
       "netlify/functions/lib/knowledge-learning.test.mjs",
       "netlify.toml",
@@ -227,14 +228,14 @@
       "node --test netlify/functions/lib/bruna-runtime.test.mjs",
       "node --test netlify/functions/lib/surgical-price-policy.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs"
     ],
-    "comparison": "33 cenários por modo em simulação. Verificação independente dos bytes contra o commit anterior."
+    "comparison": "33 cenários hospedados por modo no deploy 6b1957599f9acda1072a386c. Reteste técnico 3/3 por modo no deploy 6b195a4ae0b88cb6e092cc89."
   },
   "externalChecksPending": [
-    "Comparação hospedada com o modelo real em ambos os modos antes de ativação."
+    "Confirmar preflight modular de produção, publicação e webhook."
   ],
   "rollback": {
     "local": "Reverter o commit de modularização.",
-    "production": "Modo full por padrão; candidato local."
+    "production": "Restaurar o deploy publicado anterior ou reverter a seleção do modo modular."
   },
   "monitoring": {
     "owner": "Daniel",

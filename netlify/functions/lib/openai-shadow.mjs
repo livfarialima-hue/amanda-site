@@ -3,7 +3,7 @@ import { falseHumanIdentityReason, BRUNA_INTRODUCTION } from "./patient-facing-i
 import { createHash, randomUUID } from "node:crypto";
 import { normalizeAIUsage, summarizeAIExecution } from "./ai-usage.mjs";
 import { writeOperationalLog } from "./operational-log.mjs";
-import { buildConversationInstructions } from "./conversation-guidelines.mjs";
+import { ACTIVE_GUIDELINES_MODE, buildConversationInstructions } from "./conversation-guidelines.mjs";
 import {
   BRUNA_CONVERSION_EXPERIENCE_VERSION,
   isBrunaConversionExperienceEnabled,
@@ -977,7 +977,7 @@ export async function runOpenAIShadow(
     priorInteractionKnown = false,
     deterministicUrgent = false,
   },
-  { guidelinesMode = "full", env = process.env, fetchImpl = fetch, getDurableConversationContextImpl = getDurableConversationContext, logImpl = writeOperationalLog } = {},
+  { guidelinesMode = ACTIVE_GUIDELINES_MODE, env = process.env, fetchImpl = fetch, getDurableConversationContextImpl = getDurableConversationContext, logImpl = writeOperationalLog } = {},
 ) {
   const apiKey = env.OPENAI_API_KEY;
 
