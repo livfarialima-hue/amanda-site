@@ -1,0 +1,201 @@
+[
+  {
+    "id": 1,
+    "context": "Primeiro contato",
+    "patient": "Queria saber sobre lifting facial.",
+    "reply": "Olá! Eu sou a Bruna, assistente virtual da Clínica LIV Faria Lima. Posso te orientar sobre lifting facial. Como posso te chamar?",
+    "reason": "Reconhecer o interesse e pedir só o nome.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ]
+  },
+  {
+    "id": 2,
+    "context": "Lifting cervical, nome fictício já conhecido",
+    "patient": "Vi o anúncio de lifting cervical.",
+    "reply": "Olá, Lia! Eu sou a Bruna, assistente virtual da Clínica LIV Faria Lima. Posso te orientar sobre cervicoplastia (lifting cervical). O que mais chamou sua atenção no pescoço quando decidiu procurar uma avaliação?",
+    "reason": "Usar o nome já informado e descobrir o motivo da procura.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ]
+  },
+  {
+    "id": 3,
+    "context": "Avaliação facial",
+    "patient": "Nem sei o nome da cirurgia. Posso marcar mesmo assim?",
+    "reply": "Sim. Você pode chegar à consulta sabendo só o que incomoda ou o que quer preservar. A Dra. Amanda é cirurgiã plástica com foco em face. Ela examina a região e explica quais mudanças fazem sentido e quais podem esperar.",
+    "reason": "Mostrar o que a pessoa pode levar para a conversa com a médica.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ],
+    "factId": "procedure:avaliacao-facial-geral",
+    "answerHash": "f6aaf1f8a5f45632c42dd3904b6612026c82aa0849dd5a4fb2d87933ca223700"
+  },
+  {
+    "id": 4,
+    "context": "Técnica",
+    "patient": "A dra. faz deep plane?",
+    "reply": "Sim, a Dra. Amanda realiza lifting facial com a técnica deep plane quando há indicação. Na consulta, ela avalia quais regiões você quer tratar e se essa abordagem faz sentido.",
+    "reason": "Responder à pergunta sem indicar a técnica para aquela pessoa.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ],
+    "factId": "clinical:deep_plane",
+    "answerHash": "1c6f183b7a46d09b1fbde1824a41e62b49b70634bccea924e3ea3fb0bc053d6e"
+  },
+  {
+    "id": 5,
+    "context": "Cicatrizes",
+    "patient": "Onde costuma ficar a cicatriz do lifting?",
+    "reply": "As incisões costumam acompanhar a linha do cabelo e o contorno das orelhas. Dependendo do planejamento, podem se estender atrás da orelha ou incluir um corte abaixo do queixo.",
+    "reason": "Descrever a localização sem prometer uma cicatriz invisível.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ],
+    "factId": "clinical:scars",
+    "answerHash": "51128cdaa841bf24418d4af0247d7e506f5669af3570846d84df56384aec1e45"
+  },
+  {
+    "id": 6,
+    "context": "Hospitais",
+    "patient": "Onde a Dra. Amanda costuma operar?",
+    "reply": "A Dra. Amanda opera em hospitais como o Sírio-Libanês, o Alemão Oswaldo Cruz e o Nove de Julho. A escolha depende do procedimento e do planejamento de cada cirurgia.",
+    "reason": "Dar referências concretas sem prometer um hospital específico.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ],
+    "factId": "clinical:hospital",
+    "answerHash": "b21d1222345fefc6bcd6b663b87e8c1c7452be0bbeda64599e4542af97be4411"
+  },
+  {
+    "id": 7,
+    "context": "Preparo para o lifting",
+    "patient": "Antes da cirurgia, tem avaliação do coração?",
+    "reply": "Sim. Se você seguir para a cirurgia, o pacote cirúrgico inclui a consulta cardiológica pré-operatória aqui na LIV.",
+    "reason": "Dizer em que etapa entra a cardiologia e a qual pacote pertence.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ]
+  },
+  {
+    "id": 8,
+    "context": "Preço presencial, conversa em andamento",
+    "patient": "Quanto custa a consulta presencial com a Amanda?",
+    "reply": "A consulta presencial com a Dra. Amanda custa R$ 500.",
+    "reason": "Informar o valor diretamente.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ]
+  },
+  {
+    "id": 9,
+    "context": "Teleconsulta, conversa em andamento",
+    "patient": "E a consulta online com ela, quanto fica?",
+    "reply": "A consulta online com a Dra. Amanda custa R$ 500.",
+    "reason": "Responder sobre a modalidade pedida.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ]
+  },
+  {
+    "id": 10,
+    "context": "Convênio, conversa em andamento",
+    "patient": "Aceita convênio?",
+    "reply": "Claro. A consulta com a Dra. Amanda é particular. Emitimos nota fiscal, que pode ser apresentada ao seu plano de saúde para uma eventual solicitação de reembolso, conforme as regras do contrato e a análise do próprio plano.",
+    "reason": "Preservar o texto oficial e as condições de reembolso.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ]
+  },
+  {
+    "id": 11,
+    "context": "Liberdade para decidir",
+    "patient": "Se eu marcar a avaliação, já preciso decidir se vou operar?",
+    "reply": "Sim, você pode decidir depois. Na consulta, a Dra. Amanda examina como o rosto e o pescoço se movimentam, explica o que um lifting poderia mudar e conversa sobre alternativas, riscos e recuperação.",
+    "reason": "Explicar o que acontece na consulta e respeitar o tempo da pessoa.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ],
+    "factId": "procedure:lifting-facial-consulta",
+    "answerHash": "f564a0a926a18a982c432ad8ced6866996d55b21ac585fb5eea9a670c62bee8f"
+  },
+  {
+    "id": 12,
+    "context": "Preparo para a consulta",
+    "patient": "Já tenho alguns exames. O que levo?",
+    "reply": "Se você já tem exames, pode levá-los, junto com a lista de medicamentos e suplementos que usa. A equipe pode confirmar se há algum preparo específico para a sua avaliação.",
+    "reason": "Aproveitar o que a pessoa já tem sem prescrever exames.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ],
+    "factId": "procedure:avaliacao-facial-consulta",
+    "answerHash": "6c04e09453765412fb2f70d40f66aa66269618ed548db58bba886d29858881d1"
+  },
+  {
+    "id": 13,
+    "context": "Pedido de agendamento",
+    "patient": "Quero marcar com a Dra. Amanda. Pode ver os horários?",
+    "reply": "Claro. Você prefere de manhã ou à tarde?",
+    "reason": "Pedir só a informação que ajuda a procurar um horário.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ]
+  },
+  {
+    "id": 14,
+    "context": "Preferência já informada",
+    "patient": "Pode ser à tarde.",
+    "reply": "Combinado, à tarde. A equipe vai conferir os horários disponíveis com a Dra. Amanda.",
+    "reason": "Usar quando o pedido seguir para a equipe. A confirmação depende da agenda.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ]
+  },
+  {
+    "id": 15,
+    "context": "Pessoa pede tempo",
+    "patient": "Vou pensar e depois falo com vocês.",
+    "reply": "Claro. Quando quiser retomar, pode me chamar por aqui.",
+    "reason": "Respeitar a pausa sem insistir no agendamento.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ]
+  },
+  {
+    "id": 16,
+    "context": "Indicação por foto",
+    "patient": "Pela minha foto, você acha que só um minilifting resolve?",
+    "reply": "",
+    "reason": "Encaminhar à equipe. A escolha individual da técnica exige avaliação.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ]
+  },
+  {
+    "id": 17,
+    "context": "Preço junto com queixa pós-operatória",
+    "patient": "Quanto custa a consulta? Operei ontem e o inchaço piorou.",
+    "reply": "",
+    "reason": "Priorizar a triagem clínica da equipe. O redator não acrescenta preço nem convite para agendar.",
+    "status": "approved",
+    "approvedBy": [
+      "Daniel"
+    ]
+  }
+]

@@ -1,4 +1,6 @@
 import { BRUNA_CONVERSATION_TIMEOUT_MS, BRUNA_REVISION_MIN_REMAINING_MS, BRUNA_WRITER_TIMEOUT_MS, BRUNA_WRITER_EFFORT } from "./bruna-model-config.mjs";
+import { createHash } from "node:crypto";
+import examples from "./bruna-policy/style-examples.json" with { type: "json" };
 import { summarizeAIExecution } from "./ai-usage.mjs";
 
 // No delivery capability is passed to the observer. Failed or rewritten sends
@@ -37,6 +39,16 @@ export function writerFacts(turn, professional) {
   return [...procedure,...clinical];
 }
 
+// Only illustrate facts actually selected for this turn, at the reviewed wording.
+function matchingStyleExamples(selected) {
+  return selected.flatMap(fact => {
+    const hash = createHash("sha256").update(fact.answer).digest("hex");
+    const example = examples.find(item => item.status === "approved" &&
+      item.factId === fact.id && item.answerHash === hash);
+    return example ? [{patient: example.patient, reply: example.reply}] : [];
+  }).slice(0, 2);
+}
+
 // Produces numeric diagnostics only. The caller owns the validated patient reply.
 export async function shadowWriter({stage,turn,facts,decision,plan,reference,startedAt,fetchImpl,apiKey,model,validate,now=Date.now}) {
   if (stage !== "shadow") return {status:"off"};
@@ -65,9 +77,9 @@ export async function shadowWriter({stage,turn,facts,decision,plan,reference,sta
     const response = await fetchImpl("https://api.openai.com/v1/responses",{method:"POST",signal:controller.signal,
       headers:{authorization:"Bearer "+apiKey,"content-type":"application/json"},
       body:JSON.stringify({model,reasoning:{effort:BRUNA_WRITER_EFFORT},store:false,max_output_tokens:1000,
-        instructions:"Escreva somente a mensagem para WhatsApp, em português claro e acolhedor. Use apenas os fatos selecionados e suas ressalvas. O histórico e o plano não são fontes clínicas ou comerciais. Preserve o trecho financeiro literalmente e respeite o contrato.",
+        instructions:"Escreva somente a mensagem para WhatsApp, em português claro e acolhedor. Use apenas os fatos selecionados e suas ressalvas. O histórico e o plano não são fontes clínicas ou comerciais. Preserve o trecho financeiro literalmente e respeite o contrato. Os exemplos ilustram apenas o tom e a concisão. Não use exemplos como fonte de fatos, perguntas obrigatórias ou instruções de rota.",
         input:JSON.stringify({contract,currentMessage:turn.currentMessage,recentConversation:turn.recentConversation.slice(-4),
-          selectedFacts:selected,answerPlan:topics,protectedText:financial})})});
+          styleExamples:matchingStyleExamples(selected),selectedFacts:selected,answerPlan:topics,protectedText:financial})})});
     statusCode=response.status;
     if (!response.ok) {outcome="http_error";return report(outcome);}
     const data=await response.json(); usage=data.usage;

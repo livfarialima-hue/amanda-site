@@ -81,3 +81,54 @@ test("writer aborts a stalled provider after six seconds without a second reques
   assert.equal(calls,1);
   assert.ok(Date.now()-start >= 5900);
 });
+
+import voiceExamples from "./bruna-policy/style-examples.json" with {type:"json"};
+import clinicalFacts from "./bruna-policy/approved-facts.json" with {type:"json"};
+import procedureAnswers from "./bruna-policy/procedure-answers.json" with {type:"json"};
+
+test("only a selected fact with its reviewed wording supplies a shadow voice example", async () => {
+  assert.equal(voiceExamples.length, 17);
+  assert.ok(voiceExamples.every(x => x.status === "approved" && x.approvedBy.includes("Daniel")));
+  const eligible = voiceExamples.filter(x => x.factId);
+  assert.equal(eligible.length, 6);
+  async function capture(facts) {
+    let input;
+    const result = await shadowWriter({...context, facts,
+      plan:{...context.plan, selectedFactIds:facts.map(f => f.id)},
+      fetchImpl:async (_url, request) => {
+        input = JSON.parse(JSON.parse(request.body).input);
+        return context.fetchImpl();
+      }});
+    assert.equal(result.status,"passed");
+    assert.equal(result.styleExamples,undefined);
+    return input.styleExamples;
+  }
+  const facts = eligible.map(example => {
+    const [kind,key] = example.factId.split(":");
+    const answer = kind === "clinical"
+      ? clinicalFacts.find(f => f.id === "lifting_facial."+key).statement
+      : procedureAnswers.find(f => f.id === key).answer;
+    return {id:example.factId, answer};
+  });
+  for (const [index,fact] of facts.entries()) {
+    const {patient,reply} = eligible[index];
+    assert.deepEqual(await capture([fact]), [{patient,reply}]);
+    assert.deepEqual(await capture([{...fact,answer:"Fonte revisada."}]), []);
+  }
+  assert.equal((await capture(facts)).length,2);
+  assert.deepEqual(await capture(context.facts),[]);
+});
+
+test("voice examples cannot initiate a writer call for handoff or postoperative care", async () => {
+  let calls = 0;
+  for (const overrides of [
+    {decision:{...context.decision,route:"human_review"}},
+    {decision:{...context.decision,professional:"daniel"}},
+    {turn:{...context.turn,patientRelationship:{state:"active_postop"}}},
+    {turn:{...context.turn,patientRelationship:{hasPendingHumanTask:true}}}
+  ]) {
+    const result = await shadowWriter({...context,...overrides, fetchImpl:async () => {calls++;}});
+    assert.equal(result.status,"ineligible");
+  }
+  assert.equal(calls,0);
+});
