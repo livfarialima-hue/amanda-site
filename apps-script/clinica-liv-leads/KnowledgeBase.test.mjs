@@ -45,10 +45,15 @@ function learningRuntime() {
   c.Utilities = { formatDate: () => "20990101", getUuid: () => "synthetic-uuid",
     DigestAlgorithm: { SHA_256: "sha256" }, Charset: { UTF_8: "utf8" },
     computeDigest: (algorithm, value) => Array.from(createHash(algorithm).update(value).digest()) };
-  c.PropertiesService = { getScriptProperties: () => ({ getProperty: k => props.get(k), setProperty: (k, v) => props.set(k, v) }) };
+  c.PropertiesService = { getScriptProperties: () => ({ getProperties: () => Object.fromEntries(props), getProperty: k => props.get(k), setProperty: (k, v) => props.set(k, v) }) };
   c.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) };
   c.Session = { getActiveUser: () => ({ getEmail: () => "synthetic@example.org" }) };
-  return { c, approved, questions, props, messages, reviews };
+  c.SpreadsheetApp.flush = () => {};
+  function addApproved(row) {
+    approved.appendRow(row);
+    props.set(c.chaveAprovacaoConhecimento_(row), c.assinaturaAprovacaoConhecimento_(row));
+  }
+  return { c, approved, questions, props, messages, reviews, addApproved };
 }
 
 const PHONE = "+5511900000000";
@@ -100,10 +105,10 @@ for (const hasPending of [false, true]) test(`an explicit correction suspends us
 });
 
 test("semantic lookup includes approved zero-overlap facts and excludes expired or unapproved rows", () => {
-  const { c, approved } = learningRuntime();
+  const { c, approved, addApproved } = learningRuntime();
   const row = ["KB-SYNTHETIC", "Aprovada", "Automática", "Baixo", "Estacionamento", "Vagas", "Há estacionamento.", "Somente localização", "", "", "", "", 0, "", 0, "Revisão humana", "1", "active", "kb-synthetic"];
   row[22] = "clinica";
-  approved.appendRow(row);
+  addApproved(row);
   approved.appendRow(row.map((v, i) => i === 0 ? "EXPIRED" : i === 11 ? "2000-01-01" : v));
   approved.appendRow(row.map((v, i) => i === 0 ? "DRAFT" : i === 1 ? "Revisar" : v));
   const context = c.obterContextoConhecimentoBot_({ question: "Consigo parar meu automóvel aí?" });
@@ -167,9 +172,9 @@ test("general proposals consolidate equal facts without importing individual ans
 });
 
 test("promotion rejects invalid selections without partial changes and one review keeps active facts", () => {
-  const { c, approved, props } = learningRuntime();
+  const { c, approved, props, addApproved } = learningRuntime();
   const row = id => [id, "Aprovada", "Automática", "Baixo", "Assunto", "Pergunta", "Fato geral", "Somente dúvida geral", "", "", "", "", 0, "", 0, "Revisão", "1", "active", "kb-synthetic", "", "", ""];
-  approved.appendRow(row("EXISTING"));
+  const existing = row("EXISTING"); existing[22] = "amanda"; addApproved(existing);
   const next = row("NEW"); next[1] = "Revisar"; next[17] = ""; next[22] = "amanda"; approved.appendRow(next);
   const baseline = JSON.stringify(approved.rows);
   assert.throws(() => c.promoverSnapshotConhecimentoBot("kb-next", ["EXISTING", "MISSING"]), /precisam/);
@@ -436,9 +441,9 @@ test("administrative catalog matches an isolated question and rejects broader or
 test("approved catalog publication is idempotent and refuses unrelated or edited knowledge",()=>{
   const rows=[Array(22).fill("")],props=new Map();
   const sheet={getLastRow:()=>rows.length,getRange:(r,c,n=1,w=1)=>({getValues:()=>rows.slice(r-1,r-1+n).map(row=>row.slice(c-1,c-1+w))}),appendRow:row=>rows.push(row)};
-  const c=runtime(); c.CONFIG={spreadsheetId:"synthetic"};c.SpreadsheetApp={openById:()=>({getSheetByName:()=>sheet}),flush(){}};
+  const {c}=learningRuntime(); c.CONFIG={spreadsheetId:"synthetic"};c.SpreadsheetApp={openById:()=>({getSheetByName:()=>sheet}),flush(){}};
   c.LockService={getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})};
-  c.PropertiesService={getScriptProperties:()=>({getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v)})};
+  c.PropertiesService={getScriptProperties:()=>({getProperties:()=>Object.fromEntries(props),getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v)})};
   c.obterPlanilhaRespostasAprovadas_=()=>sheet;
   assert.equal(c.diagnosticarBibliotecaAdministrativa20260918().existing,0);
   const first=c.publicarBibliotecaAdministrativa20260918();assert.equal(first.created,5);
@@ -452,9 +457,9 @@ test("approved catalog publication is idempotent and refuses unrelated or edited
 });
 
 test("procedure lookup filters before the 40-slot ranking and retains general knowledge", () => {
-  const { c, approved } = learningRuntime();
+  const { c, approved, addApproved } = learningRuntime();
   function add(id, scope, subject) {
-    approved.appendRow([id, "Aprovada", "Automática", "Baixo", subject, "", "Resposta sintética.",
+    addApproved([id, "Aprovada", "Automática", "Baixo", subject, "", "Resposta sintética.",
       "Limite sintético.", scope, "", "", "", 0, "", 0, "Revisão humana", "1", "active", "kb-synthetic", "", "", "", "amanda"]);
   }
   for (let i = 0; i < 45; i++) add("OTHER-" + i, "lifting_cervical", "preparo");
@@ -478,14 +483,14 @@ test("procedure lookup filters before the 40-slot ranking and retains general kn
 });
 
 test("40 eligible rules fit; the 41st records a stable technical event without question text", () => {
-  const {c, approved} = learningRuntime();
+  const {c, approved, addApproved} = learningRuntime();
   const input = {eventId:"synthetic-inbound", professional:"amanda", procedure:"blefaroplastia", question:"pergunta privada sintética"};
   const writes=[];
   const lock={tryLock:()=>true};
   c.registrarEventoOperacional_=event=>{writes.push(event);return {ok:true};};
   const row=["id","Aprovada","Automática","Baixo","Assunto","","Resposta geral.","Limite","blefaroplastia","","","",0,"",0,"Revisão humana","1","active","kb-synthetic"];
   row[22]="amanda";
-  for(let i=0;i<40;i++) approved.appendRow([String(i),...row.slice(1)]);
+  for(let i=0;i<40;i++) addApproved([String(i),...row.slice(1)]);
   function lookup() {
     const result=c.obterContextoConhecimentoBot_(input);
     c.registrarTruncamentoBuscaConhecimento_(input,result,lock);
@@ -493,7 +498,7 @@ test("40 eligible rules fit; the 41st records a stable technical event without q
   }
   assert.equal(lookup().catalogTruncated,false);
   assert.equal(writes.length,0);
-  approved.appendRow(["41",...row.slice(1)]);
+  addApproved(["41",...row.slice(1)]);
   assert.equal(lookup().catalogTruncated,true);
   lookup();
   assert.equal(writes.length,2);
@@ -529,11 +534,11 @@ test("weekly ranking counts distinct open questions and shows only a linked gene
 });
 
 test("professional scope precedes the ranking limit and never treats a blank or unknown scope as shared", () => {
-  const { c, approved } = learningRuntime();
+  const { c, approved, addApproved } = learningRuntime();
   function add(id, professional) {
     const row = [id, "Aprovada", "Automática", "Baixo", "Consulta", "", id, "Geral", "", "", "", "", 0, "", 0, "Revisão humana", "1", "active", "kb-synthetic"];
     if (professional !== undefined) row[22] = professional;
-    approved.appendRow(row);
+    addApproved(row);
   }
   for (let i = 0; i < 45; i++) add("Amanda" + i, "amanda");
   add("Daniel", "daniel"); add("Endereço", "clinica"); add("Legado"); add("Inválida", "unknown");
@@ -554,4 +559,30 @@ test("weekly drafts require matching professional even for identical subjects an
   assert.equal(draft(), "");
   open[15] = "amanda"; assert.equal(draft(), "Rascunho");
   rule[22] = ""; assert.equal(draft(), "");
+});
+
+test("changing the scope suspends the fact until the exact new wording and scope receive individual approval", () => {
+  const { c, approved, addApproved } = learningRuntime();
+  const original = ["r", "Aprovada", "Automática", "Baixo", "Consulta", "Quanto custa?", "Valor A", "Consulta", "", "", "", "2099-12-31", 0, "", 0, "", "1", "active", "kb-synthetic", "", "", "", "amanda"];
+  addApproved(original);
+  const row = approved.rows[1];
+  const visible = professional => c.obterContextoConhecimentoBot_({ question: "Quanto custa?", professional }).candidateCount;
+  const review = () => ({ id: "r", reviewed: JSON.stringify([...row.slice(0, 12), row[22]]), keepActive: true });
+  assert.equal(visible("amanda"), 1);
+  row[12] = 12;
+  assert.equal(visible("amanda"), 1);
+  const stale = review();
+  row[22] = "clinica";
+  for (const professional of ["amanda", "daniel", ""]) assert.equal(visible(professional), 0);
+  assert.throws(() => c.promoverSnapshotConhecimentoBot("next", ["r"]), /precisam/);
+  assert.throws(() => c.promoverSnapshotConhecimentoBot("next", ["r"], stale), /mudou/);
+  row[22] = "daniel";
+  c.promoverSnapshotConhecimentoBot("next", ["r"], review());
+  assert.equal(visible("amanda"), 0);
+  assert.equal(visible("daniel"), 1);
+  row[6] = "Outro valor";
+  assert.equal(visible("daniel"), 0);
+  approved.appendRow([...original.slice(0, 22), "clinica"].map((v, i) => i === 0 ? "legacy" : v));
+  approved.rows[2][18] = "next";
+  assert.equal(visible(""), 0);
 });

@@ -69,17 +69,20 @@ function publicarBibliotecaAdministrativa20260918() {
     let created = 0;
     BRUNA_ADMIN_KNOWLEDGE_20260918.forEach(function (rule) {
       if (existing.some(function (row) { return row[0] === rule.id; })) return;
-      sheet.appendRow([rule.id, "Aprovada", "Automática", "Baixo", rule.subject, rule.examples, rule.answer,
+      const approvedRow = [rule.id, "Aprovada", "Automática", "Baixo", rule.subject, rule.examples, rule.answer,
         "Somente dúvida administrativa isolada sobre a Dra. Amanda. Não usar para outros profissionais, orçamento de cirurgia, indicação clínica, condição individual, confirmação de agenda, desconto ou número de parcelas. Respeitar pausa, cuidado e pendência humana.",
         "", "Daniel — autorização do pacote de 18/09/2026", now, new Date("2026-12-18T23:59:59-03:00"),
         0, "", 0, "Contrato vigente em patient-replies.mjs", "1", "active", version,
-        "Daniel — autorização do pacote de 18/09/2026", now, "", "amanda"]);
+        "Daniel — autorização do pacote de 18/09/2026", now, "", "amanda"];
+      sheet.appendRow(approvedRow);
+      PropertiesService.getScriptProperties().setProperty(chaveAprovacaoConhecimento_(approvedRow), assinaturaAprovacaoConhecimento_(approvedRow));
       created += 1;
     });
     SpreadsheetApp.flush();
-    const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 22).getValues();
+    const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, BOT_KNOWLEDGE_HEADERS.length).getValues();
+    const recibos = PropertiesService.getScriptProperties().getProperties();
     if (BRUNA_ADMIN_KNOWLEDGE_20260918.some(function (rule) {
-      return !rows.some(function (row) { return row[0] === rule.id && row[6] === rule.answer && row[17] === "active" && row[18] === version; });
+      return !rows.some(function (row) { return row[0] === rule.id && row[6] === rule.answer && row[17] === "active" && row[18] === version && correspondeAprovacaoConhecimento_(row, recibos); });
     })) throw new Error("knowledge_readback_mismatch");
     PropertiesService.getScriptProperties().setProperty("BRUNA_KB_SNAPSHOT", version);
     const result = { ok: true, created: created, active: BRUNA_ADMIN_KNOWLEDGE_20260918.length, snapshotVersion: version };
@@ -328,6 +331,20 @@ function hashRevisaoConhecimento_(value) {
   return digest.map(function (value) { return (value & 255).toString(16).padStart(2, "0"); }).join("");
 }
 
+// Script properties are independent of edits made in the review sheet.
+function chaveAprovacaoConhecimento_(row) {
+  return "BRUNA_KB_APPROVAL_" + String(row[0]);
+}
+
+function assinaturaAprovacaoConhecimento_(row) {
+  return hashRevisaoConhecimento_([row[0], ...row.slice(2, 9), row[11], row[22]].map(v => v == null ? "" : v));
+}
+
+function correspondeAprovacaoConhecimento_(row, recibos) {
+  const assinatura = recibos[chaveAprovacaoConhecimento_(row)];
+  return Boolean(assinatura) && assinatura === assinaturaAprovacaoConhecimento_(row);
+}
+
 function revisaoDuvidaConhecimento_(row) {
   return hashRevisaoConhecimento_(row.slice(0, row[15] ? BOT_UNKNOWN_HEADERS.length : 15));
 }
@@ -461,7 +478,10 @@ function obterContextoConhecimentoBot_(input) {
       )
       .getValues();
 
+    const recibos = PropertiesService.getScriptProperties().getProperties();
     rows.forEach(function (row) {
+      const aprovada = normalizarTextoConhecimento_(row[1]) === "aprovada";
+      if (aprovada && !correspondeAprovacaoConhecimento_(row, recibos)) return;
       if (input.forLearning === true && pending && escopoConhecimentoPermitido_(row[22], pending.professional) && learningCandidates.length < 20 &&
           normalizarTextoConhecimento_(row[3]) === "baixo" &&
           ["revisar", "aprovada"].includes(normalizarTextoConhecimento_(row[1])) &&
@@ -1183,6 +1203,9 @@ function promoverSnapshotConhecimentoBot(snapshotVersion, ruleIds, approval) {
       .getRange(2, 1, sheet.getLastRow() - 1, BOT_KNOWLEDGE_HEADERS.length)
       .getValues();
     const now = new Date();
+    const props = PropertiesService.getScriptProperties();
+    const recibos = props.getProperties();
+    const snapshotAnterior = snapshotConhecimentoAtivo_();
     let reviewedRow = null;
     if (approval) {
       reviewedRow = rows.find(function (row) { return String(row[0]) === approval.id; });
@@ -1192,14 +1215,18 @@ function promoverSnapshotConhecimentoBot(snapshotVersion, ruleIds, approval) {
       const validade = dataConhecimentoValida_(reviewedRow[11]);
       if (!validade || validade < now) throw new Error("Informe uma validade futura antes de aprovar.");
       if (approval.keepActive) rows.forEach(function (row) {
-        if (regraConhecimentoAtiva_(row, now, snapshotConhecimentoAtivo_())) selectedIds.add(String(row[0]));
+        if (regraConhecimentoAtiva_(row, now, snapshotAnterior) && correspondeAprovacaoConhecimento_(row, recibos)) selectedIds.add(String(row[0]));
       });
       reviewedRow[1] = "Aprovada";
     }
     // Validate the whole selection before any write: one invalid ID must not
     // retire the live library or partially promote unreviewed answers.
     if ([...selectedIds].some(function (id) {
-      return !rows.some(function (row) { return String(row[0] || "").trim() === id && normalizarTextoConhecimento_(row[1]) === "aprovada" && String(row[6] || "").trim() && String(row[7] || "").trim(); });
+      const matches = rows.filter(row => String(row[0] || "").trim() === id);
+      const row = matches[0];
+      return matches.length !== 1 || normalizarTextoConhecimento_(row[1]) !== "aprovada" ||
+        !String(row[6] || "").trim() || !String(row[7] || "").trim() ||
+        (row !== reviewedRow && !correspondeAprovacaoConhecimento_(row, recibos));
     })) throw new Error("Todas as regras selecionadas precisam existir, estar aprovadas e ter resposta e limites revisados.");
     if (reviewedRow) {
       reviewedRow[9] = Session.getActiveUser().getEmail() || "revisão humana";
@@ -1231,10 +1258,9 @@ function promoverSnapshotConhecimentoBot(snapshotVersion, ruleIds, approval) {
     if (promoted !== selectedIds.size) {
       throw new Error("Uma ou mais regras selecionadas não foram encontradas.");
     }
-    PropertiesService.getScriptProperties().setProperty(
-      "BRUNA_KB_SNAPSHOT",
-      version,
-    );
+    SpreadsheetApp.flush();
+    if (reviewedRow) props.setProperty(chaveAprovacaoConhecimento_(reviewedRow), assinaturaAprovacaoConhecimento_(reviewedRow));
+    props.setProperty("BRUNA_KB_SNAPSHOT", version);
     return { ok: true, snapshotVersion: version, promoted };
   } finally {
     lock.releaseLock();

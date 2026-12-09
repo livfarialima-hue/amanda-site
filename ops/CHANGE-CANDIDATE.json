@@ -224,11 +224,12 @@
       "node --test apps-script/clinica-liv-leads/CuidadosProgramados.test.mjs netlify/functions/lib/scheduled-care.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs",
       "node --test apps-script/clinica-liv-leads/OperationalEvents.test.mjs"
     ],
-    "comparison": "47 regras sintéticas. Antes: 40 regras de outro procedimento. Depois: somente as duas elegíveis. Sem procedimento: 47 elegíveis, 40 devolvidas. Com 40 elegíveis não há registro; com 41 é gerado um evento técnico idempotente. A agregação separa semanas e preserva as métricas de atendimento. A lista semanal conta eventos abertos distintos e exibe até dez assuntos com rascunho geral para revisão individual. A aprovação individual exige validade. Testes de escopo profissional incluem registros antigos, clínica, externos, limite de 40 e rascunhos."
+    "comparison": "47 regras sintéticas. Antes: 40 regras de outro procedimento. Depois: somente as duas elegíveis. Sem procedimento: 47 elegíveis, 40 devolvidas. Com 40 elegíveis não há registro; com 41 é gerado um evento técnico idempotente. A agregação separa semanas e preserva as métricas de atendimento. A lista semanal conta eventos abertos distintos e exibe até dez assuntos com rascunho geral para revisão individual. A aprovação individual exige validade. Testes de escopo profissional incluem registros antigos, clínica, externos, limite de 40 e rascunhos. A assinatura da aprovação individual bloqueia edições de escopo, texto, modo ou validade e impede promoção em lote sem recibo correspondente."
   },
   "externalChecksPending": [
     "Preflight vivo no Apps Script e autorização para publicar.",
-    "Antes de publicar, verificar as colunas W de Respostas Aprovadas e P de _WHATSAPP_DUVIDAS e inventariar o impacto em regras antigas."
+    "Antes de publicar, verificar as colunas W de Respostas Aprovadas e P de _WHATSAPP_DUVIDAS e inventariar o impacto em regras antigas.",
+    "LEADS consultada em 08/12: cinco linhas aprovadas e 22 colunas em Respostas Aprovadas. Requerem classificação e aprovação individual para o novo filtro. Revalidar no dia da publicação."
   ],
   "rollback": {
     "local": "Reverter a seleção por procedimento.",
