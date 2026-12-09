@@ -36,6 +36,16 @@ function decision(overrides = {}) {
   };
 }
 
+test("insurance uses the current approved answer even if the model paraphrases it", () => {
+  const answer = "Texto vigente de consulta particular e reembolso.";
+  const guarded = applyKnowledgeDecisionGuard(decision({ replyCode: "KB:KB-ADMIN-PARTICULAR",
+    replyWording: "contextual", suggestedReply: "Paráfrase do modelo." }), {
+    candidates: [{ id: "KB-ADMIN-PARTICULAR", mode: "Automática", risk: "Baixo", answer }],
+  });
+  assert.equal(guarded.replyWording, "approved_exact");
+  assert.equal(guarded.suggestedReply, answer);
+});
+
 test("approved automatic knowledge is sent verbatim", () => {
   const guarded = applyKnowledgeDecisionGuard(
     decision({ replyCode: "KB:KB-001" }),

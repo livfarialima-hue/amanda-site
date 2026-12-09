@@ -16,6 +16,8 @@
   },
   "scope": {
     "files": [
+      "netlify/functions/lib/knowledge-learning.mjs",
+      "netlify/functions/lib/knowledge-learning.test.mjs",
       "netlify.toml",
       "ops/CHANGE-CANDIDATE.json",
       "netlify/functions/lib/conversation-guidelines.mjs",

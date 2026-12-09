@@ -208,12 +208,14 @@ export function applyKnowledgeDecisionGuard(decision, rawContext) {
       );
     }
 
+    const replyWording = candidate.id.toUpperCase() === "KB-ADMIN-PARTICULAR" ? "approved_exact" : decision.replyWording;
     return {
       ...decision,
       route: "standard_reply",
       confidence: "high",
       automaticAllowed: true,
-      suggestedReply: decision.replyWording === "contextual" &&
+      replyWording,
+      suggestedReply: replyWording === "contextual" &&
         String(decision.suggestedReply || "").trim() &&
         String(decision.suggestedReply).length <= 1200 &&
         preservesKnowledgeLiterals(decision.suggestedReply, candidate.answer)
