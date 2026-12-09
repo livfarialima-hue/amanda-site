@@ -265,6 +265,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
           /lifting facial[^\n]*R\$ 26 mil e R\$ 42 mil/i.test(selectedReply) &&
           !/confirmar.*(?:valor|faixa)|R\$ 500|https?:\/\/|G26LIFT|JID|como posso te chamar|qual.*nome/i.test(selectedReply))) &&
         (!scenario.genericPrefill || (deterministicConfirmed === true &&
+          selectedReply === buildMarketingPrefilledOpeningReply({ procedure: scenario.procedure, introduceBruna: true, conversionExperienceEnabled: true }) &&
           !/R\$|\d[\d.,\s]*(?:mil|reais)|(?:faixa|referência) de valores|(?:ver|consultar|verificar) (?:os )?horários/i.test(selectedReply))) &&
         (!scenario.blefaroplastiaPrice || (deterministicConfirmed === true &&
           hasApprovedGlobalSurgicalPriceDisclosure(selectedReply) &&
