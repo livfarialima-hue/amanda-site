@@ -1,6 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {shadowWriter,writerGuardChange} from "./bruna-writer.mjs";
+import {shadowWriter,writerGuardChange,writerGuardsAllow} from "./bruna-writer.mjs";
+test("only spaces and line breaks pass the decision guards",()=>{
+  const before={route:"standard_reply",automaticAllowed:true,suggestedReply:"Sem\n indicação."};
+  const allow=(changes,extra=[])=>{
+    const after={...before,...changes};
+    return writerGuardsAllow(before.suggestedReply,before,after,[{change:writerGuardChange(before,after)},...extra]);
+  };
+  assert.equal(allow({suggestedReply:"Sem indicação."}),true);
+  for(const changes of [{suggestedReply:"Com indicação."},{suggestedReply:"Sem\tindicação."},
+    {suggestedReply:"Sem indicação.",route:"human_review"},{suggestedReply:"Sem indicação.",automaticAllowed:false}])
+    assert.equal(allow(changes),false);
+  assert.equal(allow({suggestedReply:"Sem indicação."},[{change:"content"}]),false);
+});
 test("guard classification preserves words, amounts, accents and punctuation",()=>{
   const classify=(a,b)=>writerGuardChange({suggestedReply:a},{suggestedReply:b});
   assert.equal(classify(" Olá!\n\n Tudo bem? ","Olá! Tudo bem?"),"formatting_only");

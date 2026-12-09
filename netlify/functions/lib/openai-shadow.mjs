@@ -1,6 +1,6 @@
 import { reviewedProcedureAnswers } from "./procedure-answers.mjs";
 import manifest from "./bruna-policy/manifest.json" with { type: "json" };
-import { writerSchema, writerFacts, shadowWriter, writerGuardChange } from "./bruna-writer.mjs";
+import { writerSchema, writerFacts, shadowWriter, writerGuardChange, writerGuardsAllow } from "./bruna-writer.mjs";
 import { validateOutboundReply } from "./outbound-reply-gate.mjs";
 import { falseHumanIdentityReason, BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { createHash, randomUUID } from "node:crypto";
@@ -1232,20 +1232,22 @@ export async function runOpenAIShadow(
     if (!continuity.needsRevision && !styleFailure) {
       if (shadow && !hasPendingHumanObligation && !deterministicUrgent) {
         const decision = parsed.decision;
-        const validate = draft => {
+        const validate = (draft,protectedText = "") => {
           const rules = [];
           const checked = parseOpenAIShadowResponse({status:"completed",output_text:JSON.stringify({...decision,suggestedReply:draft})},model,
             {...parseOptions,onWriterGuard:(rule,change)=>rules.push({rule,change})}).decision;
           if (!checked) return {allowed:false, rule:"invalid_decision_schema"};
-          if (!checked.automaticAllowed || checked.route !== decision.route || checked.suggestedReply !== draft)
+          if (!writerGuardsAllow(draft,decision,checked,rules))
             return {allowed:false, rule:rules.map(item=>item.rule).join("+") || "decision_guard",guardChanges:rules};
-          const continuityCheck = assess(draft);
-          if (continuityCheck.needsRevision || continuityCheck.body !== draft)
-            return {allowed:false, rule:"continuity:"+(continuityCheck.removed.join("+") || "changed_body")};
-          const style = styleReason(draft,checked);
-          if (style) return {allowed:false, rule:"style:"+style};
-          const gate = validateOutboundReply({body:draft,currentText:text,recentConversation:normalizedConversation,conversationAction:effectiveAction(checked)});
-          return {allowed:gate.allowed,rule:gate.allowed ? undefined : "outbound:"+gate.reason};
+          const body = checked.suggestedReply;
+          if (!body.includes(protectedText)) return {allowed:false,rule:"protected_financial_copy",guardChanges:rules};
+          const continuityCheck = assess(body);
+          if (continuityCheck.needsRevision || continuityCheck.body !== body)
+            return {allowed:false, rule:"continuity:"+(continuityCheck.removed.join("+") || "changed_body"),guardChanges:rules};
+          const style = styleReason(body,checked);
+          if (style) return {allowed:false, rule:"style:"+style,guardChanges:rules};
+          const gate = validateOutboundReply({body,currentText:text,recentConversation:normalizedConversation,conversationAction:effectiveAction(checked)});
+          return {allowed:gate.allowed,rule:gate.allowed ? undefined : "outbound:"+gate.reason,guardChanges:rules};
         };
         try {
           if (validate(continuity.body).allowed) scheduleWriter(async () => {

@@ -2,10 +2,18 @@ import { BRUNA_CONVERSATION_TIMEOUT_MS, BRUNA_REVISION_MIN_REMAINING_MS, BRUNA_W
 import { summarizeAIExecution } from "./ai-usage.mjs";
 
 export function writerGuardChange(before, after) {
+  if (before?.route !== after?.route || before?.automaticAllowed !== after?.automaticAllowed) return "decision_only";
   const original = before?.suggestedReply ?? "", revised = after?.suggestedReply ?? "";
   if (original === revised) return "decision_only";
-  const normalizeSpacing = value => value.trim().replace(/\s+/gu, " ");
+  const normalizeSpacing = value => value.replace(/[ \r\n]+/gu, " ").replace(/^ | $/gu, "");
   return normalizeSpacing(original) === normalizeSpacing(revised) ? "formatting_only" : "content";
+}
+
+export function writerGuardsAllow(draft, decision, checked, rules) {
+  return checked?.automaticAllowed === true && checked.route === decision.route &&
+    rules.every(item => item.change === "formatting_only") &&
+    (checked.suggestedReply === draft || (rules.length > 0 &&
+      writerGuardChange({...checked,suggestedReply:draft},checked) === "formatting_only"));
 }
 
 export function writerSchema(schema) {
@@ -62,9 +70,9 @@ export async function shadowWriter({stage,turn,facts,decision,plan,reference,sta
     outcome="completed";
     const tokens=s=>new Set(s.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]);
     const a=tokens(reference), b=tokens(draft);
-    const gate = draft.includes(financial) ? validate(draft) : {allowed:false,rule:"protected_financial_copy"};
+    const gate = draft.includes(financial) ? validate(draft,financial) : {allowed:false,rule:"protected_financial_copy"};
     return {...report(gate.allowed === true ? "passed":"blocked"),blockedRule:gate.allowed === true ? undefined : gate.rule,
-      guardChanges:gate.allowed === true ? undefined : gate.guardChanges,
+      guardChanges:gate.guardChanges,
       characters:Array.from(draft).length,questions:(draft.match(/\?/g)||[]).length,
       similarity:[...a].filter(w=>b.has(w)).length/Math.max(1,new Set([...a,...b]).size)};
   } catch {outcome=controller.signal.aborted?"timeout":"request_failed";return report(outcome);}
