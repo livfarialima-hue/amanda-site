@@ -698,6 +698,16 @@ test("full instructions retain the production bytes, including the adapter suffi
   }
 });
 
+test("generic lifting openings retain the validated full prompt for a red discovery contract", () => {
+  for (const procedure of ["lifting_facial", "lifting_cervical"]) {
+    const context = { conversionExperienceEnabled: true, templateId: "procedure_evaluation_v1",
+      contract: { stage: "discovery", risk: "red", owner: "bruna", allowedResponseKind: "direct_answer" },
+      hints: { deterministicReplyProfessional: "amanda", deterministicReplyProcedure: procedure,
+        deterministicReplyCode: "MARKETING-PREFILL-OPENING-01", deterministicReplyPreview: "Abertura aprovada" } };
+    assert.equal(buildConversationGuidelines({ ...context, mode: "modular" }), buildConversationGuidelines(context));
+  }
+});
+
 test("price and general recovery retain financial guidance; active care and a pending human task suppress it", () => {
   const contract = { stage: "research", risk: "green", owner: "bruna", allowedResponseKind: "direct_answer",
     unresolvedIntents: ["price_consultation", "recovery"] };

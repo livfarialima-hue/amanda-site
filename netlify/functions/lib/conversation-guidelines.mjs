@@ -301,6 +301,12 @@ export const CONVERSATION_GUIDELINES = blocks.map(([, text]) => text).join("\n")
 
 function contextualBlocks({ contract, hints, relationship, hasKnowledge, hasSite, templateId, urgent, humanPending }) {
   if (!contract?.stage || !contract?.risk || !contract?.owner) return null;
+  // Generic lifting openings have a red discovery contract even when direct
+  // replies are permitted. Preserve the entire validated prompt for this turn.
+  if (contract.owner === "bruna" && contract.allowedResponseKind === "direct_answer" &&
+      hints?.deterministicReplyCode === "MARKETING-PREFILL-OPENING-01" &&
+      hints.deterministicReplyProfessional === "amanda" && ["lifting_facial", "lifting_cervical"].includes(hints.deterministicReplyProcedure) &&
+      hints.deterministicReplyPreview) return null;
   const intents = new Set(contract.unresolvedIntents || []);
   const has = (...names) => names.some(name => intents.has(name));
   const care = urgent || humanPending || relationship?.hasPendingHumanTask ||
@@ -327,12 +333,6 @@ export function buildConversationGuidelines({ conversionExperienceEnabled = fals
   const body = active ? blocks.filter(([tag]) => active.has(tag)).map(([, text]) => text).join("\n").trim() : CONVERSATION_GUIDELINES;
   const parts = [body];
   if (conversionExperienceEnabled) parts.push(brunaConversionGuidelinesAppendix());
-  const hints = context.hints;
-  if (mode === "modular" && !active?.has("care") && hints?.deterministicReplyCode === "MARKETING-PREFILL-OPENING-01" &&
-      hints.deterministicReplyProfessional === "amanda" && ["lifting_facial", "lifting_cervical"].includes(hints.deterministicReplyProcedure) &&
-      hints.deterministicReplyPreview) {
-    parts.push("No primeiro contato genérico de anúncio, a frase pré-preenchida sobre entender a avaliação faz parte da abertura. Se não houver pergunta adicional da pessoa e o contrato permitir a resposta direta, confirme MARKETING-PREFILL-OPENING-01, com o profissional e procedimento da prévia, confidence high, standard_reply e replyWording approved_exact. Copie somente deterministicReplyPreview em suggestedReply. A explicação da consulta fica para a continuação. Pergunta própria adicional, situação de cuidado ou veto do contrato prevalecem sobre a abertura.");
-  }
   if (active?.has("care")) {
     parts.push("Em mensagens mistas, mantenha a rota e o responsável definidos pelo contrato. Preserve o pedido financeiro pendente para a equipe. O preço da primeira consulta não estabelece a cobrança de retorno. Não ofereça agenda ou faixa em resposta a uma complicação. Respeite a exceção administrativa pontual apenas quando já autorizada. Se o contrato determinar silêncio, não envie confirmação.");
   }
