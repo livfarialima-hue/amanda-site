@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "BRUNA-FASE4A-PROMPT",
-  "title": "Ativar o modo modular aprovado no WhatsApp",
-  "status": "published_verified",
-  "baseCommit": "2944eaed4ae399ff3f7e4d49e05f8fe9a941adff",
+  "changeId": "BRUNA-FASE4B-WRITER",
+  "title": "Redação em duas etapas desligada",
+  "status": "tested_local",
+  "baseCommit": "6c302090e7c958980837f47d973064891a46a435",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -16,38 +16,92 @@
   },
   "scope": {
     "files": [
-      "ops/IMPACT-REGISTRY.json",
-      "netlify/functions/ycloud-webhook.mjs",
-      "netlify/functions/lib/knowledge-learning.mjs",
-      "netlify/functions/lib/knowledge-learning.test.mjs",
-      "netlify.toml",
       "ops/CHANGE-CANDIDATE.json",
-      "netlify/functions/lib/conversation-guidelines.mjs",
-      "netlify/functions/lib/conversation-guidelines.test.mjs",
+      "ops/IMPACT-REGISTRY.json",
+      "netlify/functions/lib/bruna-writer.mjs",
+      "netlify/functions/lib/bruna-writer.test.mjs",
       "netlify/functions/lib/openai-shadow.mjs",
-      "scripts/check-bruna-model-live.mjs",
-      "scripts/check-bruna-model-live.test.mjs",
-      "auditorias/bruna-fase4a-prompt/PUBLICACAO.json",
       "netlify/functions/lib/bruna-policy/manifest.json",
-      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
-      "docs/whatsapp-clinica-liv-operacao.md"
+      "netlify/functions/lib/bruna-model-config.mjs",
+      "netlify/functions/lib/procedure-answers.mjs",
+      "netlify/functions/lib/ai-usage.mjs"
     ],
     "contracts": [
+      "site-editorial-copy",
       "change-governance",
       "bruna-conversation-safety",
-      "patient-journey-funnel-followups",
       "google-ads-acquisition-conversion",
       "bruna-conversion-experience",
+      "bot-decision-observability",
       "bruna-regression-governance",
       "website-conversation-continuity",
       "reply-continuity",
       "followup-message-copy",
-      "bruna-model-runtime",
-      "bruna-global-price-reference"
+      "bruna-model-runtime"
     ]
   },
   "impact": {
     "consumers": [
+      "abdominoplastia/index.html",
+      "avaliacao-facial/index.html",
+      "blefaroplastia/index.html",
+      "braquioplastia/index.html",
+      "conteudos/blefaroplastia-quando-faz-sentido/index.html",
+      "conteudos/botox-preenchimento-bioestimulador/index.html",
+      "conteudos/como-escolher-protese-de-mama/index.html",
+      "conteudos/consulta-cirurgia-plastica/index.html",
+      "conteudos/lifting-facial-ou-injetaveis/index.html",
+      "conteudos/lipoenxertia-facial/index.html",
+      "conteudos/naturalidade-envelhecimento/index.html",
+      "conteudos/quanto-custa-blefaroplastia-sao-paulo/index.html",
+      "conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo/index.html",
+      "conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo/index.html",
+      "conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/index.html",
+      "conteudos/quanto-custa-lifting-cervical-sao-paulo/index.html",
+      "conteudos/quanto-custa-lifting-facial-sao-paulo/index.html",
+      "conteudos/recuperacao-lifting-facial/index.html",
+      "conteudos/seguranca-cirurgia-plastica/index.html",
+      "contorno-corporal/index.html",
+      "dra-amanda-schroeder/index.html",
+      "index.html",
+      "injetaveis/index.html",
+      "lifting-cervical/index.html",
+      "lifting-facial/index.html",
+      "lip-lifting/index.html",
+      "lipo-de-papada/index.html",
+      "lipoaspiracao/index.html",
+      "mama/index.html",
+      "mamoplastia-redutora/index.html",
+      "mastopexia-com-protese/index.html",
+      "mastopexia/index.html",
+      "ninfoplastia/index.html",
+      "otoplastia-adulto/index.html",
+      "otoplastia-infantil/index.html",
+      "otoplastia/index.html",
+      "pos-bariatrica/index.html",
+      "procedimentos/index.html",
+      "protese-de-mama/index.html",
+      "conteudos/cicatrizes-cirurgia-de-mama/index.html",
+      "conteudos/cirurgia-plastica-apos-emagrecimento/index.html",
+      "conteudos/como-escolher-cirurgiao-plastico/index.html",
+      "conteudos/como-se-preparar-cirurgia-plastica/index.html",
+      "conteudos/cuidados-cicatrizacao-cirurgia/index.html",
+      "conteudos/index.html",
+      "conteudos/lip-lifting-ou-preenchimento-labial/index.html",
+      "conteudos/lipoaspiracao-ou-abdominoplastia/index.html",
+      "conteudos/mastopexia-com-ou-sem-protese/index.html",
+      "conteudos/minilifting-lifting-facial-deep-plane/index.html",
+      "conteudos/otomodelacao-ou-otoplastia/index.html",
+      "conteudos/papada-contorno-cervical/index.html",
+      "conteudos/recuperacao-blefaroplastia/index.html",
+      "conteudos/recuperacao-lifting-cervical/index.html",
+      "campanhas/article-conversion.js",
+      "campanhas/landing-behavior.js",
+      "campanhas/procedure-terra-fixes.js",
+      "campanhas/site-enhancements.js",
+      "campanhas/secondary-conversion.js",
+      "mama/mama.js",
+      "campanhas/cta-runtime.test.mjs",
       "AGENTS.md",
       "docs/GOVERNANCA-OPERACIONAL-LOCAL-E-DRIVE.md",
       "docs/ARQUITETURA-JORNADA-PACIENTE.md",
@@ -81,98 +135,69 @@
       "netlify/functions/lib/bruna-policy/procedure-answers.json",
       "netlify/functions/lib/procedure-answers.mjs",
       "netlify/functions/lib/procedure-answers.test.mjs",
-      "apps-script/clinica-liv-leads/CentralAtendimento.gs",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
-      "apps-script/clinica-liv-leads/KnowledgeBase.gs",
-      "apps-script/clinica-liv-leads/MetaAdsFunnelReview.gs",
-      "netlify/functions/classify-leads-background.mjs",
-      "netlify/functions/classify-leads.mjs",
-      "netlify/functions/human-resume-background.mjs",
-      "netlify/functions/lib/human-resume-dispatch.mjs",
-      "apps-script/clinica-liv-leads/LembretesConsultas.gs",
-      "blefaroplastia/index.html",
       "campanhas/cost-guides.test.mjs",
       "campanhas/lifting-price-page.test.mjs",
       "google-ads-scripts/google-ads-search-review-email.js",
-      "conteudos/index.html",
-      "conteudos/lip-lifting-ou-preenchimento-labial/index.html",
-      "conteudos/quanto-custa-blefaroplastia-sao-paulo/index.html",
-      "conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo/index.html",
-      "conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo/index.html",
-      "conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/index.html",
-      "conteudos/quanto-custa-lifting-cervical-sao-paulo/index.html",
-      "conteudos/quanto-custa-lifting-facial-sao-paulo/index.html",
-      "lifting-facial/index.html",
-      "lifting-cervical/index.html",
-      "lipo-de-papada/index.html",
-      "otoplastia-adulto/index.html",
-      "otoplastia-infantil/index.html",
+      "netlify/functions/lib/ycloud-review-alert.mjs",
       "netlify/functions/lib/bruna-policy/conversation-evals.jsonl",
       "netlify/functions/lib/bruna-policy/rules.jsonl",
       "netlify/functions/lib/human-resume-processor.mjs",
       "netlify/functions/lib/human-resume-policy.mjs",
       "netlify/functions/lib/inbound-burst-context.mjs",
+      "apps-script/clinica-liv-leads/CentralAtendimento.gs",
       "netlify/functions/lib/scheduled-followup-context-review.mjs",
+      "netlify/functions/classify-leads-background.mjs",
       "netlify.toml",
       "scripts/check-bruna-model-live.mjs",
-      "netlify/functions/lib/conversation-guidelines.mjs"
+      "netlify/functions/classify-leads.mjs"
     ],
     "preservedInvariants": [
-      "Full por padrão e byte a byte idêntico à instrução anterior, com e sem conversão.",
-      "Apenas opção do adaptador no ensaio escolhe modular; sem escrita no WhatsApp."
+        "Com writerStage off, a decisão modular mantém seu pedido e sua resposta.",
+        "Redação experimental nunca envia mensagem, altera rota ou consulta respostas privadas."
     ],
     "liveReadOnlyPreflight": [
       {
-        "contract": "change-governance",
-        "reference": "Conferir o gate hospedado e a identidade do pacote antes de considerar ativação."
-      },
-      {
-        "contract": "bruna-conversation-safety",
-        "reference": "Conferir o gate hospedado e a identidade do pacote antes de considerar ativação."
-      },
-      {
-        "contract": "patient-journey-funnel-followups",
-        "reference": "Conferir o gate hospedado e a identidade do pacote antes de considerar ativação."
+        "contract": "site-editorial-copy",
+        "reference": "Conferir o ambiente antes de qualquer liberação futura."
       },
       {
         "contract": "google-ads-acquisition-conversion",
-        "reference": "Conferir o gate hospedado e a identidade do pacote antes de considerar ativação."
+        "reference": "Conferir o ambiente antes de qualquer liberação futura."
       },
       {
-        "contract": "bruna-conversion-experience",
-        "reference": "Conferir o gate hospedado e a identidade do pacote antes de considerar ativação."
+        "contract": "bot-decision-observability",
+        "reference": "Conferir o ambiente antes de qualquer liberação futura."
       },
       {
         "contract": "bruna-regression-governance",
-        "reference": "Conferir o gate hospedado e a identidade do pacote antes de considerar ativação."
+        "reference": "Conferir o ambiente antes de qualquer liberação futura."
       },
       {
         "contract": "website-conversation-continuity",
-        "reference": "Conferir o gate hospedado e a identidade do pacote antes de considerar ativação."
+        "reference": "Conferir o ambiente antes de qualquer liberação futura."
       },
       {
         "contract": "reply-continuity",
-        "reference": "Conferir o gate hospedado e a identidade do pacote antes de considerar ativação."
+        "reference": "Conferir o ambiente antes de qualquer liberação futura."
       },
       {
         "contract": "followup-message-copy",
-        "reference": "Conferir o gate hospedado e a identidade do pacote antes de considerar ativação."
+        "reference": "Conferir o ambiente antes de qualquer liberação futura."
       },
       {
         "contract": "bruna-model-runtime",
-        "reference": "Conferir o gate hospedado e a identidade do pacote antes de considerar ativação."
-      },
-      {
-        "contract": "bruna-global-price-reference",
-        "reference": "Conferir o gate hospedado e a identidade do pacote antes de considerar ativação."
+        "reference": "Conferir o ambiente antes de qualquer liberação futura."
       }
     ]
   },
   "verification": {
     "status": "passed_local",
     "commands": [
-      "git diff --check",
       "npm.cmd test",
+      "node --test campanhas/site-communication.test.mjs",
+      "node --test campanhas/cta-runtime.test.mjs",
+      "git diff --check",
       "npm.cmd run architecture:check",
       "npm.cmd run change:check",
       "node --test netlify/functions/lib/appointment-review-webhook.test.mjs netlify/functions/lib/automation-identity-guard.test.mjs netlify/functions/lib/pediatric-handoff-webhook.test.mjs",
@@ -201,18 +226,10 @@
       "node --test netlify/functions/lib/protected-facts.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs",
       "node --test netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
       "node --test netlify/functions/lib/procedure-answers.test.mjs",
-      "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs netlify/functions/lib/commercial-contact.test.mjs netlify/functions/lib/procedure-context.test.mjs",
-      "node --test apps-script/clinica-liv-leads/Code.schema.test.mjs apps-script/clinica-liv-leads/DataQualityRepair.test.mjs apps-script/clinica-liv-leads/BusinessMilestones.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs",
-      "node --test apps-script/clinica-liv-leads/ConsultasSync.calendar.test.mjs",
-      "node --test apps-script/clinica-liv-leads/ConsultasSync.test.mjs apps-script/clinica-liv-leads/OpportunityStore.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs",
-      "node --test apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs apps-script/clinica-liv-leads/Code.schema.test.mjs netlify/functions/lib/profile-name.test.mjs netlify/functions/lib/conversation-ledger.test.mjs netlify/functions/lib/lead-classifier.test.mjs netlify/functions/lib/classify-leads.test.mjs",
-      "node --test netlify/functions/lib/human-resume-runtime.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-ledger.test.mjs",
-      "node --test netlify/functions/lib/patient-relationship.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
-      "node --test netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
-      "npm.cmd run ops:check",
+      "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs campanhas/conversion-tracking.test.mjs google-ads-scripts/google-ads-search-review-email.test.mjs netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/procedure-context.test.mjs",
       "npm.cmd run site:build",
       "npm.cmd run site:check",
-      "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs campanhas/conversion-tracking.test.mjs google-ads-scripts/google-ads-search-review-email.test.mjs netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/procedure-context.test.mjs",
+      "npm.cmd run ops:check",
       "node --test campanhas/google-ads-settings.test.mjs",
       "node --test campanhas/google-ads-lift-max-conversions-20260913.test.mjs",
       "node --test campanhas/google-ads-ad-strength-20260913.test.mjs",
@@ -222,6 +239,7 @@
       "node --test netlify/functions/lib/bruna-perguntas-conjuntas.integration.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs",
       "node --test netlify/functions/lib/appointment-suggestions.test.mjs",
       "node --test netlify/functions/lib/professional-registry.test.mjs netlify/functions/lib/external-professional-context.test.mjs netlify/functions/lib/appointment-confirmation.test.mjs netlify/functions/lib/human-review-envelope.test.mjs apps-script/clinica-liv-leads/OperationalEvents.test.mjs apps-script/clinica-liv-leads/AgendaCuidados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
+      "node --test netlify/functions/lib/ai-usage.test.mjs netlify/functions/lib/operational-log-safety.test.mjs netlify/functions/lib/openai-shadow.test.mjs",
       "node --test scripts/check-bruna-model-live.test.mjs",
       "node --test netlify/functions/lib/site-continuity.test.mjs netlify/functions/lib/site-content.test.mjs",
       "node --test netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/conversation-action-controller.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs netlify/functions/lib/openai-shadow.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-conversation-evals.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs netlify/functions/lib/human-resume-policy.test.mjs netlify/functions/lib/inbound-burst-context.test.mjs",
@@ -230,49 +248,19 @@
       "node --test apps-script/clinica-liv-leads/Retomadas.test.mjs",
       "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
       "node --test netlify/functions/lib/bruna-sol61.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-runtime.test.mjs",
-      "node --test netlify/functions/lib/surgical-price-policy.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs"
+      "node --test netlify/functions/lib/bruna-runtime.test.mjs"
     ],
-    "comparison": "33 cenários hospedados por modo no deploy 6b1957599f9acda1072a386c. Reteste técnico 3/3 por modo no deploy 6b195a4ae0b88cb6e092cc89."
+    "comparison": "Validação local com redação desligada e provedor simulado."
   },
-  "externalChecksPending": [],
+  "externalChecksPending": [
+    "Sombra não liberada."
+  ],
   "rollback": {
-    "local": "Reverter o commit de modularização.",
-    "production": "Restaurar o deploy publicado anterior ou reverter a seleção do modo modular."
+    "local": "Descartar o candidato local.",
+    "production": "Nenhuma alteração publicada."
   },
   "monitoring": {
     "owner": "Daniel",
     "window": "Conferir os resultados individuais no próximo gate hospedado."
-  },
-  "release": {
-    "changeId": "BRUNA-FASE4A-PROMPT",
-    "status": "published_verified",
-    "bundleVersion": "2026-12-07.1",
-    "approvedCommit": "e3c40dba76337bcd80601d9fb8c07d48e7671a45",
-    "netlifyDeployId": "6b195b943345b31babc35ae3",
-    "verifiedAt": "2026-12-09T13:53:18.190Z",
-    "appsScriptVersion": 172,
-    "drivePlanSha256": "a858a44f4c0f72c060925becbb37814251e14f2cff93b4e835bdbbe4b5331a73",
-    "guidelinesMode": "modular",
-    "liveModel": {
-      "status": "passed",
-      "passed": 32,
-      "total": 32,
-      "fullHistoryPassed": 2
-    },
-    "liveAudio": {
-      "status": "passed",
-      "passed": 3,
-      "total": 3
-    },
-    "localTests": 2411,
-    "automaticCatalogEntries": 37,
-    "privateTeamEntries": 43,
-    "syntheticPatientMessagesSent": 0,
-    "health": {
-      "automationMode": "active",
-      "guidelinesMode": "modular",
-      "unsignedStatus": 401
-    }
   }
 }

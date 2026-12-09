@@ -11,7 +11,7 @@ const aliases = {
   contorno_corporal: ["contorno-corporal", "pos-bariatrica"],
 };
 
-export function reviewedProcedureAnswers({ text, procedure, recentConversation = [] }) {
+export function reviewedProcedureAnswers({ text, procedure, recentConversation = [], includeIds = false }) {
   const patientTurns = recentConversation.filter(turn => turn.role !== "assistant");
   const pediatricContext = [text, ...patientTurns.map(turn => turn.text)].some(value =>
     isMinorContext(value) || /\binfantil\b|\b(?:tenho|tem|de)\s+(?:[1-9]|1[0-7])\s+anos\b/i.test(value) ||
@@ -24,5 +24,5 @@ export function reviewedProcedureAnswers({ text, procedure, recentConversation =
     else if (/mamas?|seios/i.test(subject)) pages = ["mama"];
   }
   return catalog.filter(item => item.risk === "low" && pages.includes(item.procedure))
-    .map(({procedure, question, answer, boundaries}) => ({procedure, question, answer, boundaries}));
+    .map(({id, procedure, question, answer, boundaries}) => ({...(includeIds ? {id} : {}), procedure, question, answer, boundaries}));
 }

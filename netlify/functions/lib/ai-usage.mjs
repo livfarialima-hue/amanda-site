@@ -1,5 +1,5 @@
 // Numeric inference evidence only. Missing usage is unknown, never zero cost.
-const STAGES = new Set(["initial", "revision"]);
+const STAGES = new Set(["initial", "revision", "writer"]);
 const OUTCOMES = new Set(["completed", "incomplete_response", "invalid_response", "http_error", "timeout", "request_failed"]);
 const COUNTERS = ["input_tokens", "output_tokens", "total_tokens"];
 const DETAILS = [["input_tokens_details", "cached_tokens"], ["output_tokens_details", "reasoning_tokens"]];

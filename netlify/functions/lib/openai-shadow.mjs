@@ -1,4 +1,7 @@
 import { reviewedProcedureAnswers } from "./procedure-answers.mjs";
+import manifest from "./bruna-policy/manifest.json" with { type: "json" };
+import { writerSchema, writerFacts, shadowWriter } from "./bruna-writer.mjs";
+import { validateOutboundReply } from "./outbound-reply-gate.mjs";
 import { falseHumanIdentityReason, BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { normalizeAIUsage, summarizeAIExecution } from "./ai-usage.mjs";
@@ -885,6 +888,10 @@ export function parseOpenAIShadowResponse(response, fallbackModel, options = {})
   if (decision && typeof decision === "object" && !Array.isArray(decision) && !("replyWording" in decision)) {
     decision.replyWording = "approved_exact";
   }
+  if (options.writerPlan && decision && typeof decision === "object") {
+    delete decision.answerPlan;
+    delete decision.selectedFactIds;
+  }
   if (!isValidDecision(decision)) {
     return result("failed", {
       httpStatus: 200,
@@ -977,7 +984,7 @@ export async function runOpenAIShadow(
     priorInteractionKnown = false,
     deterministicUrgent = false,
   },
-  { guidelinesMode = ACTIVE_GUIDELINES_MODE, env = process.env, fetchImpl = fetch, getDurableConversationContextImpl = getDurableConversationContext, logImpl = writeOperationalLog } = {},
+  { writerStage = manifest.writerStage, scheduleWriter, guidelinesMode = ACTIVE_GUIDELINES_MODE, env = process.env, fetchImpl = fetch, getDurableConversationContextImpl = getDurableConversationContext, logImpl = writeOperationalLog } = {},
 ) {
   const apiKey = env.OPENAI_API_KEY;
 
@@ -1114,7 +1121,7 @@ export async function runOpenAIShadow(
             !normalizedPatientRelationship.hasPendingHumanTask &&
             normalizedReplyContract?.risk !== "red" &&
             !["active_care", "pause", "closed"].includes(normalizedReplyContract?.stage)
-            ? reviewedProcedureAnswers({text, procedure, recentConversation: normalizedConversation}) : [],
+            ? reviewedProcedureAnswers({text, procedure, recentConversation: normalizedConversation, includeIds: writerStage === "shadow"}) : [],
           approvedClinicalFacts,
           procedureReplyExamples: approvedClinicalFacts?.facts.map(fact => procedureReplyExample(fact, procedure)).filter(Boolean) || [],
           pendingUnknownQuestion:
@@ -1149,6 +1156,18 @@ export async function runOpenAIShadow(
       }),
       signal: controller.signal,
     };
+    const shadow = writerStage === "shadow" && typeof scheduleWriter === "function";
+    let turn, facts;
+    if (shadow) {
+      const body = JSON.parse(request.body);
+      turn = JSON.parse(body.input);
+      facts = writerFacts(turn, professional);
+      turn.writerFacts = facts;
+      body.instructions += "\nEm selectedFactIds selecione somente IDs de writerFacts necessários neste turno. Em answerPlan liste os assuntos da resposta, sem criar fatos. Sem cobertura, devolva listas vazias.";
+      body.text.format.schema = writerSchema(SHADOW_DECISION_SCHEMA);
+      body.input = JSON.stringify(turn);
+      request.body = JSON.stringify(body);
+    }
     const initialAttempt = await fetchAttempt(request, "initial");
     const { response, data: responseData } = initialAttempt;
 
@@ -1167,6 +1186,7 @@ export async function runOpenAIShadow(
     }
 
     const parseOptions = {
+      writerPlan: shadow,
       deterministicUrgent,
       replyContract: normalizedReplyContract,
       currentMessage: text,
@@ -1201,7 +1221,25 @@ export async function runOpenAIShadow(
       recentConversation: normalizedConversation, replyContract: normalizedReplyContract,
       conversationAction: effectiveAction(decision) });
     const styleFailure = styleReason(continuity.body, parsed.decision);
-    if (!continuity.needsRevision && !styleFailure) return { ...parsed, decision: { ...parsed.decision, suggestedReply: continuity.body } };
+    if (!continuity.needsRevision && !styleFailure) {
+      if (shadow && !hasPendingHumanObligation && !deterministicUrgent) {
+        const decision = parsed.decision;
+        const validate = draft => {
+          const checked = parseOpenAIShadowResponse({status:"completed",output_text:JSON.stringify({...decision,suggestedReply:draft})},model,parseOptions).decision;
+          return checked?.automaticAllowed && checked.route === decision.route && checked.suggestedReply === draft &&
+            !assess(draft).needsRevision && assess(draft).body === draft && !styleReason(draft,checked) &&
+            validateOutboundReply({body:draft,currentText:text,recentConversation:normalizedConversation,conversationAction:effectiveAction(checked)}).allowed;
+        };
+        try {
+          if (validate(continuity.body)) scheduleWriter(async () => {
+            const report = await shadowWriter({stage:writerStage,turn,facts,decision,plan:JSON.parse(extractOutputText(responseData)),
+              reference:continuity.body,startedAt,fetchImpl,apiKey,model,validate});
+            await logImpl({source:"bruna_writer_shadow",category:"ai_usage",reason:report.status,sourceId:randomUUID(),fields:report});
+          });
+        } catch { /* The original response is independent of shadow scheduling. */ }
+      }
+      return { ...parsed, decision: { ...parsed.decision, suggestedReply: continuity.body } };
+    }
 
     continuityFallback = { ...parsed, decision: { ...parsed.decision, route: "human_review", automaticAllowed: false,
       suggestedReply: "", reviewReason: styleFailure || "reply_continuity_no_progress",

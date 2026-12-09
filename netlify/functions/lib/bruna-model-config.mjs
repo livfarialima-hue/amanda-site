@@ -14,3 +14,5 @@ export const BRUNA_FOLLOWUP_REVIEW_TIMEOUT_MS = 12_000;
 // A continuity rewrite shares the conversation deadline; avoid starting a
 // second paid request with less time than the previous live slow case needed.
 export const BRUNA_REVISION_MIN_REMAINING_MS = 8_000;
+export const BRUNA_WRITER_TIMEOUT_MS = 6_000;
+export const BRUNA_WRITER_EFFORT = "low";

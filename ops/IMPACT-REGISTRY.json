@@ -1870,7 +1870,9 @@
         "auditorias/bruna-runtime-2026-10-11/PREFLIGHT.json",
         "auditorias/bruna-runtime-2026-10-11/PUBLICACAO.json",
         "auditorias/bruna-runtime-2026-10-11/RELATORIO.md",
-        "netlify/functions/lib/bruna-runtime.test.mjs"
+        "netlify/functions/lib/bruna-runtime.test.mjs",
+        "netlify/functions/lib/bruna-writer.mjs",
+        "netlify/functions/lib/bruna-writer.test.mjs"
       ],
       "requiredTestFiles": [
         "netlify/functions/lib/bruna-sol61.integration.test.mjs",
