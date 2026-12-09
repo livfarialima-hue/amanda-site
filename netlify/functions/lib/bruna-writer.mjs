@@ -1,6 +1,13 @@
 import { BRUNA_CONVERSATION_TIMEOUT_MS, BRUNA_REVISION_MIN_REMAINING_MS, BRUNA_WRITER_TIMEOUT_MS, BRUNA_WRITER_EFFORT } from "./bruna-model-config.mjs";
 import { summarizeAIExecution } from "./ai-usage.mjs";
 
+export function writerGuardChange(before, after) {
+  const original = before?.suggestedReply ?? "", revised = after?.suggestedReply ?? "";
+  if (original === revised) return "decision_only";
+  const normalizeSpacing = value => value.trim().replace(/\s+/gu, " ");
+  return normalizeSpacing(original) === normalizeSpacing(revised) ? "formatting_only" : "content";
+}
+
 export function writerSchema(schema) {
   const list = {type:"array", maxItems:6, items:{type:"string", maxLength:160}};
   return {...schema, required:[...schema.required,"selectedFactIds","answerPlan"],
@@ -57,6 +64,7 @@ export async function shadowWriter({stage,turn,facts,decision,plan,reference,sta
     const a=tokens(reference), b=tokens(draft);
     const gate = draft.includes(financial) ? validate(draft) : {allowed:false,rule:"protected_financial_copy"};
     return {...report(gate.allowed === true ? "passed":"blocked"),blockedRule:gate.allowed === true ? undefined : gate.rule,
+      guardChanges:gate.allowed === true ? undefined : gate.guardChanges,
       characters:Array.from(draft).length,questions:(draft.match(/\?/g)||[]).length,
       similarity:[...a].filter(w=>b.has(w)).length/Math.max(1,new Set([...a,...b]).size)};
   } catch {outcome=controller.signal.aborted?"timeout":"request_failed";return report(outcome);}

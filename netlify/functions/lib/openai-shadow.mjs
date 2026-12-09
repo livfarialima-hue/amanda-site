@@ -1,6 +1,6 @@
 import { reviewedProcedureAnswers } from "./procedure-answers.mjs";
 import manifest from "./bruna-policy/manifest.json" with { type: "json" };
-import { writerSchema, writerFacts, shadowWriter } from "./bruna-writer.mjs";
+import { writerSchema, writerFacts, shadowWriter, writerGuardChange } from "./bruna-writer.mjs";
 import { validateOutboundReply } from "./outbound-reply-gate.mjs";
 import { falseHumanIdentityReason, BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { createHash, randomUUID } from "node:crypto";
@@ -903,7 +903,7 @@ export function parseOpenAIShadowResponse(response, fallbackModel, options = {})
   const observe = guard => options.onWriterGuard ? (before, ...args) => {
     const after = guard(before, ...args);
     if (after?.suggestedReply !== before?.suggestedReply || after?.route !== before?.route ||
-        after?.automaticAllowed !== before?.automaticAllowed) options.onWriterGuard(guard.name);
+        after?.automaticAllowed !== before?.automaticAllowed) options.onWriterGuard(guard.name, writerGuardChange(before,after));
     return after;
   } : guard;
 
@@ -1235,10 +1235,10 @@ export async function runOpenAIShadow(
         const validate = draft => {
           const rules = [];
           const checked = parseOpenAIShadowResponse({status:"completed",output_text:JSON.stringify({...decision,suggestedReply:draft})},model,
-            {...parseOptions,onWriterGuard:rule=>rules.push(rule)}).decision;
+            {...parseOptions,onWriterGuard:(rule,change)=>rules.push({rule,change})}).decision;
           if (!checked) return {allowed:false, rule:"invalid_decision_schema"};
           if (!checked.automaticAllowed || checked.route !== decision.route || checked.suggestedReply !== draft)
-            return {allowed:false, rule:rules.join("+") || "decision_guard"};
+            return {allowed:false, rule:rules.map(item=>item.rule).join("+") || "decision_guard",guardChanges:rules};
           const continuityCheck = assess(draft);
           if (continuityCheck.needsRevision || continuityCheck.body !== draft)
             return {allowed:false, rule:"continuity:"+(continuityCheck.removed.join("+") || "changed_body")};

@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {shadowWriter} from "./bruna-writer.mjs";
+import {shadowWriter,writerGuardChange} from "./bruna-writer.mjs";
+test("guard classification preserves words, amounts, accents and punctuation",()=>{
+  const classify=(a,b)=>writerGuardChange({suggestedReply:a},{suggestedReply:b});
+  assert.equal(classify(" Olá!\n\n Tudo bem? ","Olá! Tudo bem?"),"formatting_only");
+  for(const [a,b] of [["Tem indicação?","Tem indicação."],["Não pode","Pode"],["R$ 50","R$ 500"],["a gente","agente"]])
+    assert.equal(classify(a,b),"content");
+  assert.equal(classify("Olá","Olá"),"decision_only");
+});
 import manifest from "./bruna-policy/manifest.json" with {type:"json"};
 
 const context = {

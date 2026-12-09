@@ -36,7 +36,7 @@ for (const [index,[name,procedure,text]] of cases.entries()) {
     console.log('WRITER_BENCH='+JSON.stringify({name,mode,decision:result.status,error:result.errorCode,route:result.decision?.route,
       readyMs:ready-start,decisionUsage:decisionUsage?.knownUsage,decisionCoverage:decisionUsage?.usageCoverage,
       writerAfterReady:writerStart == null ? null : writerStart>=ready,writer:report?.reason||'not_scheduled',
-      blockedRule:report?.blockedRule,
+      blockedRule:report?.blockedRule,guardChanges:report?.guardChanges,
       duration:report?.aiExecution?.durationMs,usage:report?.aiExecution?.knownUsage,similarity:report?.similarity,
       characters:report?.characters,questions:report?.questions}));
   }
