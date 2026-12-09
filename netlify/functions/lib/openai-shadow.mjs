@@ -1250,10 +1250,10 @@ export async function runOpenAIShadow(
           return {allowed:gate.allowed,rule:gate.allowed ? undefined : "outbound:"+gate.reason,guardChanges:rules};
         };
         try {
-          if (validate(continuity.body).allowed) scheduleWriter(async () => {
+          if (validate(continuity.body).allowed) scheduleWriter(async (eventId) => {
             const report = await shadowWriter({stage:writerStage,turn,facts,decision,plan:JSON.parse(extractOutputText(responseData)),
               reference:continuity.body,startedAt,fetchImpl,apiKey,model,validate});
-            await logImpl({source:"bruna_writer_shadow",category:"ai_usage",reason:report.status,sourceId:randomUUID(),fields:report});
+            await logImpl({source:"bruna_writer_shadow",category:"ai_usage",reason:report.status,sourceId:eventId || randomUUID(),fields:report});
           });
         } catch { /* The original response is independent of shadow scheduling. */ }
       }

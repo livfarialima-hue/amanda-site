@@ -3,7 +3,7 @@
   publish = "tmp/netlify-deploy"
 
 [context.production]
-  command = "node scripts/check-bruna-model-live.mjs && node scripts/build-static-site.mjs"
+  command = "node scripts/check-bruna-model-live.mjs && node scripts/check-bruna-writer-hosted.mjs && node scripts/build-static-site.mjs"
 
 # Diagnostic only. Stop before Netlify can publish any site or functions.
 [context.bruna-fase4a-modular]

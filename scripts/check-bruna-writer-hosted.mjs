@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { runOpenAIShadow } from '../netlify/functions/lib/openai-shadow.mjs';
 import { buildOperationalLogRecord } from '../netlify/functions/lib/operational-log.mjs';
+import { observeAcceptedReply } from '../netlify/functions/lib/bruna-writer.mjs';
 
-assert.equal(process.env.CONTEXT, 'branch-deploy');
-assert.equal(process.env.BRANCH, 'bruna-fase4a-modular');
+const production = process.env.CONTEXT === 'production' && process.env.BRANCH === 'reestruturacao-site';
+assert.ok(production || (process.env.CONTEXT === 'branch-deploy' && process.env.BRANCH === 'bruna-fase4a-modular'));
 assert.equal(process.env.SITE_ID, 'c33facb6-eafc-4635-99d6-068bf8707227');
 assert.ok(process.env.OPENAI_API_KEY);
 const env = {OPENAI_API_KEY:process.env.OPENAI_API_KEY,BRUNA_CONVERSION_EXPERIENCE_V1:'enabled',CONTEXT:'production'};
@@ -11,8 +12,9 @@ const cases = [
   ['cicatrizes','lifting_facial','Onde ficam as cicatrizes do lifting facial com a Dra. Amanda?'],
   ['idade','lifting_facial','Existe idade certa para fazer lifting facial com a Dra. Amanda?'],
 ];
+let recorded = 0;
 for (const [index,[name,procedure,text]] of cases.entries()) {
-  for (const mode of index % 2 ? ['shadow','off'] : ['off','shadow']) {
+  for (const mode of production ? ['shadow'] : index % 2 ? ['shadow','off'] : ['off','shadow']) {
     const start = Date.now();
     let task, report, decisionUsage, writerStart;
     const result = await runOpenAIShadow({phone:'+5511900000000',professional:'amanda',procedure,text,
@@ -31,7 +33,8 @@ for (const [index,[name,procedure,text]] of cases.entries()) {
         else if(record.aiExecution) decisionUsage=record.aiExecution;
       }});
     const ready=Date.now(), reference=result.decision?.suggestedReply;
-    if(task) await task();
+    await observeAcceptedReply(task,{status:'completed',body:reference},reference,()=>assert.fail('observer_failed'));
+    if(report?.aiExecution?.usageCoverage==='complete' && writerStart>=ready) recorded++;
     assert.equal(result.decision?.suggestedReply,reference);
     console.log('WRITER_BENCH='+JSON.stringify({name,mode,decision:result.status,error:result.errorCode,route:result.decision?.route,
       readyMs:ready-start,decisionUsage:decisionUsage?.knownUsage,decisionCoverage:decisionUsage?.usageCoverage,
@@ -41,3 +44,4 @@ for (const [index,[name,procedure,text]] of cases.entries()) {
       characters:report?.characters,questions:report?.questions}));
   }
 }
+assert.ok(recorded > 0,'No completed writer usage recorded after the synthetic delivery');

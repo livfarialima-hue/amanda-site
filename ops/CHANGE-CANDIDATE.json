@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE4B-WRITER",
-  "title": "Redação em duas etapas desligada",
+  "title": "Liberar a redação exclusivamente em sombra após o envio aprovado",
   "status": "tested_local",
   "baseCommit": "6c302090e7c958980837f47d973064891a46a435",
   "authorization": {
@@ -26,7 +26,8 @@
       "netlify/functions/lib/procedure-answers.mjs",
       "netlify/functions/lib/ai-usage.mjs",
       "scripts/check-bruna-writer-hosted.mjs",
-      "netlify.toml"
+      "netlify.toml",
+      "netlify/functions/ycloud-webhook.mjs"
     ],
     "contracts": [
       "site-editorial-copy",
@@ -255,7 +256,7 @@
     "comparison": "Validação local com redação desligada e provedor simulado."
   },
   "externalChecksPending": [
-    "Sombra não liberada."
+    "Conferir métricas e webhook na implantação em produção."
   ],
   "rollback": {
     "local": "Descartar o candidato local.",

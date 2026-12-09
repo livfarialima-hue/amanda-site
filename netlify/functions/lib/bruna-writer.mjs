@@ -1,6 +1,13 @@
 import { BRUNA_CONVERSATION_TIMEOUT_MS, BRUNA_REVISION_MIN_REMAINING_MS, BRUNA_WRITER_TIMEOUT_MS, BRUNA_WRITER_EFFORT } from "./bruna-model-config.mjs";
 import { summarizeAIExecution } from "./ai-usage.mjs";
 
+// No delivery capability is passed to the observer. Failed or rewritten sends
+// are not comparable with the reference validated by the decision adapter.
+export async function observeAcceptedReply(task, delivery, reference, onFailure) {
+  if (!task || delivery?.status !== "completed" || !reference || delivery.body !== reference) return;
+  try { await task(); } catch { onFailure(); }
+}
+
 export function writerGuardChange(before, after) {
   if (before?.route !== after?.route || before?.automaticAllowed !== after?.automaticAllowed) return "decision_only";
   const original = before?.suggestedReply ?? "", revised = after?.suggestedReply ?? "";

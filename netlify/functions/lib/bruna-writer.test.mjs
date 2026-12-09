@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {shadowWriter,writerGuardChange,writerGuardsAllow} from "./bruna-writer.mjs";
+import {shadowWriter,writerGuardChange,writerGuardsAllow,observeAcceptedReply} from "./bruna-writer.mjs";
 test("only spaces and line breaks pass the decision guards",()=>{
   const before={route:"standard_reply",automaticAllowed:true,suggestedReply:"Sem\n indicação."};
   const allow=(changes,extra=[])=>{
@@ -22,6 +22,21 @@ test("guard classification preserves words, amounts, accents and punctuation",()
 });
 import manifest from "./bruna-policy/manifest.json" with {type:"json"};
 
+test("shadow observes only an accepted, byte-identical reference and cannot replace the receipt",async()=>{
+  const reference="Resposta aprovada.";
+  let observed=0, failures=0;
+  const task=async()=>{observed++;return "Alternativa que não deve sair";};
+  const onFailure=()=>{failures++;};
+  for (const status of ["blocked","failed","duplicate","superseded"])
+    await observeAcceptedReply(task,{status,body:reference},reference,onFailure);
+  await observeAcceptedReply(task,{status:"completed",body:"Outra resposta aprovada."},reference,onFailure);
+  assert.equal(observed,0);
+  const receipt=Object.freeze({status:"completed",body:reference});
+  assert.equal(await observeAcceptedReply(task,receipt,reference,onFailure),undefined);
+  await observeAcceptedReply(async()=>{throw Error("timeout");},receipt,reference,onFailure);
+  assert.equal(observed,1);assert.equal(failures,1);assert.equal(receipt.body,reference);
+});
+
 const context = {
   stage:"shadow",decision:{professional:"amanda",route:"standard_reply",automaticAllowed:true,confidence:"high",replyWording:"contextual"},
   turn:{replyContract:{owner:"bruna",allowedResponseKind:"direct_answer",risk:"green"},currentMessage:"Como funciona?",recentConversation:[]},
@@ -30,10 +45,10 @@ const context = {
   fetchImpl:async()=>Response.json({status:"completed",output_text:"Resposta de teste"})
 };
 test("off, insufficient time, missing facts and exact copies skip the provider",async()=>{
-  assert.equal(manifest.writerStage,"off");
+  assert.equal(manifest.writerStage,"shadow");
   let calls=0;
   for(const [overrides,status] of [
-    [{stage:manifest.writerStage},"off"],[{now:()=>12001},"insufficient_time"],
+    [{stage:"off"},"off"],[{now:()=>12001},"insufficient_time"],
     [{plan:{...context.plan,selectedFactIds:["team:unknown"]}},"missing_facts"],
     ...["KB:KB-ADMIN-PARTICULAR","MARKETING-PREFILL-OPENING-01"].map(replyCode=>[{decision:{...context.decision,replyCode}},"exact_copy"]),
     [{decision:{...context.decision,replyWording:"approved_exact"}},"exact_copy"]

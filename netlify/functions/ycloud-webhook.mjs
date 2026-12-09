@@ -1,4 +1,6 @@
 import { BRUNA_RUNTIME_VERSION } from "./lib/bruna-runtime-version.mjs";
+import policyManifest from "./lib/bruna-policy/manifest.json" with {type:"json"};
+import { observeAcceptedReply } from "./lib/bruna-writer.mjs";
 import { ACTIVE_GUIDELINES_MODE } from "./lib/conversation-guidelines.mjs";
 import { archiveEnabled, archiveRecordFromEnvelope, queueConversationArchive } from "./lib/conversation-archive-outbox.mjs";
 import { isReactionMessageType } from "./lib/inbound-message-kind.mjs";
@@ -2283,6 +2285,7 @@ export async function refreshLatestHumanContextInput(
 }
 
 async function completeOpenAIActive({
+  writerRuntimeAvailable = false,
   input,
   alertInput,
   reviewAlertAlreadyQueued,
@@ -2831,6 +2834,7 @@ async function completeOpenAIActive({
       precomputedSemanticResult?.status === "completed" &&
         !deterministicReplyResult,
     );
+    let writerTask;
     const semanticResult = mayReusePrecomputedSemanticResult
       ? precomputedSemanticResult
       : await runOpenAIShadow({
@@ -2853,7 +2857,7 @@ async function completeOpenAIActive({
           },
           replyContract: conversationAction?.replyContract,
           hasPendingHumanObligation,
-        });
+        }, {scheduleWriter:writerRuntimeAvailable ? task => { writerTask = task; } : undefined});
     const semanticConfirmedDeterministicReply =
       semanticDecisionConfirmsDeterministicReply(
         semanticResult,
@@ -3339,7 +3343,11 @@ async function completeOpenAIActive({
         },
       ),
     });
-    await recordAutomaticReplyOperationally({
+    const observer = observeAcceptedReply(writerTask && !selectedDeterministicReply ? () => writerTask(input.eventId) : undefined,
+      replyResult, semanticResult.decision?.suggestedReply, () => writeOperationalLog({
+        source:"bruna_writer_shadow",category:"ai_usage",reason:"observer_failed",sourceId:input.eventId
+      }));
+    await Promise.all([observer, recordAutomaticReplyOperationally({
       result: replyResult,
       eventId: input.eventId,
       parentEventId: input.eventId,
@@ -3355,7 +3363,7 @@ async function completeOpenAIActive({
         model: activeResult.model,
         receivedAt: input.receivedAt,
       }),
-    });
+    })]);
     logPatientReplyResult(input.eventId, to, replyResult);
 
     if (
@@ -4063,6 +4071,7 @@ export async function handleYCloudWebhook(
       service: "ycloud-webhook",
       ...BRUNA_RUNTIME_VERSION,
       guidelinesMode: ACTIVE_GUIDELINES_MODE,
+      writerStage: policyManifest.writerStage,
       apiKeyConfigured: Boolean(process.env.YCLOUD_API_KEY),
       signatureProtection: webhookSecret ? "active" : "setup_pending",
       sheetsWebhookConfigured: Boolean(
@@ -6732,6 +6741,7 @@ export async function handleYCloudWebhook(
         ].includes(recoveredRelationshipState)
     );
     const activePromise = completeOpenAIActive({
+      writerRuntimeAvailable: backgroundExecution || typeof context?.waitUntil === "function",
       refreshInboundReplyContextImpl,
       input: {
         eventId: String(eventId),
