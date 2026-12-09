@@ -241,6 +241,7 @@ async function sendPatientMessage(
   suffix,
   conversationAction,
   dependencies = {},
+  selectedCopy,
 ) {
   const currentCheck =
     dependencies.isHumanResumeClaimCurrentImpl ||
@@ -287,6 +288,9 @@ async function sendPatientMessage(
     conversationAction,
     opportunityId: job.opportunityId,
     professional: job.professional,
+    procedure: job.procedure,
+    patientRelationship: job.patientRelationship,
+    selectedCopy,
   }, {
     beforeSendImpl: finalCheck,
     sendYCloudPatientTextImpl:
@@ -351,6 +355,7 @@ async function deliverScheduledMorningResume(
     "morning-resume",
     morningAction,
     dependencies,
+    {suggestedReply:reply,professional:job.professional,procedure:job.procedure},
   );
 
   if (sendResult.status !== "completed") {
@@ -378,6 +383,7 @@ async function holdAndAlert(
   holdingMessage = "",
   suggestedReply = "",
   conversationAction = null,
+  selectedCopy,
 ) {
   const alertResult = await alertReviewer(job, {
     kind: "uncertain", reason, holdingSent: job.holdingSent === true,
@@ -409,6 +415,7 @@ async function holdAndAlert(
         "human-resume-holding",
         holdingAction,
         dependencies,
+        selectedCopy,
       )
     : { status: "skipped", errorCode: "no_contextual_holding_reply" };
   const holdingSent = holdingResult.status === "completed";
@@ -598,7 +605,7 @@ export async function processHumanResumeJob(
   // including an explicitly unresolved patient choice.
   job.procedure = enrichedPlan.procedure || null;
   const knownProfessional = job.patientRelationship.professional || job.professional || "";
-  job.professional = job.professional || enrichedPlan.professional || "";
+  job.professional = enrichedPlan.professional || knownProfessional || "";
   if (enrichedPlan.patientRelationship?.hasPendingHumanTask || /^known_patient_active/.test(enrichedPlan.reason || "")) job.preserveHumanOwnership = true;
   const administrativeSideAnswer = enrichedPlan.reason !== "possible_urgent_symptoms" &&
     enrichedPlan.route !== "ignore" &&
@@ -703,18 +710,19 @@ export async function processHumanResumeJob(
         enrichedPlan.procedure ||
         job.procedure ||
         null;
-      return holdAndAlert(
-        { ...job, procedure: priceProcedure },
-        policy.reason,
-        dependencies,
-        buildSurgicalPriceHoldingReply({
+      const approvedHolding = buildSurgicalPriceHoldingReply({
           patientName: job.patientName,
           procedure: priceProcedure,
           overnight: outsideServiceHours,
           currentText: job.text,
           recentConversation: job.recentConversation,
           introduceBruna: false,
-        }),
+        });
+      return holdAndAlert(
+        { ...job, procedure: priceProcedure },
+        policy.reason,
+        dependencies,
+        approvedHolding,
         buildSurgicalPriceSuggestedReply({
           patientName: job.patientName,
           procedure: priceProcedure,
@@ -725,6 +733,7 @@ export async function processHumanResumeJob(
           introduceBruna: false,
         }),
         conversationAction,
+        {suggestedReply:approvedHolding,professional:job.professional,procedure:priceProcedure},
       );
     }
 
@@ -1030,14 +1039,15 @@ export async function processHumanResumeJob(
     if (consultationBundle?.pendingDetails.length) {
       return holdAndAlert(job, 'consultation_details_review', dependencies, reply,
         `Confirmar: ${consultationBundle.pendingDetails.join('; ')}.\nResposta com fatos já confirmados: ${reply}`,
-        {...semanticConversationAction, action:CONVERSATION_ACTIONS.WAIT_TEAM, allowHoldingReply:true});
+        {...semanticConversationAction, action:CONVERSATION_ACTIONS.WAIT_TEAM, allowHoldingReply:true}, approvedPriceReplyCandidate.decision);
     }
     const sendResult = await sendPatientMessage(
-      job,
+      {...job, procedure:enrichedPlan.procedure || job.procedure},
       reply,
       "human-resume-lifting-price",
       semanticConversationAction,
       dependencies,
+      approvedPriceReplyCandidate.decision,
     );
 
     if (sendResult.status !== "completed") {
@@ -1059,13 +1069,21 @@ export async function processHumanResumeJob(
     return finishReply(job, enrichedPlan.reason, dependencies);
   }
 
-  const reply = String(administrativeSideAnswer?.decision.suggestedReply || aiResult.decision.suggestedReply || "").trim();
+  const unresolvedConsultationOffer = !job.professional &&
+    policy.reason === "semantic_context_continuation_candidate" &&
+    aiResult.decision.replyCode === "CONTEXT-CONTINUE-01" &&
+    /^(?:sim|pode ser)[.! ]*$/iu.test(job.text.trim()) &&
+    /consulta/iu.test(job.recentConversation.filter(t => t.role === "assistant").at(-1)?.text || "");
+  const reply = unresolvedConsultationOffer
+    ? "Na consulta, você pode conversar sobre o que gostaria de avaliar. Com qual profissional seria a consulta?"
+    : String(administrativeSideAnswer?.decision.suggestedReply || aiResult.decision.suggestedReply || "").trim();
   const sendResult = await sendPatientMessage(
     job,
     reply,
     "human-resume-reply",
     semanticConversationAction,
     dependencies,
+    administrativeSideAnswer?.decision || (approvedPriceReplyConfirmed ? approvedPriceReplyCandidate?.decision : undefined),
   );
 
   if (sendResult.status !== "completed") {

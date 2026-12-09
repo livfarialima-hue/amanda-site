@@ -661,7 +661,8 @@
         "scripts/extract-site-facts.mjs",
         "netlify/functions/lib/bruna-policy/procedure-answers.json",
         "netlify/functions/lib/procedure-answers.mjs",
-        "netlify/functions/lib/procedure-answers.test.mjs"
+        "netlify/functions/lib/procedure-answers.test.mjs",
+        "netlify/functions/lib/turn-entity-source.mjs"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/Code.schema.test.mjs",
