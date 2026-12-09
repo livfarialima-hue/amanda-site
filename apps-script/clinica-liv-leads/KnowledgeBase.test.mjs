@@ -472,3 +472,28 @@ test("procedure lookup filters before the 40-slot ranking and retains general kn
   assert.equal(neck.candidates.length, 40);
   assert.equal(neck.catalogTruncated, true);
 });
+
+test("40 eligible rules fit; the 41st records a stable technical event without question text", () => {
+  const {c, approved} = learningRuntime();
+  const input = {eventId:"synthetic-inbound", professional:"amanda", procedure:"blefaroplastia", question:"pergunta privada sintética"};
+  const writes=[];
+  const lock={tryLock:()=>true};
+  c.registrarEventoOperacional_=event=>{writes.push(event);return {ok:true};};
+  const row=["id","Aprovada","Automática","Baixo","Assunto","","Resposta geral.","Limite","blefaroplastia","","","",0,"",0,"Revisão humana","1","active","kb-synthetic"];
+  for(let i=0;i<40;i++) approved.appendRow([String(i),...row.slice(1)]);
+  function lookup() {
+    const result=c.obterContextoConhecimentoBot_(input);
+    c.registrarTruncamentoBuscaConhecimento_(input,result,lock);
+    return result;
+  }
+  assert.equal(lookup().catalogTruncated,false);
+  assert.equal(writes.length,0);
+  approved.appendRow(["41",...row.slice(1)]);
+  assert.equal(lookup().catalogTruncated,true);
+  lookup();
+  assert.equal(writes.length,2);
+  assert.equal(writes[0].eventId,writes[1].eventId);
+  assert.equal(writes[0].type,"knowledge_catalog_truncated");
+  assert.equal(writes[0].parentEventId,input.eventId);
+  assert.ok(!JSON.stringify(writes).includes(input.question));
+});

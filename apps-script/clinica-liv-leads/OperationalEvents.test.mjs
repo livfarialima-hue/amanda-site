@@ -543,3 +543,16 @@ test("gate observations use the exact inbound identity even before assignment", 
   assert.equal(resolve(db,{...event,opportunityId:"opp-b"}).reason,"opportunity_conflict");
   assert.equal(resolve(db,{...event,parentEventId:""}).ok,false);
 });
+
+test("weekly panel counts truncated lookups once, without treating them as reply outcomes", () => {
+  const lookup = evento("lookup-a", "turn", "knowledge_catalog_truncated", "");
+  const duplicate = lookup.slice();
+  const second = evento("lookup-b", "turn", "knowledge_catalog_truncated", "");
+  const outside = evento("lookup-c", "turn", "knowledge_catalog_truncated", "");
+  outside[5]="2026-11-09T03:00Z";
+  const summary=semana([entrada("turn")],[lookup,duplicate,second,outside]);
+  assert.equal(summary.buscasTruncadas,2);
+  assert.equal(summary.versoes.sem_registro.vinculadas,0);
+  const rows=vm.runInNewContext(source+"\nlinhasQualidadeSemanal_", {Date})("2026-11-02",summary);
+  assert.equal(rows.find(row=>row[2]==="buscas_truncadas_registradas")[4],2);
+});

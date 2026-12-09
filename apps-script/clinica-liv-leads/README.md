@@ -1,5 +1,9 @@
 # Apps Script da Clínica LIV
 
+## Fase 3 · candidato local para buscas na base aprovada
+
+O painel semanal conta em `buscas_truncadas_registradas` as consultas do atendimento com mais de 40 regras elegíveis após o filtro. A semana é a do evento de consulta. Repetições da mesma entrada, profissional, procedimento e snapshot contam uma vez. O evento contém identificadores técnicos e dispensa o texto da pergunta. Zero indica ausência de registros, inclusive para semanas anteriores à instrumentação. Falhas de gravação geram aviso técnico e preservam a resposta da consulta.
+
 ## Fase 1 da Bruna publicada em 1 de dezembro de 2026
 
 Commit 909c3fc8, Netlify 6b0f6abb1c7e1c73261ada57 e Apps Script v171. O portão registra vetos de saída. O alerta de revisão normaliza os espaços dos parâmetros do modelo. Na LEADS, o cabeçalho de custos foi realinhado em A:X após validar 1.396 linhas. Um evento natural de entrega foi gravado após a correção. Verificar o primeiro alerta natural de revisão e acompanhar os vetos na amostra semanal. Referência anterior 65c8473e, deploy 6b0f617940cbce23bfbb66f7 e Apps Script v170.

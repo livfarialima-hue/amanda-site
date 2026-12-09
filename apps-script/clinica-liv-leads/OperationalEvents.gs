@@ -30,6 +30,7 @@ const OPERATIONAL_EVENT_HEADERS = Object.freeze([
 const OPERATIONAL_EVENT_TYPES = Object.freeze([
   "automatic_reply_sent",
   "outbound_reply_blocked",
+  "knowledge_catalog_truncated",
   "human_reply_sent",
   "human_handoff_queued",
   "automation_paused",
@@ -227,7 +228,7 @@ function normalizarEventoOperacional_(input) {
 }
 
 function resolverOportunidadeEventoOperacional_(spreadsheet, event) {
-  if (event.type === "outbound_reply_blocked") {
+  if (event.type === "outbound_reply_blocked" || event.type === "knowledge_catalog_truncated") {
     // A first inquiry may have no assigned opportunity. Its exact inbound ID
     // still identifies the turn, even if this phone has several opportunities.
     const inbound = spreadsheet.getSheetByName(CONFIG.eventSheetName);
@@ -740,6 +741,7 @@ function agregarQualidadeSemanal_(entradas, eventos, inicio, fim, catalogo, cand
   const turnos = new Map();
   const vistos = new Set();
   let invalidas = 0;
+  let buscasTruncadas = 0;
 
   function codigo(campo, valor) {
     return (catalogo[campo] || []).includes(valor) ? valor : ausente;
@@ -759,6 +761,15 @@ function agregarQualidadeSemanal_(entradas, eventos, inicio, fim, catalogo, cand
     if (!turnos.has(linha[1])) turnos.set(linha[1], { data, oportunidade: linha[6], eventos: [] });
   }
   for (const linha of eventos) {
+    if (linha[3] === "knowledge_catalog_truncated") {
+      const data = parseDataEventoOperacional_(linha[5]);
+      const chave = JSON.stringify([linha[0], linha[3]]);
+      if (data && data >= inicio && data < fim && linha[0] && linha[1] && !vistos.has(chave)) {
+        vistos.add(chave);
+        buscasTruncadas++;
+      }
+      continue;
+    }
     const turno = turnos.get(linha[1]);
     if (!turno) continue;
     const data = parseDataEventoOperacional_(linha[5]);
@@ -828,7 +839,7 @@ function agregarQualidadeSemanal_(entradas, eventos, inicio, fim, catalogo, cand
     g.bloqueios = ranking(g.bloqueios);
     for (const taxa of Object.values(g.taxas)) taxa.fracao = taxa.automaticas / taxa.entradas;
   }
-  return { entradas: turnos.size, invalidas, versoes: Object.fromEntries(grupos) };
+  return { entradas: turnos.size, invalidas, buscasTruncadas, versoes: Object.fromEntries(grupos) };
 }
 
 function auditarQualidadeSemanalBruna(segundaFeira) {
@@ -892,6 +903,7 @@ function linhasQualidadeSemanal_(semana, resumo) {
     linhas.push([semana, versao, metrica, grupo, valor]);
   }
   incluir("", "entradas", "total", resumo.entradas);
+  incluir("", "buscas_truncadas_registradas", "total", resumo.buscasTruncadas || 0);
   incluir("", "linhas_invalidas", "total", resumo.invalidas);
   for (const [versao, g] of Object.entries(resumo.versoes)) {
     for (const nome of ["entradas","vinculadas","automaticas"]) incluir(versao, nome, "total", g[nome]);

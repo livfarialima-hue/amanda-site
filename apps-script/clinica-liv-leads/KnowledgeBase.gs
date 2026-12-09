@@ -403,6 +403,25 @@ function obterDuvidaPendentePorTelefone_(sheet, phone, spreadsheet, input) {
   return matches.length === 1 ? matches[0] : null;
 }
 
+// Retries of the same inbound, scope and snapshot represent one lookup.
+function registrarTruncamentoBuscaConhecimento_(input, result, lock) {
+  if (!result.catalogTruncated || input.forLearning === true || !input.eventId) return;
+  try {
+    if (!lock.tryLock(5000)) {
+      console.warn("knowledge_truncation_ledger_busy");
+      return;
+    }
+    const id = hashRevisaoConhecimento_([String(input.eventId), normalizarTextoConhecimento_(input.professional),
+      normalizarTextoConhecimento_(input.procedure), result.snapshotVersion]);
+    const registrado = registrarEventoOperacional_({eventId: "kb-cut-" + id, parentEventId: input.eventId,
+      opportunityId: input.opportunityId, type: "knowledge_catalog_truncated", source: "knowledge_lookup",
+      outcome: "catalog_truncated", knowledgeSnapshot: result.snapshotVersion});
+    if (!registrado.ok) console.warn("knowledge_truncation_ledger_rejected");
+  } catch (error) {
+    console.warn("knowledge_truncation_ledger_unavailable");
+  }
+}
+
 function obterContextoConhecimentoBot_(input) {
   input = input || {};
   const question = textoSeguroConhecimento_(input && input.question, 2000);

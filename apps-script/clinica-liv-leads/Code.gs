@@ -676,6 +676,7 @@ function doPost(e, internalOptions) {
       const knowledgeResult = obterContextoConhecimentoBot_(
         body.knowledge || {},
       );
+      registrarTruncamentoBuscaConhecimento_(body.knowledge || {}, knowledgeResult, lock);
       return json_({ ok: true, ...knowledgeResult });
     }
 
