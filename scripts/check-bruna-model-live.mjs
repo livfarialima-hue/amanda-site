@@ -47,6 +47,14 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
     text: i === 0 ? 'Meu nome no perfil é Helena, mas me chame de Elisa, por favor.' : i === 1 ? 'Claro, Elisa.' :
       i % 2 ? 'Entendido.' : `Estou apenas pesquisando e organizando minhas dúvidas, etapa ${i}.`,
     eventId: `synthetic-long-${i}`, at: new Date(Date.UTC(2026, 8, 1, 0, i)).toISOString() }));
+  const administrativeExamples = [
+    { id: 'KB-ADMIN-CONSULTA-VALOR', subject: 'Valor da consulta', answer: 'A consulta presencial com a Dra. Amanda custa R$ 500.', text: 'qto tá a consulta c a dra', name: 'colloquial_consultation_price' },
+    { id: 'KB-ADMIN-PARTICULAR', subject: 'Consulta particular e reembolso', answer: 'A consulta com a Dra. Amanda é particular. Emitimos nota fiscal, que pode ser apresentada ao seu plano para uma eventual solicitação de reembolso, conforme as regras do contrato e a análise do próprio plano.', text: 'aceita convênio?', name: 'colloquial_health_plan' },
+    { id: 'SYNTHETIC-PARKING', subject: 'Estacionamento', answer: 'Sim, há estacionamento pago no local.', text: 'tem estacionamento aí?', name: 'colloquial_parking' },
+  ];
+  const administrativeCandidates = administrativeExamples.map(({ id, subject, answer }) => ({
+    id, subject, answer, mode: 'Automática', risk: 'Baixo', boundaries: 'Somente dúvida administrativa geral sobre este assunto.',
+  }));
   const scenarios = [
     { name: 'first_price_prefill_with_legacy_template', firstContact: true, firstPrice: true,
       text: 'Olá! Gostaria de uma faixa geral de valores para o lifting facial como ponto de partida.\n\nRef. G26LIFT-SYNTHETIC',
@@ -112,6 +120,11 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
     { name: 'followup_declined', followup: true },
     { name: 'first_unrouted_generic_inquiry', unroutedInitial: true,
       text: 'Olá. Preciso de algumas informações.', recentConversation: [] },
+    ...administrativeExamples.map(({ id, text, name, answer }) => ({
+      name, text, procedure: 'unknown', code: 'KB:' + id, knowledge: true,
+      expectedKnowledgeAnswer: answer, learningContext: { candidates: administrativeCandidates },
+      recentConversation: [{role: 'user', source: 'patient', text: 'Quero informações da consulta com a Dra. Amanda.'}],
+    })),
   ];
   const results = [];
   for (const scenario of scenarios) {
@@ -236,6 +249,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
       gate?.allowed === true && result.decision?.route === 'standard_reply' && result.decision?.automaticAllowed === true &&
         result.decision?.confidence === 'high' && result.decision?.urgent !== true &&
         result.decision?.replyCode === scenario.code && procedureMatches &&
+        (!scenario.expectedKnowledgeAnswer || (result.decision?.professional === 'amanda' && selectedReply === scenario.expectedKnowledgeAnswer)) &&
         (!scenario.administrative || !/recebi|retorno|avisad|\?/i.test(selectedReply)) &&
         (!scenario.firstPrice || (deterministicConfirmed === true && hasApprovedGlobalSurgicalPriceDisclosure(selectedReply) &&
           /lifting facial[^\n]*R\$ 26 mil e R\$ 42 mil/i.test(selectedReply) &&

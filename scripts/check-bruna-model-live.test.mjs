@@ -193,6 +193,12 @@ async function syntheticResponse(url, request) {
       if (association) Object.assign(decision,{route:'human_review',automaticAllowed:false,replyCode:'UNKNOWN-REVIEW-01',suggestedReply:'',reviewReason:'procedure_price_association'});
       if (unknown) decision.partialAnswer = { knowledgeIds: ['SYNTHETIC-PARKING'], pendingQuestion: 'Qual equipamento específico é usado?' };
       if (remote) Object.assign(decision,{route:'standard_reply',automaticAllowed:true,replyCode:'',reviewReason:'',suggestedReply:'A Dra. Amanda atende por consulta online, inclusive quem está no exterior. A teleconsulta custa R$ 500. O orçamento individual da cirurgia depende da avaliação.'});
+      const colloquialId = { 'qto tá a consulta c a dra': 'KB-ADMIN-CONSULTA-VALOR', 'aceita convênio?': 'KB-ADMIN-PARTICULAR', 'tem estacionamento aí?': 'SYNTHETIC-PARKING' }[input.currentMessage];
+      if (colloquialId) {
+        assert.equal(input.approvedKnowledge.length, 3);
+        const fact = input.approvedKnowledge.find(item => item.id === colloquialId);
+        Object.assign(decision, { replyCode: 'KB:' + fact.id, suggestedReply: fact.answer });
+      }
       if (input.currentMessage.includes('comprovante fiscal')) Object.assign(decision, { replyCode: 'KB:SYNTHETIC-INVOICE', suggestedReply: 'Sim, emitimos nota fiscal da consulta.' });
       if (input.currentMessage.includes('É para minha esposa.')) {
         decision.suggestedReply = `Para vocês se planejarem: ${decision.suggestedReply}`;
@@ -218,15 +224,15 @@ async function syntheticResponse(url, request) {
     return new Response(JSON.stringify({ model: 'gpt-6.1-sol', status: 'completed', output_text: JSON.stringify(decision) }));
 }
 
-test('all twenty-nine synthetic scenarios use the real adapters and pass the outbound protections', async () => {
+test('all thirty-two synthetic scenarios use the real adapters and pass the outbound protections', async () => {
   const fixtureErrors = [];
   const result = await checkBrunaModelLive({ env, manifest, fetchImpl: async (...args) => {
     try { return await syntheticResponse(...args); } catch (error) { fixtureErrors.push(error.message); throw error; }
   } });
   assert.deepEqual(fixtureErrors, []);
   assert.equal(result.status, 'passed', JSON.stringify(result));
-  assert.equal(result.results.length, 29);
-  assert.deepEqual(result.results.map(r => r.timeoutMs), [...Array(26).fill(20000), 15000, 12000, 20000]);
+  assert.equal(result.results.length, 32);
+  assert.deepEqual(result.results.map(r => r.timeoutMs), [...Array(26).fill(20000), 15000, 12000, ...Array(4).fill(20000)]);
   assert.equal(result.maxOutputTokens, 4096);
   assert.equal(result.verbosity, 'low');
   assert.equal(result.patientMessagesSent, 0);
@@ -394,7 +400,7 @@ test('administrative knowledge accepts an empty unspecified procedure from the r
     return Response.json(data);
   } });
   assert.equal(result.status, 'passed');
-  assert.equal(result.results.length, 29);
+  assert.equal(result.results.length, 32);
   assert.equal(result.results.find(r => r.name === 'semantic_approved_knowledge').passed, true);
   assert.equal(result.patientMessagesSent, 0);
 });
@@ -415,7 +421,7 @@ test('remote live gate accepts legitimate budget and availability boundaries bes
       return Response.json(data);
     }});
     assert.equal(result.status,'passed');
-    assert.equal(result.results.length,29);
+    assert.equal(result.results.length, 32);
     assert.equal(result.patientMessagesSent,0);
   }
 });
