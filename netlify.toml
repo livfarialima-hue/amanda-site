@@ -5,5 +5,9 @@
 [context.production]
   command = "node scripts/check-bruna-model-live.mjs && node scripts/build-static-site.mjs"
 
+# Diagnostic only. Stop before Netlify can publish any site or functions.
+[context.bruna-fase4a-modular]
+  command = "node scripts/check-bruna-model-live.mjs --compare-guidelines && exit 1"
+
 [[context.production.plugins]]
   package = "./netlify/plugins/indexnow"

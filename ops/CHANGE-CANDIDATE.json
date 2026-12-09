@@ -16,6 +16,7 @@
   },
   "scope": {
     "files": [
+      "netlify.toml",
       "ops/CHANGE-CANDIDATE.json",
       "netlify/functions/lib/conversation-guidelines.mjs",
       "netlify/functions/lib/conversation-guidelines.test.mjs",

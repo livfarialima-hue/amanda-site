@@ -32,7 +32,10 @@ function contradictsApprovedRemoteConsultation(reply) {
 // build. Netlify injects the secret; it never leaves the runtime except as the
 // Authorization header sent to the existing OpenAI endpoint.
 export async function checkBrunaModelLive({ env = process.env, manifest, fetchImpl = fetch, guidelinesMode = "full", compareGuidelines = false } = {}) {
-  if (env.NETLIFY !== 'true' || env.CONTEXT !== 'production' || manifest?.pendingRelease?.liveModelCheckRequired !== true) {
+  const comparisonBranch = compareGuidelines && env.CONTEXT === 'branch-deploy' &&
+    env.BRANCH === 'bruna-fase4a-modular' && env.SITE_ID === 'c33facb6-eafc-4635-99d6-068bf8707227';
+  const markedRelease = env.CONTEXT === 'production' && manifest?.pendingRelease?.liveModelCheckRequired === true;
+  if (env.NETLIFY !== 'true' || (!comparisonBranch && !markedRelease)) {
     return { status: 'skipped', reason: 'not_a_marked_hosted_production_release' };
   }
   if (!env.OPENAI_API_KEY || /\*{3,}|•{3,}/u.test(env.OPENAI_API_KEY)) {
@@ -282,7 +285,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
     // model request or extend the adapter's original deadline.
     results.push({ name: scenario.name, passed, elapsedMs, timeoutMs, requests, status: result.status,
       errorCode: result.errorCode, decision: result.decision, replyCode: result.decision?.replyCode, replyWording: result.decision?.replyWording, selectedReply, gate, deterministicConfirmed });
-    if (!passed) break;
+    if (!passed && !compareGuidelines) break;
   }
   // Collect the independent synthetic audio diagnostic even when a conversation
   // fails. Deployment still requires every conversation and the audio gate.
@@ -342,6 +345,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const guidelinesMode of compareGuidelines ? ['full', 'modular'] : ['full']) {
     const result = await checkBrunaModelLive({ manifest, guidelinesMode, compareGuidelines });
     console.log('BRUNA_GUIDELINES_MODE=' + guidelinesMode);
+    if (compareGuidelines) {
+      for (const row of result.results || []) {
+        const report = { mode: guidelinesMode, name: row.name, passed: row.passed,
+          route: row.decision?.route, reply: row.selectedReply ?? row.decision?.suggestedReply,
+          error: row.errorCode, http: row.requests.map(r => r.httpStatus),
+          tokens: row.requests.map(r => r.usage?.input_tokens), elapsedMs: row.elapsedMs };
+        console.log('BRUNA_COMPARE=' + JSON.stringify(report).replaceAll(process.env.OPENAI_API_KEY, '[redacted]'));
+      }
+    }
     writeBrunaModelPreflightLog(result, { secret: process.env.OPENAI_API_KEY });
     if (result.status === 'failed' || (compareGuidelines && result.status !== 'passed')) process.exitCode = 1;
   }
