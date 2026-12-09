@@ -102,6 +102,7 @@ for (const hasPending of [false, true]) test(`an explicit correction suspends us
 test("semantic lookup includes approved zero-overlap facts and excludes expired or unapproved rows", () => {
   const { c, approved } = learningRuntime();
   const row = ["KB-SYNTHETIC", "Aprovada", "Automática", "Baixo", "Estacionamento", "Vagas", "Há estacionamento.", "Somente localização", "", "", "", "", 0, "", 0, "Revisão humana", "1", "active", "kb-synthetic"];
+  row[22] = "clinica";
   approved.appendRow(row);
   approved.appendRow(row.map((v, i) => i === 0 ? "EXPIRED" : i === 11 ? "2000-01-01" : v));
   approved.appendRow(row.map((v, i) => i === 0 ? "DRAFT" : i === 1 ? "Revisar" : v));
@@ -169,16 +170,16 @@ test("promotion rejects invalid selections without partial changes and one revie
   const { c, approved, props } = learningRuntime();
   const row = id => [id, "Aprovada", "Automática", "Baixo", "Assunto", "Pergunta", "Fato geral", "Somente dúvida geral", "", "", "", "", 0, "", 0, "Revisão", "1", "active", "kb-synthetic", "", "", ""];
   approved.appendRow(row("EXISTING"));
-  const next = row("NEW"); next[1] = "Revisar"; next[17] = ""; approved.appendRow(next);
+  const next = row("NEW"); next[1] = "Revisar"; next[17] = ""; next[22] = "amanda"; approved.appendRow(next);
   const baseline = JSON.stringify(approved.rows);
   assert.throws(() => c.promoverSnapshotConhecimentoBot("kb-next", ["EXISTING", "MISSING"]), /precisam/);
   assert.equal(JSON.stringify(approved.rows), baseline);
   assert.throws(() => c.promoverSnapshotConhecimentoBot("kb-next", ["NEW"], { id: "NEW", reviewed: "stale", keepActive: true }), /mudou/);
   assert.equal(JSON.stringify(approved.rows), baseline);
-  assert.throws(() => c.promoverSnapshotConhecimentoBot("kb-next", ["NEW"], { id: "NEW", reviewed: JSON.stringify(next.slice(0, 12)), keepActive: true }), /validade/);
+  assert.throws(() => c.promoverSnapshotConhecimentoBot("kb-next", ["NEW"], { id: "NEW", reviewed: JSON.stringify([...next.slice(0, 12), next[22]]), keepActive: true }), /validade/);
   assert.equal(JSON.stringify(approved.rows), baseline);
   approved.rows[2][11] = next[11] = "2099-12-31";
-  const result = c.promoverSnapshotConhecimentoBot("kb-next", ["NEW"], { id: "NEW", reviewed: JSON.stringify(next.slice(0, 12)), keepActive: true });
+  const result = c.promoverSnapshotConhecimentoBot("kb-next", ["NEW"], { id: "NEW", reviewed: JSON.stringify([...next.slice(0, 12), next[22]]), keepActive: true });
   assert.equal(result.promoted, 2);
   assert.equal(approved.rows[2][1], "Aprovada");
   assert.equal(props.get("BRUNA_KB_SNAPSHOT"), "kb-next");
@@ -454,7 +455,7 @@ test("procedure lookup filters before the 40-slot ranking and retains general kn
   const { c, approved } = learningRuntime();
   function add(id, scope, subject) {
     approved.appendRow([id, "Aprovada", "Automática", "Baixo", subject, "", "Resposta sintética.",
-      "Limite sintético.", scope, "", "", "", 0, "", 0, "Revisão humana", "1", "active", "kb-synthetic"]);
+      "Limite sintético.", scope, "", "", "", 0, "", 0, "Revisão humana", "1", "active", "kb-synthetic", "", "", "", "amanda"]);
   }
   for (let i = 0; i < 45; i++) add("OTHER-" + i, "lifting_cervical", "preparo");
   add("EYE", "Blefaroplastia", "pálpebras");
@@ -483,6 +484,7 @@ test("40 eligible rules fit; the 41st records a stable technical event without q
   const lock={tryLock:()=>true};
   c.registrarEventoOperacional_=event=>{writes.push(event);return {ok:true};};
   const row=["id","Aprovada","Automática","Baixo","Assunto","","Resposta geral.","Limite","blefaroplastia","","","",0,"",0,"Revisão humana","1","active","kb-synthetic"];
+  row[22]="amanda";
   for(let i=0;i<40;i++) approved.appendRow([String(i),...row.slice(1)]);
   function lookup() {
     const result=c.obterContextoConhecimentoBot_(input);
@@ -509,6 +511,7 @@ test("weekly ranking counts distinct open questions and shows only a linked gene
   }
   const captured = question("captured", "Preço", "Resposta capturada", { 11: "r" });
   const rule = ["r", "Revisar", "", "Baixo", "", "", "Texto geral", "Somente geral", "Face", "", "", "", "", "", "", "Proposta geral extraída"];
+  rule[22] = "clinica";
   const rows = [captured, question("a", "Preço"), question("a", "Preço"), question("b", "preco"), question("late", "Preço", undefined, { 3: end })];
   for (let i = 0; i < 12; i++) rows.push(question("q" + i, "Tema " + i));
   const summarize = () => c.resumirDuvidasSemana_(rows, [rule], start, end, end);
@@ -523,4 +526,32 @@ test("weekly ranking counts distinct open questions and shows only a linked gene
   rows.pop();
   rule[8] = "Outro";
   assert.equal(summarize()[0].rascunho, "");
+});
+
+test("professional scope precedes the ranking limit and never treats a blank or unknown scope as shared", () => {
+  const { c, approved } = learningRuntime();
+  function add(id, professional) {
+    const row = [id, "Aprovada", "Automática", "Baixo", "Consulta", "", id, "Geral", "", "", "", "", 0, "", 0, "Revisão humana", "1", "active", "kb-synthetic"];
+    if (professional !== undefined) row[22] = professional;
+    approved.appendRow(row);
+  }
+  for (let i = 0; i < 45; i++) add("Amanda" + i, "amanda");
+  add("Daniel", "daniel"); add("Endereço", "clinica"); add("Legado"); add("Inválida", "unknown");
+  const lookup = professional => Array.from(c.obterContextoConhecimentoBot_({ professional, question: "Quanto custa a consulta?" }).candidates, x => x.id);
+  assert.deepEqual(lookup("daniel").sort(), ["Daniel", "Endereço"]);
+  assert.equal(lookup("amanda").length, 40);
+  assert.ok(lookup("amanda").every(id => id.startsWith("Amanda") || id === "Endereço"));
+  for (const key of ["", "unknown", "external", "dra_marina_silva"]) assert.deepEqual(lookup(key), ["Endereço"]);
+});
+
+test("weekly drafts require matching professional even for identical subjects and procedures", () => {
+  const c = runtime(), start = new Date("2026-12-01"), end = new Date("2026-12-08");
+  const open = ["open", "", "", start, "", "Consulta", "", "Baixo", "", "Aguardando resposta humana", "", "", "", "", "", "daniel"];
+  const captured = [...open]; captured[0] = "captured"; captured[9] = "Resposta capturada"; captured[11] = "r"; captured[15] = "amanda";
+  const rule = ["r", "Revisar", "", "Baixo", "", "", "Rascunho", "Limite", "", "", "", "", "", "", "", "Proposta geral extraída"];
+  rule[22] = "amanda";
+  const draft = () => c.resumirDuvidasSemana_([open, captured], [rule], start, end, end)[0].rascunho;
+  assert.equal(draft(), "");
+  open[15] = "amanda"; assert.equal(draft(), "Rascunho");
+  rule[22] = ""; assert.equal(draft(), "");
 });

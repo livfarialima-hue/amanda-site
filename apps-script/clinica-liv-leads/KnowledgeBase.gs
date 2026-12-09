@@ -73,7 +73,7 @@ function publicarBibliotecaAdministrativa20260918() {
         "Somente dúvida administrativa isolada sobre a Dra. Amanda. Não usar para outros profissionais, orçamento de cirurgia, indicação clínica, condição individual, confirmação de agenda, desconto ou número de parcelas. Respeitar pausa, cuidado e pendência humana.",
         "", "Daniel — autorização do pacote de 18/09/2026", now, new Date("2026-12-18T23:59:59-03:00"),
         0, "", 0, "Contrato vigente em patient-replies.mjs", "1", "active", version,
-        "Daniel — autorização do pacote de 18/09/2026", now, ""]);
+        "Daniel — autorização do pacote de 18/09/2026", now, "", "amanda"]);
       created += 1;
     });
     SpreadsheetApp.flush();
@@ -111,6 +111,7 @@ const BOT_KNOWLEDGE_HEADERS = Object.freeze([
   "Aprovador da promoção",
   "Promovida em",
   "Substitui",
+  "Escopo profissional",
 ]);
 
 const BOT_UNKNOWN_HEADERS = Object.freeze([
@@ -129,6 +130,7 @@ const BOT_UNKNOWN_HEADERS = Object.freeze([
   "Atualizada em",
   "Prioridade",
   "Procedimento",
+  "Profissional da dúvida",
 ]);
 
 const BOT_USAGE_HEADERS = Object.freeze([
@@ -186,6 +188,14 @@ function garantirPlanilhaConhecimento_(spreadsheet, name, headers, hidden) {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     sheet.setFrozenRows(1);
     if (hidden) sheet.hideSheet();
+  }
+  if (name === BOT_KNOWLEDGE_CONFIG.approvedSheetName || name === BOT_KNOWLEDGE_CONFIG.questionsSheetName) {
+    if (sheet.getMaxColumns() < headers.length) sheet.insertColumnsAfter(sheet.getMaxColumns(), headers.length - sheet.getMaxColumns());
+    const column = sheet.getRange(1, headers.length);
+    if (column.getValue() !== headers[headers.length - 1]) {
+      if (column.getValue() || sheet.getLastColumn() >= headers.length) throw new Error("Conferir coluna de escopo em " + name);
+      column.setValue(headers[headers.length - 1]);
+    }
   }
   return sheet;
 }
@@ -319,7 +329,7 @@ function hashRevisaoConhecimento_(value) {
 }
 
 function revisaoDuvidaConhecimento_(row) {
-  return hashRevisaoConhecimento_(row.slice(0, BOT_UNKNOWN_HEADERS.length));
+  return hashRevisaoConhecimento_(row.slice(0, row[15] ? BOT_UNKNOWN_HEADERS.length : 15));
 }
 
 function obterReciboConhecimento_(spreadsheet, key) {
@@ -422,6 +432,10 @@ function registrarTruncamentoBuscaConhecimento_(input, result, lock) {
   }
 }
 
+function escopoConhecimentoPermitido_(escopo, profissional) {
+  return escopo === "clinica" || (["amanda", "daniel"].includes(profissional) && escopo === profissional);
+}
+
 function obterContextoConhecimentoBot_(input) {
   input = input || {};
   const question = textoSeguroConhecimento_(input && input.question, 2000);
@@ -435,6 +449,7 @@ function obterContextoConhecimentoBot_(input) {
   const activeSnapshot = snapshotConhecimentoAtivo_();
   const candidates = [];
   const learningCandidates = [];
+  const pending = obterDuvidaPendentePorTelefone_(questionsSheet, phone, spreadsheet, input);
 
   if (approvedSheet.getLastRow() >= 2 && (question || input.forLearning === true)) {
     const rows = approvedSheet
@@ -447,13 +462,13 @@ function obterContextoConhecimentoBot_(input) {
       .getValues();
 
     rows.forEach(function (row) {
-      if (input.forLearning === true && learningCandidates.length < 20 &&
+      if (input.forLearning === true && pending && escopoConhecimentoPermitido_(row[22], pending.professional) && learningCandidates.length < 20 &&
           normalizarTextoConhecimento_(row[3]) === "baixo" &&
           ["revisar", "aprovada"].includes(normalizarTextoConhecimento_(row[1])) &&
           String(row[15] || "").startsWith("Proposta geral extraída")) {
         learningCandidates.push({ id: String(row[0]), subject: String(row[4]), answer: String(row[6]), boundaries: String(row[7]) });
       }
-      if (!regraConhecimentoAtiva_(row, now, activeSnapshot)) return;
+      if (!escopoConhecimentoPermitido_(row[22], input.professional) || !regraConhecimentoAtiva_(row, now, activeSnapshot)) return;
       const ruleProcedure = normalizarTextoConhecimento_(row[8]);
       if (filterByProcedure && ruleProcedure && ruleProcedure !== "geral" && ruleProcedure !== procedure) return;
       const score = pontuarConhecimento_(question, row[4], row[5], row[8]);
@@ -480,7 +495,7 @@ function obterContextoConhecimentoBot_(input) {
   candidates.sort(function (left, right) {
     return right.score - left.score;
   });
-  const pending = obterDuvidaPendentePorTelefone_(questionsSheet, phone, spreadsheet, input);
+
 
   return {
     humanLearningProtocol: BOT_KNOWLEDGE_CONFIG.humanLearningProtocol,
@@ -693,6 +708,7 @@ function registrarDuvidaBot_(input) {
     now,
     textoSeguroConhecimento_(input.priority || "Resumo diário", 40),
     textoSeguroConhecimento_(input.procedure, 120),
+    textoSeguroConhecimento_(input.professional, 80),
   ]);
   concluirReciboEsclarecimento_(clarificationReceipt, now);
   return finalizarRegistro_(
@@ -798,7 +814,7 @@ function registrarRespostaHumanaAprendizado_(input) {
     const approvedSheet = obterPlanilhaRespostasAprovadas_(spreadsheet);
     const rows = approvedSheet.getLastRow() < 2 ? [] : approvedSheet.getRange(2, 1, approvedSheet.getLastRow() - 1, BOT_KNOWLEDGE_HEADERS.length).getValues();
     const duplicate = proposal ? rows.find(function (row) {
-      return ["revisar", "aprovada"].includes(normalizarTextoConhecimento_(row[1])) &&
+      return row[22] === pending.professional && ["revisar", "aprovada"].includes(normalizarTextoConhecimento_(row[1])) &&
         normalizarTextoConhecimento_(row[6]) === normalizarTextoConhecimento_(proposal.answer) &&
         normalizarTextoConhecimento_(row[7]) === normalizarTextoConhecimento_(proposal.boundaries) &&
         String(row[8] || "") === String(pending.values[14] || "");
@@ -822,6 +838,7 @@ function registrarRespostaHumanaAprendizado_(input) {
       "",
       0,
       "Proposta geral extraída de resposta humana; requer revisão de conteúdo e limites",
+      "", "", "", "", "", "", pending.professional,
     ]);
     // This existing review key is also the durable receipt for the human event.
     // Write it before closing the question; a partial failure stays for review.
@@ -1134,12 +1151,12 @@ function aprovarRespostaSelecionadaBruna() {
   const row = sheet.getRange(rowNumber, 1, 1, BOT_KNOWLEDGE_HEADERS.length).getValues()[0];
   const ui = SpreadsheetApp.getUi();
   const decision = ui.alert("Aprovar resposta da Bruna", "Assunto: " + row[4] + "\nResposta: " + row[6] +
-    "\nLimites: " + row[7] + "\nRisco: " + row[3] + "\nModo: " + row[2] + "\nVálida até: " + (row[11] || "sem prazo definido") +
+    "\nEscopo profissional: " + (row[22] || "pendente") + "\nLimites: " + row[7] + "\nRisco: " + row[3] + "\nModo: " + row[2] + "\nVálida até: " + (row[11] || "sem prazo definido") +
     "\n\nConfirma que este conteúdo é geral, atual e não contém dados pessoais?", ui.ButtonSet.YES_NO);
   if (decision !== ui.Button.YES) return;
   // Promotion re-reads under the existing lock and checks the reviewed content.
   const result = promoverSnapshotConhecimentoBot("kb-" + new Date().getTime(), [String(row[0])], {
-    id: String(row[0]), reviewed: JSON.stringify(row.slice(0, 12)), keepActive: true,
+    id: String(row[0]), reviewed: JSON.stringify([...row.slice(0, 12), row[22]]), keepActive: true,
   });
   ui.alert("Resposta aprovada. Biblioteca atualizada: " + result.snapshotVersion);
 }
@@ -1169,8 +1186,9 @@ function promoverSnapshotConhecimentoBot(snapshotVersion, ruleIds, approval) {
     let reviewedRow = null;
     if (approval) {
       reviewedRow = rows.find(function (row) { return String(row[0]) === approval.id; });
-      if (!reviewedRow || JSON.stringify(reviewedRow.slice(0, 12)) !== approval.reviewed ||
+      if (!reviewedRow || JSON.stringify([...reviewedRow.slice(0, 12), reviewedRow[22]]) !== approval.reviewed ||
           !["revisar", "aprovada"].includes(normalizarTextoConhecimento_(reviewedRow[1]))) throw new Error("A resposta mudou. Leia novamente antes de aprovar.");
+      if (!["amanda", "daniel", "clinica"].includes(reviewedRow[22])) throw new Error("Classifique o escopo profissional antes de aprovar.");
       const validade = dataConhecimentoValida_(reviewedRow[11]);
       if (!validade || validade < now) throw new Error("Informe uma validade futura antes de aprovar.");
       if (approval.keepActive) rows.forEach(function (row) {
@@ -1233,11 +1251,11 @@ function resumirDuvidasSemana_(duvidas, regras, inicio, fim, agora) {
     const assunto = normalizar(d[5]);
     const procedimento = normalizar(d[14]);
     if (!d[0] || !assunto) continue;
-    const chave = JSON.stringify([assunto, procedimento]);
+    const chave = JSON.stringify([assunto, procedimento, String(d[15] || "")]);
     const status = normalizar(d[9]);
     if (status === "resposta capturada") {
       const candidata = regrasPorId.get(String(d[11]));
-      if (!candidata || normalizar(d[7]) !== "baixo") continue;
+      if (!candidata || !escopoConhecimentoPermitido_(candidata.regra[22], d[15]) || normalizar(d[7]) !== "baixo") continue;
       const r = candidata.regra;
       const validade = dataConhecimentoValida_(r[11]);
       if (normalizar(r[1]) !== "revisar" || normalizar(r[3]) !== "baixo" ||
@@ -1253,7 +1271,7 @@ function resumirDuvidasSemana_(duvidas, regras, inicio, fim, agora) {
         !data || data < inicio || data >= fim || ids.has(String(d[0]))) continue;
     ids.add(String(d[0]));
     // Assuntos são texto livre. Ocultar rótulos com identificadores pessoais conhecidos.
-    const rotulo = [d[5], d[14]].filter(Boolean).join(" — ");
+    const rotulo = [d[5], d[14], ["amanda", "daniel"].includes(d[15]) ? d[15] : ""].filter(Boolean).join(" — ");
     const nome = normalizar(d[2]).split(" ").filter(p => p.length >= 3);
     const ocultar = /@|https?:|(?:\D*\d){6}/i.test(rotulo) ||
       nome.some(p => (" " + normalizar(rotulo) + " ").includes(" " + p + " "));
