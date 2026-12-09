@@ -8,9 +8,9 @@ assert.equal(process.env.SITE_ID, 'c33facb6-eafc-4635-99d6-068bf8707227');
 assert.ok(process.env.OPENAI_API_KEY);
 const env = {OPENAI_API_KEY:process.env.OPENAI_API_KEY,BRUNA_CONVERSION_EXPERIENCE_V1:'enabled',CONTEXT:'production'};
 const cases = [
-  ['preparo','unknown','O que devo levar para a primeira consulta?'],
-  ['lifting','lifting_facial','Em termos gerais, o que o lifting facial procura melhorar?'],
-  ['preparo_exames','unknown','Na minha primeira avaliação, vale levar os exames anteriores e uma lista de medicamentos?'],
+  ['cicatrizes','lifting_facial','Onde ficam as cicatrizes do lifting facial com a Dra. Amanda?'],
+  ['idade','lifting_facial','Existe idade certa para fazer lifting facial com a Dra. Amanda?'],
+  ['esperar','lifting_facial','E se eu fizer a avaliação do lifting facial com a Dra. Amanda e decidir esperar?'],
 ];
 for (const [index,[name,procedure,text]] of cases.entries()) {
   for (const mode of index % 2 ? ['shadow','off'] : ['off','shadow']) {
