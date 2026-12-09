@@ -31,7 +31,7 @@ function contradictsApprovedRemoteConsultation(reply) {
 // Run only during an explicitly marked release, inside the hosted production
 // build. Netlify injects the secret; it never leaves the runtime except as the
 // Authorization header sent to the existing OpenAI endpoint.
-export async function checkBrunaModelLive({ env = process.env, manifest, fetchImpl = fetch, guidelinesMode = "full", compareGuidelines = false } = {}) {
+export async function checkBrunaModelLive({ env = process.env, manifest, fetchImpl = fetch, guidelinesMode = "full", compareGuidelines = false, technicalRetest = false } = {}) {
   const comparisonBranch = compareGuidelines && env.CONTEXT === 'branch-deploy' &&
     env.BRANCH === 'bruna-fase4a-modular' && env.SITE_ID === 'c33facb6-eafc-4635-99d6-068bf8707227';
   const markedRelease = env.CONTEXT === 'production' && manifest?.pendingRelease?.liveModelCheckRequired === true;
@@ -135,7 +135,10 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
     })),
   ];
   const results = [];
-  for (const scenario of scenarios) {
+  const retestNames = ['approved_price_with_photo_request', 'remote_consultation_price_continuation_1', 'full_history_name_correction'];
+  const selected = compareGuidelines && technicalRetest ? scenarios.filter(s => retestNames.includes(s.name)) : scenarios;
+  if (compareGuidelines && technicalRetest && selected.length !== retestNames.length) throw new Error('missing_retest_scenario');
+  for (const scenario of selected) {
     const scenarioHistory = scenario.recentConversation || history;
     const requests = [];
     const startedAt = Date.now();
@@ -291,7 +294,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
   // Collect the independent synthetic audio diagnostic even when a conversation
   // fails. Deployment still requires every conversation and the audio gate.
   const audioCheck = await checkBrunaAudioLive({ env, manifest, fetchImpl });
-  return { status: results.length === scenarios.length && results.every(r => r.passed) && audioCheck.status !== 'failed' ? 'passed' : 'failed',
+  return { status: results.length === selected.length && results.every(r => r.passed) && audioCheck.status !== 'failed' ? 'passed' : 'failed',
     checkedAt: new Date().toISOString(), model: BRUNA_MODEL, effort: BRUNA_REASONING_EFFORT,
     maxOutputTokens: BRUNA_MAX_OUTPUT_TOKENS, verbosity: BRUNA_TEXT_VERBOSITY,
     billingMode: 'api_paid_authorized', syntheticOnly: true, patientMessagesSent: 0, results, audioCheck };
@@ -344,7 +347,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const manifest = JSON.parse(fs.readFileSync(new URL('../netlify/functions/lib/bruna-policy/manifest.json', import.meta.url), 'utf8'));
   const compareGuidelines = process.argv.includes('--compare-guidelines');
   for (const guidelinesMode of compareGuidelines ? ['full', 'modular'] : ['full']) {
-    const result = await checkBrunaModelLive({ manifest, guidelinesMode, compareGuidelines });
+    const result = await checkBrunaModelLive({ manifest, guidelinesMode, compareGuidelines, technicalRetest: process.argv.includes('--technical-retest') });
     console.log('BRUNA_GUIDELINES_MODE=' + guidelinesMode);
     if (compareGuidelines) {
       for (const row of result.results || []) {
