@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE4A-PROMPT",
   "title": "Ativar o modo modular aprovado no WhatsApp",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "2944eaed4ae399ff3f7e4d49e05f8fe9a941adff",
   "authorization": {
     "recording": "external_release_preflight",
@@ -16,6 +16,7 @@
   },
   "scope": {
     "files": [
+      "ops/IMPACT-REGISTRY.json",
       "netlify/functions/ycloud-webhook.mjs",
       "netlify/functions/lib/knowledge-learning.mjs",
       "netlify/functions/lib/knowledge-learning.test.mjs",
@@ -25,7 +26,11 @@
       "netlify/functions/lib/conversation-guidelines.test.mjs",
       "netlify/functions/lib/openai-shadow.mjs",
       "scripts/check-bruna-model-live.mjs",
-      "scripts/check-bruna-model-live.test.mjs"
+      "scripts/check-bruna-model-live.test.mjs",
+      "auditorias/bruna-fase4a-prompt/PUBLICACAO.json",
+      "netlify/functions/lib/bruna-policy/manifest.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md"
     ],
     "contracts": [
       "change-governance",
@@ -230,9 +235,7 @@
     ],
     "comparison": "33 cenários hospedados por modo no deploy 6b1957599f9acda1072a386c. Reteste técnico 3/3 por modo no deploy 6b195a4ae0b88cb6e092cc89."
   },
-  "externalChecksPending": [
-    "Confirmar preflight modular de produção, publicação e webhook."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o commit de modularização.",
     "production": "Restaurar o deploy publicado anterior ou reverter a seleção do modo modular."
@@ -240,5 +243,36 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Conferir os resultados individuais no próximo gate hospedado."
+  },
+  "release": {
+    "changeId": "BRUNA-FASE4A-PROMPT",
+    "status": "published_verified",
+    "bundleVersion": "2026-12-07.1",
+    "approvedCommit": "e3c40dba76337bcd80601d9fb8c07d48e7671a45",
+    "netlifyDeployId": "6b195b943345b31babc35ae3",
+    "verifiedAt": "2026-12-09T13:53:18.190Z",
+    "appsScriptVersion": 172,
+    "drivePlanSha256": "a858a44f4c0f72c060925becbb37814251e14f2cff93b4e835bdbbe4b5331a73",
+    "guidelinesMode": "modular",
+    "liveModel": {
+      "status": "passed",
+      "passed": 32,
+      "total": 32,
+      "fullHistoryPassed": 2
+    },
+    "liveAudio": {
+      "status": "passed",
+      "passed": 3,
+      "total": 3
+    },
+    "localTests": 2411,
+    "automaticCatalogEntries": 37,
+    "privateTeamEntries": 43,
+    "syntheticPatientMessagesSent": 0,
+    "health": {
+      "automationMode": "active",
+      "guidelinesMode": "modular",
+      "unsignedStatus": 401
+    }
   }
 }

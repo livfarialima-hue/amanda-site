@@ -1,0 +1,31 @@
+{
+  "changeId": "BRUNA-FASE4A-PROMPT",
+  "status": "published_verified",
+  "bundleVersion": "2026-12-07.1",
+  "approvedCommit": "e3c40dba76337bcd80601d9fb8c07d48e7671a45",
+  "netlifyDeployId": "6b195b943345b31babc35ae3",
+  "verifiedAt": "2026-12-09T13:53:18.190Z",
+  "appsScriptVersion": 172,
+  "drivePlanSha256": "a858a44f4c0f72c060925becbb37814251e14f2cff93b4e835bdbbe4b5331a73",
+  "guidelinesMode": "modular",
+  "liveModel": {
+    "status": "passed",
+    "passed": 32,
+    "total": 32,
+    "fullHistoryPassed": 2
+  },
+  "liveAudio": {
+    "status": "passed",
+    "passed": 3,
+    "total": 3
+  },
+  "localTests": 2411,
+  "automaticCatalogEntries": 37,
+  "privateTeamEntries": 43,
+  "syntheticPatientMessagesSent": 0,
+  "health": {
+    "automationMode": "active",
+    "guidelinesMode": "modular",
+    "unsignedStatus": 401
+  }
+}

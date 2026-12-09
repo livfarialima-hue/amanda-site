@@ -283,7 +283,8 @@
         "auditorias/bruna-coerencia-logica-2026-11-10/PUBLICACAO.json",
         "auditorias/bruna-faixa-blefaroplastia-2026-11-10/PUBLICACAO.json",
         "auditorias/bruna-abertura-sem-rota-2026-11-13/PUBLICACAO.json",
-        "auditorias/bruna-fase2b-respostas/PUBLICACAO.json"
+        "auditorias/bruna-fase2b-respostas/PUBLICACAO.json",
+        "auditorias/bruna-fase4a-prompt/PUBLICACAO.json"
       ],
       "requiredTestFiles": [
         "scripts/check-change-safety.test.mjs",

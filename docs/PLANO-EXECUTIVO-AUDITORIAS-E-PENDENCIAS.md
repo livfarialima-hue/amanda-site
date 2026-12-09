@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Fase 4A · modo modular ativo no WhatsApp
+
+Em 09/12/2026, o webhook público confirmou o modo modular e a automação ativa no commit e3c40dba, deploy 6b195b943345b31babc35ae3. Passaram 32/32 cenários do modelo em produção, incluindo os dois de histórico completo, e 3/3 verificações de áudio. As 37 respostas públicas de procedimentos permanecem no catálogo. As 43 reservadas à equipe ficam fora dele. A assinatura continua obrigatória (HTTP 401 sem assinatura). Base para reversão por novo commit: ff8f4416, deploy 6b17464bd70b60072615b27c.
+
 ## Respostas da Bruna para procedimentos · Fase 2B
 
 Commit ff8f4416, deploy 6b17464bd70b60072615b27c, versão 2026-12-07.1. O adaptador disponibiliza 37 respostas de baixo risco da Dra. Amanda. As 43 redações da equipe continuam fora do catálogo automático. Verificados 80 cenários de seleção, 2.400 testes locais e a versão do webhook em produção. Rollback funcional 1a9e7341, deploy 6b17413488da93ffddd20d80. Apps Script v171.

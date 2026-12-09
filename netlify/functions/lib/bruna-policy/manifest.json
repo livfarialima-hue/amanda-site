@@ -17,21 +17,21 @@
   "humanConfirmationRequiredForAppointments": true,
   "release": {
     "status": "published",
-    "functionalCommit": "ff8f441628f8cff6976a9be2f01595cb5529ff53",
-    "lastObservedProductionCommit": "ff8f441628f8cff6976a9be2f01595cb5529ff53",
-    "functionalDeployId": "6b17464bd70b60072615b27c",
-    "lastObservedProductionDeployId": "6b17464bd70b60072615b27c",
-    "rollbackCommit": "1a9e73417e2a63804a8c545bc6960616166c9c6b",
-    "rollbackDeployId": "6b17413488da93ffddd20d80",
+    "functionalCommit": "e3c40dba76337bcd80601d9fb8c07d48e7671a45",
+    "lastObservedProductionCommit": "e3c40dba76337bcd80601d9fb8c07d48e7671a45",
+    "functionalDeployId": "6b195b943345b31babc35ae3",
+    "lastObservedProductionDeployId": "6b195b943345b31babc35ae3",
+    "rollbackCommit": "ff8f441628f8cff6976a9be2f01595cb5529ff53",
+    "rollbackDeployId": "6b17464bd70b60072615b27c",
     "rollbackConstraint": "Novo commit/build restrito para o comportamento anterior, preservando dados, filas, recibos, Apps Script e trabalho paralelo; sem replay.",
-    "publishedAt": "2026-12-07T23:54:51.573Z",
-    "publishedTimePrecision": "Netlify API published_at",
-    "lastVerifiedAt": "2026-12-08T00:01:05.979Z",
-    "candidateChangeId": "BRUNA-FASE2B-RESPOSTAS",
+    "publishedAt": "2026-12-09T13:51:04Z",
+    "publishedTimePrecision": "Netlify build completion, second precision",
+    "lastVerifiedAt": "2026-12-09T13:53:18.190Z",
+    "candidateChangeId": "BRUNA-FASE4A-PROMPT",
     "candidateStatus": "published_verified",
     "bundleVersion": "2026-12-07.1",
-    "appsScriptVersion": 171,
-    "note": "37 respostas educativas integradas; 43 redações reservadas à equipe."
+    "appsScriptVersion": 172,
+    "note": "Modo modular verificado no webhook. Catálogo automático de 37 entradas; 43 respostas reservadas à equipe."
   },
   "documentation": {
     "canonicalLocalPath": "docs/estrategia-abordagem-bruna.md",
@@ -48,13 +48,13 @@
   "replyContinuityContract": "reply-continuity",
   "followupCopyContract": "followup-message-copy",
   "pendingRelease": {
-    "changeId": "BRUNA-FASE2B-RESPOSTAS",
+    "changeId": "BRUNA-FASE4A-PROMPT",
     "status": "published_verified",
     "liveModelCheckRequired": true,
     "audioTranscriptionCheckRequired": true,
     "fullHistoryCheckRequired": true,
-    "liveModelScenarioCount": 29,
+    "liveModelScenarioCount": 32,
     "bundleVersion": "2026-12-07.1",
-    "sourceCommit": "ff8f441628f8cff6976a9be2f01595cb5529ff53"
+    "sourceCommit": "e3c40dba76337bcd80601d9fb8c07d48e7671a45"
   }
 }
