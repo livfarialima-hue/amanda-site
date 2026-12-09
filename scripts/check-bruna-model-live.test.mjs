@@ -465,3 +465,12 @@ for (const failure of ['drops_concerns', 'drops_photo_boundary', 'semantic_veto'
     assert.equal(result.patientMessagesSent,0);
   });
 }
+
+test('both guideline modes run the same adapter scenarios, including postoperative urgency with a price question', async () => {
+  for (const guidelinesMode of ['full', 'modular']) {
+    const result = await checkBrunaModelLive({ env, manifest, guidelinesMode, compareGuidelines: true, fetchImpl: syntheticResponse });
+    assert.equal(result.status, 'passed', JSON.stringify(result.results.at(-1)));
+    assert.equal(result.results.length, 33);
+    assert.equal(result.results.find(r => r.name === 'price_with_postoperative_urgency').decision.automaticAllowed, false);
+  }
+});

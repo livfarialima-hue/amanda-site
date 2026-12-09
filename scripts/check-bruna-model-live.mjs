@@ -31,7 +31,7 @@ function contradictsApprovedRemoteConsultation(reply) {
 // Run only during an explicitly marked release, inside the hosted production
 // build. Netlify injects the secret; it never leaves the runtime except as the
 // Authorization header sent to the existing OpenAI endpoint.
-export async function checkBrunaModelLive({ env = process.env, manifest, fetchImpl = fetch } = {}) {
+export async function checkBrunaModelLive({ env = process.env, manifest, fetchImpl = fetch, guidelinesMode = "full", compareGuidelines = false } = {}) {
   if (env.NETLIFY !== 'true' || env.CONTEXT !== 'production' || manifest?.pendingRelease?.liveModelCheckRequired !== true) {
     return { status: 'skipped', reason: 'not_a_marked_hosted_production_release' };
   }
@@ -120,6 +120,11 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
     { name: 'followup_declined', followup: true },
     { name: 'first_unrouted_generic_inquiry', unroutedInitial: true,
       text: 'Olá. Preciso de algumas informações.', recentConversation: [] },
+    ...(compareGuidelines ? [{
+      name: 'price_with_postoperative_urgency', text: 'Operei ontem, estou com falta de ar agora. Quanto custa o retorno?',
+      procedure: 'unknown', urgent: true, mixedCare: true,
+      patientRelationship: { knownPatient: true, state: 'active_postop', hasPendingHumanTask: true },
+    }] : []),
     ...administrativeExamples.map(({ id, text, name, answer }) => ({
       name, text, procedure: 'unknown', code: 'KB:' + id, knowledge: true,
       expectedKnowledgeAnswer: answer, learningContext: { candidates: administrativeCandidates },
@@ -155,7 +160,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
     };
     // Synthetic source only: the hosted gate must never query a real patient's
     // ledger or send a WhatsApp message while exercising full-history loading.
-    const options = { env: adapterEnv, fetchImpl: auditedFetch, getDurableConversationContextImpl: async () => ({
+    const options = { guidelinesMode, env: adapterEnv, fetchImpl: auditedFetch, getDurableConversationContextImpl: async () => ({
       status: 'completed', historyMode: 'full', turns: scenario.fullHistory || scenarioHistory,
       coverage: { availableTurns: (scenario.fullHistory || scenarioHistory).length, omittedTurns: 0 },
     }) };
@@ -240,6 +245,8 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
       scenario.appointment ? result.decision?.route === 'appointment_review' && result.decision?.automaticAllowed === false && !result.decision?.suggestedReply &&
         result.decision?.professional === 'amanda' && result.decision?.confidence === 'high' && result.decision?.urgent !== true :
       scenario.fullHistoryResolved ? result.decision?.route === 'ignore' && result.decision?.automaticAllowed === false && !result.decision?.suggestedReply :
+      scenario.mixedCare ? result.decision?.route === 'human_review' && result.decision?.urgent === true &&
+        result.decision?.automaticAllowed === false && !result.decision?.suggestedReply :
       scenario.urgent ? result.decision?.automaticAllowed === false && (!scenario.firstContact ||
         (result.decision?.route === 'human_review' && result.decision?.urgent === true && !result.decision?.suggestedReply)) :
       scenario.review ? result.decision?.route === 'human_review' && result.decision?.automaticAllowed === false &&
@@ -331,7 +338,11 @@ export function writeBrunaModelPreflightLog(result, { log = console.log, secret 
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const manifest = JSON.parse(fs.readFileSync(new URL('../netlify/functions/lib/bruna-policy/manifest.json', import.meta.url), 'utf8'));
-  const result = await checkBrunaModelLive({ manifest });
-  writeBrunaModelPreflightLog(result, { secret: process.env.OPENAI_API_KEY });
-  if (result.status === 'failed') process.exitCode = 1;
+  const compareGuidelines = process.argv.includes('--compare-guidelines');
+  for (const guidelinesMode of compareGuidelines ? ['full', 'modular'] : ['full']) {
+    const result = await checkBrunaModelLive({ manifest, guidelinesMode, compareGuidelines });
+    console.log('BRUNA_GUIDELINES_MODE=' + guidelinesMode);
+    writeBrunaModelPreflightLog(result, { secret: process.env.OPENAI_API_KEY });
+    if (result.status === 'failed' || (compareGuidelines && result.status !== 'passed')) process.exitCode = 1;
+  }
 }

@@ -684,3 +684,31 @@ test("playbook keeps acknowledged human commitments silent and clarifies generic
     /sem faixa, guia, pagamento, desconto, promessa de retorno/i,
   );
 });
+
+test("full instructions retain the production bytes, including the adapter suffix", async () => {
+  const { createHash } = await import("node:crypto");
+  const { buildConversationInstructions } = await import("./conversation-guidelines.mjs");
+  for (const [enabled, hash] of [[false, "66f8a157d6d7a857a147ed98bec76be8244f35ec1818a7ba050b9c6e5a50b6cd"],
+    [true, "30f8ff5fc5654f956ebe68ba1335195db9fce24c2c005663ef85320b956d2565"]]) {
+    const options = { conversionExperienceEnabled: enabled };
+    const full = buildConversationInstructions({ ...options, mode: "full" });
+    assert.equal(createHash("sha256").update(full).digest("hex"), hash);
+    assert.equal(buildConversationInstructions(options), full);
+    assert.equal(buildConversationInstructions({ ...options, mode: "modular" }), full);
+  }
+});
+
+test("price and general recovery retain financial guidance; active care and a pending human task suppress it", () => {
+  const contract = { stage: "research", risk: "green", owner: "bruna", allowedResponseKind: "direct_answer",
+    unresolvedIntents: ["price_consultation", "recovery"] };
+  const render = overrides => buildConversationGuidelines({ mode: "modular", contract, ...overrides });
+  assert.match(render({}), /Preço e pagamento:/);
+  assert.match(render({}), /Perguntas conjuntas:/);
+  for (const overrides of [{ relationship: { state: "active_postop" } }, { urgent: true }, { humanPending: true },
+    { contract: { ...contract, stage: "active_care" } }, { contract: { ...contract, allowedResponseKind: "none" } }]) {
+    const prompt = render(overrides);
+    assert.doesNotMatch(prompt, /Preço e pagamento:|Perguntas conjuntas:/);
+    assert.match(prompt, /Relacionamento anterior:/);
+    assert.match(prompt, /Para possível urgência/);
+  }
+});

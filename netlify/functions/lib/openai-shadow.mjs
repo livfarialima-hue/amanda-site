@@ -3,7 +3,7 @@ import { falseHumanIdentityReason, BRUNA_INTRODUCTION } from "./patient-facing-i
 import { createHash, randomUUID } from "node:crypto";
 import { normalizeAIUsage, summarizeAIExecution } from "./ai-usage.mjs";
 import { writeOperationalLog } from "./operational-log.mjs";
-import { buildConversationGuidelines } from "./conversation-guidelines.mjs";
+import { buildConversationInstructions } from "./conversation-guidelines.mjs";
 import {
   BRUNA_CONVERSION_EXPERIENCE_VERSION,
   isBrunaConversionExperienceEnabled,
@@ -977,7 +977,7 @@ export async function runOpenAIShadow(
     priorInteractionKnown = false,
     deterministicUrgent = false,
   },
-  { env = process.env, fetchImpl = fetch, getDurableConversationContextImpl = getDurableConversationContext, logImpl = writeOperationalLog } = {},
+  { guidelinesMode = "full", env = process.env, fetchImpl = fetch, getDurableConversationContextImpl = getDurableConversationContext, logImpl = writeOperationalLog } = {},
 ) {
   const apiKey = env.OPENAI_API_KEY;
 
@@ -1090,9 +1090,12 @@ export async function runOpenAIShadow(
         store: false,
         max_output_tokens: BRUNA_MAX_OUTPUT_TOKENS,
         safety_identifier: createSafetyIdentifier(phone),
-        instructions: buildConversationGuidelines({
-          conversionExperienceEnabled,
-        }) + "\nUse reviewedProcedureAnswers somente se a pergunta e o procedimento corresponderem à dúvida atual. Use a redação aprovada como referência, preservando os limites do item e o contrato do turno. Em cuidado ativo, urgência, paciente menor, pedido de indicação individual ou assunto reservado à equipe, prevalece a rota humana. Nunca transfira o texto de um procedimento para outro.",
+        instructions: buildConversationInstructions({
+          conversionExperienceEnabled, mode: guidelinesMode, contract: normalizedReplyContract,
+          hints: normalizedPolicyHints, relationship: normalizedPatientRelationship, templateId,
+          hasSite: Boolean(siteResource), hasKnowledge: Boolean(normalizedLearningContext.candidates.length || normalizedLearningContext.pendingQuestion),
+          urgent: deterministicUrgent, humanPending: hasPendingHumanObligation,
+        }),
         input: JSON.stringify({
           source: String(platform || "WhatsApp direto"),
           procedureContext: limitText(procedure, 100),
