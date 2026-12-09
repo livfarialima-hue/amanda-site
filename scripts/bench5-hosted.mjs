@@ -20,6 +20,8 @@ const real=async(url,opts)=>{
   const res=await networkFetch(url,{...opts,headers:{'content-type':'application/json',authorization:'Bearer '+key}});
   const data=await res.clone().json();
   note('model',{model:data.model,status:res.status,scope:input.procedureContext,source:input.policyHints?.deterministicReplyCode,preview:input.policyHints?.deterministicReplyPreview,facts:input.approvedClinicalFacts?.topics});
+  const output=data.output?.flatMap(x=>x.content||[]).find(x=>x.type==="output_text")?.text||data.output_text;
+  if(output){try{const decision=JSON.parse(output);note("draft",{route:decision.route,code:decision.replyCode,body:decision.suggestedReply})}catch{}}
   return res;
 };
 globalThis.fetch=async()=>{throw Error('unexpected external request')};
@@ -39,12 +41,12 @@ async function processHumanResumeJob(job,deps){
 }`;
 for(const [name,content,pattern] of [
   ['direct',direct,'webhook preserves the whole text/photo/price turn: photo_price_complete$|webhook keeps technique explanation beside an approved price'],
-  ['resume',resume,'a resumed price answer preserves other questions and price safety: (explanation|recovery)$|resumed teleconsultation price uses the approved bundle|resumption uses the latest patient procedure throughout: latest_cervical$']
+  ['resume',resume,'resumed teleconsultation price uses the approved bundle']
 ]){
   const file=root+'bench5-'+name+'.test.mjs';
   fs.writeFileSync(file,content);
   const child=spawnSync(process.execPath,['--test','--test-name-pattern='+pattern,file],{encoding:'utf8',env:{PATH:process.env.PATH,HOME:'/tmp',NODE_ENV:'test',OPENAI_API_KEY:process.env.OPENAI_API_KEY}});
-  for(const line of child.stdout.split('\n'))if(/BENCH5|[✔✖]|ℹ (tests|pass|fail)|# (pass|fail)|^(?:not )?ok /.test(line)) console.log(line);
+  for(const line of child.stdout.split('\n'))if(/AssertionError|delivery_failed|BENCH5|[✔✖]|ℹ (tests|pass|fail)|# (pass|fail)|^(?:not )?ok /.test(line)) console.log(line);
   console.log('BENCH5_RUN='+name+' code='+child.status);
 }
 console.log('BENCH5_END');
