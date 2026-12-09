@@ -899,19 +899,27 @@ export function parseOpenAIShadowResponse(response, fallbackModel, options = {})
     });
   }
 
+  // Trace only rule names, never drafts or patient data.
+  const observe = guard => options.onWriterGuard ? (before, ...args) => {
+    const after = guard(before, ...args);
+    if (after?.suggestedReply !== before?.suggestedReply || after?.route !== before?.route ||
+        after?.automaticAllowed !== before?.automaticAllowed) options.onWriterGuard(guard.name);
+    return after;
+  } : guard;
+
   return result("completed", {
     model: String(response?.model || fallbackModel),
-    decision: applyUrgencyGuard(
-      applyAutomationIdentityGuard(
-        applyRepeatedNameGuard(
-          applyFirstReplyGreetingGuard(
-          applyAnsweredDiscoveryQuestionGuard(
-            applyReturningPatientReplyGuard(
-              applyKnownProfileNameGuard(
-                applyContextContinuationGuard(
-                  applyContextReopenGuard(
-                    applyContextClarificationGuard(
-                      applyKnowledgeDecisionGuard(
+    decision: observe(applyUrgencyGuard)(
+      observe(applyAutomationIdentityGuard)(
+        observe(applyRepeatedNameGuard)(
+          observe(applyFirstReplyGreetingGuard)(
+          observe(applyAnsweredDiscoveryQuestionGuard)(
+            observe(applyReturningPatientReplyGuard)(
+              observe(applyKnownProfileNameGuard)(
+                observe(applyContextContinuationGuard)(
+                  observe(applyContextReopenGuard)(
+                    observe(applyContextClarificationGuard)(
+                      observe(applyKnowledgeDecisionGuard)(
                         decision,
                         options.learningContext,
                       ),
@@ -1225,13 +1233,22 @@ export async function runOpenAIShadow(
       if (shadow && !hasPendingHumanObligation && !deterministicUrgent) {
         const decision = parsed.decision;
         const validate = draft => {
-          const checked = parseOpenAIShadowResponse({status:"completed",output_text:JSON.stringify({...decision,suggestedReply:draft})},model,parseOptions).decision;
-          return checked?.automaticAllowed && checked.route === decision.route && checked.suggestedReply === draft &&
-            !assess(draft).needsRevision && assess(draft).body === draft && !styleReason(draft,checked) &&
-            validateOutboundReply({body:draft,currentText:text,recentConversation:normalizedConversation,conversationAction:effectiveAction(checked)}).allowed;
+          const rules = [];
+          const checked = parseOpenAIShadowResponse({status:"completed",output_text:JSON.stringify({...decision,suggestedReply:draft})},model,
+            {...parseOptions,onWriterGuard:rule=>rules.push(rule)}).decision;
+          if (!checked) return {allowed:false, rule:"invalid_decision_schema"};
+          if (!checked.automaticAllowed || checked.route !== decision.route || checked.suggestedReply !== draft)
+            return {allowed:false, rule:rules.join("+") || "decision_guard"};
+          const continuityCheck = assess(draft);
+          if (continuityCheck.needsRevision || continuityCheck.body !== draft)
+            return {allowed:false, rule:"continuity:"+(continuityCheck.removed.join("+") || "changed_body")};
+          const style = styleReason(draft,checked);
+          if (style) return {allowed:false, rule:"style:"+style};
+          const gate = validateOutboundReply({body:draft,currentText:text,recentConversation:normalizedConversation,conversationAction:effectiveAction(checked)});
+          return {allowed:gate.allowed,rule:gate.allowed ? undefined : "outbound:"+gate.reason};
         };
         try {
-          if (validate(continuity.body)) scheduleWriter(async () => {
+          if (validate(continuity.body).allowed) scheduleWriter(async () => {
             const report = await shadowWriter({stage:writerStage,turn,facts,decision,plan:JSON.parse(extractOutputText(responseData)),
               reference:continuity.body,startedAt,fetchImpl,apiKey,model,validate});
             await logImpl({source:"bruna_writer_shadow",category:"ai_usage",reason:report.status,sourceId:randomUUID(),fields:report});

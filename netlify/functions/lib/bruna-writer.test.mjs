@@ -7,7 +7,7 @@ const context = {
   stage:"shadow",decision:{professional:"amanda",route:"standard_reply",automaticAllowed:true,confidence:"high",replyWording:"contextual"},
   turn:{replyContract:{owner:"bruna",allowedResponseKind:"direct_answer",risk:"green"},currentMessage:"Como funciona?",recentConversation:[]},
   facts:[{id:"procedure:teste",answer:"Resposta de teste"}],plan:{selectedFactIds:["procedure:teste"],answerPlan:["Responder a dúvida"]},
-  reference:"Resposta de teste",startedAt:0,now:()=>12000,validate:()=>true,
+  reference:"Resposta de teste",startedAt:0,now:()=>12000,validate:()=>({allowed:true}),
   fetchImpl:async()=>Response.json({status:"completed",output_text:"Resposta de teste"})
 };
 test("off, insufficient time, missing facts and exact copies skip the provider",async()=>{
@@ -30,7 +30,9 @@ test("8000ms remaining permits one attempt; a response at 6000ms is too late",as
 test("protected financial copy and outbound guard can independently veto the draft",async()=>{
   const protectedText="Referência aprovada de R$ 500.";
   assert.equal((await shadowWriter({...context,reference:protectedText,turn:{...context.turn,policyHints:{deterministicReplyPreview:protectedText}}})).status,"blocked");
-  assert.equal((await shadowWriter({...context,validate:()=>false})).status,"blocked");
+  const blocked = await shadowWriter({...context,validate:()=>({allowed:false,rule:"style:too_many_questions_for_context"})});
+  assert.equal(blocked.status,"blocked");
+  assert.equal(blocked.blockedRule,"style:too_many_questions_for_context");
 });
 
 test("writer aborts a stalled provider after six seconds without a second request",async()=>{

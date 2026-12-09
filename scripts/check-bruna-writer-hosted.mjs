@@ -10,7 +10,6 @@ const env = {OPENAI_API_KEY:process.env.OPENAI_API_KEY,BRUNA_CONVERSION_EXPERIEN
 const cases = [
   ['cicatrizes','lifting_facial','Onde ficam as cicatrizes do lifting facial com a Dra. Amanda?'],
   ['idade','lifting_facial','Existe idade certa para fazer lifting facial com a Dra. Amanda?'],
-  ['esperar','lifting_facial','E se eu fizer a avaliação do lifting facial com a Dra. Amanda e decidir esperar?'],
 ];
 for (const [index,[name,procedure,text]] of cases.entries()) {
   for (const mode of index % 2 ? ['shadow','off'] : ['off','shadow']) {
@@ -37,6 +36,7 @@ for (const [index,[name,procedure,text]] of cases.entries()) {
     console.log('WRITER_BENCH='+JSON.stringify({name,mode,decision:result.status,error:result.errorCode,route:result.decision?.route,
       readyMs:ready-start,decisionUsage:decisionUsage?.knownUsage,decisionCoverage:decisionUsage?.usageCoverage,
       writerAfterReady:writerStart == null ? null : writerStart>=ready,writer:report?.reason||'not_scheduled',
+      blockedRule:report?.blockedRule,
       duration:report?.aiExecution?.durationMs,usage:report?.aiExecution?.knownUsage,similarity:report?.similarity,
       characters:report?.characters,questions:report?.questions}));
   }

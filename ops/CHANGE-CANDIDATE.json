@@ -24,7 +24,9 @@
       "netlify/functions/lib/bruna-policy/manifest.json",
       "netlify/functions/lib/bruna-model-config.mjs",
       "netlify/functions/lib/procedure-answers.mjs",
-      "netlify/functions/lib/ai-usage.mjs"
+      "netlify/functions/lib/ai-usage.mjs",
+      "scripts/check-bruna-writer-hosted.mjs",
+      "netlify.toml"
     ],
     "contracts": [
       "site-editorial-copy",
@@ -153,8 +155,8 @@
       "netlify/functions/classify-leads.mjs"
     ],
     "preservedInvariants": [
-        "Com writerStage off, a decisão modular mantém seu pedido e sua resposta.",
-        "Redação experimental nunca envia mensagem, altera rota ou consulta respostas privadas."
+      "Com writerStage off, a decisão modular mantém seu pedido e sua resposta.",
+      "Redação experimental nunca envia mensagem, altera rota ou consulta respostas privadas."
     ],
     "liveReadOnlyPreflight": [
       {

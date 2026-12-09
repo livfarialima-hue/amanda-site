@@ -55,7 +55,8 @@ export async function shadowWriter({stage,turn,facts,decision,plan,reference,sta
     outcome="completed";
     const tokens=s=>new Set(s.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]);
     const a=tokens(reference), b=tokens(draft);
-    return {...report(draft.includes(financial) && validate(draft) ? "passed":"blocked"),
+    const gate = draft.includes(financial) ? validate(draft) : {allowed:false,rule:"protected_financial_copy"};
+    return {...report(gate.allowed === true ? "passed":"blocked"),blockedRule:gate.allowed === true ? undefined : gate.rule,
       characters:Array.from(draft).length,questions:(draft.match(/\?/g)||[]).length,
       similarity:[...a].filter(w=>b.has(w)).length/Math.max(1,new Set([...a,...b]).size)};
   } catch {outcome=controller.signal.aborted?"timeout":"request_failed";return report(outcome);}
