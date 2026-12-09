@@ -175,6 +175,9 @@ test("promotion rejects invalid selections without partial changes and one revie
   assert.equal(JSON.stringify(approved.rows), baseline);
   assert.throws(() => c.promoverSnapshotConhecimentoBot("kb-next", ["NEW"], { id: "NEW", reviewed: "stale", keepActive: true }), /mudou/);
   assert.equal(JSON.stringify(approved.rows), baseline);
+  assert.throws(() => c.promoverSnapshotConhecimentoBot("kb-next", ["NEW"], { id: "NEW", reviewed: JSON.stringify(next.slice(0, 12)), keepActive: true }), /validade/);
+  assert.equal(JSON.stringify(approved.rows), baseline);
+  approved.rows[2][11] = next[11] = "2099-12-31";
   const result = c.promoverSnapshotConhecimentoBot("kb-next", ["NEW"], { id: "NEW", reviewed: JSON.stringify(next.slice(0, 12)), keepActive: true });
   assert.equal(result.promoted, 2);
   assert.equal(approved.rows[2][1], "Aprovada");
@@ -496,4 +499,28 @@ test("40 eligible rules fit; the 41st records a stable technical event without q
   assert.equal(writes[0].type,"knowledge_catalog_truncated");
   assert.equal(writes[0].parentEventId,input.eventId);
   assert.ok(!JSON.stringify(writes).includes(input.question));
+});
+
+test("weekly ranking counts distinct open questions and shows only a linked general draft", () => {
+  const c = runtime();
+  const start = new Date("2026-11-30T03:00:00Z"), end = new Date("2026-12-07T03:00:00Z");
+  function question(id, subject, status = "Aguardando resposta humana", extra = {}) {
+    return Object.assign([id, "11900000000", "Pessoa", start, "privado", subject, "", "Baixo", "", status, "texto privado", "", "", "", "Face"], extra);
+  }
+  const captured = question("captured", "Preço", "Resposta capturada", { 11: "r" });
+  const rule = ["r", "Revisar", "", "Baixo", "", "", "Texto geral", "Somente geral", "Face", "", "", "", "", "", "", "Proposta geral extraída"];
+  const rows = [captured, question("a", "Preço"), question("a", "Preço"), question("b", "preco"), question("late", "Preço", undefined, { 3: end })];
+  for (let i = 0; i < 12; i++) rows.push(question("q" + i, "Tema " + i));
+  const summarize = () => c.resumirDuvidasSemana_(rows, [rule], start, end, end);
+  assert.equal(summarize().length, 10);
+  const top = summarize()[0];
+  assert.equal(top.quantidade, 2);
+  assert.equal(top.rascunho, "Texto geral");
+  assert.equal(top.linha, 2);
+  assert.doesNotMatch(JSON.stringify(summarize()), /privado|11900000000/);
+  rows.push(question("high", "Preço", undefined, { 7: "Alto" }));
+  assert.equal(summarize()[0].rascunho, "");
+  rows.pop();
+  rule[8] = "Outro";
+  assert.equal(summarize()[0].rascunho, "");
 });

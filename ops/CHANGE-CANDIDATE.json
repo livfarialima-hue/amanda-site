@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE3-BUSCA-PROCEDIMENTO",
-  "title": "Filtrar regras por procedimento e contar buscas truncadas no painel semanal",
+  "title": "Busca por procedimento, truncamento e revisão semanal de dúvidas abertas",
   "status": "tested_local",
   "baseCommit": "9239cbcbdaf3b5514334ac41f3d681501f8aad3f",
   "authorization": {
@@ -22,7 +22,8 @@
       "apps-script/clinica-liv-leads/Code.gs",
       "apps-script/clinica-liv-leads/OperationalEvents.gs",
       "apps-script/clinica-liv-leads/OperationalEvents.test.mjs",
-      "apps-script/clinica-liv-leads/README.md"
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/CentralAtendimento.gs"
     ],
     "contracts": [
       "change-governance",
@@ -223,7 +224,7 @@
       "node --test apps-script/clinica-liv-leads/CuidadosProgramados.test.mjs netlify/functions/lib/scheduled-care.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs",
       "node --test apps-script/clinica-liv-leads/OperationalEvents.test.mjs"
     ],
-    "comparison": "47 regras sintéticas. Antes: 40 regras de outro procedimento. Depois: somente as duas elegíveis. Sem procedimento: 47 elegíveis, 40 devolvidas. Com 40 elegíveis não há registro; com 41 é gerado um evento técnico idempotente. A agregação separa semanas e preserva as métricas de atendimento."
+    "comparison": "47 regras sintéticas. Antes: 40 regras de outro procedimento. Depois: somente as duas elegíveis. Sem procedimento: 47 elegíveis, 40 devolvidas. Com 40 elegíveis não há registro; com 41 é gerado um evento técnico idempotente. A agregação separa semanas e preserva as métricas de atendimento. A lista semanal conta eventos abertos distintos e exibe até dez assuntos com rascunho geral para revisão individual. A aprovação individual exige validade."
   },
   "externalChecksPending": [
     "Preflight vivo no Apps Script e autorização para publicar."

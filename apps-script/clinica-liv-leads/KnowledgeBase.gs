@@ -1171,6 +1171,8 @@ function promoverSnapshotConhecimentoBot(snapshotVersion, ruleIds, approval) {
       reviewedRow = rows.find(function (row) { return String(row[0]) === approval.id; });
       if (!reviewedRow || JSON.stringify(reviewedRow.slice(0, 12)) !== approval.reviewed ||
           !["revisar", "aprovada"].includes(normalizarTextoConhecimento_(reviewedRow[1]))) throw new Error("A resposta mudou. Leia novamente antes de aprovar.");
+      const validade = dataConhecimentoValida_(reviewedRow[11]);
+      if (!validade || validade < now) throw new Error("Informe uma validade futura antes de aprovar.");
       if (approval.keepActive) rows.forEach(function (row) {
         if (regraConhecimentoAtiva_(row, now, snapshotConhecimentoAtivo_())) selectedIds.add(String(row[0]));
       });
@@ -1219,4 +1221,93 @@ function promoverSnapshotConhecimentoBot(snapshotVersion, ruleIds, approval) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function resumirDuvidasSemana_(duvidas, regras, inicio, fim, agora) {
+  const grupos = new Map();
+  const candidatas = new Map();
+  const ids = new Set();
+  const normalizar = normalizarTextoConhecimento_;
+  const regrasPorId = new Map(regras.map((r, i) => [String(r[0]), { regra: r, linha: i + 2 }]));
+  for (const d of duvidas) {
+    const assunto = normalizar(d[5]);
+    const procedimento = normalizar(d[14]);
+    if (!d[0] || !assunto) continue;
+    const chave = JSON.stringify([assunto, procedimento]);
+    const status = normalizar(d[9]);
+    if (status === "resposta capturada") {
+      const candidata = regrasPorId.get(String(d[11]));
+      if (!candidata || normalizar(d[7]) !== "baixo") continue;
+      const r = candidata.regra;
+      const validade = dataConhecimentoValida_(r[11]);
+      if (normalizar(r[1]) !== "revisar" || normalizar(r[3]) !== "baixo" ||
+          !String(r[15]).startsWith("Proposta geral extraída") || normalizar(r[8]) !== procedimento ||
+          !r[6] || !r[7] || (r[17] && normalizar(r[17]) !== "review") ||
+          (r[11] && (!validade || validade < agora))) continue;
+      if (!candidatas.has(chave)) candidatas.set(chave, new Set());
+      candidatas.get(chave).add(candidata);
+      continue;
+    }
+    const data = dataConhecimentoValida_(d[3]);
+    if (!["aguardando resposta humana", "aguardando esclarecimento"].includes(status) ||
+        !data || data < inicio || data >= fim || ids.has(String(d[0]))) continue;
+    ids.add(String(d[0]));
+    // Assuntos são texto livre. Ocultar rótulos com identificadores pessoais conhecidos.
+    const rotulo = [d[5], d[14]].filter(Boolean).join(" — ");
+    const nome = normalizar(d[2]).split(" ").filter(p => p.length >= 3);
+    const ocultar = /@|https?:|(?:\D*\d){6}/i.test(rotulo) ||
+      nome.some(p => (" " + normalizar(rotulo) + " ").includes(" " + p + " "));
+    const grupo = grupos.get(chave) || { assunto: rotulo, quantidade: 0, risco: 0, ocultar: false };
+    grupo.ocultar = grupo.ocultar || ocultar;
+    grupo.quantidade++;
+    const risco = normalizar(d[7]);
+    grupo.risco = Math.max(grupo.risco, risco === "baixo" ? 0 : risco === "medio" ? 1 : 2);
+    grupos.set(chave, grupo);
+  }
+  return Array.from(grupos, ([chave, g]) => {
+    const opcoes = candidatas.get(chave);
+    const candidata = !g.ocultar && !g.risco && opcoes && opcoes.size === 1 ? Array.from(opcoes)[0] : null;
+    return {
+      assunto: g.ocultar ? "Assunto reservado à equipe" : g.assunto,
+      quantidade: g.quantidade, risco: ["Baixo", "Médio", "Alto ou indefinido"][g.risco],
+      rascunho: candidata ? String(candidata.regra[6]) : "",
+      limites: candidata ? String(candidata.regra[7]) : "",
+      linha: candidata ? candidata.linha : null,
+    };
+  }).sort((a, b) => b.quantidade - a.quantidade || a.assunto.localeCompare(b.assunto, "pt-BR")).slice(0, 10);
+}
+
+function mostrarDuvidasSemanaBruna() {
+  const agora = new Date();
+  const fuso = BOT_KNOWLEDGE_CONFIG.timezone;
+  const hoje = Utilities.formatDate(agora, fuso, "yyyy-MM-dd");
+  const fim = new Date(hoje + "T00:00:00-03:00");
+  fim.setUTCDate(fim.getUTCDate() - (fim.getUTCDay() + 6) % 7);
+  const inicio = new Date(fim.getTime() - 7 * 86400000);
+  const planilha = SpreadsheetApp.openById(CONFIG.spreadsheetId);
+  function ler(nome, largura) {
+    const aba = planilha.getSheetByName(nome);
+    if (!aba) throw new Error("Aba ausente: " + nome);
+    return aba.getLastRow() < 2 ? [] : aba.getRange(2, 1, aba.getLastRow() - 1, largura).getValues();
+  }
+  const duvidas = ler(BOT_KNOWLEDGE_CONFIG.questionsSheetName, BOT_UNKNOWN_HEADERS.length);
+  const regras = ler(BOT_KNOWLEDGE_CONFIG.approvedSheetName, BOT_KNOWLEDGE_HEADERS.length);
+  const resumo = resumirDuvidasSemana_(duvidas, regras, inicio, fim, agora);
+  const data = d => Utilities.formatDate(d, fuso, "dd/MM/yyyy");
+  const linhas = resumo.map(g => g.quantidade + " × " + g.assunto + " (risco " + g.risco + ")\n" +
+    (g.linha ? "Rascunho: " + g.rascunho + "\nLimites: " + g.limites + "\nRevisar profissional e validade na linha " + g.linha + " de Respostas Aprovadas." :
+    "Equipe: revisar e definir uma resposta."));
+  const snapshot = snapshotConhecimentoAtivo_();
+  const limite = agora.getTime() + 30 * 86400000;
+  const prazos = [];
+  regras.forEach((r, i) => {
+    if (!snapshot || r[18] !== snapshot || r[17] !== "active" || normalizarTextoConhecimento_(r[1]) !== "aprovada") return;
+    const validade = dataConhecimentoValida_(r[11]);
+    if (!validade || validade.getTime() <= limite) prazos.push("Linha " + (i + 2) + " — " +
+      (!validade ? "definir validade" : (validade < agora ? "vencida em " : "vence em ") + data(validade)));
+  });
+  if (!resumo.length) linhas.push("Nenhuma dúvida aberta no período.");
+  linhas.push("Validades para revisar em Respostas Aprovadas\n" + (prazos.join("\n") || "Nenhuma nos próximos 30 dias."));
+  SpreadsheetApp.getUi().alert("Dúvidas ainda abertas recebidas de " + data(inicio) + " a " + data(new Date(fim - 1)) +
+    "\n\n" + (linhas.join("\n\n") || "Nenhuma dúvida aberta no período."));
 }

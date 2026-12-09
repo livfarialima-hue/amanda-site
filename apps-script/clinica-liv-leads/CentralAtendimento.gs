@@ -73,6 +73,7 @@ function onOpen() {
     )
     .addSeparator()
     .addItem("Atualizar qualidade da última semana fechada", "atualizarQualidadeSemanalBruna")
+    .addItem("Consultar dúvidas abertas da última semana", "mostrarDuvidasSemanaBruna")
     .addItem("Aprovar resposta selecionada da Bruna", "aprovarRespostaSelecionadaBruna")
     .addItem(
       "Processar decisões marcadas",
