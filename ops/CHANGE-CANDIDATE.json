@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE4B-WRITER",
   "title": "Liberar a redação exclusivamente em sombra após o envio aprovado",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "6c302090e7c958980837f47d973064891a46a435",
   "authorization": {
     "recording": "external_release_preflight",
@@ -27,7 +27,10 @@
       "netlify/functions/lib/ai-usage.mjs",
       "scripts/check-bruna-writer-hosted.mjs",
       "netlify.toml",
-      "netlify/functions/ycloud-webhook.mjs"
+      "netlify/functions/ycloud-webhook.mjs",
+      "auditorias/bruna-fase4b-writer/PUBLICACAO.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md"
     ],
     "contracts": [
       "site-editorial-copy",
@@ -256,7 +259,7 @@
     "comparison": "Validação local com redação desligada e provedor simulado."
   },
   "externalChecksPending": [
-    "Conferir métricas e webhook na implantação em produção."
+    "Conferir primeira correlação natural entre envio confirmado e evento bruna_writer_shadow."
   ],
   "rollback": {
     "local": "Descartar o candidato local.",
@@ -265,5 +268,53 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Conferir os resultados individuais no próximo gate hospedado."
+  },
+  "release": {
+    "changeId": "BRUNA-FASE4B-WRITER",
+    "status": "published_verified",
+    "bundleVersion": "2026-12-07.1",
+    "approvedCommit": "771fbaa16054078430e5e75a99af05ac029d7bbf",
+    "netlifyDeployId": "6b196391fec5c40f92496928",
+    "verifiedAt": "2026-12-09T14:28:18.204Z",
+    "appsScriptVersion": 172,
+    "drivePlanSha256": "49ff219e0be33f7a35448acacfb3a4916cd69ba65c918f2ad22944056faa8cdb",
+    "guidelinesMode": "modular",
+    "liveModel": {
+      "status": "passed",
+      "passed": 32,
+      "total": 32,
+      "fullHistoryPassed": 2
+    },
+    "liveAudio": {
+      "status": "passed",
+      "passed": 3,
+      "total": 3
+    },
+    "localTests": 2417,
+    "automaticCatalogEntries": 37,
+    "privateTeamEntries": 43,
+    "syntheticPatientMessagesSent": 0,
+    "health": {
+      "automationMode": "active",
+      "guidelinesMode": "modular",
+      "unsignedStatus": 401,
+      "writerStage": "shadow"
+    },
+    "additionalDeliveryGuardTestPassed": true,
+    "writerStage": "shadow",
+    "writerBench": {
+      "synthetic": true,
+      "afterReference": 2,
+      "passed": 2,
+      "durationMs": [
+        2508,
+        3008
+      ],
+      "totalTokens": [
+        486,
+        631
+      ]
+    },
+    "naturalDeliveryMetricCorrelation": "pending"
   }
 }

@@ -1,0 +1,48 @@
+{
+  "changeId": "BRUNA-FASE4B-WRITER",
+  "status": "published_verified",
+  "bundleVersion": "2026-12-07.1",
+  "approvedCommit": "771fbaa16054078430e5e75a99af05ac029d7bbf",
+  "netlifyDeployId": "6b196391fec5c40f92496928",
+  "verifiedAt": "2026-12-09T14:28:18.204Z",
+  "appsScriptVersion": 172,
+  "drivePlanSha256": "49ff219e0be33f7a35448acacfb3a4916cd69ba65c918f2ad22944056faa8cdb",
+  "guidelinesMode": "modular",
+  "liveModel": {
+    "status": "passed",
+    "passed": 32,
+    "total": 32,
+    "fullHistoryPassed": 2
+  },
+  "liveAudio": {
+    "status": "passed",
+    "passed": 3,
+    "total": 3
+  },
+  "localTests": 2417,
+  "automaticCatalogEntries": 37,
+  "privateTeamEntries": 43,
+  "syntheticPatientMessagesSent": 0,
+  "health": {
+    "automationMode": "active",
+    "guidelinesMode": "modular",
+    "unsignedStatus": 401,
+    "writerStage": "shadow"
+  },
+  "additionalDeliveryGuardTestPassed": true,
+  "writerStage": "shadow",
+  "writerBench": {
+    "synthetic": true,
+    "afterReference": 2,
+    "passed": 2,
+    "durationMs": [
+      2508,
+      3008
+    ],
+    "totalTokens": [
+      486,
+      631
+    ]
+  },
+  "naturalDeliveryMetricCorrelation": "pending"
+}

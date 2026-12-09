@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Fase 4B · redação em sombra no WhatsApp
+
+Em 09/12/2026, o webhook confirmou writerStage shadow no commit 771fbaa1, deploy 6b196391fec5c40f92496928. O observador roda após a aceitação da resposta de referência pelo provedor e só recebe capacidade de registrar métricas. O build passou em 32 cenários de decisão, 3 de áudio e nos dois ensaios sintéticos de redação. O catálogo automático contém 37 respostas; as 43 da equipe ficam fora. A primeira correlação natural entre envio e métrica segue pendente. Base de reversão: e3c40dba, deploy 6b195b943345b31babc35ae3.
+
 ## Fase 4A · modo modular ativo no WhatsApp
 
 Em 09/12/2026, o webhook público confirmou o modo modular e a automação ativa no commit e3c40dba, deploy 6b195b943345b31babc35ae3. Passaram 32/32 cenários do modelo em produção, incluindo os dois de histórico completo, e 3/3 verificações de áudio. As 37 respostas públicas de procedimentos permanecem no catálogo. As 43 reservadas à equipe ficam fora dele. A assinatura continua obrigatória (HTTP 401 sem assinatura). Base para reversão por novo commit: ff8f4416, deploy 6b17464bd70b60072615b27c.
