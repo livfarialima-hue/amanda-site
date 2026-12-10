@@ -27,7 +27,12 @@
       "netlify/functions/lib/outbound-reply-gate.test.mjs",
       "netlify/functions/lib/human-resume-processor.test.mjs",
       "netlify/functions/human-resume.mjs",
-      "netlify/functions/ycloud-webhook.mjs"
+      "netlify/functions/ycloud-webhook.mjs",
+      "netlify/functions/lib/conversation-guidelines.mjs",
+      "netlify/functions/lib/openai-shadow.mjs",
+      "netlify.toml",
+      "scripts/bench5-hosted.mjs",
+      "scripts/check-price-pair-hosted.mjs"
     ],
     "contracts": [
       "site-editorial-copy",

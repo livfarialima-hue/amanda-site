@@ -1875,6 +1875,8 @@
         "netlify/functions/lib/bruna-runtime.test.mjs",
         "netlify/functions/lib/bruna-writer.mjs",
         "netlify/functions/lib/bruna-writer.test.mjs",
+        "scripts/bench5-hosted.mjs",
+        "scripts/check-price-pair-hosted.mjs",
         "scripts/check-bruna-writer-hosted.mjs",
         "netlify/functions/lib/bruna-policy/style-examples.json"
       ],
