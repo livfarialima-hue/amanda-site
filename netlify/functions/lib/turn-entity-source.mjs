@@ -46,6 +46,15 @@ export function turnEntityFailure({body,currentText,recentConversation,professio
   if (professional !== "amanda" || contract.owner !== "bruna" ||
       contract.risk === "red" || (["pause","closed"].includes(contract.stage) || (contract.stage === "active_care" && !reopened))) return reason;
   const question = currentText || "";
+  // This wording combines both facts. Require the complete two-topic bundle
+  // so a missing qualification or additional question cannot inherit approval.
+  if (selectedCopy?.replyCode === "AMANDA-CONSULTA-BUNDLE-01" &&
+      copy === clean(AMANDA_REMOTE_CONSULTATION_REPLY + " " + AMANDA_REMOTE_CONSULTATION_PRICE_REPLY) &&
+      AMANDA_REMOTE_CONSULTATION_REPLY === "A Dra. Amanda atende por consulta online, inclusive quem está no exterior.") {
+    const match = /^A (?:teleconsulta|consulta online) (?:com a|da) Dra\. Amanda custa (R\$ [\d.,]+) e pode ser realizada mesmo você morando no exterior$/u.exec(clean(body));
+    if (match && AMANDA_REMOTE_CONSULTATION_PRICE_REPLY ===
+        `A consulta online com a Dra. Amanda custa ${match[1]}.`) return "";
+  }
   if (/\b(?:pre[çc]o|valor|custa|quanto)\b/iu.test(question) && /\bconsulta\b/iu.test(question) &&
       !/\bdaniel\b/iu.test(question)) {
     const remote = /\bonline|teleconsulta|distância/iu.test(question);

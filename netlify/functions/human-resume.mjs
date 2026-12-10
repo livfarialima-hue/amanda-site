@@ -1033,7 +1033,7 @@ export async function processHumanResumeJob(
     approvedPriceReplyConfirmed &&
     deterministicReplyCoversPatientQuestions(approvedPriceReplyCandidate, openAIConversationAction)
   ) {
-    const reply = consultationBundle?.pendingDetails.length
+    let reply = consultationBundle?.pendingDetails.length
       ? approvedPriceReply
       : selectConfirmedReplyText(aiResult, approvedPriceReplyCandidate);
     if (consultationBundle?.pendingDetails.length) {
@@ -1041,14 +1041,18 @@ export async function processHumanResumeJob(
         `Confirmar: ${consultationBundle.pendingDetails.join('; ')}.\nResposta com fatos já confirmados: ${reply}`,
         {...semanticConversationAction, action:CONVERSATION_ACTIONS.WAIT_TEAM, allowHoldingReply:true}, approvedPriceReplyCandidate.decision);
     }
-    const sendResult = await sendPatientMessage(
-      {...job, procedure:enrichedPlan.procedure || job.procedure},
-      reply,
-      "human-resume-lifting-price",
-      semanticConversationAction,
-      dependencies,
-      approvedPriceReplyCandidate.decision,
-    );
+    const sendConfirmed = text => sendPatientMessage(
+      {...job, procedure:enrichedPlan.procedure || job.procedure}, text,
+      "human-resume-lifting-price", semanticConversationAction, dependencies, approvedPriceReplyCandidate.decision);
+    let sendResult = await sendConfirmed(reply);
+    // A source rejection occurs before the send claim. For this complete
+    // two-topic bundle, recheck the original copy through the same send gate.
+    if (sendResult.status === "blocked" && ["unapproved_entity:money", "unapproved_monetary_amount"].includes(sendResult.errorCode) &&
+        reply !== approvedPriceReply && consultationBundle?.topics.length === 2 &&
+        consultationBundle.topics.includes("remote_consultation") && consultationBundle.topics.includes("price_consultation")) {
+      reply = approvedPriceReply;
+      sendResult = await sendConfirmed(reply);
+    }
 
     if (sendResult.status !== "completed") {
       if (sendResult.status === "superseded") {

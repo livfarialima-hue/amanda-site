@@ -21,6 +21,7 @@
       "netlify/functions/lib/turn-entity-source.mjs",
       "netlify/functions/lib/outbound-reply-gate.mjs",
       "netlify/functions/lib/outbound-reply-gate.test.mjs",
+      "netlify/functions/lib/human-resume-processor.test.mjs",
       "netlify/functions/human-resume.mjs",
       "netlify/functions/ycloud-webhook.mjs"
     ],
@@ -334,6 +335,6 @@
   },
   "monitoring": {
     "owner": "Daniel",
-    "window": "Conferir os resultados individuais no próximo gate hospedado."
+    "window": "Repetir na branch hospedada a paráfrase da teleconsulta no exterior e a contraprova de procedimentos associados."
   }
 }

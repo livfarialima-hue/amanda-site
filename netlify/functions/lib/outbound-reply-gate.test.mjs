@@ -1880,6 +1880,28 @@ for (const [name,currentText,body,allowed,professional="amanda",procedure="lifti
   });
 }
 
+test("5A rejects remote consultation or combined surgery prices outside their selected source", async () => {
+  const remote = "A Dra. Amanda atende por consulta online, inclusive quem está no exterior.\n\nA consulta online com a Dra. Amanda custa R$ 500.";
+  const draft = "A teleconsulta com a Dra. Amanda custa R$ 500 e pode ser realizada mesmo você morando no exterior.";
+  const cervical = "A cervicoplastia isolada tem uma referência entre R$ 18 mil e R$ 26 mil.";
+  for (const [source, body, procedure, professional] of [
+    [remote, draft.replace("500", "700"), "", "amanda"],
+    [remote, draft.replace("teleconsulta", "consulta presencial"), "", "amanda"],
+    [remote, draft, "", "daniel"],
+    [remote.replace("500", "600"), draft, "", "amanda"],
+    [cervical, cervical.replace("isolada", "associada à lipo de papada"), "lifting_cervical", "amanda"],
+  ]) {
+    const surgical = Boolean(procedure);
+    const result = await sendControlledPatientReply({
+      eventId:"synthetic-price-scope", from:"+5511900000001", to:"+5511900000000", professional, procedure, body,
+      currentText:surgical ? "Quanto custa a cervicoplastia com lipo de papada?" : "Quanto custa a teleconsulta?",
+      selectedCopy:{professional:"amanda", procedure, suggestedReply:source, replyCode:surgical ? "LIFTING-PRICE-RANGE-01" : "AMANDA-CONSULTA-BUNDLE-01"},
+      conversationAction:{action:"respond", replyContract:{owner:"bruna",stage:"research",risk:"green"}},
+    }, {...fakeBlobs(), sendYCloudPatientTextImpl:async () => assert.fail("unexpected delivery")});
+    assert.equal(result.status, "blocked");
+  }
+});
+
 test("5A preserves a scoped quote in a compound reply and checks every added entity",async()=>{
   const source={professional:"amanda",procedure:"lifting_facial",suggestedReply:"O prazo de referência para o cenário sintético é de 12 semanas."};
   const input={from:"+5511900000001",to:"+5511900000000",currentText:"Como costuma ser a recuperação?",procedure:"lifting_facial",

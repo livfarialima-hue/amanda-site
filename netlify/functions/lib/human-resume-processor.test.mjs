@@ -93,13 +93,15 @@ test('resumed teleconsultation price uses the approved bundle without creating h
   assert.equal(deps.alerts.length,0);
 });
 
-for (const scenario of ['contextual', 'approved_exact', 'invalid_literal']) {
+for (const scenario of ['contextual', 'hosted_paraphrase', 'unverified_paraphrase', 'approved_exact', 'invalid_literal']) {
   test(`resumed consultation bundle preserves confirmed contextual wording and facts: ${scenario}`, async () => {
     const deps = dependencies(); let preview; let draft;
     deps.runOpenAIShadowImpl = async payload => {
       assert.equal(payload.hasPendingHumanObligation, false);
       preview = payload.policyHints.deterministicReplyPreview;
       draft = `Para você que está no exterior: ${preview}`;
+      if (scenario === 'hosted_paraphrase') draft = 'A teleconsulta com a Dra. Amanda custa R$ 500 e pode ser realizada mesmo você morando no exterior.';
+      if (scenario === 'unverified_paraphrase') draft = 'Você pode consultar a Dra. Amanda do exterior e investir R$ 500 na chamada.';
       if (scenario === 'invalid_literal') draft = draft.replace('R$ 500', 'R$ 700');
       return { status: 'completed', decision: { route: 'standard_reply', confidence: 'high', automaticAllowed: true,
         urgent: false, professional: 'amanda', procedure: '', replyCode: 'AMANDA-CONSULTA-BUNDLE-01',
@@ -108,7 +110,7 @@ for (const scenario of ['contextual', 'approved_exact', 'invalid_literal']) {
     const result = await processHumanResumeJob(job({text:'Quanto custa a teleconsulta da Dra. Amanda? Moro no exterior.',procedure:'',
       recentConversation:[{role:'assistant',source:'bruna',text:'Como posso ajudar?'}]}), { env: ACTIVE_ENV, now: NOW, ...deps });
     assert.equal(deps.patientMessages.length, 1, JSON.stringify(result));
-    const expected = scenario === 'contextual' ? draft : preview;
+    const expected = ['contextual', 'hosted_paraphrase'].includes(scenario) ? draft : preview;
     assert.equal(deps.patientMessages[0].body, expected);
     assert.ok(deps.memory.some(turn => turn.text === expected));
     assert.equal(deps.alerts.length, 0);
