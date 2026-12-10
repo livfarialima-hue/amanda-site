@@ -2531,9 +2531,11 @@ async function completeOpenAIActive({
     });
     const consultationBundle = buildConsultationQuestionBundle({plan, text:input.text,
       recentConversation:input.recentConversation, patientName:input.patientProfileName, introduceBruna});
+    const acceptedProcedurePriceReply = buildAcceptedProcedurePriceReply({plan,currentText:input.text,recentConversation:input.recentConversation});
+    const pendingDetails = consultationBundle?.pendingDetails ?? acceptedProcedurePriceReply?.pendingDetails ?? [];
     const hasPendingHumanObligation = Boolean(
       input.hasPendingHumanObligation || humanTakeoverToday ||
-      patientRelationship?.hasPendingHumanTask || consultationBundle?.pendingDetails.length,
+      patientRelationship?.hasPendingHumanTask || pendingDetails.length,
     );
     const insuranceAcceptanceReply = buildInsuranceAcceptanceReply({
       text: input.text,
@@ -2614,7 +2616,6 @@ async function completeOpenAIActive({
         patientName: input.patientProfileName,
         introduceBruna,
       });
-    const acceptedProcedurePriceReply = buildAcceptedProcedurePriceReply({plan,currentText:input.text,recentConversation:input.recentConversation});
     const administrativeAnswer = plan?.route === "standard_reply"
       ? buildAdministrativeSideAnswer({ text: input.text,
           professional: plan.professional || input.professional,
@@ -3311,18 +3312,18 @@ async function completeOpenAIActive({
       };
     }
 
-    if (consultationBundle?.pendingDetails.length && selectedDeterministicReply) {
+    if (pendingDetails.length && selectedDeterministicReply) {
       const pendingAlert = await completeReviewAlert(prepareReviewAlertInput(alertInput, {
         decision:{...activeResult.decision, route:'human_review', automaticAllowed:false,
-          suggestedReply:consultationBundle.body,
-          reviewReason:`consultation_details_review: ${consultationBundle.pendingDetails.join('; ')}`}, plan,
+          suggestedReply:activeResult.decision.suggestedReply,
+          reviewReason:`consultation_details_review: ${pendingDetails.join('; ')}`}, plan,
       }));
       if (pendingAlert.emailStatus !== 'completed' && pendingAlert.status !== 'completed') {
         return {status:'failed', errorCode:'consultation_details_alert_failed', replySent:false};
       }
       await updateConversationSemanticState({phone:to, basedOnEventId:input.eventId,
         semanticState:{...activeResult.decision.conversationState, owner:'human_team',
-          unresolvedQuestions:consultationBundle.pendingDetails, nextExpectedAction:'Confirmar os detalhes de atendimento solicitados'}});
+          unresolvedQuestions:pendingDetails, nextExpectedAction:'Confirmar os detalhes de atendimento solicitados'}});
     }
 
     const replyResult = await sendControlledPatientReply({

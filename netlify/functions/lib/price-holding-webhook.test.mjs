@@ -315,7 +315,11 @@ test('webhook keeps technique explanation beside an approved price in the actual
   const result = await response.json();
   const replies = sent.filter(m=>m.to==='+5511900000000');
   assert.equal(replies.length,1,JSON.stringify(result));
-  assert.match(replies[0].text.body,/pele e platisma/);
+  assert.match(replies[0].text.body,/pele e o músculo platisma/);
+  assert.match(replies[0].text.body,/cervicoplastia isolada:/);
+  assert.match(replies[0].text.body,/não é um orçamento fechado/);
+  assert.match(replies[0].text.body,/procedimentos associados precisa ser confirmado pela equipe/);
+  assert.ok(sent.some(m=>m.to === '+5511900000002'));
   assert.match(replies[0].text.body,/R\$ 18 mil e R\$ 26 mil/);
 });
 
