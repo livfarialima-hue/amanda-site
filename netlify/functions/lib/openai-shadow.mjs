@@ -1219,7 +1219,7 @@ export async function runOpenAIShadow(
         parsed.decision?.route !== "standard_reply" || parsed.decision.confidence !== "high" ||
         !parsed.decision.automaticAllowed || parsed.decision.urgent) return parsed;
 
-    if (guidelinesMode === "price-review" && normalizedReplyContract?.unresolvedIntents?.includes("photo_assessment_request") &&
+    if (guidelinesMode === "modular" && normalizedReplyContract?.unresolvedIntents?.includes("photo_assessment_request") &&
         priceReviewInstructions({ contract: normalizedReplyContract, hints: normalizedPolicyHints, relationship: normalizedPatientRelationship, urgent: deterministicUrgent, humanPending: hasPendingHumanObligation })) {
       const decision = parsed.decision;
       const paragraphs = normalizedPolicyHints.deterministicReplyPreview.split(/\n\s*\n/);

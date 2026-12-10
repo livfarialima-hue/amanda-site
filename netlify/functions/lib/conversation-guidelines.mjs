@@ -355,10 +355,9 @@ export function priceReviewInstructions({ contract, hints, relationship, urgent,
 }
 
 export function buildConversationInstructions(options) {
-  if (options?.mode === "price-review") {
+  if (options?.mode === "modular") {
     const review = priceReviewInstructions(options);
     if (review) return review;
-    options = { ...options, mode: "modular" };
   }
   return buildConversationGuidelines(options) + "\nUse reviewedProcedureAnswers somente se a pergunta e o procedimento corresponderem à dúvida atual. Use a redação aprovada como referência, preservando os limites do item e o contrato do turno. Em cuidado ativo, urgência, paciente menor, pedido de indicação individual ou assunto reservado à equipe, prevalece a rota humana. Nunca transfira o texto de um procedimento para outro.";
 }
