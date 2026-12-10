@@ -1,3 +1,4 @@
+import { selectTimeoutPriceReply } from "./lib/approved-price-timeout.mjs";
 import { BRUNA_RUNTIME_VERSION } from "./lib/bruna-runtime-version.mjs";
 import policyManifest from "./lib/bruna-policy/manifest.json" with {type:"json"};
 import { observeAcceptedReply } from "./lib/bruna-writer.mjs";
@@ -143,6 +144,7 @@ import {
 } from "./lib/bruna-conversion-experience.mjs";
 import {
   cancelPendingHumanResume,
+  confirmNoHumanControl,
   getHumanResumeControl,
   HUMAN_RESUME_DELAY_MS,
   markBrunaResumed,
@@ -1106,6 +1108,8 @@ function leadDeliveryResult(result, details = {}) {
     pendingCommitments: Array.isArray(responseData?.pendingCommitments)
       ? responseData.pendingCommitments.slice(0, 10)
       : [],
+    firstContactEvidence: responseData?.humanTakeoverToday === false && Array.isArray(responseData?.pendingCommitments) &&
+      responseData.pendingCommitments.length === 0 && (responseData?.patientRelationship?.found === false || responseData?.patientRelationship?.state === "new_lead"),
     patientRelationship:
       responseData?.patientRelationship || null,
     ...details,
@@ -2866,7 +2870,14 @@ async function completeOpenAIActive({
         semanticResult,
         deterministicReplyResult,
       );
-    const selectedDeterministicReply = Boolean(
+    const timeoutCopy = process.env.WHATSAPP_APPROVED_PRICE_TIMEOUT_ENABLED === "true" && selectTimeoutPriceReply({
+      result: semanticResult, input, plan, action: conversationAction, candidate: deterministicReplyResult,
+      contextConfirmed: refreshedContextSource === "refreshed_inbound_cache" && replyDebounceMarkerStatus === "completed" &&
+        !unansweredPatientBlock.coalesced && !unansweredPatientBlock.requiresContextualReply &&
+        !hasPendingHumanObligation && !input.pendingCommitments?.length && !humanContextContinuationCandidate &&
+        !humanTakeoverToday && !exactDuplicate && !schedulingRequest && !precomputedSemanticResult,
+    });
+    const selectedDeterministicReply = Boolean(timeoutCopy) || Boolean(
       semanticConfirmedDeterministicReply &&
         deterministicReplyCoversPatientQuestions(deterministicReplyResult, conversationAction) &&
         (!unansweredPatientBlock.requiresContextualReply || Boolean(consultationBundle) || deterministicReplyResult?.model === 'deterministic-photo-price'),
@@ -2885,7 +2896,7 @@ async function completeOpenAIActive({
           ? approvedPriceReplyKind
           : "deterministic"
       : "ai";
-    const activeResult =
+    const activeResult = timeoutCopy || (
       selectedDeterministicReply
         ? {
             ...semanticResult,
@@ -2902,8 +2913,12 @@ async function completeOpenAIActive({
                 : selectConfirmedReplyText(semanticResult, deterministicReplyResult),
             },
           }
-        : semanticResult;
-    logOpenAIResult(input.eventId, activeResult, "active");
+        : semanticResult);
+    logOpenAIResult(input.eventId, timeoutCopy ? semanticResult : activeResult, "active");
+    if (semanticResult?.errorCode === "timeout") {
+      writeOperationalLog({source:"approved_price_timeout",category:"reply_control",
+        reason:timeoutCopy ? "selected" : "ineligible",sourceId:input.eventId});
+    }
 
     if (activeResult.status !== "completed") {
       await queueAiSafetyFallback();
@@ -2919,7 +2934,7 @@ async function completeOpenAIActive({
     if (["sent", "sending", "uncertain"].includes(await readOutboundReplyStatus({phone:to,eventId:input.eventId}))) {
       return {status:"completed_no_reply",replySent:false,errorCode:"request_already_answered"};
     }
-    const semanticStateResult = await updateConversationSemanticState({
+    const semanticStateResult = timeoutCopy ? {status:"skipped"} : await updateConversationSemanticState({
       phone: to,
       basedOnEventId: input.eventId,
       semanticState: activeResult.decision.conversationState,
@@ -3329,12 +3344,12 @@ async function completeOpenAIActive({
     }
 
     let patientBody = activeResult.decision.suggestedReply;
-    let selectedCopy = semanticConfirmedDeterministicReply ? deterministicReplyResult.decision : undefined;
+    let selectedCopy = timeoutCopy ? timeoutCopy.decision : semanticConfirmedDeterministicReply ? deterministicReplyResult.decision : undefined;
     const patientAction = buildSemanticReplyConversationAction(conversationAction, activeResult.decision, {
       deterministicReplyConfirmed: selectedDeterministicReply,
       hasPendingHumanObligation,
     });
-    if (input.professional === "amanda" && conversationAction?.replyContract?.offerLiveConsultationSlots &&
+    if (!timeoutCopy && input.professional === "amanda" && conversationAction?.replyContract?.offerLiveConsultationSlots &&
         !hasPendingHumanObligation && !humanTakeoverToday && !humanContextContinuationCandidate &&
         activeResult.decision.route === "standard_reply" && !activeResult.decision.urgent &&
         !["appointment_scheduled", "consultation_completed", "surgical_planning", "active_postop"].includes(patientRelationship?.state)) {
@@ -3363,8 +3378,13 @@ async function completeOpenAIActive({
       currentText: input.text, recentConversation: input.recentConversation,
       opportunityId: input.opportunityId, professional: input.professional,
       conversationAction: patientAction,
-      procedure: input.procedure, patientRelationship, selectedCopy,
-    });
+      procedure: input.procedure, patientRelationship, selectedCopy, requireExactBody: Boolean(timeoutCopy),
+    }, timeoutCopy ? {beforeSendImpl: async () => {
+      const latest = await checkLatestInboundReply({phone:to,eventId:input.eventId,markerStatus:replyDebounceMarkerStatus});
+      return latest.status === "completed" && latest.shouldProcess && await confirmNoHumanControl(to);
+    }} : {});
+    if (timeoutCopy) writeOperationalLog({source:"approved_price_timeout",category:"reply_control",
+      reason:"delivery_result",sourceId:input.eventId,fields:{status:replyResult.status}});
     const observer = observeAcceptedReply(writerTask && !selectedDeterministicReply ? () => writerTask(input.eventId) : undefined,
       replyResult, semanticResult.decision?.suggestedReply, () => writeOperationalLog({
         source:"bruna_writer_shadow",category:"ai_usage",reason:"observer_failed",sourceId:input.eventId
@@ -6770,6 +6790,9 @@ export async function handleYCloudWebhook(
       writerRuntimeAvailable: backgroundExecution || typeof context?.waitUntil === "function",
       refreshInboundReplyContextImpl,
       input: {
+        messageType: originalMessageType,
+        routeStatus: delivery.routeStatus,
+        firstContactEvidence: delivery.firstContactEvidence,
         eventId: String(eventId),
         opportunityId: delivery.opportunityId,
         professional: delivery.professional,

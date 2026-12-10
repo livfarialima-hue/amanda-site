@@ -1091,3 +1091,51 @@ test("an acknowledgement of a pending human price return stays silent without AI
     }
   }
 });
+
+test("first-contact price deadline reaches the WhatsApp adapter exactly once through the signed webhook",async t=>{
+  const settings={YCLOUD_WEBHOOK_SECRET:WEBHOOK_SECRET,YCLOUD_API_KEY:"synthetic",GOOGLE_SHEETS_WEBHOOK_SECRET:"synthetic",
+    GOOGLE_SHEETS_WEBHOOK_URL:SHEETS_URL,OPENAI_API_KEY:"synthetic",WHATSAPP_FULL_HISTORY_ENABLED:"true",
+    WHATSAPP_APPROVED_PRICE_TIMEOUT_ENABLED:"true",WHATSAPP_AUTOMATION_MODE:"active",WHATSAPP_REPLY_DEBOUNCE_AI_MS:"0",
+    WHATSAPP_HUMAN_REPLY_GUARD_MS:"500",NETLIFY_BLOBS_CONTEXT:Buffer.from(JSON.stringify({siteID:"test",token:"synthetic",
+      edgeURL:"https://blobs.example.test",uncachedEdgeURL:"https://blobs.example.test"})).toString("base64")};
+  const previous=Object.fromEntries(Object.keys(settings).map(key=>[key,process.env[key]]));Object.assign(process.env,settings);
+  t.after(()=>{for(const [key,value] of Object.entries(previous)){if(value===undefined)delete process.env[key];else process.env[key]=value;}});
+  const logs=[],sent=[],pending=[],entries=new Map();let version=0,calls=0;
+  t.mock.method(console,"log",line=>logs.push(String(line)));
+  t.mock.method(globalThis,"fetch",async(url,options={})=>{
+    if(String(url).startsWith("https://blobs.example.test/")){
+      const key=new URL(url).pathname,entry=entries.get(key),headers=new Headers(options.headers);
+      if(options.method.toUpperCase()==="PUT"){
+        if((headers.has("if-none-match")&&entry)||(headers.has("if-match")&&headers.get("if-match")!==entry?.etag))return new Response(null,{status:412});
+        const etag=String(++version);entries.set(key,{body:await new Response(options.body).text(),etag});
+        return new Response(null,{headers:{etag}});
+      }
+      if(options.method.toUpperCase()==="DELETE"){entries.delete(key);return new Response(null,{status:204});}
+      return entry?new Response(entry.body,{headers:{etag:entry.etag}}):new Response(null,{status:404});
+    }
+    if(url===SHEETS_URL){
+      const data=JSON.parse(options.body);
+      return Response.json({ok:true,inserted:true,updated:false,routed:true,routeStatus:"resolved",professional:"amanda",
+        opportunityId:"synthetic-op",humanTakeoverToday:false,pendingCommitments:[],patientRelationship:{found:false},
+        ...(data.action==="get_conversation_context"?{historyMode:"full",turns:[],coverage:{availableTurns:0,
+          returnedTurns:0,omittedTurns:0,excludedUnlinkedHumanTurns:0,excludedUnlinkedLedgerTurns:0}}:{})});
+    }
+    if(url==="https://api.openai.com/v1/responses"){
+      calls++;return new Promise((_,reject)=>options.signal.addEventListener("abort",()=>reject(options.signal.reason),{once:true}));
+    }
+    assert.equal(url,YCLOUD_URL);sent.push(JSON.parse(options.body));return Response.json({status:"accepted"});
+  });
+  const at="2026-07-29T14:10:00Z",text="Quanto custa o lifting facial?";
+  await webhook(requestFor({id:"timeout-first",type:"whatsapp.inbound_message.received",createTime:at,
+    whatsappInboundMessage:{id:"timeout-message",from:"+5511900000000",to:"+5511961957144",sendTime:at,
+      type:"text",text:{body:text}}}),{waitUntil:job=>pending.push(job)});
+  await Promise.all(pending);
+  assert.equal(calls,1,logs.join("\n"));
+  assert.equal(sent.length,1,logs.join("\n"));
+  const {buildSurgicalPriceSuggestedReply}=await import("./surgical-price-review.mjs");
+  assert.equal(sent[0].text.body,buildSurgicalPriceSuggestedReply({procedure:"lifting_facial",currentText:text,directToPatient:true}));
+  assert.ok(logs.some(line=>line.includes("approved_price_timeout")&&line.includes("selected")));
+  assert.ok(logs.some(line=>line.includes("approved_price_timeout")&&line.includes("delivery_result")));
+  assert.ok(logs.some(line=>line.includes("openai_active_failed")&&line.includes("timeout")));
+  assert.ok(!logs.some(line=>line.includes("openai_active_completed")||line.includes(text)||line.includes(sent[0].text.body)));
+});

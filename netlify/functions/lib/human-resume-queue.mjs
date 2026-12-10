@@ -182,6 +182,13 @@ export async function markHumanTakeover(
   }
 }
 
+// Only a successful, strongly consistent read of an absent key confirms first contact.
+export async function confirmNoHumanControl(phone, { getStoreImpl = getStore } = {}) {
+  if (!normalizedPhone(phone)) return false;
+  const value = await resumeStore(getStoreImpl).get(controlKey(phone), { type: "json", consistency: "strong" });
+  return value === null;
+}
+
 export async function getHumanResumeControl(
   phone,
   { getStoreImpl = getStore } = {},

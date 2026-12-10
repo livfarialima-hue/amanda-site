@@ -1917,3 +1917,30 @@ test("5A preserves a scoped quote in a compound reply and checks every added ent
     assert.deepEqual(sent,allowed?[valid]:[]);
   }
 });
+
+test("exact timeout copy uses the inbound claim and rechecks human and inbound state before delivery",async()=>{
+  const currentText="Quanto custa o lifting facial?";
+  const body=buildSurgicalPriceSuggestedReply({procedure:"lifting_facial",currentText,directToPatient:true});
+  const plan={route:"standard_reply",automaticAllowed:true,reason:"lifting_price_range_direct",professional:"amanda",procedure:"lifting_facial"};
+  const conversationAction=decideConversationAction({text:currentText,messageType:"text",plan,recentConversation:[],conversionExperienceEnabled:true});
+  const input={currentText,body,conversationAction,professional:plan.professional,procedure:plan.procedure,
+    selectedCopy:{...plan,suggestedReply:body},requireExactBody:true,recentConversation:[],
+    to:"+5511900000000",from:"+5511900000001",eventId:"timeout-exact"};
+  for(const outcome of ["accepted","uncertain","newer","human","unavailable","changed"]){
+    let sends=0,checks=0;
+    const deps={...fakeBlobs(),beforeSendImpl:async()=>{
+      if(++checks<2)return true;
+      if(outcome==="unavailable")throw Error("unavailable");
+      return !["newer","human"].includes(outcome);
+    },sendYCloudPatientTextImpl:async packet=>{
+      sends++;assert.equal(packet.body,body);return {status:outcome==="uncertain"?"failed":"completed"};
+    },appendConversationTurnImpl:async()=>({status:"completed"}),recordDurableConversationTurnImpl:async()=>({status:"completed"})};
+    const data=outcome==="changed"?{...input,body:body+" "}:input;
+    const first=await sendControlledPatientReply(data,deps);
+    if(["accepted","uncertain"].includes(outcome)){
+      assert.equal(first.status,outcome==="accepted"?"completed":"failed");
+      assert.equal((await sendControlledPatientReply(input,deps)).status,"duplicate");
+      assert.equal(sends,1);
+    }else{assert.notEqual(first.status,"completed");assert.equal(sends,0);}
+  }
+});
