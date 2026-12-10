@@ -182,7 +182,7 @@ for (const scenario of ['remote_approved_text', 'remote_approved_audio', 'remote
   });
 }
 
-for (const scenario of ['photo_price_complete','photo_price_invalid_amount','photo_price_veto','audio_photo_price_complete']) {
+for (const scenario of ['photo_price_complete','hosted_photo_price_complete','photo_price_invalid_amount','photo_price_veto','audio_photo_price_complete']) {
   test(`webhook preserves the whole text/photo/price turn: ${scenario}`, async t => {
     const settings={YCLOUD_WEBHOOK_SECRET:WEBHOOK_SECRET,YCLOUD_API_KEY:'synthetic',GOOGLE_SHEETS_WEBHOOK_URL:SHEETS_URL,
       GOOGLE_SHEETS_WEBHOOK_SECRET:'synthetic',WHATSAPP_AUTOMATION_MODE:'active',WHATSAPP_INBOUND_BACKGROUND_ENABLED:'true',
@@ -211,7 +211,9 @@ for (const scenario of ['photo_price_complete','photo_price_invalid_amount','pho
         assert.match(input.policyHints.deterministicReplyPreview,/não é um orçamento fechado/);
         const veto=scenario.endsWith('veto'), invalidAmount=scenario.endsWith('invalid_amount');
         const preview=input.policyHints.deterministicReplyPreview;
-        const body=`Helena, entendi o que você quer avaliar nas bochechas e perto da boca. As fotos podem contextualizar seu pedido; a indicação e o orçamento individual dependem da consulta.\n\n${preview}` + (invalidAmount ? ' Há uma taxa adicional de R$ 900.' : '');
+        const body=scenario==='hosted_photo_price_complete'
+          ? 'Helena, para você ter uma noção de valores, o lifting facial tem uma referência entre R$ 26 mil e R$ 42 mil.\n\nÉ uma referência para planejamento do valor global, não é um orçamento fechado. O valor individual é definido após avaliação, conforme o plano cirúrgico, a equipe, o hospital, a anestesia e os materiais. O orçamento discrimina esses componentes e o que é incluído ou cobrado à parte.\n\nAs fotos podem ajudar a contextualizar sua dúvida sobre as bochechas e as linhas perto da boca, mas não substituem a consulta para definir a indicação e o orçamento individual. Se quiser, posso te explicar como funciona a avaliação com a Dra. Amanda.'
+          : `Helena, entendi o que você quer avaliar nas bochechas e perto da boca. As fotos podem contextualizar seu pedido; a indicação e o orçamento individual dependem da consulta.\n\n${preview}` + (invalidAmount ? ' Há uma taxa adicional de R$ 900.' : '');
         return new Response(JSON.stringify({model:'synthetic',output_text:JSON.stringify({route:veto?'human_review':'standard_reply',confidence:'high',automaticAllowed:!veto,urgent:false,
           professional:'amanda',procedure:'lifting_facial',replyCode:'LIFTING-PRICE-RANGE-01',suggestedReply:body,reviewReason:veto?'synthetic_review':'',
           conversationState:{activeTopic:'queixas, fotos e referência para planejamento',patientAct:'question',refersToEventId:'',lastClinicQuestion:'',lastClinicOffer:'',unresolvedQuestions:['queixas','fotos','valores'],factsAlreadyProvided:[],owner:veto?'human_team':'bruna',nextExpectedAction:'responder ao conjunto sem avaliação individual',ambiguity:'',contextConfidence:'high'}})}),{status:200});

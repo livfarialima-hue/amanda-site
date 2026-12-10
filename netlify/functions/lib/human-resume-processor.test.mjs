@@ -154,7 +154,7 @@ for (const scenario of ['complete','invalid_amount','veto','new_human']) {
     const body=deps.patientMessages[0].body;
     assert.match(body,/Helena.*bochechas.*boca/s);
     assert.match(body,/R\$ 26 mil e R\$ 42 mil/);
-    assert.match(body,/orçamento.*avaliação.*fotos, sozinhas/s);
+    assert.match(body,/fotos.*indicação e o orçamento individual dependem da consulta/s);
     assert.doesNotMatch(body,/sou a Bruna|recebi|confirmar.*valor|R\$ 500/);
     assert.equal(deps.alerts.length,0);
   });

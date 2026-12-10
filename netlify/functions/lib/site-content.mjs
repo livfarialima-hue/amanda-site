@@ -1,5 +1,5 @@
 import { isLikelyMarketingPrefilledMessage } from "./marketing-prefill.mjs";
-import { isPersonalAppearanceConcern } from "./patient-turn-context.mjs";
+import { isPersonalAppearanceConcern, isPatientPhotoAssessmentRequest } from "./patient-turn-context.mjs";
 
 const SITE_BASE_URL = "https://draamandaschroeder.com.br";
 
@@ -245,15 +245,17 @@ export function isDirectSiteRequest(currentMessage) {
     .replace(/https?:\/\/\S+/gi, " ");
   if (/\b(?:n[aã]o\s+(?:precisa\s+(?:me\s+)?(?:mandar|enviar)|quero(?:\s+(?:receber|ver))?|mande|envie)\s+(?:(?:o|um|nenhum|mais)\s+)?|sem\s+(?:o\s+)?)(?:link|site|material|p[aá]gina)\b/i.test(text)) return false;
 
+  const resourceText = text.split(/(?<=[.!?;\n])/u).map(clause =>
+    isPatientPhotoAssessmentRequest(clause) ? clause.replace(/\bfotos?\b/giu, "") : clause).join("");
   return (
     /^\s*(?:o\s+)?(?:site|website|link|p[aá]gina)\s*\??\s*$/i.test(text) ||
     /\b(?:qual|cad[eê]|onde|manda|mande|mandar|envia|envie|enviar|reenvi\w*|passa|passe|passar|quero|queria|gostaria|preciso|tem|teria)\b[^.!?\n]{0,65}\b(?:site|website|link|p[aá]gina|endere[cç]o\s+eletr[oô]nico)\b/i.test(text) ||
     /\b(?:site|website|link|p[aá]gina)\b[^.!?\n]{0,45}\b(?:manda|mande|mandar|envia|envie|enviar|reenvi\w*|passa|passe|passar)\b/i.test(text) ||
     /\b(?:material|conte[uú]do|leitura|artigo|foto|fotos|casos?|resultados?)\b.{0,45}\b(?:manda|mandar|envia|enviar|ver|mostrar|tem|teria|gostaria)\b/i.test(
-      text,
+      resourceText,
     ) ||
     /\b(?:manda|mandar|envia|enviar|ver|mostrar|tem|teria|gostaria)\b.{0,45}\b(?:material|conte[uú]do|leitura|artigo|foto|fotos|casos?|resultados?)\b/i.test(
-      text,
+      resourceText,
     ) ||
     /\bantes\s+e\s+depois\b/i.test(text)
   );

@@ -18,6 +18,8 @@
     "files": [
       "ops/CHANGE-CANDIDATE.json",
       "ops/IMPACT-REGISTRY.json",
+      "netlify/functions/lib/semantic-reply-policy.mjs",
+      "netlify/functions/lib/site-content.mjs",
       "netlify/functions/lib/surgical-price-review.mjs",
       "netlify/functions/lib/price-holding-webhook.test.mjs",
       "netlify/functions/lib/turn-entity-source.mjs",
@@ -337,6 +339,6 @@
   },
   "monitoring": {
     "owner": "Daniel",
-    "window": "Testar os seis cenários na branch hospedada, incluindo faixa cervical isolada, ressalvas e encaminhamento do preço associado."
+    "window": "Repetir os seis cenários com o modelo real e conferir resposta sobre fotos, escopo da faixa e destino dos valores associados."
   }
 }

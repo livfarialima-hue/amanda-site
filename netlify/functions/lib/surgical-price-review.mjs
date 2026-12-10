@@ -1,6 +1,6 @@
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
-import { usableProfileFirstName } from "./profile-name.mjs";
-import { resolveOfferedInformationChoice, consultationQuestionTopics } from "./patient-turn-context.mjs";
+import { resolveContactIdentity, usableProfileFirstName } from "./profile-name.mjs";
+import { resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern } from "./patient-turn-context.mjs";
 import { approvedProcedureInformationFacts } from "./lifting-information.mjs";
 import { isAutomaticSurgicalPriceProcedure, hasIsolatedLipoPapadaScope, hasBlefaroplastiaRangeScope, BLEFAROPLASTIA_PRICE_LINE, facialPriceLines, earPriceScope, SURGICAL_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
 import { isDirectSiteRequest } from "./site-content.mjs";
@@ -618,6 +618,26 @@ export function buildAcceptedProcedurePriceReply({plan, currentText, recentConve
   const choice = resolveOfferedInformationChoice({text:currentText,recentConversation});
   const cervical = plan?.procedure === 'lifting_cervical' && plan.reason === 'lifting_price_range_direct' &&
     (!plan.professional || plan.professional === 'amanda');
+  if (plan?.procedure === 'lifting_facial' && plan.reason === 'lifting_price_range_direct' &&
+      plan.automaticAllowed === true && (!plan.professional || plan.professional === 'amanda') &&
+      isPatientPhotoAssessmentRequest(currentText)) {
+    const identity = resolveContactIdentity({currentText, recentConversation});
+    const name = usableProfileFirstName(identity.name);
+    const areas = [];
+    if (/\bbochechas?\b/iu.test(currentText)) areas.push('nas bochechas');
+    if (/\bboca\b/iu.test(currentText)) areas.push('perto da boca');
+    const concern = areas.length ? ' o que você mencionou ' + areas.join(' e ') : ' sua dúvida';
+    const photo = (name ? name + ', as' : 'As') + ' fotos podem ajudar a contextualizar' + concern +
+      '. A indicação e o orçamento individual dependem da consulta.';
+    const price = buildSurgicalPriceSuggestedReply({procedure:plan.procedure,currentText,recentConversation,
+      directToPatient:true,includeGreeting:false,introduceBruna:false,offerNextStep:false});
+    return {status:'completed', model:'deterministic-photo-price',
+      coveredIntents:['price_surgery','photo_assessment_request',
+        ...(areas.length && isPersonalAppearanceConcern(currentText) ? ['appearance_concerns'] : [])],
+      decision:{route:'standard_reply',confidence:'high',automaticAllowed:true,urgent:false,
+        professional:'amanda',procedure:plan.procedure,replyCode:plan.replyCode,replyWording:'approved_exact',
+        suggestedReply:photo + '\n\n' + price,reviewReason:''}};
+  }
   if (!choice && !cervical && plan?.procedure !== 'lipo_papada') return null;
   if (!['lifting_price_range_direct','otoplasty_price_range_direct','lipo_papada_price_range_direct','blefaroplastia_price_range_direct'].includes(plan?.reason) || plan.automaticAllowed !== true ||
       !isAutomaticSurgicalPriceProcedure(plan.procedure) ||
