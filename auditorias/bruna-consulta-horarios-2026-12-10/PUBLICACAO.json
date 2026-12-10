@@ -1,0 +1,11 @@
+{
+  "changeId": "BRUNA-CONSULTA-HORARIOS",
+  "functionalCommit": "06f770ce875e1b856414bf796fbbdad8659afa46",
+  "netlifyDeployId": "6b1a9bfb5875239032943ece",
+  "publishedAt": "2026-12-10T12:37:44.696Z",
+  "previousProductionCommit": "66d4ccab03ccb85d6b27b8d9d30975310e82bf3b",
+  "localTestsPassed": 2421,
+  "whatsappMode": "active",
+  "appointmentReviewEnabled": true,
+  "naturalPatientInteractionVerified": false
+}
