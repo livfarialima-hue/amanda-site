@@ -33,6 +33,7 @@ import {
 import {
   buildAppointmentPreferenceCollectionReply,
   buildAppointmentSuggestion,
+  buildLiveConsultationOffer,
   hasAppointmentPreferenceInConversation,
   isAppointmentAlertEnabled,
   isAppointmentOfferAcceptance,
@@ -42,6 +43,7 @@ import {
   buildAppearanceDistressReviewReply,
   buildCampaignReferenceExplanationReply,
   buildConsultationInformationReply,
+  consultationPlanningReply,
   buildContextRoutingClarificationReply,
   buildImageAcknowledgementReply,
   buildInsuranceAcceptanceReply,
@@ -3325,23 +3327,36 @@ async function completeOpenAIActive({
           unresolvedQuestions:consultationBundle.pendingDetails, nextExpectedAction:'Confirmar os detalhes de atendimento solicitados'}});
     }
 
+    let patientBody = activeResult.decision.suggestedReply;
+    const patientAction = buildSemanticReplyConversationAction(conversationAction, activeResult.decision, {
+      deterministicReplyConfirmed: selectedDeterministicReply,
+      hasPendingHumanObligation,
+    });
+    if (conversationAction?.replyContract?.offerLiveConsultationSlots &&
+        !hasPendingHumanObligation && !humanTakeoverToday && !humanContextContinuationCandidate &&
+        activeResult.decision.route === "standard_reply" && !activeResult.decision.urgent &&
+        !["appointment_scheduled", "consultation_completed", "surgical_planning", "active_postop"].includes(patientRelationship?.state)) {
+      const explainingConsultation = conversationAction.replyContract.acceptedConsultationExplanation ||
+        (consultationInformationRequest && /^(?:como (?:funciona|é) (?:a |uma )?(?:consulta|avaliação))[?!.\s]*$/i.test(input.text.trim()));
+      const explanation = explainingConsultation ? consultationPlanningReply(plan.procedure) : patientBody.replace(/(?:^|(?<=[.!?])\s+|\n+)(?:se quiser,? posso|posso|quer que eu) (?:verificar|conferir|ver) [^.!?]*(?:horários|disponibilidade)[^.!?]*[.!?]?\s*$/i, "").trim();
+      if (explanation && !explanation.includes("?")) {
+        const availability = await getAvailableAppointmentSlots("amanda").catch(() => null);
+        const preference = (input.recentConversation || []).filter(turn => turn.role === "user").slice(-4)
+          .map(turn => turn.text).concat(input.text).join(" ");
+        const offer = availability?.ok && buildLiveConsultationOffer(availability.slots, preference);
+        if (offer) {
+          patientAction.replyContract = {...patientAction.replyContract, allowCta: true, maxQuestions: 1};
+          patientBody = explanation + "\n\n" + offer;
+        } else if (explainingConsultation) {
+          patientBody = explanation + " Posso verificar outras opções de horário com a equipe.";
+        }
+      }
+    }
     const replyResult = await sendControlledPatientReply({
-      from,
-      to,
-      eventId: input.eventId,
-      body: activeResult.decision.suggestedReply,
-      currentText: input.text,
-      recentConversation: input.recentConversation,
-      opportunityId: input.opportunityId,
-      professional: input.professional,
-      conversationAction: buildSemanticReplyConversationAction(
-        conversationAction,
-        activeResult.decision,
-        {
-          deterministicReplyConfirmed: selectedDeterministicReply,
-          hasPendingHumanObligation,
-        },
-      ),
+      from, to, eventId: input.eventId, body: patientBody,
+      currentText: input.text, recentConversation: input.recentConversation,
+      opportunityId: input.opportunityId, professional: input.professional,
+      conversationAction: patientAction,
     });
     const observer = observeAcceptedReply(writerTask && !selectedDeterministicReply ? () => writerTask(input.eventId) : undefined,
       replyResult, semanticResult.decision?.suggestedReply, () => writeOperationalLog({
@@ -3386,8 +3401,7 @@ async function completeOpenAIActive({
 
     if (replyResult.status === "completed") {
       const deliveredReplyBody =
-        String(replyResult.body || "").trim() ||
-        activeResult.decision.suggestedReply;
+        String(replyResult.body || "").trim() || patientBody;
       if (isKnowledgeDecision(activeResult.decision)) {
         await recordBotKnowledgeUsage({ ruleId: knowledgeRuleId(activeResult.decision), eventId: `${input.eventId}-knowledge`,
           phone: to, question: input.text, answer: deliveredReplyBody, result: "Enviada" });

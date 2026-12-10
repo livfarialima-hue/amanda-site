@@ -240,6 +240,21 @@ export function selectAppointmentSlots(slots, preferenceText = "") {
     .map(({ slot }) => slot);
 }
 
+export function buildLiveConsultationOffer(slots, preferenceText = "") {
+  const unique = new Map();
+  for (const slot of slots || []) {
+    if (!/\bamanda\b/i.test(slot?.professional) || slot.room !== "Sala 1" ||
+        !/^\d{2}\/\d{2}\/\d{4}$/.test(slot.date) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(slot.time)) continue;
+    unique.set(slot.date + " " + slot.time, slot);
+  }
+  const options = selectAppointmentSlots([...unique.values()], preferenceText)
+    .map((slot, index) => (index + 1) + ". " + displaySlot(slot));
+  if (!options.length) return "";
+  const heading = options.length === 1 ? "Horário disponível" : "Horários";
+  const question = options.length === 1 ? "Esse horário funciona para você?" : "Qual fica melhor para você?";
+  return [heading + " para a consulta presencial com a Dra. Amanda:", ...options, question].join("\n");
+}
+
 function displayPreference(value) {
   const preferences = extractAppointmentPreferences(value);
   const dayNames = preferences.days.map((day) => {

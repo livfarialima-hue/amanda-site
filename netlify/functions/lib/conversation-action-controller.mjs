@@ -1,7 +1,7 @@
 import { liftingFacialInformationTopics } from "./lifting-information.mjs";
 import { isDirectSiteRequest } from "./site-content.mjs";
 import { buildReplyContinuityContext } from "./reply-continuity.mjs";
-import { isClearInformationAcceptance, isPersonalAppearanceConcern, isPatientPhotoAssessmentRequest, isPriceAmountInquiry, isConsultationCostInquiry, isProcedureExplanationInquiry, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
+import { latestConsultationModality, isClearInformationAcceptance, isPersonalAppearanceConcern, isPatientPhotoAssessmentRequest, isPriceAmountInquiry, isConsultationCostInquiry, isProcedureExplanationInquiry, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
 import {
   BRUNA_CONVERSION_EXPERIENCE_VERSION,
   BRUNA_CTA_TYPES,
@@ -600,6 +600,11 @@ function buildReplyContract({
   const continuity = buildReplyContinuityContext({currentMessage:text,recentConversation:history});
   const personalAnswer = isPersonalAppearanceConcern(continuity.patientAnswer) ||
     (continuity.answeredDiscovery && /\b(?:excesso de pele|flacidez|olhar ca[ií]do|p[aá]lpebras? ca[ií]d[ao]s?)\b/i.test(continuity.patientAnswer));
+  const lastClinic = latestClinicTurn(history);
+  const acceptedConsultationExplanation = isClearInformationAcceptance(value) &&
+    !/\bou\b/i.test(String(lastClinic?.text || "").split(/[.!?]\s+/).at(-1)) &&
+    /(?:posso|quer que eu) (?:te )?(?:explicar|contar) como funciona (?:a |uma )?(?:avaliação|consulta)(?: com [^?!\n]+)?[.?!\s]*$/i.test(lastClinic?.text || "");
+  const expressedInterest = /^(?:eu )?(?:tenho interesse|estou interessad[ao]|me interessei)(?: (?:na|pela|nesse|neste|no|em fazer|em fazer a|em fazer o) (?:consulta|avaliação|cirurgia|procedimento|lifting(?: facial)?))?[.!\s]*$/i.test(value);
   const consultationNextStep = conversionExperienceEnabled && mayOfferAvailability &&
     action === CONVERSATION_ACTIONS.RESPOND && plan?.route === "standard_reply" &&
     plan?.automaticAllowed !== false && plan?.professional === "amanda" &&
@@ -607,7 +612,7 @@ function buildReplyContract({
     Boolean(procedureOpeningMicrovalue(plan?.procedure)) &&
     !intents.some(intent => ["photo", "clinical_or_general", "price_surgery", "price_consultation",
       "payment_terms", "scheduling", "location", "insurance", "resource", "recovery"].includes(intent)) &&
-    (plan?.reason === "consultation_information_request" ||
+    (acceptedConsultationExplanation || expressedInterest || plan?.reason === "consultation_information_request" ||
       (personalAnswer && continuity.previouslyExplained.includes("consultation_process")))
       ? "offer_availability" : "answer_only";
   if (canWrite && conversionExperienceEnabled) {
@@ -666,6 +671,8 @@ function buildReplyContract({
     ...(questionBundle ? {questionBundle:true, surgicalPriceReason:plan.bundledPricePlan?.reason || ''} : {}),
     ...(conversionExperienceEnabled
       ? {
+          offerLiveConsultationSlots: consultationNextStep === "offer_availability" && latestConsultationModality(text, history) !== "remote",
+          acceptedConsultationExplanation,
           experienceVersion: BRUNA_CONVERSION_EXPERIENCE_VERSION,
           allowedCtaTypes: questionBundle ? [] : allowedCtaTypes,
           consultationNextStep: !questionBundle && !protectedApprovedRange &&

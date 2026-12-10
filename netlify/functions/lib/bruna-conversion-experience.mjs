@@ -137,6 +137,7 @@ export function classifyBrunaCta(value) {
   }
 
   if (
+    /horários? (?:para a consulta presencial|disponível para a consulta presencial)/i.test(text) ||
     /\b(?:verificar|ver|consultar|conferir|confira)\s+(?:(?:as?|os?)\s+)?(?:pr[oó]ximos?\s+)?(?:op[cç][oõ]es\s+de\s+)?(?:hor[aá]rios?|disponibilidade)\b/i.test(
       text,
     ) ||
