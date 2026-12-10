@@ -1,3 +1,4 @@
+import {withClaimObserver} from "./claim-observer-context.mjs";
 import { refreshInboundReplyContext } from "./inbound-reply-context.mjs";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
@@ -573,6 +574,7 @@ test("a first lifting price question receives the approved range without an aler
   const originalLog = console.log;
   const requests = [];
   const pending = [];
+  const observations = [];
 
   Object.assign(process.env, {
     YCLOUD_WEBHOOK_SECRET: WEBHOOK_SECRET,
@@ -663,7 +665,9 @@ test("a first lifting price question receives the approved range without an aler
   };
 
   try {
-    const response = await webhook(
+    const response = await withClaimObserver((args,result)=>{
+      assert.equal(result.status,"completed");assert.ok(requests.some(r=>r.url===YCLOUD_URL));observations.push(result.body);
+    },()=>webhook(
       requestFor({
         id: "daytime-price-event",
         type: "whatsapp.inbound_message.received",
@@ -681,9 +685,10 @@ test("a first lifting price question receives the approved range without an aler
         },
       }),
       { waitUntil: (promise) => pending.push(promise) },
-    );
+    ));
     const body = await response.json();
     await Promise.all(pending);
+    assert.equal(observations.length,1,"Send path finished before running verifier");
 
     assert.equal(response.status, 200);
     assert.equal(body.reviewAlertQueued, false);

@@ -1,3 +1,4 @@
+import {observeGateOutcome} from "./claim-observer-context.mjs";
 import { turnEntityFailure } from "./turn-entity-source.mjs";
 import { directMedicalAssertionReason, patterns } from "./gate-patterns.mjs";
 import { falseHumanIdentityReason } from "./patient-facing-identity.mjs";
@@ -869,7 +870,13 @@ async function updateClaim(
   }
 }
 
-export async function sendControlledPatientReply(
+export async function sendControlledPatientReply(args,deps) {
+  const result=await deliverControlledReply(args,deps);
+  observeGateOutcome(args,result);
+  return result;
+}
+
+async function deliverControlledReply(
   {
     from,
     to,

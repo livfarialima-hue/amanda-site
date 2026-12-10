@@ -1,3 +1,4 @@
+import { checkClaimShadowRelease, runWithClaimShadow } from "./lib/claim-shadow.mjs";
 import { timingSafeEqual } from "node:crypto";
 import { allowsPatientSideEffects } from "./lib/automation-mode.mjs";
 import { runInboundRecoveryBatch } from "./ycloud-recovery.mjs";
@@ -17,7 +18,8 @@ export async function handleInboundRecoveryBackground(request, {
   if (!allowsPatientSideEffects(env.WHATSAPP_AUTOMATION_MODE)) {
     return new Response(null, { status: 204 });
   }
-  await runBatchImpl();
+  const batch=await runWithClaimShadow(runBatchImpl);
+  if(batch?.status==="idle" && ["https://draamandaschroeder.com.br","https://www.draamandaschroeder.com.br"].includes(env.URL)) await checkClaimShadowRelease();
   return new Response(null, { status: 204 });
 }
 

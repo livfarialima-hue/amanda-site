@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "BRUNA-FASE5A-FONTES",
-  "title": "Conferir as fontes no envio e preservar a faixa aprovada no timeout inicial",
+  "changeId": "BRUNA-5B-SOMBRA",
+  "title": "Verificar afirmações em sombra após a decisão de envio",
   "status": "tested_local",
-  "baseCommit": "b7bae540782c677126702e2d629b421ac027cc8d",
+  "baseCommit": "a0a7f401f5f9b772d6dadacfb3043eef97bb9fb9",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -16,24 +16,19 @@
   },
   "scope": {
     "files": [
-      "ops/CHANGE-CANDIDATE.json",
-      "ops/IMPACT-REGISTRY.json",
-      "netlify/functions/lib/semantic-reply-policy.mjs",
-      "netlify/functions/lib/site-content.mjs",
-      "netlify/functions/lib/surgical-price-review.mjs",
+      "netlify/functions/lib/claim-shadow.mjs",
+      "netlify/functions/lib/claim-shadow.test.mjs",
+      "netlify/functions/lib/claim-verifier.mjs",
+      "netlify/functions/lib/claim-verifier.test.mjs",
+      "netlify/functions/lib/bruna-policy/manifest.json",
+      "netlify/functions/ycloud-recovery-background.mjs",
       "netlify/functions/lib/price-holding-webhook.test.mjs",
-      "netlify/functions/lib/turn-entity-source.mjs",
-      "netlify/functions/lib/outbound-reply-gate.mjs",
-      "netlify/functions/lib/outbound-reply-gate.test.mjs",
-      "netlify/functions/lib/human-resume-processor.test.mjs",
-      "netlify/functions/human-resume.mjs",
       "netlify/functions/ycloud-webhook.mjs",
-      "netlify/functions/lib/openai-shadow.mjs",
-      "netlify/functions/lib/conversation-guidelines.mjs",
-      "scripts/check-bruna-model-live.mjs",
-      "netlify/functions/lib/approved-price-timeout.mjs",
-      "netlify/functions/lib/approved-price-timeout.test.mjs",
-      "netlify/functions/lib/human-resume-queue.mjs"
+      "ops/IMPACT-REGISTRY.json",
+      "ops/CHANGE-CANDIDATE.json",
+      "netlify/functions/lib/claim-observer-context.mjs",
+      "netlify/functions/lib/outbound-reply-gate.mjs",
+      "netlify/functions/human-resume-background.mjs"
     ],
     "contracts": [
       "site-editorial-copy",
@@ -52,7 +47,8 @@
       "bruna-model-runtime",
       "conversation-audio-archive",
       "conversation-full-history",
-      "bruna-global-price-reference"
+      "bruna-global-price-reference",
+      "bruna-claim-shadow"
     ]
   },
   "impact": {
@@ -252,12 +248,16 @@
       {
         "contract": "bruna-global-price-reference",
         "reference": "Verificar o modo sombra e os destinos antes de futura publicação."
+      },
+      {
+        "contract": "bruna-claim-shadow",
+        "check": "Conferir modo no webhook e registro de medição no worker."
       }
     ]
   },
   "verification": {
     "status": "passed_local",
-    "comparison": "A suíte dirigida da exceção cobre prazo inicial, falha no histórico, retorno tardio, uso da fonte integral, transição de controle e deduplicação. O webhook assinado usa transporte simulado. A verificação com o modelo real continua independente.",
+    "comparison": "Comparação dirigida entre fontes, política de envio e observação fora do processamento do paciente.",
     "commands": [
       "npm.cmd test",
       "npm.cmd run architecture:check",
@@ -334,11 +334,12 @@
       "node --test netlify/functions/lib/human-takeover.test.mjs",
       "node --test netlify/functions/lib/conversation-history.test.mjs apps-script/clinica-liv-leads/ConversationHistory.test.mjs netlify/functions/lib/openai-shadow.test.mjs netlify/functions/lib/human-resume-processor.test.mjs scripts/check-bruna-model-live.test.mjs",
       "node --test netlify/functions/lib/surgical-price-policy.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs",
-      "node --test netlify/functions/lib/approved-price-timeout.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs"
+      "node --test netlify/functions/lib/approved-price-timeout.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs",
+      "node --test netlify/functions/lib/claim-shadow.test.mjs netlify/functions/lib/claim-verifier.test.mjs netlify/functions/lib/inbound-recovery-runtime.test.mjs netlify/functions/lib/procedure-answers.test.mjs"
     ]
   },
   "externalChecksPending": [
-    "Validar o candidato em ambiente hospedado antes da ativação. A exceção depende de WHATSAPP_APPROVED_PRICE_TIMEOUT_ENABLED=true."
+    "Confirmar publicação e métricas do worker."
   ],
   "rollback": {
     "local": "Descartar o candidato local.",
@@ -346,6 +347,6 @@
   },
   "monitoring": {
     "owner": "Daniel",
-    "window": "Cruzar o timeout da inferência com a seleção da faixa e o resultado do envio pelo identificador de correlação."
+    "window": "Conferir registro sintético e primeira observação natural separadamente."
   }
 }
