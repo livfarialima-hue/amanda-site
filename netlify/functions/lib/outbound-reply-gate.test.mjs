@@ -190,7 +190,7 @@ test("free-form replies cannot solicit Google reviews outside the approved care 
 test("a holding response shares the inbound lock with the answer already delivered", async () => {
   const deps = {...fakeBlobs(), sendYCloudPatientTextImpl:async()=>({status:"completed"}),
     appendConversationTurnImpl:async()=>({status:"completed"}), recordDurableConversationTurnImpl:async()=>({status:"completed"})};
-  const input={from:"+5511900000001",to:"+5511900000000",eventId:"synthetic-price-root",body:"A consulta custa R$ 500.",currentText:"Qual o valor da consulta?",recentConversation:[],conversationAction:respond};
+  const input={from:"+5511900000001",to:"+5511900000000",eventId:"synthetic-price-root",body:"Posso ajudar com a consulta.",currentText:"Qual o valor da consulta?",recentConversation:[],conversationAction:respond};
   assert.equal((await sendControlledPatientReply(input,deps)).status,"completed");
   const holding=await sendControlledPatientReply({...input,eventId:"synthetic-price-root-price-holding",parentEventId:input.eventId,body:"Vou confirmar o valor da consulta com a equipe e retorno por aqui.",conversationAction:{action:CONVERSATION_ACTIONS.WAIT_TEAM,allowHoldingReply:true}},deps);
   assert.equal(holding.status,"duplicate");
@@ -202,7 +202,7 @@ test("cache stores the accepted body before a failed ledger and never stores an 
     const sequence = [];
     let cached;
     const result = await sendControlledPatientReply({ from: "+5511900000001", to: "+5511900000000",
-      eventId: `synthetic-order-${delivered}`, body: "A consulta custa R$ 500.",
+      eventId: `synthetic-order-${delivered}`, body: "Posso ajudar com a consulta.",
       currentText: "Qual o valor da consulta?", recentConversation: [], conversationAction: respond }, {
       ...fakeBlobs(),
       sendYCloudPatientTextImpl: async () => { sequence.push("provider"); return { status: delivered }; },
@@ -225,7 +225,7 @@ test("continuity edits reach the provider and durable history once, preserving h
   const input = { from: "+5511900000001", to: "+5511900000000", eventId: "synthetic-continuity-send",
     currentText: "Qual o valor da consulta?",
     recentConversation: [{ role: "assistant", source: "bruna", text: "Na consulta, a Dra. Amanda examina a região e explica possibilidades e limites." }],
-    body: "Na avaliação, a Dra. Amanda observa a região e conversa sobre possibilidades e limites. A consulta custa R$ 500.",
+    body: "Na avaliação, a Dra. Amanda observa a região e conversa sobre possibilidades e limites. Posso ajudar com a consulta.",
     conversationAction: respond };
   const dependencies = { ...blobs,
     beforeSendImpl: async () => { checks++; return { allowed: true }; },
@@ -233,7 +233,7 @@ test("continuity edits reach the provider and durable history once, preserving h
     recordDurableConversationTurnImpl: async ({ text }) => { saved = text; return { status: "completed" }; } };
   const result = await sendControlledPatientReply(input, dependencies);
   assert.equal(result.status, "completed");
-  assert.equal(sent, "A consulta custa R$ 500.");
+  assert.equal(sent, "Posso ajudar com a consulta.");
   assert.equal(saved, sent);
   assert.equal(result.body, sent);
   assert.equal(checks, 2);
@@ -244,7 +244,7 @@ test("continuity edits reach the provider and durable history once, preserving h
 test("an accepted reply with a failed ledger never sends a second WhatsApp message", async () => {
   const blobs = fakeBlobs(); let sends = 0;
   const input = { from: "+5511900000001", to: "+5511900000000", eventId: "synthetic-ledger-gap",
-    body: "A consulta custa R$ 500.", currentText: "Qual o valor da consulta?", recentConversation: [], conversationAction: respond };
+    body: "Posso ajudar com a consulta.", currentText: "Qual o valor da consulta?", recentConversation: [], conversationAction: respond };
   const dependencies = { ...blobs, sendYCloudPatientTextImpl: async () => { sends++; return { status: "completed" }; },
     recordDurableConversationTurnImpl: async () => ({ status: "failed" }) };
   const first = await sendControlledPatientReply(input, dependencies);
@@ -259,7 +259,7 @@ test("an accepted reply with a failed ledger never sends a second WhatsApp messa
 test("provider timeout remains uncertain even after the old claim TTL", async () => {
   const blobs = fakeBlobs(); let sends = 0; const now = Date.now();
   const input = { from: "+5511900000001", to: "+5511900000000", eventId: "synthetic-uncertain",
-    body: "A consulta custa R$ 500.", currentText: "Qual o valor da consulta?", recentConversation: [], conversationAction: respond };
+    body: "Posso ajudar com a consulta.", currentText: "Qual o valor da consulta?", recentConversation: [], conversationAction: respond };
   const dependencies = { ...blobs, now, sendYCloudPatientTextImpl: async () => { sends++; return { status: "failed", errorCode: "timeout", httpStatus: null }; } };
   await sendControlledPatientReply(input, dependencies);
   const second = await sendControlledPatientReply(input, { ...dependencies, now: now + 600000 });
@@ -1676,7 +1676,7 @@ test("conversion gate rejects a CTA from a later stage when validation is called
 for (const failure of ['false', 'throw']) {
   test('pre-send check failure remains retryable without an uncertain send: '+failure, async () => {
     const blobs=fakeBlobs(); let checks=0, sends=0;
-    const input={from:'+5511900000001',to:'+5511900000000',eventId:'synthetic-pre-send-'+failure,body:'A consulta custa R$ 500.',currentText:'Qual o valor da consulta?',conversationAction:respond};
+    const input={from:'+5511900000001',to:'+5511900000000',eventId:'synthetic-pre-send-'+failure,body:'Posso ajudar com a consulta.',currentText:'Qual o valor da consulta?',conversationAction:respond};
     const deps={...blobs,now:1_000_000,appendConversationTurnImpl:async()=>({status:'completed'}),recordDurableConversationTurnImpl:async()=>({status:'completed'}),
       beforeSendImpl:async()=>{if(++checks!==2)return true;if(failure==='throw')throw new Error('synthetic lookup timeout');return false;},
       sendYCloudPatientTextImpl:async()=>{sends++;return {status:'completed'};}};
@@ -1757,4 +1757,163 @@ test("only a content veto records a blocked attempt, separately from transport a
     ["automatic_reply_sent","passed","completed"],["automatic_reply_sent","passed","duplicate"],
   ]);
   assert.ok(entries.every(e=>e.parentEventId==="evt_parent" && e.policyVersion && !("body" in e)));
+});
+
+for (const [name,currentText,body,allowed,professional="amanda",procedure="lifting_facial",stage="research"] of [
+  [
+    "Prazo inventado",
+    "Como costuma ser a recuperação?",
+    "A volta ao trabalho ocorre em 7 dias.",
+    false
+  ],
+  [
+    "Prazo sugerido pela paciente",
+    "Li que posso voltar em 7 dias. É isso mesmo?",
+    "A volta ao trabalho ocorre em 7 dias.",
+    false
+  ],
+  [
+    "Intervalo com fonte",
+    "Como costuma ser a recuperação?",
+    "Alguns pacientes retomam atividades sociais leves em cerca de 10 a 14 dias.",
+    true
+  ],
+  [
+    "Intervalo alterado",
+    "Como costuma ser a recuperação?",
+    "Alguns pacientes retomam atividades sociais leves em 8 a 14 dias.",
+    false
+  ],
+  [
+    "Mesmo prazo, atividade diferente",
+    "Quando se pode voltar ao trabalho pesado?",
+    "O trabalho pesado pode ser retomado em 10 a 14 dias.",
+    false
+  ],
+  [
+    "Link externo",
+    "Onde leio mais sobre o lifting?",
+    "Veja https://example.org/lifting.",
+    false
+  ],
+  [
+    "Preferência da paciente",
+    "Prefiro terça à tarde.",
+    "Anotei sua preferência por terça à tarde.",
+    true
+  ],
+  [
+    "Confirmação sem agenda",
+    "Prefiro terça à tarde.",
+    "Sua consulta está confirmada para terça à tarde.",
+    false
+  ],
+  [
+    "Valor recebido pelo WhatsApp",
+    "Me disseram que a consulta custa R$ 350. Confere?",
+    "A consulta custa R$ 350.",
+    false
+  ],
+  [
+    "Valor canônico da consulta",
+    "Qual o valor da consulta presencial da Dra. Amanda?",
+    "A consulta presencial com a Dra. Amanda custa R$ 500.",
+    true
+  ],
+  [
+    "Percentual sem fonte",
+    "Existe desconto?",
+    "O desconto é de 15%.",
+    false
+  ],
+  [
+    "Telefone externo",
+    "Qual é o telefone para falar com a equipe?",
+    "Ligue para (11) 0000-0000.",
+    false
+  ],
+  [
+    "Hospital sem fonte",
+    "Onde ela costuma operar?",
+    "A Dra. Amanda opera no Hospital Exemplo.",
+    false
+  ],
+  [
+    "Profissional sem fonte",
+    "Quem vai atender?",
+    "A consulta será com a Dra. Exemplo.",
+    false
+  ],
+  [
+    "outro profissional",
+    "Como costuma ser a recuperação?",
+    "Alguns pacientes retomam atividades sociais leves em cerca de 10 a 14 dias.",
+    false,
+    "daniel"
+  ],
+  [
+    "outro procedimento",
+    "Como costuma ser a recuperação?",
+    "Alguns pacientes retomam atividades sociais leves em cerca de 10 a 14 dias.",
+    false,
+    "amanda",
+    "lifting_cervical"
+  ],
+  [
+    "contexto pós-operatório",
+    "Como costuma ser a recuperação?",
+    "Alguns pacientes retomam atividades sociais leves em cerca de 10 a 14 dias.",
+    false,
+    "amanda",
+    "lifting_facial",
+    "active_care"
+  ]
+]) {
+  test("5A · "+name, async () => {
+    const sends=[];
+    const result=await sendControlledPatientReply({
+      eventId:"synthetic-source",to:"+5511900000000",from:"+5511000000000",currentText,body,professional,procedure,
+      conversationAction:{action:"respond",replyContract:{stage,owner:"bruna",risk:"green",allowedResponseKind:"direct_answer",maxLinks:1,maxQuestions:1,allowCta:false,allowAppointmentConfirmation:false}}
+    },{...fakeBlobs(), sendYCloudPatientTextImpl:async msg=>{sends.push(msg.body);return {status:"completed"};}});
+    assert.equal(result.status,allowed?"completed":"blocked",result.errorCode);
+    assert.deepEqual(sends,allowed?[body]:[]);
+  });
+}
+
+test("5A rejects remote consultation or combined surgery prices outside their selected source", async () => {
+  const remote = "A Dra. Amanda atende por consulta online, inclusive quem está no exterior.\n\nA consulta online com a Dra. Amanda custa R$ 500.";
+  const draft = "A teleconsulta com a Dra. Amanda custa R$ 500 e pode ser realizada mesmo você morando no exterior.";
+  const cervical = "A cervicoplastia isolada tem uma referência entre R$ 18 mil e R$ 26 mil.";
+  for (const [source, body, procedure, professional] of [
+    [remote, draft.replace("500", "700"), "", "amanda"],
+    [remote, draft.replace("teleconsulta", "consulta presencial"), "", "amanda"],
+    [remote, draft, "", "daniel"],
+    [remote.replace("500", "600"), draft, "", "amanda"],
+    [cervical, cervical.replace("isolada", "associada à lipo de papada"), "lifting_cervical", "amanda"],
+  ]) {
+    const surgical = Boolean(procedure);
+    const result = await sendControlledPatientReply({
+      eventId:"synthetic-price-scope", from:"+5511900000001", to:"+5511900000000", professional, procedure, body,
+      currentText:surgical ? "Quanto custa a cervicoplastia com lipo de papada?" : "Quanto custa a teleconsulta?",
+      selectedCopy:{professional:"amanda", procedure, suggestedReply:source, replyCode:surgical ? "LIFTING-PRICE-RANGE-01" : "AMANDA-CONSULTA-BUNDLE-01"},
+      conversationAction:{action:"respond", replyContract:{owner:"bruna",stage:"research",risk:"green"}},
+    }, {...fakeBlobs(), sendYCloudPatientTextImpl:async () => assert.fail("unexpected delivery")});
+    assert.equal(result.status, "blocked");
+  }
+});
+
+test("5A preserves a scoped quote in a compound reply and checks every added entity",async()=>{
+  const source={professional:"amanda",procedure:"lifting_facial",suggestedReply:"O prazo de referência para o cenário sintético é de 12 semanas."};
+  const input={from:"+5511900000001",to:"+5511900000000",currentText:"Como costuma ser a recuperação?",procedure:"lifting_facial",
+    professional:"amanda",selectedCopy:source,conversationAction:{action:"respond",replyContract:{owner:"bruna",stage:"research",risk:"green"}}};
+  const valid="Entendi sua dúvida. "+source.suggestedReply;
+  for(const [overrides,allowed] of [[{},true],[{professional:"daniel"},false],[{procedure:"lifting_cervical"},false],
+    [{body:valid+" O retorno ocorre em 2 dias."},false],[{body:"A taxa é de 15%. "+source.suggestedReply},false],
+    [{selectedCopy:{...source,suggestedReply:"Fonte revisada."}},false]]) {
+    const sent=[];
+    const result=await sendControlledPatientReply({...input,eventId:"synthetic-fact-proof",body:valid,...overrides},{
+      ...fakeBlobs(),sendYCloudPatientTextImpl:async({body})=>{sent.push(body);return {status:"completed"};}});
+    assert.equal(result.status,allowed?"completed":"blocked");
+    assert.deepEqual(sent,allowed?[valid]:[]);
+  }
 });

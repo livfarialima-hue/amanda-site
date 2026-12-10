@@ -2533,9 +2533,11 @@ async function completeOpenAIActive({
     });
     const consultationBundle = buildConsultationQuestionBundle({plan, text:input.text,
       recentConversation:input.recentConversation, patientName:input.patientProfileName, introduceBruna});
+    const acceptedProcedurePriceReply = buildAcceptedProcedurePriceReply({plan,currentText:input.text,recentConversation:input.recentConversation});
+    const pendingDetails = consultationBundle?.pendingDetails ?? acceptedProcedurePriceReply?.pendingDetails ?? [];
     const hasPendingHumanObligation = Boolean(
       input.hasPendingHumanObligation || humanTakeoverToday ||
-      patientRelationship?.hasPendingHumanTask || consultationBundle?.pendingDetails.length,
+      patientRelationship?.hasPendingHumanTask || pendingDetails.length,
     );
     const insuranceAcceptanceReply = buildInsuranceAcceptanceReply({
       text: input.text,
@@ -2616,7 +2618,6 @@ async function completeOpenAIActive({
         patientName: input.patientProfileName,
         introduceBruna,
       });
-    const acceptedProcedurePriceReply = buildAcceptedProcedurePriceReply({plan,currentText:input.text,recentConversation:input.recentConversation});
     const administrativeAnswer = plan?.route === "standard_reply"
       ? buildAdministrativeSideAnswer({ text: input.text,
           professional: plan.professional || input.professional,
@@ -2868,7 +2869,7 @@ async function completeOpenAIActive({
     const selectedDeterministicReply = Boolean(
       semanticConfirmedDeterministicReply &&
         deterministicReplyCoversPatientQuestions(deterministicReplyResult, conversationAction) &&
-        (!unansweredPatientBlock.requiresContextualReply || Boolean(consultationBundle)),
+        (!unansweredPatientBlock.requiresContextualReply || Boolean(consultationBundle) || deterministicReplyResult?.model === 'deterministic-photo-price'),
     );
     const deterministicReplyContextMismatch = Boolean(
       deterministicReplyResult &&
@@ -3313,26 +3314,27 @@ async function completeOpenAIActive({
       };
     }
 
-    if (consultationBundle?.pendingDetails.length && selectedDeterministicReply) {
+    if (pendingDetails.length && selectedDeterministicReply) {
       const pendingAlert = await completeReviewAlert(prepareReviewAlertInput(alertInput, {
         decision:{...activeResult.decision, route:'human_review', automaticAllowed:false,
-          suggestedReply:consultationBundle.body,
-          reviewReason:`consultation_details_review: ${consultationBundle.pendingDetails.join('; ')}`}, plan,
+          suggestedReply:activeResult.decision.suggestedReply,
+          reviewReason:`consultation_details_review: ${pendingDetails.join('; ')}`}, plan,
       }));
       if (pendingAlert.emailStatus !== 'completed' && pendingAlert.status !== 'completed') {
         return {status:'failed', errorCode:'consultation_details_alert_failed', replySent:false};
       }
       await updateConversationSemanticState({phone:to, basedOnEventId:input.eventId,
         semanticState:{...activeResult.decision.conversationState, owner:'human_team',
-          unresolvedQuestions:consultationBundle.pendingDetails, nextExpectedAction:'Confirmar os detalhes de atendimento solicitados'}});
+          unresolvedQuestions:pendingDetails, nextExpectedAction:'Confirmar os detalhes de atendimento solicitados'}});
     }
 
     let patientBody = activeResult.decision.suggestedReply;
+    let selectedCopy = semanticConfirmedDeterministicReply ? deterministicReplyResult.decision : undefined;
     const patientAction = buildSemanticReplyConversationAction(conversationAction, activeResult.decision, {
       deterministicReplyConfirmed: selectedDeterministicReply,
       hasPendingHumanObligation,
     });
-    if (conversationAction?.replyContract?.offerLiveConsultationSlots &&
+    if (input.professional === "amanda" && conversationAction?.replyContract?.offerLiveConsultationSlots &&
         !hasPendingHumanObligation && !humanTakeoverToday && !humanContextContinuationCandidate &&
         activeResult.decision.route === "standard_reply" && !activeResult.decision.urgent &&
         !["appointment_scheduled", "consultation_completed", "surgical_planning", "active_postop"].includes(patientRelationship?.state)) {
@@ -3347,8 +3349,12 @@ async function completeOpenAIActive({
         if (offer) {
           patientAction.replyContract = {...patientAction.replyContract, allowCta: true, maxQuestions: 1};
           patientBody = explanation + "\n\n" + offer;
+          const sameScope = selectedCopy?.professional === "amanda" && (selectedCopy.procedure || "") === (input.procedure || "");
+          selectedCopy = {professional:"amanda", procedure:input.procedure, liveOffer:offer,
+            suggestedReply:explainingConsultation ? explanation : sameScope ? selectedCopy.suggestedReply : ""};
         } else if (explainingConsultation) {
           patientBody = explanation + " Posso verificar outras opções de horário com a equipe.";
+          selectedCopy = {professional:"amanda", procedure:input.procedure, suggestedReply:patientBody};
         }
       }
     }
@@ -3357,6 +3363,7 @@ async function completeOpenAIActive({
       currentText: input.text, recentConversation: input.recentConversation,
       opportunityId: input.opportunityId, professional: input.professional,
       conversationAction: patientAction,
+      procedure: input.procedure, patientRelationship, selectedCopy,
     });
     const observer = observeAcceptedReply(writerTask && !selectedDeterministicReply ? () => writerTask(input.eventId) : undefined,
       replyResult, semanticResult.decision?.suggestedReply, () => writeOperationalLog({
@@ -3933,6 +3940,8 @@ export async function completeManualAppointmentDetection(
 }
 
 async function sendCurrentInboundReply({
+  canonicalReply,
+  clinicIdentity = false,
   from,
   to,
   eventId,
@@ -4020,6 +4029,7 @@ async function sendCurrentInboundReply({
       to,
       eventId,
       parentEventId: revisionEventId,
+      selectedCopy: canonicalReply ? {suggestedReply:canonicalReply,professional,procedure:"",scope:clinicIdentity ? "clinic_identity" : undefined} : undefined,
       body,
       currentText,
       recentConversation,
@@ -6425,6 +6435,7 @@ export async function handleYCloudWebhook(
       to: phone,
       eventId: `${String(eventId)}-price-holding`,
       revisionEventId: String(eventId),
+      canonicalReply: priceHoldingBody,
       body: priceHoldingBody,
       currentText: text,
       recentConversation: conversationHistory,
@@ -6527,6 +6538,7 @@ export async function handleYCloudWebhook(
       from: String(message.to || ""),
       to: phone,
       eventId: String(eventId),
+      canonicalReply: patientReplyBody,
       body: patientReplyBody,
       currentText: text,
       recentConversation: conversationHistory,
@@ -6898,6 +6910,8 @@ export async function handleYCloudWebhook(
         to: phone,
         eventId: `${String(eventId)}-image-acknowledgement`,
         revisionEventId: String(eventId),
+        clinicIdentity: true,
+        canonicalReply: imageAcknowledgementBody,
         body: imageAcknowledgementBody,
         currentText: text,
         recentConversation: conversationHistory,
@@ -6944,6 +6958,7 @@ export async function handleYCloudWebhook(
       to: phone,
       eventId: `${String(eventId)}-missing-text-clarification`,
       revisionEventId: String(eventId),
+      canonicalReply: clarificationBody,
       body: clarificationBody,
       currentText: "Mensagem recebida sem conteúdo textual disponível.",
       recentConversation: conversationHistory,

@@ -173,6 +173,8 @@ export function semanticDecisionConfirmsDeterministicReply(
     deterministicReplyResult &&
       semanticResult?.status === "completed" &&
       validatedAutomaticDecision(semanticDecision) &&
+      (deterministicReplyResult.model !== 'deterministic-photo-price' ||
+        preservesProtectedFacts(semanticDecision.suggestedReply, deterministicDecision.suggestedReply)) &&
       semanticDecision.replyCode === deterministicDecision?.replyCode &&
       compatibleWhenKnown(
         semanticDecision.professional,
@@ -192,6 +194,10 @@ export function semanticDecisionConfirmsDeterministicReply(
 // the existing outbound gate still checks its amounts, ownership and safety.
 export function deterministicReplyCoversPatientQuestions(candidate, conversationAction) {
   const code = candidate?.decision?.replyCode;
+  if (candidate?.model === "deterministic-photo-price") {
+    const intents = conversationAction?.replyContract?.unresolvedIntents || [];
+    return intents.includes("photo_assessment_request") && intents.every(intent => candidate.coveredIntents.includes(intent));
+  }
   if (!["SURGICAL-PRICE-INITIAL-01", "LIFTING-PRICE-RANGE-01", "OTOPLASTY-PRICE-RANGE-01", "LIPO-PAPADA-PRICE-RANGE-01", "BLEFAROPLASTIA-PRICE-RANGE-01"].includes(code)) return true;
   return (conversationAction?.replyContract?.unresolvedIntents || []).every(
     intent => ["price_surgery", "price_consultation"].includes(intent) || candidate?.coveredIntents?.includes(intent),

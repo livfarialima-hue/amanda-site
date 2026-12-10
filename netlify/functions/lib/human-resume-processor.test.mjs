@@ -93,13 +93,15 @@ test('resumed teleconsultation price uses the approved bundle without creating h
   assert.equal(deps.alerts.length,0);
 });
 
-for (const scenario of ['contextual', 'approved_exact', 'invalid_literal']) {
+for (const scenario of ['contextual', 'hosted_paraphrase', 'unverified_paraphrase', 'approved_exact', 'invalid_literal']) {
   test(`resumed consultation bundle preserves confirmed contextual wording and facts: ${scenario}`, async () => {
     const deps = dependencies(); let preview; let draft;
     deps.runOpenAIShadowImpl = async payload => {
       assert.equal(payload.hasPendingHumanObligation, false);
       preview = payload.policyHints.deterministicReplyPreview;
       draft = `Para você que está no exterior: ${preview}`;
+      if (scenario === 'hosted_paraphrase') draft = 'A teleconsulta com a Dra. Amanda custa R$ 500 e pode ser realizada mesmo você morando no exterior.';
+      if (scenario === 'unverified_paraphrase') draft = 'Você pode consultar a Dra. Amanda do exterior e investir R$ 500 na chamada.';
       if (scenario === 'invalid_literal') draft = draft.replace('R$ 500', 'R$ 700');
       return { status: 'completed', decision: { route: 'standard_reply', confidence: 'high', automaticAllowed: true,
         urgent: false, professional: 'amanda', procedure: '', replyCode: 'AMANDA-CONSULTA-BUNDLE-01',
@@ -108,7 +110,7 @@ for (const scenario of ['contextual', 'approved_exact', 'invalid_literal']) {
     const result = await processHumanResumeJob(job({text:'Quanto custa a teleconsulta da Dra. Amanda? Moro no exterior.',procedure:'',
       recentConversation:[{role:'assistant',source:'bruna',text:'Como posso ajudar?'}]}), { env: ACTIVE_ENV, now: NOW, ...deps });
     assert.equal(deps.patientMessages.length, 1, JSON.stringify(result));
-    const expected = scenario === 'contextual' ? draft : preview;
+    const expected = ['contextual', 'hosted_paraphrase'].includes(scenario) ? draft : preview;
     assert.equal(deps.patientMessages[0].body, expected);
     assert.ok(deps.memory.some(turn => turn.text === expected));
     assert.equal(deps.alerts.length, 0);
@@ -152,7 +154,7 @@ for (const scenario of ['complete','invalid_amount','veto','new_human']) {
     const body=deps.patientMessages[0].body;
     assert.match(body,/Helena.*bochechas.*boca/s);
     assert.match(body,/R\$ 26 mil e R\$ 42 mil/);
-    assert.match(body,/orçamento.*avaliação.*fotos, sozinhas/s);
+    assert.match(body,/fotos.*indicação e o orçamento individual dependem da consulta/s);
     assert.doesNotMatch(body,/sou a Bruna|recebi|confirmar.*valor|R\$ 500/);
     assert.equal(deps.alerts.length,0);
   });
@@ -200,14 +202,14 @@ for (const scenario of ['explanation', 'recovery', 'invalid_amount']) {
       {role:'user',source:'patient',text:'Quero informações de lifting cervical.'},
       {role:'assistant',source:'bruna',text:'Olá! Sou a Bruna. Qual a sua dúvida?'},
     ]}), {env:ACTIVE_ENV,now:NOW,...deps});
-    if (scenario === 'invalid_amount') {
-      assert.equal(deps.patientMessages.length, 0, JSON.stringify(result));
-      return;
-    }
     assert.equal(deps.patientMessages.length, 1, JSON.stringify(result));
-    assert.match(deps.patientMessages[0].body, scenario === 'recovery' ? /inchaço e roxos/ : /pele e platisma/);
-    assert.match(deps.patientMessages[0].body, /R\$ 18 mil e R\$ 26 mil/);
-    assert.equal(deps.alerts.length, 0, JSON.stringify(result));
+    const body = deps.patientMessages[0].body;
+    assert.match(body, scenario === 'recovery' ? /inchaço e os roxos/ : /pele e o músculo platisma/);
+    assert.match(body, /cervicoplastia isolada:[\s\S]+R\$ 18 mil e R\$ 26 mil/);
+    assert.match(body, /não é um orçamento fechado/);
+    assert.doesNotMatch(body, /900/);
+    if (scenario !== 'recovery') assert.match(body, /procedimentos associados precisa ser confirmado pela equipe/);
+    assert.equal(deps.alerts.length, scenario === 'recovery' ? 0 : 1, JSON.stringify(result));
   });
 }
 

@@ -1,3 +1,4 @@
+import { turnEntityFailure } from "./turn-entity-source.mjs";
 import { directMedicalAssertionReason, patterns } from "./gate-patterns.mjs";
 import { falseHumanIdentityReason } from "./patient-facing-identity.mjs";
 import { createHash, randomUUID } from "node:crypto";
@@ -879,6 +880,9 @@ export async function sendControlledPatientReply(
     conversationAction,
     opportunityId = "",
     professional = "",
+    procedure = "",
+    selectedCopy,
+    patientRelationship,
     parentEventId = eventId,
   },
   {
@@ -909,6 +913,9 @@ export async function sendControlledPatientReply(
       errorCode: validation.reason,
     };
   }
+
+  const entityFailure = turnEntityFailure({body:validation.body,currentText,recentConversation,professional,procedure,contract:conversationAction?.replyContract,selectedCopy,patientRelationship,conversationAction});
+  if (entityFailure) return {status:"blocked", gateResult:"blocked", errorCode:entityFailure};
 
   const claim = await claimOutboundReply(
     // A holding reply cannot contradict an answer delivered for this request.
