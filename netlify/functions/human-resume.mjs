@@ -873,8 +873,9 @@ export async function processHumanResumeJob(
     : null);
   const runOpenAI =
     dependencies.runOpenAIShadowImpl || runOpenAIShadow;
+  const pendingDetails = consultationBundle?.pendingDetails ?? acceptedProcedurePriceReply?.pendingDetails ?? [];
   const hasPendingHumanObligation = Boolean(
-    consultationBundle?.pendingDetails.length ||
+    pendingDetails.length ||
     job.pendingCommitments?.length || job.preserveHumanOwnership,
   );
   const knowledge = await (dependencies.callClassificationSheetsImpl || callClassificationSheets)(
@@ -1036,9 +1037,9 @@ export async function processHumanResumeJob(
     let reply = consultationBundle?.pendingDetails.length
       ? approvedPriceReply
       : selectConfirmedReplyText(aiResult, approvedPriceReplyCandidate);
-    if (consultationBundle?.pendingDetails.length) {
+    if (pendingDetails.length) {
       return holdAndAlert(job, 'consultation_details_review', dependencies, reply,
-        `Confirmar: ${consultationBundle.pendingDetails.join('; ')}.\nResposta com fatos já confirmados: ${reply}`,
+        `Confirmar: ${pendingDetails.join('; ')}.\nResposta com fatos já confirmados: ${reply}`,
         {...semanticConversationAction, action:CONVERSATION_ACTIONS.WAIT_TEAM, allowHoldingReply:true}, approvedPriceReplyCandidate.decision);
     }
     const sendConfirmed = text => sendPatientMessage(

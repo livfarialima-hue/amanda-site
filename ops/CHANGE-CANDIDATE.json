@@ -18,6 +18,8 @@
     "files": [
       "ops/CHANGE-CANDIDATE.json",
       "ops/IMPACT-REGISTRY.json",
+      "netlify/functions/lib/surgical-price-review.mjs",
+      "netlify/functions/lib/price-holding-webhook.test.mjs",
       "netlify/functions/lib/turn-entity-source.mjs",
       "netlify/functions/lib/outbound-reply-gate.mjs",
       "netlify/functions/lib/outbound-reply-gate.test.mjs",
@@ -335,6 +337,6 @@
   },
   "monitoring": {
     "owner": "Daniel",
-    "window": "Repetir na branch hospedada a paráfrase da teleconsulta no exterior e a contraprova de procedimentos associados."
+    "window": "Testar os seis cenários na branch hospedada, incluindo faixa cervical isolada, ressalvas e encaminhamento do preço associado."
   }
 }

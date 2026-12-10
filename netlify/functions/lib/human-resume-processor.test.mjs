@@ -202,14 +202,14 @@ for (const scenario of ['explanation', 'recovery', 'invalid_amount']) {
       {role:'user',source:'patient',text:'Quero informações de lifting cervical.'},
       {role:'assistant',source:'bruna',text:'Olá! Sou a Bruna. Qual a sua dúvida?'},
     ]}), {env:ACTIVE_ENV,now:NOW,...deps});
-    if (scenario === 'invalid_amount') {
-      assert.equal(deps.patientMessages.length, 0, JSON.stringify(result));
-      return;
-    }
     assert.equal(deps.patientMessages.length, 1, JSON.stringify(result));
-    assert.match(deps.patientMessages[0].body, scenario === 'recovery' ? /inchaço e roxos/ : /pele e platisma/);
-    assert.match(deps.patientMessages[0].body, /R\$ 18 mil e R\$ 26 mil/);
-    assert.equal(deps.alerts.length, 0, JSON.stringify(result));
+    const body = deps.patientMessages[0].body;
+    assert.match(body, scenario === 'recovery' ? /inchaço e os roxos/ : /pele e o músculo platisma/);
+    assert.match(body, /cervicoplastia isolada:[\s\S]+R\$ 18 mil e R\$ 26 mil/);
+    assert.match(body, /não é um orçamento fechado/);
+    assert.doesNotMatch(body, /900/);
+    if (scenario !== 'recovery') assert.match(body, /procedimentos associados precisa ser confirmado pela equipe/);
+    assert.equal(deps.alerts.length, scenario === 'recovery' ? 0 : 1, JSON.stringify(result));
   });
 }
 

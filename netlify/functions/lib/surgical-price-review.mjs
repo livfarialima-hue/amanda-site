@@ -616,16 +616,16 @@ export function buildSurgicalPriceSuggestedReply({
 // price plan already authorized by surgical-price-policy can enter this reply.
 export function buildAcceptedProcedurePriceReply({plan, currentText, recentConversation = []} = {}) {
   const choice = resolveOfferedInformationChoice({text:currentText,recentConversation});
-  // Keep the existing semantic composition of other procedure questions. The
-  // new natural three-part preview belongs to isolated lipo; explicit selection
-  // of the offered pair retains the previously approved shared path.
-  if (!choice && plan?.procedure !== 'lipo_papada') return null;
+  const cervical = plan?.procedure === 'lifting_cervical' && plan.reason === 'lifting_price_range_direct' &&
+    (!plan.professional || plan.professional === 'amanda');
+  if (!choice && !cervical && plan?.procedure !== 'lipo_papada') return null;
   if (!['lifting_price_range_direct','otoplasty_price_range_direct','lipo_papada_price_range_direct','blefaroplastia_price_range_direct'].includes(plan?.reason) || plan.automaticAllowed !== true ||
       !isAutomaticSurgicalPriceProcedure(plan.procedure) ||
       (plan.procedure === 'lipo_papada' && !hasIsolatedLipoPapadaScope(currentText,recentConversation))) return null;
   const approved = approvedProcedureInformationFacts({text:currentText,procedure:plan.procedure,recentConversation});
   const facts = approved?.facts.filter(fact => ['procedure_explanation','neck_procedure_explanation','recovery'].includes(fact.topic)) || [];
-  if (!facts.length) return null;
+  const combined = cervical && /\b(?:lipo(?:aspira[çc][aã]o)?|associa\w*|associa[çc][aã]o|combinad[ao]s?|junto[as]?)\b/iu.test(choice?.requestText || currentText);
+  if (!facts.length && !cervical) return null;
   const coveredIntents = new Set(['price_surgery']);
   for (const fact of facts) {
     if (['procedure_explanation','neck_procedure_explanation'].includes(fact.topic)) coveredIntents.add('procedure_information');
@@ -633,14 +633,17 @@ export function buildAcceptedProcedurePriceReply({plan, currentText, recentConve
     if (plan.procedure === 'lifting_facial') coveredIntents.add(`lifting_${fact.topic}`);
   }
   const price = buildSurgicalPriceSuggestedReply({procedure:plan.procedure,currentText:choice?.requestText || currentText,
-    recentConversation,directToPatient:true,introduceBruna:false,includeGreeting:false});
+    recentConversation,directToPatient:true,introduceBruna:false,includeGreeting:false,offerNextStep:!combined});
   return {
     status:'completed', model:'deterministic-approved-procedure-price',
     // Internal coverage, not model output. Extra requests still veto selection.
     coveredIntents:[...coveredIntents],
+    pendingDetails:combined ? ['o orçamento da associação com a cervicoplastia'] : [],
     decision:{route:'standard_reply',confidence:'high',automaticAllowed:true,urgent:false,
       professional:'amanda',procedure:plan.procedure,replyCode:plan.replyCode,reviewReason:'',
-      suggestedReply:[choice ? 'Claro, te explico os dois.' : '',...facts.map(fact=>fact.statement),price].filter(Boolean).join('\n\n')},
+      ...(cervical ? {replyWording:'approved_exact'} : {}),
+      suggestedReply:[choice ? 'Claro, te explico os dois.' : '',...facts.map(fact=>fact.statement),cervical ? 'Referência para a cervicoplastia isolada:\n' + price : price,
+        combined ? 'Essa faixa vale apenas para a cervicoplastia isolada. O orçamento dos procedimentos associados precisa ser confirmado pela equipe.' : ''].filter(Boolean).join('\n\n')},
   };
 }
 
