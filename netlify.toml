@@ -7,7 +7,7 @@
 
 # Diagnostic only. Stop before Netlify can publish any site or functions.
 [context.bruna-fase4a-modular]
-  command = "node scripts/bench5-hosted.mjs; node scripts/check-price-pair-hosted.mjs; node scripts/check-bruna-writer-hosted.mjs; exit 1"
+  command = "node scripts/check-price-pair-hosted.mjs; exit 1"
 
 [[context.production.plugins]]
   package = "./netlify/plugins/indexnow"

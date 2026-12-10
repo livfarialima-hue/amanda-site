@@ -1,10 +1,6 @@
 import fs from 'node:fs';
-import {checkBrunaModelLive,writeBrunaModelPreflightLog} from './check-bruna-model-live.mjs';
 import {checkBrunaAudioLive} from './check-bruna-audio-live.mjs';
-import {ACTIVE_GUIDELINES_MODE} from '../netlify/functions/lib/conversation-guidelines.mjs';
-if(process.env.CONTEXT!=='branch-deploy'||process.env.BRANCH!=='bruna-fase4a-modular')throw Error('branch only');
+if(process.env.CONTEXT!=='branch-deploy'||process.env.BRANCH!=='bruna-fase4a-modular')throw Error('wrong branch');
 const manifest=JSON.parse(fs.readFileSync(new URL('../netlify/functions/lib/bruna-policy/manifest.json',import.meta.url)));
-const result=await checkBrunaModelLive({manifest,compareGuidelines:true,guidelinesMode:ACTIVE_GUIDELINES_MODE});
-writeBrunaModelPreflightLog(result,{secret:process.env.OPENAI_API_KEY});
-const audio=await checkBrunaAudioLive({manifest,env:{...process.env,CONTEXT:'production'}});
-console.log('BRANCH_AUDIO='+JSON.stringify({status:audio.status,cases:audio.checks?.map(x=>({name:x.name,passed:x.passed,status:x.transcriptStatus,reason:x.reason}))}));
+const audio=await checkBrunaAudioLive({manifest,env:{...process.env,CONTEXT:'production'},fetchImpl:async(u,o)=>{const r=await fetch(u,o);console.log('AUDIO_HTTP='+r.status);return r;}});
+console.log('BRANCH_AUDIO='+JSON.stringify({status:audio.status,cases:audio.checks.map(x=>({name:x.name,passed:x.passed,status:x.transcriptStatus,reason:x.reason}))}));
