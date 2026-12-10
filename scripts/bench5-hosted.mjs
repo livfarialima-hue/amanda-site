@@ -6,7 +6,7 @@ assert.equal(process.env.BRANCH,'bruna-fase4a-modular');
 assert.equal(process.env.CONTEXT,'branch-deploy');
 assert.ok(process.env.OPENAI_API_KEY);
 const root='netlify/functions/lib/';
-const sha='a2117a1a58d0b52d7992eb7ee15723ad38417c94';
+const sha='68f8521fabb9944997a2756536916c12b1400cb0';
 assert.equal(execFileSync('git',['diff',sha,'HEAD','--','netlify/functions'],{encoding:'utf8'}),'');
 assert.equal(JSON.parse(fs.readFileSync(root+'bruna-policy/manifest.json')).writerStage,'shadow');
 assert.equal(JSON.parse(fs.readFileSync(root+'bruna-policy/procedure-answers.json')).length,37);
@@ -41,7 +41,7 @@ async function processHumanResumeJob(job,deps){
 }`;
 for(const [name,content,pattern] of [
   ['direct',direct,'webhook preserves the whole text/photo/price turn: photo_price_complete$|webhook keeps technique explanation beside an approved price'],
-  ['resume',resume,'resumed teleconsultation price uses the approved bundle']
+  ['resume',resume,'a resumed price answer preserves other questions and price safety: (explanation|recovery)$|resumed teleconsultation price uses the approved bundle|resumption uses the latest patient procedure throughout: latest_cervical$']
 ]){
   const file=root+'bench5-'+name+'.test.mjs';
   fs.writeFileSync(file,content);
