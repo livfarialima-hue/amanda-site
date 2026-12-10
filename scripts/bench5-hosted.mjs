@@ -6,8 +6,8 @@ assert.equal(process.env.BRANCH,'bruna-fase4a-modular');
 assert.equal(process.env.CONTEXT,'branch-deploy');
 assert.ok(process.env.OPENAI_API_KEY);
 const root='netlify/functions/lib/';
-const sha='f7cdbff04c182daf6d65b4b973a1bacbf9f3d228';
-assert.equal(execFileSync('git',['diff',sha,'HEAD','--','netlify/functions'],{encoding:'utf8'}),'');
+const expectedTree='3535127f6e1636816ebd67f11972df6ad8df9de9';
+assert.equal(execFileSync('git',['rev-parse','HEAD:netlify/functions'],{encoding:'utf8'}).trim(),expectedTree);
 assert.equal(JSON.parse(fs.readFileSync(root+'bruna-policy/manifest.json')).writerStage,'shadow');
 assert.equal(JSON.parse(fs.readFileSync(root+'bruna-policy/procedure-answers.json')).length,37);
 const common=`
