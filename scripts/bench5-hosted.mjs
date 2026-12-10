@@ -6,7 +6,7 @@ assert.equal(process.env.BRANCH,'bruna-fase4a-modular');
 assert.equal(process.env.CONTEXT,'branch-deploy');
 assert.ok(process.env.OPENAI_API_KEY);
 const root='netlify/functions/lib/';
-const sha='68f8521fabb9944997a2756536916c12b1400cb0';
+const sha='f165530c6877f9f0fe8262a873645a22d85a5517';
 assert.equal(execFileSync('git',['diff',sha,'HEAD','--','netlify/functions'],{encoding:'utf8'}),'');
 assert.equal(JSON.parse(fs.readFileSync(root+'bruna-policy/manifest.json')).writerStage,'shadow');
 assert.equal(JSON.parse(fs.readFileSync(root+'bruna-policy/procedure-answers.json')).length,37);
@@ -32,10 +32,10 @@ direct=direct.replaceAll('sent.push(data);',"note('out',{body:data.text?.body,te
 let resume=fs.readFileSync(root+'human-resume-processor.test.mjs','utf8').replace('import { processHumanResumeJob }','import { processHumanResumeJob as processJob }');
 resume=common+resume+`
 async function processHumanResumeJob(job,deps){
-  const result=await processJob(job,{...deps,runOpenAIShadowImpl:(input,options)=>runOpenAIShadow(input,{
+  const result=await processJob(job,{...deps,runOpenAIShadowImpl:async(input,options)=>{const response=await runOpenAIShadow(input,{
     ...options,env:{...options.env,OPENAI_API_KEY:key},fetchImpl:real,getDurableConversationContextImpl:deps.getDurableConversationContextImpl,
     logImpl:()=>{}
-  })});
+  }); await deps.runOpenAIShadowImpl(input); return response; }});
   note('resume',{status:result.status,reason:result.reason,sent:deps.patientMessages.map(x=>x.body),alerts:deps.alerts.length});
   return result;
 }`;
