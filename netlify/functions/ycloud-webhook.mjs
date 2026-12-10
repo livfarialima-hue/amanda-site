@@ -2867,7 +2867,7 @@ async function completeOpenAIActive({
     const selectedDeterministicReply = Boolean(
       semanticConfirmedDeterministicReply &&
         deterministicReplyCoversPatientQuestions(deterministicReplyResult, conversationAction) &&
-        (!unansweredPatientBlock.requiresContextualReply || Boolean(consultationBundle)),
+        (!unansweredPatientBlock.requiresContextualReply || Boolean(consultationBundle) || deterministicReplyResult?.model === 'deterministic-photo-price'),
     );
     const deterministicReplyContextMismatch = Boolean(
       deterministicReplyResult &&
