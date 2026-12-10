@@ -182,10 +182,11 @@ for (const scenario of ['remote_approved_text', 'remote_approved_audio', 'remote
   });
 }
 
-for (const scenario of ['photo_price_complete','hosted_photo_price_complete','photo_price_invalid_amount','photo_price_veto','audio_photo_price_complete']) {
+for (const scenario of ['photo_price_complete','composed_photo_price_complete','hosted_photo_price_complete','photo_price_invalid_amount','photo_price_veto','audio_photo_price_complete']) {
   test(`webhook preserves the whole text/photo/price turn: ${scenario}`, async t => {
     const settings={YCLOUD_WEBHOOK_SECRET:WEBHOOK_SECRET,YCLOUD_API_KEY:'synthetic',GOOGLE_SHEETS_WEBHOOK_URL:SHEETS_URL,
       GOOGLE_SHEETS_WEBHOOK_SECRET:'synthetic',WHATSAPP_AUTOMATION_MODE:'active',WHATSAPP_INBOUND_BACKGROUND_ENABLED:'true',
+      BRUNA_CONVERSION_EXPERIENCE_V1:scenario==='composed_photo_price_complete'?'enabled':'disabled',
       WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED:scenario.startsWith('audio_')?'true':'false',
       WHATSAPP_HUMAN_REPLY_GUARD_MS:'0',WHATSAPP_REPLY_DEBOUNCE_DETERMINISTIC_MS:'0',WHATSAPP_REPLY_DEBOUNCE_AI_MS:'0',
       OPENAI_API_KEY:'synthetic',WHATSAPP_ALERT_NUMBER:'+5511900000002',YCLOUD_ALERT_TEMPLATE_NAME:'synthetic_review',YCLOUD_ALERT_TEMPLATE_LANGUAGE:'pt_BR'};
@@ -209,9 +210,10 @@ for (const scenario of ['photo_price_complete','hosted_photo_price_complete','ph
         assert.ok(input.replyContract.unresolvedIntents.includes('photo_assessment_request'));
         assert.ok(input.replyContract.unresolvedIntents.includes('appearance_concerns'));
         assert.match(input.policyHints.deterministicReplyPreview,/não é um orçamento fechado/);
+        assert.equal(data.instructions.includes('serão anexados literalmente'),scenario==='composed_photo_price_complete');
         const veto=scenario.endsWith('veto'), invalidAmount=scenario.endsWith('invalid_amount');
         const preview=input.policyHints.deterministicReplyPreview;
-        const body=scenario==='hosted_photo_price_complete'
+        const body=scenario==='composed_photo_price_complete' ? 'Helena, as fotos podem contextualizar as queixas nas bochechas e perto da boca. A indicação e o orçamento individual dependem da consulta.' : scenario==='hosted_photo_price_complete'
           ? 'Helena, para você ter uma noção de valores, o lifting facial tem uma referência entre R$ 26 mil e R$ 42 mil.\n\nÉ uma referência para planejamento do valor global, não é um orçamento fechado. O valor individual é definido após avaliação, conforme o plano cirúrgico, a equipe, o hospital, a anestesia e os materiais. O orçamento discrimina esses componentes e o que é incluído ou cobrado à parte.\n\nAs fotos podem ajudar a contextualizar sua dúvida sobre as bochechas e as linhas perto da boca, mas não substituem a consulta para definir a indicação e o orçamento individual. Se quiser, posso te explicar como funciona a avaliação com a Dra. Amanda.'
           : `Helena, entendi o que você quer avaliar nas bochechas e perto da boca. As fotos podem contextualizar seu pedido; a indicação e o orçamento individual dependem da consulta.\n\n${preview}` + (invalidAmount ? ' Há uma taxa adicional de R$ 900.' : '');
         return new Response(JSON.stringify({model:'synthetic',output_text:JSON.stringify({route:veto?'human_review':'standard_reply',confidence:'high',automaticAllowed:!veto,urgent:false,

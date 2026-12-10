@@ -29,7 +29,8 @@
       "netlify/functions/human-resume.mjs",
       "netlify/functions/ycloud-webhook.mjs",
       "netlify/functions/lib/openai-shadow.mjs",
-      "netlify/functions/lib/conversation-guidelines.mjs"
+      "netlify/functions/lib/conversation-guidelines.mjs",
+      "scripts/check-bruna-model-live.mjs"
     ],
     "contracts": [
       "site-editorial-copy",
