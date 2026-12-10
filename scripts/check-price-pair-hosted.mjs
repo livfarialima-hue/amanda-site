@@ -33,7 +33,7 @@ function contradictsApprovedRemoteConsultation(reply) {
 // build. Netlify injects the secret; it never leaves the runtime except as the
 // Authorization header sent to the existing OpenAI endpoint.
 export async function checkBrunaModelLive({ env = process.env, manifest, fetchImpl = fetch, guidelinesMode = "full", compareGuidelines = false, technicalRetest = false } = {}) {
-  const comparisonBranch = compareGuidelines && env.CONTEXT === 'branch-deploy' &&
+  const comparisonBranch = env.CONTEXT === 'branch-deploy' &&
     env.BRANCH === 'bruna-fase4a-modular' && env.SITE_ID === 'c33facb6-eafc-4635-99d6-068bf8707227';
   const markedRelease = env.CONTEXT === 'production' && manifest?.pendingRelease?.liveModelCheckRequired === true;
   if (env.NETLIFY !== 'true' || (!comparisonBranch && !markedRelease)) {
