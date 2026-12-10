@@ -1993,7 +1993,8 @@
         "netlify/functions/lib/outbound-reply-gate.mjs",
         "netlify/functions/lib/human-resume-processor.mjs",
         "netlify/functions/ycloud-webhook.mjs",
-        "scripts/check-bruna-model-live.mjs"
+        "scripts/check-bruna-model-live.mjs",
+        "netlify/functions/lib/approved-price-timeout.mjs"
       ],
       "coveredPaths": [
         "campanhas/NORTE-ESTRATEGICO-GOOGLE-ADS.md",
@@ -2004,7 +2005,9 @@
         "netlify/functions/lib/semantic-reply-policy.mjs",
         "netlify/functions/lib/semantic-reply-policy.test.mjs",
         "netlify/functions/lib/conversation-guidelines.mjs",
-        "scripts/check-bruna-model-live.mjs"
+        "scripts/check-bruna-model-live.mjs",
+        "netlify/functions/lib/approved-price-timeout.mjs",
+        "netlify/functions/lib/approved-price-timeout.test.mjs"
       ],
       "requiredTestFiles": [
         "netlify/functions/lib/surgical-price-policy.test.mjs",
@@ -2012,7 +2015,8 @@
         "netlify/functions/lib/semantic-reply-policy.test.mjs",
         "netlify/functions/lib/price-holding-webhook.test.mjs",
         "netlify/functions/lib/human-resume-processor.test.mjs",
-        "scripts/check-bruna-model-live.test.mjs"
+        "scripts/check-bruna-model-live.test.mjs",
+        "netlify/functions/lib/approved-price-timeout.test.mjs"
       ],
       "requiredCommands": [
         "node --test netlify/functions/lib/surgical-price-policy.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs",

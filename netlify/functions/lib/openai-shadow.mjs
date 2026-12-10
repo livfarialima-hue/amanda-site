@@ -973,6 +973,7 @@ export function parseOpenAIShadowResponse(response, fallbackModel, options = {})
 
 export async function runOpenAIShadow(
   {
+    eventId,
     phone,
     opportunityId,
     professional,
@@ -1177,7 +1178,30 @@ export async function runOpenAIShadow(
       body.input = JSON.stringify(turn);
       request.body = JSON.stringify(body);
     }
-    const initialAttempt = await fetchAttempt(request, "initial");
+    if (controller.signal.aborted || Date.now() - startedAt >= BRUNA_CONVERSATION_TIMEOUT_MS) {
+      return result("failed", { errorCode: "timeout" });
+    }
+    const initialDeadline = () => {
+      const { coverage, turns } = fullConversation;
+      const firstContactVerified = Boolean(eventId && opportunityId && professional === "amanda" &&
+        durable?.opportunityId === opportunityId && durable.professional === professional &&
+        Array.isArray(durable.turns) && durable.coverage?.returnedTurns === durable.turns.length &&
+        durable.coverage.availableTurns === durable.turns.length && durable.coverage.omittedTurns === 0 &&
+        durable.coverage.excludedUnlinkedHumanTurns === 0 && durable.coverage.excludedUnlinkedLedgerTurns === 0 &&
+        coverage.status === "all_available" && !coverage.excludedUnlinkedHumanTurns &&
+        !coverage.excludedUnlinkedLedgerTurns && coverage.availableTurns === turns.length &&
+        turns.length <= 1 && turns.every(turn => turn.role === "patient" && turn.eventId === eventId &&
+          turn.text === text.trim() && ["unknown", "text"].includes(turn.messageType)));
+      return result("failed", { errorCode: "timeout", timeoutStage: "initial", firstContactVerified });
+    };
+    let initialAttempt;
+    try {
+      initialAttempt = await fetchAttempt(request, "initial");
+    } catch (error) {
+      if (controller.signal.aborted && error?.name === "AbortError") return initialDeadline();
+      throw error;
+    }
+    if (controller.signal.aborted && initialAttempt.attempt.outcome === "timeout") return initialDeadline();
     const { response, data: responseData } = initialAttempt;
 
     if (!response.ok) {
@@ -1194,6 +1218,11 @@ export async function runOpenAIShadow(
       });
     }
 
+    // The provider may finish parsing just as the local deadline expires.
+    if (controller.signal.aborted || Date.now() - startedAt >= BRUNA_CONVERSATION_TIMEOUT_MS) {
+      initialAttempt.attempt.outcome = "timeout";
+      return initialDeadline();
+    }
     const parseOptions = {
       writerPlan: shadow,
       deterministicUrgent,

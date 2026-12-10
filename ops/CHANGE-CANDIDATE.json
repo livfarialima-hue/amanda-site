@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE5A-FONTES",
-  "title": "Conferir a origem de entidades no envio",
+  "title": "Conferir as fontes no envio e preservar a faixa aprovada no timeout inicial",
   "status": "tested_local",
   "baseCommit": "b7bae540782c677126702e2d629b421ac027cc8d",
   "authorization": {
@@ -30,7 +30,10 @@
       "netlify/functions/ycloud-webhook.mjs",
       "netlify/functions/lib/openai-shadow.mjs",
       "netlify/functions/lib/conversation-guidelines.mjs",
-      "scripts/check-bruna-model-live.mjs"
+      "scripts/check-bruna-model-live.mjs",
+      "netlify/functions/lib/approved-price-timeout.mjs",
+      "netlify/functions/lib/approved-price-timeout.test.mjs",
+      "netlify/functions/lib/human-resume-queue.mjs"
     ],
     "contracts": [
       "site-editorial-copy",
@@ -254,7 +257,7 @@
   },
   "verification": {
     "status": "passed_local",
-    "comparison": "39/39 regressões, 17/17 cenários dirigidos e 2438/2438 testes locais. Um teste adicional de envio composto cobre seis combinações. O ensaio não usa o WhatsApp real.",
+    "comparison": "A suíte dirigida da exceção cobre prazo inicial, falha no histórico, retorno tardio, uso da fonte integral, transição de controle e deduplicação. O webhook assinado usa transporte simulado. A verificação com o modelo real continua independente.",
     "commands": [
       "npm.cmd test",
       "npm.cmd run architecture:check",
@@ -330,11 +333,12 @@
       "node --test netlify/functions/lib/conversation-archive-outbox.test.mjs netlify/functions/lib/appointment-confirmation.test.mjs",
       "node --test netlify/functions/lib/human-takeover.test.mjs",
       "node --test netlify/functions/lib/conversation-history.test.mjs apps-script/clinica-liv-leads/ConversationHistory.test.mjs netlify/functions/lib/openai-shadow.test.mjs netlify/functions/lib/human-resume-processor.test.mjs scripts/check-bruna-model-live.test.mjs",
-      "node --test netlify/functions/lib/surgical-price-policy.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs"
+      "node --test netlify/functions/lib/surgical-price-policy.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs",
+      "node --test netlify/functions/lib/approved-price-timeout.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs"
     ]
   },
   "externalChecksPending": [
-    "Sem autorização de publicação."
+    "Validar o candidato em ambiente hospedado antes da ativação. A exceção depende de WHATSAPP_APPROVED_PRICE_TIMEOUT_ENABLED=true."
   ],
   "rollback": {
     "local": "Descartar o candidato local.",
@@ -342,6 +346,6 @@
   },
   "monitoring": {
     "owner": "Daniel",
-    "window": "Repetir os seis cenários com o modelo real e conferir resposta sobre fotos, escopo da faixa e destino dos valores associados."
+    "window": "Cruzar o timeout da inferência com a seleção da faixa e o resultado do envio pelo identificador de correlação."
   }
 }

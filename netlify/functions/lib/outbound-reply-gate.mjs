@@ -884,6 +884,7 @@ export async function sendControlledPatientReply(
     selectedCopy,
     patientRelationship,
     parentEventId = eventId,
+    requireExactBody = false,
   },
   {
     sendYCloudPatientTextImpl = sendYCloudPatientText,
@@ -914,6 +915,9 @@ export async function sendControlledPatientReply(
     };
   }
 
+  if (requireExactBody && validation.body !== body) {
+    return {status:"blocked", gateResult:"blocked", errorCode:"approved_copy_changed"};
+  }
   const entityFailure = turnEntityFailure({body:validation.body,currentText,recentConversation,professional,procedure,contract:conversationAction?.replyContract,selectedCopy,patientRelationship,conversationAction});
   if (entityFailure) return {status:"blocked", gateResult:"blocked", errorCode:entityFailure};
 
