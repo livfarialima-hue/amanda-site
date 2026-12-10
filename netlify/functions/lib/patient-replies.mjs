@@ -348,6 +348,17 @@ function consultationDescription(procedure, procedureLabel) {
   ].join(" ");
 }
 
+export function consultationPlanningReply(procedure) {
+  if (procedure === "lifting_facial") {
+    return "Na consulta, você mostra à Dra. Amanda o que gostaria de mudar no rosto e quais traços quer preservar. Ela avalia o rosto e o pescoço e explica onde o lifting poderia melhorar o contorno e o que ele não mudaria. Se houver indicação, vocês conversam sobre como encaixar a recuperação na sua rotina e você recebe um orçamento individual para se planejar.";
+  }
+  const label = PROCEDURE_LABELS[procedure];
+  const opening = SENSITIVE_PROCEDURES.has(procedure) ? "Em uma conversa reservada, você" : "Na consulta, você";
+  return opening + " conta à Dra. Amanda o que gostaria de melhorar. Depois de examinar a região, ela explica " +
+    (label ? "se " + label + " faz sentido para o seu caso" : "quais opções fazem sentido para o seu caso") +
+    ", o que você pode esperar e como seria a recuperação. Se houver indicação de cirurgia, você recebe um orçamento individual para se planejar.";
+}
+
 export function buildConsultationInformationReply({
   patientName,
   siteResource,

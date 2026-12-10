@@ -80,3 +80,28 @@ test('the shared model consumer receives the same next-step permission without a
  await runOpenAIShadow({phone:'+5511900000000',text:'Excesso de pele',procedure:'lifting_facial',recentConversation:history,replyContract:a.replyContract},{env:{OPENAI_API_KEY:'synthetic',BRUNA_CONVERSION_EXPERIENCE_V1:'enabled'},fetchImpl:async(_url,options)=>{calls.push(JSON.parse(options.body));return new Response('{}');}});
  assert.equal(calls.length,1);assert.match(calls[0].input,/"consultationNextStep":"offer_availability"/);
 });
+
+test('accepted consultation explanation leads to selectable live options without booking', async () => {
+  const {planAutomation, enrichAutomationPlanFromConversation} = await import('./whatsapp-automation.mjs');
+  const {buildLiveConsultationOffer} = await import('./appointment-suggestions.mjs');
+  const {consultationPlanningReply} = await import('./patient-replies.mjs');
+  const {detectPatientAppointmentSelection} = await import('./appointment-confirmation.mjs');
+  const history = [patient('Gostaria de saber o valor de um lifting facial.'),
+    clinic('Se quiser, posso te explicar como funciona a avaliação com a Dra. Amanda.')];
+  const plan = enrichAutomationPlanFromConversation(planAutomation({text:'Claro',recentConversation:history}),history);
+  const a = act('Claro',{recentConversation:history,plan});
+  assert.equal(a.replyContract.offerLiveConsultationSlots,true);
+  const slot = {professional:'Dra. Amanda', room:'Sala 1', day:'segunda-feira', date:'14/12/2026', time:'14:00'};
+  const second = {...slot, time:'15:00'};
+  const offer = buildLiveConsultationOffer([slot,slot,{...slot,room:'Sala 2'},second]);
+  const body = consultationPlanningReply(plan.procedure) + '\n\n' + offer;
+  assert.match(body,/traços quer preservar/);
+  assert.match(body,/orçamento individual/);
+  assert.match(offer,/2\. segunda-feira \(14\/12\/2026\) às 15:00/);
+  assert.equal(classifyBrunaCta(offer),'availability_exploration');
+  assert.equal(validateOutboundReply({body,currentText:'Claro',recentConversation:history,conversationAction:a}).reason,'allowed');
+  assert.equal(detectPatientAppointmentSelection({currentText:'Prefiro a segunda opção',recentConversation:[...history,clinic(body)],at:'2026-12-10T12:00:00Z',professionalHint:'amanda'})?.scheduledTime,'15:00');
+  assert.match(buildLiveConsultationOffer([slot]),/Esse horário funciona/);
+  assert.equal(buildLiveConsultationOffer([{...slot,room:''}]),'');
+  assert.equal(act('Claro',{recentConversation:[...history,clinic(body)],plan}).replyContract.offerLiveConsultationSlots,false);
+});

@@ -27,6 +27,14 @@ export function turnEntityFailure({body,currentText,recentConversation,professio
   // Only the server-selected deterministic candidate for this turn may take this path.
   const source = selectedCopy && (professional || selectedCopy.scope === "clinic_identity") && selectedCopy.professional === professional && (selectedCopy.procedure || "") === (procedure || "")
     ? selectedCopy.suggestedReply : "";
+  // Live appointment slots are rendered by the server from Amanda's availability.
+  // Validate the preceding explanation independently, including model-written text.
+  if (selectedCopy?.liveOffer && professional === "amanda" && selectedCopy.professional === professional &&
+      (selectedCopy.procedure || "") === (procedure || "") && body.endsWith("\n\n" + selectedCopy.liveOffer)) {
+    const prefix = body.slice(0, -selectedCopy.liveOffer.length - 2);
+    return turnEntityFailure({body:prefix,currentText,recentConversation,professional,procedure,contract,
+      selectedCopy:{...selectedCopy,liveOffer:undefined},patientRelationship,conversationAction});
+  }
   if (source && body === source) return "";
   // A scoped quote can survive the addition of a separate paragraph or a neutral introduction.
   // Keep the whole source block (including price caveats) indivisible.

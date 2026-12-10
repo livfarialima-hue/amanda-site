@@ -3,7 +3,7 @@
   "changeId": "BRUNA-FASE5A-FONTES",
   "title": "Conferir a origem de entidades no envio",
   "status": "tested_local",
-  "baseCommit": "66d4ccab03ccb85d6b27b8d9d30975310e82bf3b",
+  "baseCommit": "b7bae540782c677126702e2d629b421ac027cc8d",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
