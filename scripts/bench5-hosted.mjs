@@ -19,6 +19,7 @@ const real=async(url,opts)=>{
   const request=JSON.parse(opts.body), input=JSON.parse(request.input);
   const res=await networkFetch(url,{...opts,headers:{'content-type':'application/json',authorization:'Bearer '+key}});
   const data=await res.clone().json();
+  if (!res.ok) note('provider_error',{status:res.status, code:/^[a-z_]{1,64}$/.test(data.error?.code) ? data.error.code : 'unknown',type:/^[a-z_]{1,64}$/.test(data.error?.type) ? data.error.type : 'unknown'});
   note('model',{model:data.model,status:res.status,scope:input.procedureContext,source:input.policyHints?.deterministicReplyCode,preview:input.policyHints?.deterministicReplyPreview,facts:input.approvedClinicalFacts?.topics});
   const output=data.output?.flatMap(x=>x.content||[]).find(x=>x.type==="output_text")?.text||data.output_text;
   if(output){try{const decision=JSON.parse(output);note("draft",{route:decision.route,code:decision.replyCode,body:decision.suggestedReply})}catch{}}
