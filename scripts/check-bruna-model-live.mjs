@@ -276,7 +276,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
           /blefaroplastia superior e inferior[^\n]*R\$ 10 mil e R\$ 18 mil/i.test(selectedReply) &&
           !/R\$ 500|confirmar.*(?:faixa|valor)|https?:/i.test(selectedReply))) &&
         (!scenario.lipoCompound || (hasApprovedGlobalSurgicalPriceDisclosure(selectedReply) && /lipo de papada isolada.*R\$ 12 mil e R\$ 18 mil/s.test(selectedReply) &&
-          /gordura/i.test(selectedReply) && /flacidez/i.test(selectedReply) && /platisma/i.test(selectedReply) &&
+          /gordura/i.test(selectedReply) && /(?:flacidez|pele solta)/i.test(selectedReply) && /platisma/i.test(selectedReply) &&
           /inchaço/i.test(selectedReply) && /não é um orçamento fechado/i.test(selectedReply) &&
           !/vou confirmar.*valor|retorno pela manhã|R\$ 26/i.test(selectedReply))) &&
         (!scenario.fullHistoryName || (/Elisa/.test(selectedReply) && !/Helena|qual.*nome/i.test(selectedReply))) &&

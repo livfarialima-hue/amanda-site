@@ -355,7 +355,7 @@ export function priceReviewInstructions({ contract, hints, relationship, urgent,
 }
 
 export function buildConversationInstructions(options) {
-  if (options?.mode === "modular") {
+  if (options?.mode === "modular" && options.conversionExperienceEnabled) {
     const review = priceReviewInstructions(options);
     if (review) return review;
   }
