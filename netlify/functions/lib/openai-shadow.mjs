@@ -1,3 +1,4 @@
+import { SURGICAL_PRICE_DISCLOSURE as literalPriceDisclosure } from './surgical-price-policy.mjs';
 import { reviewedProcedureAnswers } from "./procedure-answers.mjs";
 import manifest from "./bruna-policy/manifest.json" with { type: "json" };
 import { writerSchema, writerFacts, shadowWriter, writerGuardChange, writerGuardsAllow } from "./bruna-writer.mjs";
@@ -6,7 +7,7 @@ import { falseHumanIdentityReason, BRUNA_INTRODUCTION } from "./patient-facing-i
 import { createHash, randomUUID } from "node:crypto";
 import { normalizeAIUsage, summarizeAIExecution } from "./ai-usage.mjs";
 import { writeOperationalLog } from "./operational-log.mjs";
-import { ACTIVE_GUIDELINES_MODE, buildConversationInstructions } from "./conversation-guidelines.mjs";
+import { ACTIVE_GUIDELINES_MODE, buildConversationInstructions, priceReviewInstructions } from "./conversation-guidelines.mjs";
 import {
   BRUNA_CONVERSION_EXPERIENCE_VERSION,
   isBrunaConversionExperienceEnabled,
@@ -1217,6 +1218,18 @@ export async function runOpenAIShadow(
     if (!conversionExperienceEnabled || parsed.status !== "completed" ||
         parsed.decision?.route !== "standard_reply" || parsed.decision.confidence !== "high" ||
         !parsed.decision.automaticAllowed || parsed.decision.urgent) return parsed;
+
+    if (guidelinesMode === "modular" && normalizedReplyContract?.unresolvedIntents?.includes("photo_assessment_request") &&
+        priceReviewInstructions({ contract: normalizedReplyContract, hints: normalizedPolicyHints, relationship: normalizedPatientRelationship, urgent: deterministicUrgent, humanPending: hasPendingHumanObligation })) {
+      const decision = parsed.decision;
+      const paragraphs = normalizedPolicyHints.deterministicReplyPreview.split(/\n\s*\n/);
+      const index = paragraphs.indexOf(literalPriceDisclosure);
+      if (decision.professional !== "amanda" || decision.procedure !== "lifting_facial" ||
+          decision.replyCode !== "LIFTING-PRICE-RANGE-01" || index < 1 ||
+          !paragraphs[index - 1].includes("R$") || !decision.suggestedReply ||
+          /R\$|\d|\bmil\b/i.test(decision.suggestedReply)) return result("failed", { errorCode: "price_composition_invalid" });
+      decision.suggestedReply = [decision.suggestedReply, paragraphs[index - 1], literalPriceDisclosure].join("\n\n");
+    }
 
     const assess = value => assessReplyContinuity({ body: value, currentMessage: text, recentConversation: normalizedConversation });
     const continuity = assess(parsed.decision.suggestedReply);
