@@ -16,6 +16,10 @@ import { reviewedProcedureAnswers } from "./procedure-answers.mjs";
 import { buildAdministrativeSideAnswer, buildProcedureContinuationReply } from "./patient-replies.mjs";
 import { planAutomation, enrichAutomationPlanFromConversation } from "./whatsapp-automation.mjs";
 
+import { buildConsultationQuestionBundle } from "./consultation-question-bundle.mjs";
+import { deterministicReplyCoversPatientQuestions } from "./semantic-reply-policy.mjs";
+import { selectAppointmentSlots } from "./appointment-suggestions.mjs";
+
 const evalPath = fileURLToPath(
   new URL("./bruna-policy/conversation-evals.jsonl", import.meta.url),
 );
@@ -179,3 +183,67 @@ for (const scenario of scenarios) {
     }
   });
 }
+
+function conversionTurn(subject, previousReply, text) {
+  const recentConversation = [
+    { role: "user", source: "patient", text: subject },
+    { role: "assistant", source: "bruna", text: previousReply },
+  ];
+  const initial = planAutomation({ text, messageType: "text" });
+  const plan = enrichAutomationPlanFromConversation({ ...initial, currentText: text }, recentConversation);
+  const action = decideConversationAction({ text, recentConversation, plan, messageType: "text", conversionExperienceEnabled: true });
+  return { text, recentConversation, plan, action };
+}
+
+test("conversão: valor ambíguo após menção de consulta e cirurgia não autoriza uma faixa", () => {
+  const { plan, action } = conversionTurn("Quero saber sobre otoplastia.",
+    "Podemos falar da consulta de avaliação ou da cirurgia de otoplastia.", "E o valor?");
+  assert.doesNotMatch(plan.replyCode ?? "", /PRICE-RANGE|CONSULTA-INFO/, "O turno ainda não escolheu qual preço.");
+  assert.equal(action.replyContract.maxQuestions, 1);
+});
+
+test("conversão: preço explícito da consulta após falar de cirurgia mantém o objeto", () => {
+  const { plan, action } = conversionTurn("Quero saber sobre otoplastia.",
+    "Posso te orientar sobre a avaliação com a Dra. Amanda.", "Quanto custa a consulta?");
+  assert.equal(plan.replyCode, "AMANDA-CONSULTA-INFO-01");
+  assert.deepEqual(action.replyContract.unresolvedIntents, ["price_consultation"]);
+});
+
+test("conversão: consulta e lipo de papada isolada recebem as duas referências", () => {
+  const turn = conversionTurn("Estou pesquisando lipo de papada.",
+    "O que gostaria de saber?", "Quanto custa a consulta e quanto custa a lipo de papada isolada?");
+  const bundle = buildConsultationQuestionBundle(turn);
+  assert.ok(bundle?.priceAllowed);
+  assert.match(bundle.body, /R\$ 500/);
+  assert.match(bundle.body, /12 mil e R\$ 18 mil/);
+  assert.match(bundle.body, /não é um orçamento fechado/i);
+  assert.ok(validateOutboundReply({ body: bundle.body, currentText: turn.text,
+    recentConversation: turn.recentConversation, conversationAction: turn.action }).allowed);
+});
+
+test("conversão: preço isolado não resolve hospital e escolha de anestesia", () => {
+  const { plan, action } = conversionTurn("Estou considerando lifting facial.",
+    "O que gostaria de entender?", "Quanto custa o lifting facial, o hospital está incluído e qual anestesia eu vou receber?");
+  for (const intent of ["price_surgery", "lifting_hospital", "lifting_anesthesia"])
+    assert.ok(action.replyContract.unresolvedIntents.includes(intent), intent);
+  assert.equal(plan.replyCode, "LIFTING-PRICE-RANGE-01");
+  assert.equal(deterministicReplyCoversPatientQuestions({ decision: { replyCode: plan.replyCode } }, action), false);
+});
+
+test("conversão: agradecimento depois de uma referência encerra sem convite", () => {
+  const { action } = conversionTurn("Queria saber a faixa da otoplastia.",
+    "A faixa é uma referência para planejamento.", "Entendi, obrigada.");
+  assert.equal(action.action, "closed");
+  assert.equal(action.replyContract.allowCta, false);
+});
+
+test("conversão: pedido de horário aproveita a preferência já informada", () => {
+  const turn = conversionTurn("Quero uma avaliação para otoplastia.",
+    "Posso verificar horários?", "Tem horário esta semana? Consigo terça à tarde.");
+  assert.ok(turn.action.replyContract.unresolvedIntents.includes("scheduling"));
+  const slots = [
+    { day: "Terça-feira", date: "15/12/2026", time: "09:00" },
+    { day: "Terça-feira", date: "15/12/2026", time: "15:00" },
+  ];
+  assert.equal(selectAppointmentSlots(slots, turn.text)[0].time, "15:00");
+});
