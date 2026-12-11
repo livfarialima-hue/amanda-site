@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE6-CENARIOS",
   "title": "Fase 6: cenários, preço contextual e diferenciais da clínica",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "62d0b6ab441a8e232d850abd22a37362a91b29fc",
   "authorization": {
     "recording": "external_release_preflight",
@@ -27,7 +27,8 @@
       "netlify/functions/lib/consultation-question-bundle.mjs",
       "netlify/functions/lib/conversation-guidelines.mjs",
       "netlify/functions/lib/conversation-guidelines.test.mjs",
-      "netlify/functions/lib/gate-patterns.mjs"
+      "netlify/functions/lib/gate-patterns.mjs",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md"
     ],
     "contracts": [
       "change-governance",
@@ -123,15 +124,31 @@
       "node --test netlify/functions/lib/procedure-answers.test.mjs"
     ]
   },
-  "externalChecksPending": [
-    "Repetir na branch os 25 pares de perguntas gerais e individuais e o cenário de áudio após restringir a seleção do catálogo no risco vermelho."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o commit de testes.",
-    "production": "Sem publicação."
+    "production": "Restaurar o deploy 6b1b385dfce4be6872acd3d7, commit 62d0b6ab, e reconciliar a branch."
   },
   "monitoring": {
     "owner": "Daniel",
-    "window": "Revisão local antes de publicar."
+    "window": "Primeiro atendimento espontâneo elegível e próxima revisão semanal dos agendamentos."
+  },
+  "release": {
+    "approvedCommit": "0c3327dab472194fcc5d3c982c87c74fb3d3ee41",
+    "netlifyDeployId": "6b1b4b668025c58939f99164",
+    "publishedAt": "2026-12-11T01:06:20.056Z",
+    "verifiedAt": "2026-12-11T01:07:39.648Z",
+    "appsScriptVersion": 172,
+    "appsScriptVersionSource": "Registro canônico existente; Apps Script fora desta publicação.",
+    "drivePlanSha256": "e4c84db64765daaa753f253f5c695260633091df5a71550b5f6235059c81c87a",
+    "hostedTestDeployId": "6b1b4a4e4d53f151f22bcb51",
+    "localTestsPassed": 2635,
+    "webhook": {
+      "automationMode": "active",
+      "guidelinesMode": "modular",
+      "writerStage": "shadow",
+      "claimVerifierStage": "shadow",
+      "unsignedPostStatus": 401
+    }
   }
 }

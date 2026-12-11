@@ -1,5 +1,21 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Fase 6 · dúvidas gerais e indicação individual
+
+Em 10/12/2026 às 22h06 (São Paulo), o Netlify publicou o commit 0c3327dab472194fcc5d3c982c87c74fb3d3ee41 no deploy 6b1b4b668025c58939f99164. O webhook de produção confirmou automação ativa, modo modular, redação e verificador em sombra. Um POST vazio sem assinatura recebeu HTTP 401. O catálogo automático contém 37 respostas públicas e mantém as 43 internas reservadas à equipe.
+
+No ensaio hospedado, 25/25 perguntas gerais receberam resposta, 25/25 pedidos individuais foram para a equipe e 25/25 conclusões inseguras simuladas foram bloqueadas. A transcrição corrigida seguiu para revisão de agendamento. A suíte local passou em 2.635 testes. Ainda falta observar o primeiro atendimento espontâneo desta versão e medir o efeito sobre agendamentos. Base de reversão: commit 62d0b6ab, deploy 6b1b385dfce4be6872acd3d7.
+
+## Fase 5A · publicação pendente em 10/12/2026
+
+Os builds de produção 6b1b25c4fc880d59d823fae6 e 6b1b263f2592a6cfbf9334be receberam o commit autorizado cd978463. Ambos interromperam o primeiro cenário de preço pelo limite de 20 segundos. Os três áudios passaram em ambos. Produção observada em 06f770ce, deploy 6b1a9bfb5875239032943ece, com automação ativa, modo modular e redação em sombra. O candidato mantém 37 respostas automáticas e 43 exclusivas da equipe. O ensaio de branch passou em 33 conversas e sete entregas simuladas. A publicação depende da resolução do timeout.
+
+## Oferta de horários após interesse na avaliação
+
+Em 10/12/2026, foi publicada a explicação da consulta seguida de até dois horários disponíveis para a avaliação presencial com a Dra. Amanda. A oferta usa a grade da profissional e a disponibilidade da Sala 1. A confirmação segue o fluxo de agenda da equipe. Conferir as primeiras ofertas e escolhas em atendimentos espontâneos.
+
+Commit funcional 06f770ce, deploy 6b1a9bfb5875239032943ece. Referência de reversão 66d4ccab, deploy 6b19ddec2248bf892516e903.
+
 ## Fase 4B · redação em sombra no WhatsApp
 
 Em 09/12/2026, o webhook confirmou writerStage shadow no commit 771fbaa1, deploy 6b196391fec5c40f92496928. O observador roda após a aceitação da resposta de referência pelo provedor e só recebe capacidade de registrar métricas. O build passou em 32 cenários de decisão, 3 de áudio e nos dois ensaios sintéticos de redação. O catálogo automático contém 37 respostas; as 43 da equipe ficam fora. A primeira correlação natural entre envio e métrica segue pendente. Base de reversão: e3c40dba, deploy 6b195b943345b31babc35ae3.
