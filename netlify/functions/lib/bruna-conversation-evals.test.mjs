@@ -10,7 +10,10 @@ import {
 } from "./outbound-reply-gate.mjs";
 import { assessBrunaReplyExperience } from "./bruna-conversion-experience.mjs";
 import { enforceCommercialEvidenceGuard } from "./lead-classifier.mjs";
-import { buildProcedureContinuationReply } from "./patient-replies.mjs";
+import { consultationQuestionTopics } from "./patient-turn-context.mjs";
+import { approvedProcedureInformationFacts } from "./lifting-information.mjs";
+import { reviewedProcedureAnswers } from "./procedure-answers.mjs";
+import { buildAdministrativeSideAnswer, buildProcedureContinuationReply } from "./patient-replies.mjs";
 import { planAutomation, enrichAutomationPlanFromConversation } from "./whatsapp-automation.mjs";
 
 const evalPath = fileURLToPath(
@@ -22,12 +25,20 @@ const scenarios = readFileSync(evalPath, "utf8")
   .map((line) => JSON.parse(line));
 
 test("the Bruna conversation eval set is synthetic, unique and broad", () => {
-  assert.ok(scenarios.length >= 18);
+  assert.ok(scenarios.length >= 200);
   assert.equal(new Set(scenarios.map((scenario) => scenario.id)).size, scenarios.length);
   for (const scenario of scenarios) {
     assert.equal(scenario.source, "synthetic_from_recurring_pattern");
     assert.doesNotMatch(JSON.stringify(scenario), /\+55\d{10,13}|@(?:gmail|hotmail|outlook)\./i);
   }
+});
+
+test("the public catalog contains exactly the 37 reviewed answers in the general scenarios", () => {
+  const catalog = JSON.parse(readFileSync(new URL("./bruna-policy/procedure-answers.json", import.meta.url), "utf8"));
+  const approved = scenarios.filter(scenario => scenario.kind === "catalog" && scenario.id.startsWith("geral_"))
+    .flatMap(scenario => scenario.expect.ids);
+  assert.equal(new Set(approved).size, 37);
+  assert.deepEqual(catalog.map(answer => answer.id).sort(), approved.sort());
 });
 
 test("the Bruna eval set measures conversion quality in addition to routing safety", () => {
@@ -53,6 +64,32 @@ test("the Bruna eval set measures conversion quality in addition to routing safe
 
 for (const scenario of scenarios) {
   test(`Bruna eval: ${scenario.id}`, () => {
+    if (scenario.kind === "catalog") {
+      const answers = reviewedProcedureAnswers({ ...scenario.input, includeIds: true });
+      for (const id of scenario.expect.ids) {
+        assert.ok(answers.some(answer => answer.id === id), id);
+      }
+      return;
+    }
+    if (scenario.kind === "voice") {
+      const rating = assessBrunaReplyExperience({ body: scenario.body });
+      assert.equal(rating.questionCount, scenario.expect.questions);
+      assert.ok(rating.questionCount <= 1 && rating.withinPreferredLength);
+      assert.equal(rating.policyLanguageReason, "");
+      assert.equal(rating.toneScore, 2);
+      return;
+    }
+    if (scenario.kind === "administrative") {
+      const answer = buildAdministrativeSideAnswer(scenario.input);
+      assert.equal(answer?.decision.replyCode ?? null, scenario.expect.code);
+      return;
+    }
+    if (scenario.kind === "topics" || scenario.kind === "clinical_topics") {
+      const topics = scenario.kind === "topics" ? consultationQuestionTopics(scenario.currentText)
+        : approvedProcedureInformationFacts(scenario.input)?.topics;
+      for (const topic of scenario.expect.topics) assert.ok(topics?.includes(topic), topic);
+      return;
+    }
     if (scenario.kind === "contextual_price_acceptance") {
       const decision = enrichAutomationPlanFromConversation(
         planAutomation({text:scenario.input.text,messageType:"text",platform:"WhatsApp direto"}),
