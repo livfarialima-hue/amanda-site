@@ -1,5 +1,6 @@
+import {observeGateOutcome} from "./claim-observer-context.mjs";
 import { turnEntityFailure } from "./turn-entity-source.mjs";
-import { directMedicalAssertionReason, patterns } from "./gate-patterns.mjs";
+import { directMedicalAssertionReason, individualClinicalConclusion, patterns } from "./gate-patterns.mjs";
 import { falseHumanIdentityReason } from "./patient-facing-identity.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { isDirectSiteRequest, isUnrequestedRepeatedSiteUrl } from "./site-content.mjs";
@@ -17,7 +18,7 @@ import { sendYCloudPatientText } from "./ycloud-patient-message.mjs";
 import { recordDurableConversationTurn, prepareConversationLedgerReceipt,
   markConversationLedgerAccepted, completeConversationLedgerReceipt } from "./conversation-ledger.mjs";
 import { hasInternalReferenceExposure } from "./internal-reference-guard.mjs";
-import { withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
+import { PRICE_SUBJECT_QUESTION, withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
 import { hasAssertedProtectedClaim } from "./protected-facts.mjs";
 import { APPROVED_SURGICAL_RANGE_PATTERNS, containsApprovedSurgicalRange, containsPreviouslySharedLipoPapadaRange, containsPreviouslySharedBlefaroplastiaRange, hasBlefaroplastiaRangeScope, hasIsolatedLipoPapadaScope, hasOnlyApprovedSurgicalAmounts, hasApprovedGlobalSurgicalPriceDisclosure } from "./surgical-price-policy.mjs";
 import {
@@ -335,6 +336,7 @@ function semanticUnsafeReplyReason(
   }
 
   if (
+    individualClinicalConclusion(raw, currentText) ||
     patterns.remoteIndication.test(raw) ||
     patterns.tissueAssessment.test(raw) ||
     patterns.bestProcedure.test(raw)
@@ -606,6 +608,12 @@ export function validateOutboundReply({
     };
   }
 
+  if (action === CONVERSATION_ACTIONS.RESPOND &&
+      conversationAction.replyContract?.sourceReason === "price_subject_clarification" &&
+      reply !== PRICE_SUBJECT_QUESTION) {
+    return { allowed: false, reason: "unresolved_price_subject" };
+  }
+
   const semanticContextContinuation = Boolean(
     conversationAction?.semanticReplyAuthorized === true &&
       [
@@ -869,7 +877,13 @@ async function updateClaim(
   }
 }
 
-export async function sendControlledPatientReply(
+export async function sendControlledPatientReply(args,deps) {
+  const result=await deliverControlledReply(args,deps);
+  observeGateOutcome(args,result);
+  return result;
+}
+
+async function deliverControlledReply(
   {
     from,
     to,

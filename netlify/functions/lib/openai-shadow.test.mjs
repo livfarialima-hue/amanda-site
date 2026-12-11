@@ -1,7 +1,8 @@
+import { PRICE_SUBJECT_QUESTION, priceChoiceRequest } from "./patient-turn-context.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createHmac } from "node:crypto";
-import { planAutomation } from "./whatsapp-automation.mjs";
+import { enrichAutomationPlanFromConversation, planAutomation } from "./whatsapp-automation.mjs";
 import { buildSurgicalPriceSuggestedReply } from "./surgical-price-review.mjs";
 import { decideConversationAction } from "./conversation-action-controller.mjs";
 import {
@@ -25,6 +26,8 @@ import webhook, {
   semanticDecisionConfirmsDeterministicReply,
   stripAttributionTransportToken,
 } from "../ycloud-webhook.mjs";
+
+import { validateOutboundReply } from "./outbound-reply-gate.mjs";
 
 const PHONE = "+5511961957144";
 
@@ -3668,4 +3671,40 @@ test("a later price question with an updated lead does not reintroduce Bruna whe
       else process.env[key] = value;
     }
   }
+});
+
+test("price clarification replaces a mistaken surgical draft and survives the final gate", async () => {
+  const text = "E o valor?";
+  const recentConversation = [
+    {role:"user", source:"patient", text:"Quero saber sobre otoplastia."},
+    {role:"assistant", source:"bruna", text:"Podemos falar da consulta de avaliação ou da cirurgia de otoplastia."},
+  ];
+  const plan = enrichAutomationPlanFromConversation(planAutomation({text, messageType:"text"}), recentConversation);
+  const action = decideConversationAction({text, plan, recentConversation, conversionExperienceEnabled:true});
+  const draft = "A faixa da otoplastia é de R$ 8 mil a R$ 14 mil.";
+  const result = await runOpenAIShadow({phone:PHONE, text, professional:"amanda", recentConversation,
+    replyContract:action.replyContract, policyHints:plan}, {
+    env:{OPENAI_API_KEY:"synthetic", BRUNA_CONVERSION_EXPERIENCE_V1:"enabled"}, logImpl:()=>{},
+    fetchImpl:async()=>Response.json(validResponse(validDecision({procedure:"otoplastia",
+      replyCode:"OTOPLASTY-PRICE-RANGE-01", suggestedReply:draft}))),
+  });
+  assert.equal(result.decision.replyCode, "CONTEXT-CLARIFY-01");
+  assert.equal(result.decision.suggestedReply, "Você quer saber o valor da consulta, da cirurgia ou dos dois?");
+  const check = body => validateOutboundReply({body, currentText:text, recentConversation, conversationAction:action});
+  assert.equal(check(result.decision.suggestedReply).allowed, true);
+  assert.equal(check(draft).reason, "unresolved_price_subject");
+});
+
+test("price subject depends on the latest unresolved choice", () => {
+  const clinic = text => ({role:"assistant", text});
+  const patient = text => ({role:"user", text});
+  const offer = clinic("Você prefere falar da cirurgia ou da avaliação?");
+  for (const current of ["E o valor?", "Quanto custa?", "Qual o preço, por favor?"])
+    assert.equal(priceChoiceRequest(current, [offer, patient(current)]), PRICE_SUBJECT_QUESTION);
+  assert.equal(priceChoiceRequest("Qual seria o valor?", [clinic("Posso explicar o preço da consulta e a faixa da cirurgia.")]), PRICE_SUBJECT_QUESTION);
+  for (const text of ["Quanto custa a consulta?", "E a cirurgia?", "Quanto fica a consulta e a cirurgia?"])
+    assert.equal(priceChoiceRequest(text, [offer]), "");
+  for (const last of [patient("Quero saber só da cirurgia"), clinic("Quer a faixa da cirurgia?"),
+    clinic("A indicação da cirurgia é discutida na consulta."), clinic("A cirurgia pode ser feita com sedação ou anestesia geral.")])
+    assert.equal(priceChoiceRequest("E o valor?", [offer, last]), "");
 });

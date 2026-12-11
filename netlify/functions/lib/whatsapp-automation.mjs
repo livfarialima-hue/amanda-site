@@ -1,6 +1,6 @@
 import { isReactionMessageType } from "./inbound-message-kind.mjs";
 import { isProfessionalExperienceDetailRequest } from "./professional-fact-review.mjs";
-import { isClearInformationAcceptance, isAutomatedBusinessReply, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics, latestConsultationModality, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
+import { PRICE_SUBJECT_QUESTION, priceChoiceRequest, isClearInformationAcceptance, isAutomatedBusinessReply, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics, latestConsultationModality, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
 import { isAutomaticSurgicalPriceProcedure, containsApprovedSurgicalRange, resolveSurgicalPricePlan, resolveBundledSurgicalPricePlan, earPriceScope } from "./surgical-price-policy.mjs";
 import {
   hasRecentCommercialSolicitationContext,
@@ -313,6 +313,21 @@ export function enrichAutomationPlanFromConversation(
       ['consultation_question_bundle','consultation_information_request','price_without_confirmed_procedure'].includes(plan.reason)) {
     return {...plan, route:'standard_reply', reason:'open_question_for_ai', replyCode:null,
       professional:null, automaticAllowed:true};
+  }
+  const priceContextEligible = ["price_without_confirmed_procedure", "price_initial_information", "ai_safety_triage",
+    "open_question_for_ai", "outside_conservative_rules", "known_conversation_continuation"].includes(plan.reason) ||
+    /price_range_direct$/.test(plan.reason);
+  const choice = priceContextEligible && context.professional !== "daniel" && latestProfessional !== "" &&
+    priceChoiceRequest(plan.currentText, recentConversation);
+  if (choice === PRICE_SUBJECT_QUESTION) {
+    return {...plan, route:"standard_reply", reason:"price_subject_clarification", replyCode:"CONTEXT-CLARIFY-01",
+      procedure:null, automaticAllowed:true, priceClarification:"ambiguous"};
+  }
+  if (choice && (context.professional === "amanda" || latestProfessional === "amanda")) {
+    const questionTopics = consultationQuestionTopics(choice);
+    const bundledPricePlan = resolveBundledSurgicalPricePlan(choice, questionTopics, recentConversation);
+    return {...plan, route:"standard_reply", reason:"consultation_question_bundle", replyCode:"AMANDA-CONSULTA-BUNDLE-01",
+      automaticAllowed:true, professional:"amanda", procedure:bundledPricePlan?.procedure || null, questionTopics, bundledPricePlan};
   }
   if (plan.reason === 'consultation_question_bundle') {
     const bundledPricePlan = resolveBundledSurgicalPricePlan(plan.currentText, plan.questionTopics, recentConversation);

@@ -1875,8 +1875,6 @@
         "netlify/functions/lib/bruna-runtime.test.mjs",
         "netlify/functions/lib/bruna-writer.mjs",
         "netlify/functions/lib/bruna-writer.test.mjs",
-        "scripts/bench5-hosted.mjs",
-        "scripts/check-price-pair-hosted.mjs",
         "scripts/check-bruna-writer-hosted.mjs",
         "netlify/functions/lib/bruna-policy/style-examples.json"
       ],
@@ -1995,7 +1993,8 @@
         "netlify/functions/lib/outbound-reply-gate.mjs",
         "netlify/functions/lib/human-resume-processor.mjs",
         "netlify/functions/ycloud-webhook.mjs",
-        "scripts/check-bruna-model-live.mjs"
+        "scripts/check-bruna-model-live.mjs",
+        "netlify/functions/lib/approved-price-timeout.mjs"
       ],
       "coveredPaths": [
         "campanhas/NORTE-ESTRATEGICO-GOOGLE-ADS.md",
@@ -2006,7 +2005,9 @@
         "netlify/functions/lib/semantic-reply-policy.mjs",
         "netlify/functions/lib/semantic-reply-policy.test.mjs",
         "netlify/functions/lib/conversation-guidelines.mjs",
-        "scripts/check-bruna-model-live.mjs"
+        "scripts/check-bruna-model-live.mjs",
+        "netlify/functions/lib/approved-price-timeout.mjs",
+        "netlify/functions/lib/approved-price-timeout.test.mjs"
       ],
       "requiredTestFiles": [
         "netlify/functions/lib/surgical-price-policy.test.mjs",
@@ -2014,7 +2015,8 @@
         "netlify/functions/lib/semantic-reply-policy.test.mjs",
         "netlify/functions/lib/price-holding-webhook.test.mjs",
         "netlify/functions/lib/human-resume-processor.test.mjs",
-        "scripts/check-bruna-model-live.test.mjs"
+        "scripts/check-bruna-model-live.test.mjs",
+        "netlify/functions/lib/approved-price-timeout.test.mjs"
       ],
       "requiredCommands": [
         "node --test netlify/functions/lib/surgical-price-policy.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs",
@@ -2027,6 +2029,37 @@
       "liveSystems": [
         "Netlify",
         "GitHub"
+      ],
+      "requiresReadOnlyPreflight": true
+    },
+    {
+      "id": "bruna-claim-shadow",
+      "ownerFiles": [
+        "netlify/functions/lib/claim-shadow.mjs",
+        "netlify/functions/lib/claim-verifier.mjs"
+      ],
+      "consumerFiles": [
+        "netlify/functions/ycloud-webhook.mjs",
+        "netlify/functions/ycloud-recovery.mjs",
+        "netlify/functions/ycloud-recovery-background.mjs"
+      ],
+      "coveredPaths": [
+        "netlify/functions/lib/claim-shadow.mjs",
+        "netlify/functions/lib/claim-shadow.test.mjs",
+        "netlify/functions/lib/claim-verifier.mjs",
+        "netlify/functions/lib/claim-verifier.test.mjs",
+        "netlify/functions/lib/bruna-policy/manifest.json",
+        "netlify/functions/ycloud-recovery.mjs",
+        "netlify/functions/ycloud-recovery-background.mjs",
+        "netlify/functions/lib/claim-observer-context.mjs",
+        "netlify/functions/human-resume-background.mjs"
+      ],
+      "requiredTestFiles": [
+        "netlify/functions/lib/claim-shadow.test.mjs",
+        "netlify/functions/lib/claim-verifier.test.mjs"
+      ],
+      "requiredCommands": [
+        "node --test netlify/functions/lib/claim-shadow.test.mjs netlify/functions/lib/claim-verifier.test.mjs netlify/functions/lib/inbound-recovery-runtime.test.mjs netlify/functions/lib/procedure-answers.test.mjs"
       ],
       "requiresReadOnlyPreflight": true
     }

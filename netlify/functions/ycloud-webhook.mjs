@@ -4116,6 +4116,7 @@ export async function handleYCloudWebhook(
       ...BRUNA_RUNTIME_VERSION,
       guidelinesMode: ACTIVE_GUIDELINES_MODE,
       writerStage: policyManifest.writerStage,
+      claimVerifierStage: policyManifest.claimVerifierStage,
       apiKeyConfigured: Boolean(process.env.YCLOUD_API_KEY),
       signatureProtection: webhookSecret ? "active" : "setup_pending",
       sheetsWebhookConfigured: Boolean(

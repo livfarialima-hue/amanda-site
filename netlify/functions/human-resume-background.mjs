@@ -1,3 +1,4 @@
+import {runWithClaimShadow} from "./lib/claim-shadow.mjs";
 import { timingSafeEqual } from "node:crypto";
 import { allowsPatientSideEffects } from "./lib/automation-mode.mjs";
 import { isHumanResumeBackgroundEnabled } from "./lib/human-resume-dispatch.mjs";
@@ -14,7 +15,7 @@ export async function handleHumanResumeBackground(request, { env = process.env, 
     return new Response("unauthorized", { status: 401 });
   }
   if (!allowsPatientSideEffects(env.WHATSAPP_AUTOMATION_MODE) || !isHumanResumeBackgroundEnabled(env)) return new Response(null, { status: 204 });
-  await runBatchImpl();
+  await runWithClaimShadow(runBatchImpl);
   return new Response(null, { status: 204 });
 }
 
