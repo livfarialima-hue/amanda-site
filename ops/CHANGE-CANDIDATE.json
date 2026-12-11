@@ -50,7 +50,9 @@
       "netlify/functions/lib/ycloud-review-alert.test.mjs",
       "ops/CHANGE-CANDIDATE.json",
       "ops/IMPACT-REGISTRY.json",
-      "scripts/check-bruna-model-live.mjs"
+      "scripts/check-bruna-model-live.mjs",
+      "netlify/functions/lib/semantic-reply-policy.mjs",
+      "netlify/functions/lib/semantic-reply-policy.test.mjs"
     ],
     "contracts": [
       "change-governance",
@@ -132,7 +134,7 @@
   },
   "verification": {
     "status": "passed_local",
-    "comparison": "2642 testes locais aprovados. Apresentação curta, consulta online, composição da faixa, timeout, explicação da papada e continuidade do pedido de horários. Ensaio hospedado da árvore 703b1e22 no Netlify (6b1bf9282074a254825e73d7): 5/5 cenários sintéticos com gpt-6.1-sol, entre 7874 e 10960 ms. A verificação da apresentação foi atualizada para o texto revisado. Build interrompido antes da publicação.",
+    "comparison": "2642 testes locais aprovados. Apresentação curta, consulta online, composição da faixa, timeout, explicação da papada e continuidade do pedido de horários. Ensaio hospedado da árvore 703b1e22 no Netlify (6b1bf9282074a254825e73d7): 5/5 cenários sintéticos com gpt-6.1-sol, entre 7874 e 10960 ms. A verificação da apresentação foi atualizada para o texto revisado. Build interrompido antes da publicação. A publicação de 5aaa8e00 foi bloqueada pelo teste de abertura facial: rótulo duplicado. O candidato preserva a abertura aprovada e normaliza o rótulo antigo. Correção aprovada em 2643 testes locais e três cenários sintéticos hospedados com o modelo real (6b1bfc0bee270d2ce55f1f8a): faixa de lifting, abertura facial e cervical.",
     "commands": [
       "git diff --check",
       "npm.cmd run architecture:check",

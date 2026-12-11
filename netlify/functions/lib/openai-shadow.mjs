@@ -492,7 +492,7 @@ export function applyFirstReplyGreetingGuard(
     body = `${introduction} ${body}`.trim();
   }
 
-  body = body.replace(/(Bruna, assistente) virtual(?= da Cl[ií]nica)/iu, "$1");
+  body = body.replace(/Bruna, (?:assistente virtual|concierge)(?= da Cl[ií]nica)/iu, "Bruna, assistente");
   if (!knownPatient && !/\bassistente\b/iu.test(body)) {
     body = body.replace(/\b((?:eu\s+sou|aqui\s+[ée])\s+(?:a\s+)?Bruna)\b/iu, "$1, assistente");
   }
