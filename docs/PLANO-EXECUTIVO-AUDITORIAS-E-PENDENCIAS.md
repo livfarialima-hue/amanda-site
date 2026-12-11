@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Revisão da amostra semanal da Bruna
+
+Em 11/12/2026 às 10h44 (São Paulo), o Netlify publicou o commit 1057ec7a3f3ed21d5463fa1e6a6aa65ecd5b0e7f no deploy 6b1bfcfcb7595cce5137d35e. A Bruna usa a apresentação aprovada nas aberturas de campanha, contextualiza os diferenciais e evita repetir o convite de agenda. O webhook confirmou automação ativa, modo modular, catálogo ativo, redação e verificação de conteúdo em sombra. A requisição sem assinatura recebeu HTTP 401. O catálogo público continua com 37 respostas e as 43 internas permanecem exclusivas da equipe. A suíte local passou em 2.643 testes. Acompanhar na próxima amostra real a continuidade após o pedido de horários. Versão funcional anterior para reversão: 8ddaaae2.
+
 ## Fase 6 · cobertura por família e modos das capacidades
 
 Em 10/12/2026 às 22h52 (São Paulo), o Netlify publicou o commit 8ddaaae2890557acafe84539d584adf824aada61, deploy 6b1b561695d70c9e56b53c21. O build de produção passou com o teste de lipo de papada isolada corrigido para reconhecer “pele flácida”. O webhook confirmou automação ativa, modo modular, catálogo ativo, redação e verificador em sombra. Um POST sem assinatura recebeu HTTP 401. O catálogo contém 37 respostas públicas e as 43 internas seguem reservadas à equipe. A suíte local passou em 2.637 testes. A matriz cobre 81 configurações e a baseline protege 200 cenários. A calibração da naturalidade depende de notas humanas. Base de reversão publicada: 0c3327da, deploy 6b1b4b668025c58939f99164.

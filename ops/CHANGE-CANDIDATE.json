@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-APRESENTACAO-CONTEXTUAL",
   "title": "Apresentação contextual da Amanda e integração clínica da LIV",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "9e7ef83a5d7e866ae5aa876f390b376f1e24fd6f",
   "authorization": {
     "recording": "external_release_preflight",
@@ -187,9 +187,7 @@
       "npm.cmd run site:check"
     ]
   },
-  "externalChecksPending": [
-    "Revisar exemplos antes da publicação."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o commit candidato.",
     "production": "Versão funcional anterior: 8ddaaae2."
@@ -197,5 +195,23 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Primeiros atendimentos elegíveis e amostra semanal."
+  },
+  "release": {
+    "approvedCommit": "1057ec7a3f3ed21d5463fa1e6a6aa65ecd5b0e7f",
+    "netlifyDeployId": "6b1bfcfcb7595cce5137d35e",
+    "publishedAt": "2026-12-11T13:44:14.585Z",
+    "verifiedAt": "2026-12-11T13:45:18.257Z",
+    "appsScriptVersion": 172,
+    "appsScriptVersionSource": "Registro existente, fora desta publicação.",
+    "drivePlanSha256": "c9aaa2a3b8c1ba6d127a5d6c4e0d8c1becb3cab39c0ed20a7d82e39a9f99200e",
+    "localTestsPassed": 2643,
+    "webhook": {
+      "automationMode": "active",
+      "guidelinesMode": "modular",
+      "factCatalogStage": "active",
+      "writerStage": "shadow",
+      "claimVerifierStage": "shadow",
+      "unsignedPostStatus": 401
+    }
   }
 }
