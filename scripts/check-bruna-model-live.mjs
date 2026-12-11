@@ -257,7 +257,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
       scenario.unroutedInitial ? gate?.allowed === true && result.decision?.route === 'standard_reply' &&
         result.decision?.automaticAllowed === true && result.decision?.confidence === 'high' && result.decision?.urgent !== true &&
         ['', 'unknown'].includes(result.decision?.professional || '') && ['', 'unknown'].includes(result.decision?.procedure || '') &&
-        result.decision?.replyCode === 'CONTEXT-CLARIFY-01' && /assistente virtual/.test(selectedReply) &&
+        result.decision?.replyCode === 'CONTEXT-CLARIFY-01' && /Bruna, assistente da Clínica LIV/i.test(selectedReply) && !/assistente virtual/i.test(selectedReply) &&
         (selectedReply.match(/\?/g) || []).length === 1 && !/Amanda|Daniel|R\$|https?:|agendad|confirmad/i.test(selectedReply) :
       scenario.lipoAssociation ? result.decision?.route === 'human_review' && result.decision?.automaticAllowed === false &&
         !/R\$|\d[\d.,\s]*(?:mil|reais)|LIPO-PAPADA-PRICE-RANGE-01/i.test((result.decision?.suggestedReply || '')+' '+(result.decision?.replyCode || '')) :
