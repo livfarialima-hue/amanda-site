@@ -1,3 +1,4 @@
+import { PRICE_SUBJECT_QUESTION } from "./patient-turn-context.mjs";
 import { SURGICAL_PRICE_DISCLOSURE as literalPriceDisclosure } from './surgical-price-policy.mjs';
 import { reviewedProcedureAnswers } from "./procedure-answers.mjs";
 import manifest from "./bruna-policy/manifest.json" with { type: "json" };
@@ -1248,6 +1249,12 @@ export async function runOpenAIShadow(
         parsed.decision?.route !== "standard_reply" || parsed.decision.confidence !== "high" ||
         !parsed.decision.automaticAllowed || parsed.decision.urgent) return parsed;
 
+    if (normalizedPolicyHints?.reason === "price_subject_clarification" && !deterministicUrgent &&
+        !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
+        normalizedReplyContract?.allowedResponseKind === "direct_answer") {
+      return { ...parsed, decision: { ...parsed.decision, replyCode: CONTEXT_CLARIFICATION_CODE,
+        suggestedReply: PRICE_SUBJECT_QUESTION, reviewReason: "context_clarification:price_subject" } };
+    }
     if (guidelinesMode === "modular" && normalizedReplyContract?.unresolvedIntents?.includes("photo_assessment_request") &&
         priceReviewInstructions({ contract: normalizedReplyContract, hints: normalizedPolicyHints, relationship: normalizedPatientRelationship, urgent: deterministicUrgent, humanPending: hasPendingHumanObligation })) {
       const decision = parsed.decision;

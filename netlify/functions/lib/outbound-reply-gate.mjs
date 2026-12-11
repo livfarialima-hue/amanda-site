@@ -18,7 +18,7 @@ import { sendYCloudPatientText } from "./ycloud-patient-message.mjs";
 import { recordDurableConversationTurn, prepareConversationLedgerReceipt,
   markConversationLedgerAccepted, completeConversationLedgerReceipt } from "./conversation-ledger.mjs";
 import { hasInternalReferenceExposure } from "./internal-reference-guard.mjs";
-import { withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
+import { PRICE_SUBJECT_QUESTION, withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
 import { hasAssertedProtectedClaim } from "./protected-facts.mjs";
 import { APPROVED_SURGICAL_RANGE_PATTERNS, containsApprovedSurgicalRange, containsPreviouslySharedLipoPapadaRange, containsPreviouslySharedBlefaroplastiaRange, hasBlefaroplastiaRangeScope, hasIsolatedLipoPapadaScope, hasOnlyApprovedSurgicalAmounts, hasApprovedGlobalSurgicalPriceDisclosure } from "./surgical-price-policy.mjs";
 import {
@@ -605,6 +605,12 @@ export function validateOutboundReply({
       allowed: false,
       reason: "conversation_action_blocks_reply",
     };
+  }
+
+  if (action === CONVERSATION_ACTIONS.RESPOND &&
+      conversationAction.replyContract?.sourceReason === "price_subject_clarification" &&
+      reply !== PRICE_SUBJECT_QUESTION) {
+    return { allowed: false, reason: "unresolved_price_subject" };
   }
 
   const semanticContextContinuation = Boolean(

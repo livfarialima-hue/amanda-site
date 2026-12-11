@@ -24,6 +24,39 @@ const CONSULTATION_COST_PATTERN = new RegExp(
   `(?:${PRICE_AMOUNT_PATTERN.source}|\\b(?:tem\\s+custo|cobr(?:a|am|ado|ada|ados|adas|ar))\\b).{0,45}\\b(?:consulta|teleconsulta|avalia[cç][aã]o)\\b|` +
   `\\b(?:consulta|teleconsulta|avalia[cç][aã]o)\\b.{0,45}(?:${PRICE_AMOUNT_PATTERN.source}|\\b(?:tem\\s+custo|cobr(?:a|am|ado|ada|ados|adas|ar))\\b)`, "i");
 
+export const PRICE_SUBJECT_QUESTION = "Você quer saber o valor da consulta, da cirurgia ou dos dois?";
+
+export function priceChoiceRequest(text, history = []) {
+  const fold = value => String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  const request = fold(text);
+  const barePrice = /^(?:e\s+)?(?:(?:qual\s+(?:(?:e|seria)\s+)?)?(?:(?:o|os|esse|esses)\s+)?(?:valor(?:es)?|precos?|custo|orcamento)|quanto\s+(?:custa|fica|sai|e))(?:[, ]+por favor)?[?!. ]*$/.test(request);
+  const turns = history.filter(turn => turn?.text?.trim());
+  let last = turns.at(-1);
+  const clinic = turn => turn?.role === "assistant" || ["bruna", "human", "equipe_humana", "human_team"].includes(turn?.source);
+  if (!clinic(last) && fold(last?.text) === request) last = turns.at(-2);
+  if (!clinic(last)) return "";
+  if (fold(last.text) === fold(PRICE_SUBJECT_QUESTION)) {
+    const picked = request.replace(/[.!?,]+$/g, "").trim();
+    if (/^(?:a |da |so (?:a |da )?)?(?:consulta|avaliacao)$/.test(picked)) return "Qual o valor da consulta?";
+    if (/^(?:a |da |so (?:a |da )?)?(?:cirurgia|operacao)$/.test(picked)) return "Qual o valor da cirurgia?";
+    if (/^(?:os dois|ambos|as duas|ambas)$/.test(picked)) return "Qual o valor da consulta e da cirurgia?";
+  }
+  if (!barePrice) return "";
+  // A previous explanation of surgery at the consultation is not a choice.
+  const clauses = fold(last.text).replace(/\b(dra?)\./g, "$1").split(/[.!?;\n]+/).filter(part => part.trim());
+  const offer = clauses.at(-1) || "";
+  const options = offer.split(/,|\b(?:ou|e)\b/);
+  // Require a choice or a parallel offer, not a settled price and a new topic.
+  if (/^(?:(?:a |sua )?(?:consulta|teleconsulta|avaliacao)\b|(?:posso|podemos) (?:explicar|falar|informar) (?:sobre |o valor d)?a (?:consulta|avaliacao)\b)/.test(offer.trim()) && !/\b(?:cirurgia|cirurgico|procedimento|lifting|otoplastia|blefaroplastia|lipo|mastopexia)\b/.test(offer) && !/\b(?:nao|operar|recuperacao|remedio|exame|retorno)\b/.test(offer)) {
+    return /\b(?:online|teleconsulta|videochamada)\b/.test(offer) ? "Qual o valor da consulta online?" : "Qual o valor da consulta?";
+  }
+  if (!/\bou\b/.test(offer) && !/\b(?:podemos falar|posso (?:explicar|falar|informar)|quer saber)\b/.test(offer)) return "";
+  const consultation = part => /\b(?:consulta|avaliacao|teleconsulta)\b/.test(part);
+  const surgery = part => /\b(?:cirurgia|procedimento|lifting|otoplastia|blefaroplastia|lipo|mastopexia|abdominoplastia)\b/.test(part);
+  return options.some(part => consultation(part) && !surgery(part)) &&
+    options.some(part => surgery(part) && !consultation(part)) ? PRICE_SUBJECT_QUESTION : "";
+}
+
 export function isPriceAmountInquiry(text) {
   return PRICE_AMOUNT_PATTERN.test(String(text || "").normalize("NFD").replace(/\p{M}/gu, "").replace(/\ba todo custo\b/gi, ""));
 }

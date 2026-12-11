@@ -247,3 +247,27 @@ test("conversão: pedido de horário aproveita a preferência já informada", ()
   ];
   assert.equal(selectAppointmentSlots(slots, turn.text)[0].time, "15:00");
 });
+
+test("conversão: escolha depois de esclarecer o preço segue a fonte escolhida", () => {
+  const question = "Você quer saber o valor da consulta, da cirurgia ou dos dois?";
+  for (const [selection, consultation, surgery] of [
+    ["Da consulta", true, false], ["Da cirurgia", false, true], ["Os dois", true, true],
+  ]) {
+    const turn = conversionTurn("Estou pesquisando otoplastia.", question, selection);
+    const bundle = buildConsultationQuestionBundle(turn);
+    assert.ok(bundle, selection);
+    assert.equal(bundle.body.includes("R$ 500"), consultation, selection);
+    assert.equal(bundle.body.includes("14 mil"), surgery, selection);
+    const check = validateOutboundReply({ body:bundle.body, currentText:selection,
+      recentConversation:turn.recentConversation, conversationAction:turn.action });
+    assert.equal(check.allowed, true, selection + ": " + check.reason);
+  }
+});
+
+test("conversão: valor sem complemento retoma a consulta presencial mais recente", () => {
+  const turn = conversionTurn("Quero saber sobre otoplastia.",
+    "A consulta com a Dra. Amanda é presencial.", "E o valor?");
+  const bundle = buildConsultationQuestionBundle(turn);
+  assert.match(bundle.body, /consulta presencial.*R\$ 500/i);
+  assert.doesNotMatch(bundle.body, /mil/);
+});

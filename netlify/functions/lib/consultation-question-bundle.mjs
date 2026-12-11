@@ -1,4 +1,4 @@
-import { consultationQuestionTopics } from './patient-turn-context.mjs';
+import { PRICE_SUBJECT_QUESTION, consultationQuestionTopics, priceChoiceRequest } from './patient-turn-context.mjs';
 import { resolveBundledSurgicalPricePlan } from './surgical-price-policy.mjs';
 import { AMANDA_CONSULTATION_PRICE_REPLY, AMANDA_CONSULTATION_PAYMENT_REPLY, AMANDA_PRIVATE_REIMBURSEMENT_REPLY, AMANDA_REMOTE_CONSULTATION_REPLY, AMANDA_REMOTE_CONSULTATION_PRICE_REPLY } from './patient-replies.mjs';
 import { buildSurgicalPriceSuggestedReply } from './surgical-price-review.mjs';
@@ -13,9 +13,11 @@ export const CONSULTATION_BUNDLE_CODE = 'AMANDA-CONSULTA-BUNDLE-01';
 export function buildConsultationQuestionBundle({plan, text = '', recentConversation = [], patientName = '', introduceBruna = false}) {
   if (plan?.reason !== CONSULTATION_BUNDLE_REASON) return null;
   if (plan.professional && plan.professional !== 'amanda') return null;
-  const topics = consultationQuestionTopics(text);
-  if (topics.length < 2) return null;
-  const pricePlan = resolveBundledSurgicalPricePlan(text, topics, recentConversation);
+  const choice = priceChoiceRequest(text, recentConversation);
+  const resolvedText = choice && choice !== PRICE_SUBJECT_QUESTION ? choice : text;
+  const topics = consultationQuestionTopics(resolvedText);
+  if (!topics.length || (topics.length < 2 && resolvedText === text)) return null;
+  const pricePlan = resolveBundledSurgicalPricePlan(resolvedText, topics, recentConversation);
   const pendingDetails = [];
   const remoteConsultation = topics.includes('remote_consultation');
   if (topics.includes('reimbursement_document')) pendingDetails.push('a emissão do relatório para solicitar reembolso, além da nota fiscal');
