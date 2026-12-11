@@ -124,7 +124,7 @@
     ]
   },
   "externalChecksPending": [
-    "Revisar o candidato conjunto antes da validação hospedada e de qualquer publicação."
+    "Repetir na branch os 25 pares de perguntas gerais e individuais e o cenário de áudio após restringir a seleção do catálogo no risco vermelho."
   ],
   "rollback": {
     "local": "Reverter o commit de testes.",

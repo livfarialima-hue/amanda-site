@@ -1068,6 +1068,25 @@ export async function runOpenAIShadow(
     recentConversation: normalizedConversation,
   });
   const explicitResourceRequest = isDirectSiteRequest(text);
+  const canUseProcedureAnswers = professional === "amanda" && !deterministicUrgent &&
+    !hasPendingHumanObligation && !normalizedPatientRelationship.hasPendingHumanTask &&
+    normalizedPatientRelationship.state !== "active_postop" &&
+    !["active_care", "pause", "closed"].includes(normalizedReplyContract?.stage);
+  let procedureAnswers = canUseProcedureAnswers
+    ? reviewedProcedureAnswers({text, procedure, recentConversation: normalizedConversation, includeIds: writerStage === "shadow"})
+    : [];
+  const redRisk = normalizedReplyContract?.risk === "red";
+  if (redRisk) {
+    const generalTurn = normalizedReplyContract.owner === "bruna" &&
+      normalizedReplyContract.allowedResponseKind === "direct_answer" &&
+      ["discovery", "research", "consideration"].includes(normalizedReplyContract.stage) &&
+      normalizedPolicyHints?.route === "standard_reply" &&
+      ["open_question_for_ai", "ai_safety_triage", "known_procedure"].includes(normalizedPolicyHints.reason);
+    const exactQuestion = value => String(value).trim().toLowerCase().replace(/\s+/gu, " ").replace(/[?.!]+$/u, "");
+    procedureAnswers = generalTurn
+      ? procedureAnswers.filter(item => exactQuestion(item.question) === exactQuestion(text))
+      : [];
+  }
   const siteResource =
     normalizedPatientRelationship.hasPendingHumanTask
       ? null
@@ -1114,7 +1133,9 @@ export async function runOpenAIShadow(
           currentText:text, professional, procedure, siteResource, recentConversation:normalizedConversation,
           hasSite: Boolean(siteResource), hasKnowledge: Boolean(normalizedLearningContext.candidates.length || normalizedLearningContext.pendingQuestion),
           urgent: deterministicUrgent, humanPending: hasPendingHumanObligation,
-        }),
+        }) + (redRisk && procedureAnswers.length
+          ? "\nA pergunta atual corresponde integralmente a uma pergunta geral aprovada. Se o histórico e as regras do turno permitirem, responda com o texto de reviewedProcedureAnswers, mantendo todas as ressalvas. Indicação individual e cuidado ativo seguem para a equipe."
+          : ""),
         input: JSON.stringify({
           source: String(platform || "WhatsApp direto"),
           procedureContext: limitText(procedure, 100),
@@ -1129,11 +1150,7 @@ export async function runOpenAIShadow(
           priorInteractionKnown:
             priorInteractionKnown === true,
           approvedKnowledge: normalizedLearningContext.candidates,
-          reviewedProcedureAnswers: professional === "amanda" && !hasPendingHumanObligation &&
-            !normalizedPatientRelationship.hasPendingHumanTask &&
-            normalizedReplyContract?.risk !== "red" &&
-            !["active_care", "pause", "closed"].includes(normalizedReplyContract?.stage)
-            ? reviewedProcedureAnswers({text, procedure, recentConversation: normalizedConversation, includeIds: writerStage === "shadow"}) : [],
+          reviewedProcedureAnswers: procedureAnswers,
           approvedClinicalFacts,
           procedureReplyExamples: approvedClinicalFacts?.facts.map(fact => procedureReplyExample(fact, procedure)).filter(Boolean) || [],
           pendingUnknownQuestion:
