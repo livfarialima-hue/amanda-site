@@ -13,7 +13,7 @@ test('current reference explains the global scope and the individually itemized 
   assert.match(SURGICAL_PRICE_DISCLOSURE, /planejamento do valor global/);
   assert.match(SURGICAL_PRICE_DISCLOSURE, /equipe, o hospital, a anestesia e os materiais/);
   assert.match(SURGICAL_PRICE_DISCLOSURE, /discrimina esses componentes/);
-  assert.match(SURGICAL_PRICE_DISCLOSURE, /incluído ou cobrado à parte/);
+  assert.match(SURGICAL_PRICE_DISCLOSURE, /escolha do hospital pode alterar o valor/);
   assert.equal(hasApprovedGlobalSurgicalPriceDisclosure(SURGICAL_PRICE_DISCLOSURE), true);
 });
 

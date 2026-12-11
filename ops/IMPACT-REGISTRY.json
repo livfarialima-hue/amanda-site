@@ -662,7 +662,10 @@
         "netlify/functions/lib/bruna-policy/procedure-answers.json",
         "netlify/functions/lib/procedure-answers.mjs",
         "netlify/functions/lib/procedure-answers.test.mjs",
-        "netlify/functions/lib/turn-entity-source.mjs"
+        "netlify/functions/lib/professional-fact-review.mjs",
+        "netlify/functions/lib/professional-fact-review.test.mjs",
+        "netlify/functions/lib/turn-entity-source.mjs",
+        "netlify/functions/lib/ycloud-review-alert.test.mjs"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/Code.schema.test.mjs",
@@ -699,6 +702,7 @@
         "netlify/functions/lib/inbound-burst-context.test.mjs",
         "netlify/functions/lib/interaction-continuity.test.mjs",
         "netlify/functions/lib/knowledge-learning.test.mjs",
+        "netlify/functions/lib/professional-fact-review.test.mjs",
         "netlify/functions/lib/openai-shadow.test.mjs",
         "netlify/functions/lib/outbound-reply-gate.test.mjs",
         "netlify/functions/lib/overnight-webhook.test.mjs",
@@ -741,7 +745,8 @@
         "npm.cmd run architecture:check",
         "npm.cmd test",
         "node --test netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
-        "node --test netlify/functions/lib/procedure-answers.test.mjs"
+        "node --test netlify/functions/lib/procedure-answers.test.mjs",
+        "node --test netlify/functions/lib/professional-fact-review.test.mjs"
       ],
       "liveSystems": [
         "Apps Script",

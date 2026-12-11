@@ -1,4 +1,5 @@
 import { usableProfileFirstName } from "./profile-name.mjs";
+import { hasClearFacialInterest } from "./patient-turn-context.mjs";
 
 const EXPERIENCE_DETAIL_PATTERN =
   /\b(?:h[aá]\s+quanto\s+tempo|quanto\s+tempo|quantos?\s+anos?|desde\s+quando|em\s+que\s+ano|quando)\b[\s\S]{0,120}\b(?:atua|atende|trabalha|formou|formada|concluiu|terminou|resid[eê]ncia|cirurgia\s+pl[aá]stica|experi[eê]ncia)\b|\b(?:tempo|anos?)\s+(?:de\s+)?(?:atua[cç][aã]o|experi[eê]ncia)\b/i;
@@ -41,24 +42,10 @@ function unresolvedExperienceQuestion(currentText, recentConversation = []) {
   return "";
 }
 
-function liftingIsInContext({ currentText, recentConversation, procedure }) {
-  if (procedure === "lifting_facial") return true;
-
-  const context = [
-    currentText,
-    ...(Array.isArray(recentConversation)
-      ? recentConversation.map((turn) => turn?.text)
-      : []),
-  ].join(" ");
-
-  return LIFTING_PATTERN.test(context);
-}
-
 export function buildProfessionalFactPartialReview({
   currentText,
   recentConversation = [],
   patientName,
-  procedure,
 }) {
   const pendingQuestion = unresolvedExperienceQuestion(
     currentText,
@@ -67,11 +54,7 @@ export function buildProfessionalFactPartialReview({
 
   if (!pendingQuestion) return null;
 
-  const lifting = liftingIsInContext({
-    currentText,
-    recentConversation,
-    procedure,
-  });
+  const facialInterest = hasClearFacialInterest(currentText, recentConversation);
   const hasPreviousClinicReply = (
     Array.isArray(recentConversation) ? recentConversation : []
   ).some((turn) => turn?.role === "assistant");
@@ -81,12 +64,13 @@ export function buildProfessionalFactPartialReview({
       ? `${name},`
       : ""
     : greeting(patientName);
-  const verifiedFact = lifting
-    ? "Sim, a Dra. Amanda realiza lifting facial. Ela é médica cirurgiã plástica, com residência médica em Cirurgia Plástica pela Unicamp, RQE 110472, membro da Sociedade Brasileira de Cirurgia Plástica (SBCP) e atuação com foco em cirurgias da face."
-    : "A Dra. Amanda é médica cirurgiã plástica, com residência médica em Cirurgia Plástica pela Unicamp, RQE 110472, membro da Sociedade Brasileira de Cirurgia Plástica (SBCP) e atuação com foco em cirurgias da face.";
+  const subject = facialInterest && LIFTING_PATTERN.test(currentText)
+    ? "Sim, a Dra. Amanda realiza lifting facial. Ela" : "A Dra. Amanda";
+  const verifiedFact = `${subject} é médica desde 2017, fez residência médica em Cirurgia Plástica pela Unicamp (RQE 110472) e é membro da Sociedade Brasileira de Cirurgia Plástica (SBCP).`;
   const safeReply = [
     opening,
     verifiedFact,
+    facialInterest && "Sua atuação tem foco em cirurgias da face.",
     "Sobre o tempo exato de atuação, vou confirmar essa informação com a equipe para te responder com precisão.",
   ].filter(Boolean).join(" ");
 

@@ -230,6 +230,7 @@ function normalizeReplyContract(value) {
       : "none",
     unresolvedIntents: intents,
     silenceReason: limitText(value.silenceReason, 120),
+    ...(value.marketingPrefill === true ? {marketingPrefill:true} : {}),
     maxQuestions: Math.max(0, Math.min(1, Number(value.maxQuestions) || 0)),
     maxLinks: Math.max(0, Math.min(1, Number(value.maxLinks) || 0)),
     allowCta: value.allowCta === true,
@@ -309,7 +310,7 @@ export function applyReturningPatientReplyGuard(
 
   const suggestedReply = String(decision.suggestedReply)
     .replace(
-      /^((?:(?:ol[aá]|oi|bom\s+dia|boa\s+tarde|boa\s+noite)(?:,\s*[^!?.\n]+)?[!?.]?\s*)?)(?:Eu\s+sou|Aqui\s+[eé])\s+(?:a\s+)?Bruna,\s*(?:(?:(?:concierge|assistente\s+virtual)\s+)?da\s+)?Cl[ií]nica\s+LIV\s+Faria\s+Lima[.!]?\s*/iu,
+      /^((?:(?:ol[aá]|oi|bom\s+dia|boa\s+tarde|boa\s+noite)(?:,\s*[^!?.\n]+)?[!?.]?\s*)?)(?:Eu\s+sou|Aqui\s+[eé])\s+(?:a\s+)?Bruna,\s*(?:(?:(?:concierge|assistente(?:\s+virtual)?)\s+)?da\s+)?Cl[ií]nica\s+LIV\s+Faria\s+Lima[.!]?\s*/iu,
       (_match, greeting) =>
         knownPatient
           ? `${greeting || ""}Que bom falar com você novamente. `
@@ -491,8 +492,9 @@ export function applyFirstReplyGreetingGuard(
     body = `${introduction} ${body}`.trim();
   }
 
-  if (!knownPatient && !/assistente\s+virtual/iu.test(body)) {
-    body = body.replace(/\b((?:eu\s+sou|aqui\s+[ée])\s+(?:a\s+)?Bruna)\b/iu, "$1, assistente virtual");
+  body = body.replace(/(Bruna, assistente) virtual(?= da Cl[ií]nica)/iu, "$1");
+  if (!knownPatient && !/\bassistente\b/iu.test(body)) {
+    body = body.replace(/\b((?:eu\s+sou|aqui\s+[ée])\s+(?:a\s+)?Bruna)\b/iu, "$1, assistente");
   }
 
   if (!knownPatient && !firstName && replyContract?.maxQuestions !== 0) {
@@ -1077,7 +1079,9 @@ export async function runOpenAIShadow(
     normalizedPatientRelationship.state !== "active_postop" &&
     !["active_care", "pause", "closed"].includes(normalizedReplyContract?.stage);
   let procedureAnswers = catalogMode !== "off" && canUseProcedureAnswers
-    ? selectReviewedProcedureAnswers({text, procedure, recentConversation: normalizedConversation, includeIds: catalogShadow || writerStage === "shadow"})
+    ? selectReviewedProcedureAnswers({text, procedure, recentConversation: normalizedConversation,
+      marketingPrefill: normalizedPolicyHints?.marketingPrefill || normalizedReplyContract?.marketingPrefill,
+      includeIds: catalogShadow || writerStage === "shadow"})
     : [];
   const redRisk = normalizedReplyContract?.risk === "red";
   if (redRisk) {

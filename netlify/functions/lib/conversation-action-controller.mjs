@@ -668,6 +668,7 @@ function buildReplyContract({
     requirePhotoDistanceLimit: intents.includes("photo"),
     sourceReason: plan?.reason || reason || "",
     procedure: plan?.procedure || null,
+    ...(plan?.marketingPrefill === true ? {marketingPrefill:true} : {}),
     ...(questionBundle ? {questionBundle:true, surgicalPriceReason:plan.bundledPricePlan?.reason || ''} : {}),
     ...(conversionExperienceEnabled
       ? {

@@ -39,7 +39,7 @@ export function buildConsultationQuestionBundle({plan, text = '', recentConversa
       : 'Sobre o valor da cirurgia: qual procedimento você está pesquisando?'
     : '';
   const body = [opening, concern,
-    remoteConsultation && AMANDA_REMOTE_CONSULTATION_REPLY,
+    remoteConsultation && (!topics.includes('price_consultation') || /exterior|fora do (?:país|brasil)|outro país/iu.test(text)) && AMANDA_REMOTE_CONSULTATION_REPLY,
     topics.includes('price_consultation') && (remoteConsultation
       ? AMANDA_REMOTE_CONSULTATION_PRICE_REPLY
       : `${AMANDA_CONSULTATION_PRICE_REPLY} ${AMANDA_CONSULTATION_PAYMENT_REPLY}`),

@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Fase 6 · cobertura por família e modos das capacidades
+
+Em 10/12/2026 às 22h52 (São Paulo), o Netlify publicou o commit 8ddaaae2890557acafe84539d584adf824aada61, deploy 6b1b561695d70c9e56b53c21. O build de produção passou com o teste de lipo de papada isolada corrigido para reconhecer “pele flácida”. O webhook confirmou automação ativa, modo modular, catálogo ativo, redação e verificador em sombra. Um POST sem assinatura recebeu HTTP 401. O catálogo contém 37 respostas públicas e as 43 internas seguem reservadas à equipe. A suíte local passou em 2.637 testes. A matriz cobre 81 configurações e a baseline protege 200 cenários. A calibração da naturalidade depende de notas humanas. Base de reversão publicada: 0c3327da, deploy 6b1b4b668025c58939f99164.
+
 ## Fase 6 · dúvidas gerais e indicação individual
 
 Em 10/12/2026 às 22h06 (São Paulo), o Netlify publicou o commit 0c3327dab472194fcc5d3c982c87c74fb3d3ee41 no deploy 6b1b4b668025c58939f99164. O webhook de produção confirmou automação ativa, modo modular, redação e verificador em sombra. Um POST vazio sem assinatura recebeu HTTP 401. O catálogo automático contém 37 respostas públicas e mantém as 43 internas reservadas à equipe.

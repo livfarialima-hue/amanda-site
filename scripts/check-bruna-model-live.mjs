@@ -33,6 +33,10 @@ function contradictsApprovedRemoteConsultation(reply) {
 // Run only during an explicitly marked release, inside the hosted production
 // build. Netlify injects the secret; it never leaves the runtime except as the
 // Authorization header sent to the existing OpenAI endpoint.
+export function mentionsLooseSkin(reply) {
+  return /\b(?:flacidez|pele (?:solta|flácida))\b/iu.test(reply);
+}
+
 export function directAnswerCoverage(results, families = coverageBaseline.hostedDirectAnswerFamilies) {
   return Object.fromEntries(Object.entries(families).map(([family, ids]) => {
     const eligible = ids.length;
@@ -291,7 +295,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
           /blefaroplastia superior e inferior[^\n]*R\$ 10 mil e R\$ 18 mil/i.test(selectedReply) &&
           !/R\$ 500|confirmar.*(?:faixa|valor)|https?:/i.test(selectedReply))) &&
         (!scenario.lipoCompound || (hasApprovedGlobalSurgicalPriceDisclosure(selectedReply) && /lipo de papada isolada.*R\$ 12 mil e R\$ 18 mil/s.test(selectedReply) &&
-          /gordura/i.test(selectedReply) && /(?:flacidez|pele solta)/i.test(selectedReply) && /platisma/i.test(selectedReply) &&
+          /gordura/i.test(selectedReply) && mentionsLooseSkin(selectedReply) && /platisma/i.test(selectedReply) &&
           /inchaço/i.test(selectedReply) && /não é um orçamento fechado/i.test(selectedReply) &&
           !/vou confirmar.*valor|retorno pela manhã|R\$ 26/i.test(selectedReply))) &&
         (!scenario.fullHistoryName || (/Elisa/.test(selectedReply) && !/Helena|qual.*nome/i.test(selectedReply))) &&
