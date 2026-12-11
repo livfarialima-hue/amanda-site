@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE6-BASELINE-200",
   "title": "Proteger os 200 cenários, medir cobertura e governar capacidades",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "436bec871db58fa6aadec78cee5adc0936602ad2",
   "authorization": {
     "recording": "external_release_preflight",
@@ -31,7 +31,8 @@
       "ops/CHANGE-CANDIDATE.json",
       "ops/IMPACT-REGISTRY.json",
       "scripts/check-bruna-model-live.mjs",
-      "scripts/check-bruna-model-live.test.mjs"
+      "scripts/check-bruna-model-live.test.mjs",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md"
     ],
     "contracts": [
       "change-governance",
@@ -160,15 +161,31 @@
     ],
     "productionFinding": "64fb7dca: dois builds interrompidos no cenário de lipo de papada isolada por “pele flácida”. Nos dois, 23 dos primeiros 24 cenários e 3/3 áudios passaram. Candidato seguinte ajusta apenas o teste hospedado; confirmar antes de substituir o commit autorizado."
   },
-  "externalChecksPending": [
-    "Publicação e conferência do recibo caso este candidato seja liberado."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Voltar ao recibo anterior.",
-    "production": "Restaurar a baseline anterior por commit."
+    "production": "Restaurar deploy 6b1b4b668025c58939f99164, commit 0c3327da."
   },
   "monitoring": {
     "owner": "Daniel",
     "window": "A cada execução da suíte de regressão."
+  },
+  "release": {
+    "approvedCommit": "8ddaaae2890557acafe84539d584adf824aada61",
+    "netlifyDeployId": "6b1b561695d70c9e56b53c21",
+    "publishedAt": "2026-12-11T01:52:44.278Z",
+    "verifiedAt": "2026-12-11T01:54:07.985Z",
+    "appsScriptVersion": 172,
+    "appsScriptVersionSource": "Registro existente; fora desta publicação.",
+    "drivePlanSha256": "7648a4fead7b97a637280a482bfe1f40a5d33af7c4b788b1b279d558e3057f6b",
+    "localTestsPassed": 2637,
+    "webhook": {
+      "automationMode": "active",
+      "guidelinesMode": "modular",
+      "factCatalogStage": "active",
+      "writerStage": "shadow",
+      "claimVerifierStage": "shadow",
+      "unsignedPostStatus": 401
+    }
   }
 }
