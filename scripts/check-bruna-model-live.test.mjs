@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkBrunaModelLive, writeBrunaModelPreflightLog } from './check-bruna-model-live.mjs';
+import { directAnswerCoverage, checkBrunaModelLive, writeBrunaModelPreflightLog } from './check-bruna-model-live.mjs';
 
 const manifest = { pendingRelease: { liveModelCheckRequired: true } };
 const env = { NETLIFY: 'true', CONTEXT: 'production', OPENAI_API_KEY: 'synthetic-secret-not-for-logs' };
@@ -215,7 +215,7 @@ async function syntheticResponse(url, request) {
       }
       if (appointment) Object.assign(decision, { route: 'appointment_review', automaticAllowed: false, suggestedReply: '', replyCode: '' });
       if (input.replyContract.unresolvedIntents.includes('photo_assessment_request')) {
-        decision.suggestedReply = `Helena, entendi suas dúvidas sobre as bochechas e as linhas perto da boca. As fotos ajudam a contextualizar sua dúvida; a indicação e o orçamento individual são definidos na consulta.\n\n${hints.deterministicReplyPreview}`;
+        decision.suggestedReply = `Helena, entendi suas dúvidas sobre as bochechas e as linhas perto da boca. As fotos ajudam a contextualizar sua dúvida; a indicação e o orçamento individual são definidos na consulta.${body.instructions.includes("serão anexados literalmente") ? "" : "\n\n" + hints.deterministicReplyPreview}`;
       }
     } else {
       decision = { recommendedStatus: 'Novo', confidence: 'high', professional: 'amanda', procedure: 'unknown', summary: 'Dúvida sobre avaliação.',
@@ -472,5 +472,15 @@ test('both guideline modes run the same adapter scenarios, including postoperati
     assert.equal(result.status, 'passed', JSON.stringify(result.results.at(-1)));
     assert.equal(result.results.length, 33);
     assert.equal(result.results.find(r => r.name === 'price_with_postoperative_urgency').decision.automaticAllowed, false);
+  }
+});
+
+test("coverage preserves the denominator on timeout, missing row, veto or incorrect answer", () => {
+  const eligible = {a:["price"], b:["general"]};
+  const ok = {name:"price", status:"completed", passed:true, decision:{route:"standard_reply", automaticAllowed:true}, selectedReply:"Resposta", gate:{allowed:true}};
+  for (const [change, status] of [[{gate:{allowed:false}}, "regression"], [{passed:false}, "regression"], [{status:"failed", passed:false}, "inconclusive"]]) {
+    const groups = directAnswerCoverage([{...ok,...change}], eligible);
+    assert.deepEqual(groups.a, {eligible:1, answered:0, status, passed:false});
+    assert.equal(groups.b.status, "inconclusive");
   }
 });

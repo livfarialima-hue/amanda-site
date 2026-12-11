@@ -223,5 +223,34 @@
     ],
     "deprecationRule": "Um cenario bloqueado so pode sair com registro explicito de motivo, substituto equivalente ou superior e aprovacao no mesmo change candidate.",
     "releaseGate": "Nenhum pacote de politica pode ser publicado se um cenario bloqueado desaparecer, duplicar ou deixar de ser exercitado."
+  },
+  "hostedDirectAnswerFamilies": {
+    "administrative": [
+      "colloquial_consultation_price",
+      "colloquial_health_plan",
+      "colloquial_parking",
+      "simple_parking_direct",
+      "simple_transit_direct",
+      "semantic_approved_knowledge",
+      "consultation_contextual",
+      "personal_question_with_reference",
+      "corrected_procedure",
+      "accepted_information_offer",
+      "human_clinical_task_administrative_question",
+      "full_history_name_correction",
+      "consultation_preparation"
+    ],
+    "procedures": [
+      "lifting_information",
+      "first_price_prefill_with_legacy_template",
+      "approved_price_with_photo_request",
+      "lipo_papada_complete_requested_answer",
+      "blefaroplastia_complete_price"
+    ],
+    "remote": [
+      "remote_assessment_after_price_audio_context",
+      "remote_consultation_price_continuation_1",
+      "remote_consultation_price_continuation_2"
+    ]
   }
 }

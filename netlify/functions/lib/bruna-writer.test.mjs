@@ -45,7 +45,7 @@ const context = {
   fetchImpl:async()=>Response.json({status:"completed",output_text:"Resposta de teste"})
 };
 test("off, insufficient time, missing facts and exact copies skip the provider",async()=>{
-  assert.equal(manifest.writerStage,"shadow");
+  assert.equal(manifest.capabilities.writerStage,"shadow");
   let calls=0;
   for(const [overrides,status] of [
     [{stage:"off"},"off"],[{now:()=>12001},"insufficient_time"],

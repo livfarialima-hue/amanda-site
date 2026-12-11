@@ -1477,7 +1477,9 @@
         "netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
         "netlify/functions/lib/bruna-policy/rules.jsonl",
         "scripts/check-bruna-model-live.mjs",
-        "scripts/check-bruna-model-live.test.mjs"
+        "scripts/check-bruna-model-live.test.mjs",
+        "netlify/functions/lib/automation-mode.mjs",
+        "netlify/functions/lib/automation-mode.test.mjs"
       ],
       "requiredTestFiles": [
         "netlify/functions/lib/bruna-policy/regression-governance.test.mjs"

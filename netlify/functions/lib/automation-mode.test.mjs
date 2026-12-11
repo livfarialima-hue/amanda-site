@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  capabilityMode,
+  catalogForDecision,
   allowsPatientSideEffects,
   allowsShadowAssessment,
   AUTOMATION_MODES,
@@ -36,4 +38,17 @@ test("the legacy planner export remains compatible", () => {
       normalizeAutomationMode(value),
     );
   }
+});
+
+test("global mode bounds each of the 81 capability configurations", () => {
+  const modes = ["off", "shadow", "active"];
+  for (const global of modes) for (const factCatalog of modes)
+    for (const writerStage of modes) for (const claimVerifier of modes) {
+      const settings = {factCatalog, writerStage, claimVerifier};
+      for (const [key, requested] of Object.entries(settings)) {
+        assert.equal(capabilityMode(key, global, settings), modes[Math.min(modes.indexOf(global), modes.indexOf(requested))]);
+      }
+      assert.equal(catalogForDecision(global, settings), global !== "off" && factCatalog === "active");
+      assert.equal(allowsPatientSideEffects(global), global === "active");
+    }
 });
