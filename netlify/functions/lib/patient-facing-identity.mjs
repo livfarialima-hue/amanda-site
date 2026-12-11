@@ -1,5 +1,5 @@
 // One owner for truthful identity, shared by model selection and final dispatch.
-export const BRUNA_INTRODUCTION = 'Eu sou a Bruna, assistente virtual da Clínica LIV Faria Lima.';
+export const BRUNA_INTRODUCTION = 'Eu sou a Bruna, assistente da Clínica LIV Faria Lima.';
 
 export function falseHumanIdentityReason(text) {
   const value=String(text || '').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();

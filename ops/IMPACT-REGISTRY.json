@@ -664,7 +664,8 @@
         "netlify/functions/lib/procedure-answers.test.mjs",
         "netlify/functions/lib/professional-fact-review.mjs",
         "netlify/functions/lib/professional-fact-review.test.mjs",
-        "netlify/functions/lib/turn-entity-source.mjs"
+        "netlify/functions/lib/turn-entity-source.mjs",
+        "netlify/functions/lib/ycloud-review-alert.test.mjs"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/Code.schema.test.mjs",

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { buildSurgicalPriceSuggestedReply } from "./surgical-price-review.mjs";
 
-const approvedDigest = "ae4a8396a02e7795caae9ccf933eb1420382163f53089353d9f3f636a3ca891d";
+const approvedDigest = "ad17495a718fac1353f23898c3d57cdbdc8b566cdcce03f34cb5fd4706d94586";
 const priceOnly = /^(?:olá[!,]?\s+)?(?:quanto custa o lifting facial|qual (?:é )?o (?:valor|preço) do lifting facial|gostaria de uma faixa geral de valores para o lifting facial(?: como ponto de partida)?|li sobre o valor do lifting facial e gostaria de conversar sobre uma faixa geral de valores como ponto de partida)[.?!]?(?:\s*\n\s*ref\. (?:SITE-lifting-facial-preco|G26LIFT(?:-SYNTHETIC|-[0-9]+-lifting-facial-preco)?))?$/iu;
 
 export function selectTimeoutPriceReply({result, input, plan, action, candidate, contextConfirmed}) {

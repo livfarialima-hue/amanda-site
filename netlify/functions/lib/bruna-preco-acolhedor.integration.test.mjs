@@ -86,7 +86,7 @@ test('the final gate rejects missing global composition even outside confirmed-p
   const r = reply(prefill);
   for (const incomplete of [
     r.body.replace(' do valor global', ''),
-    r.body.replace(/ O orçamento discrimina esses componentes e o que é incluído ou cobrado à parte\./, ''),
+    r.body.replace(/ A escolha do hospital pode alterar o valor\./, ''),
   ]) {
     assert.notEqual(incomplete, r.body);
     assert.equal(r.validate(incomplete).allowed, false);

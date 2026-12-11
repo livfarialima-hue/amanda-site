@@ -1,7 +1,7 @@
 import { detectNamedProcedure, hasUnresolvedNamedProcedure } from './procedure-context.mjs';
 
 // One disclosure contract for automatic replies and human-reviewed suggestions.
-export const SURGICAL_PRICE_DISCLOSURE = 'É uma referência para planejamento do valor global, não é um orçamento fechado. O valor individual é definido após avaliação, conforme o plano cirúrgico, a equipe, o hospital, a anestesia e os materiais. O orçamento discrimina esses componentes e o que é incluído ou cobrado à parte.';
+export const SURGICAL_PRICE_DISCLOSURE = 'É uma referência para planejamento do valor global, não é um orçamento fechado. O valor individual é definido após avaliação, conforme o plano cirúrgico, a equipe, o hospital, a anestesia e os materiais. A escolha do hospital pode alterar o valor. O orçamento discrimina esses componentes.';
 
 function normalizedPriceDisclosure(value) {
   return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -13,7 +13,7 @@ export function hasApprovedGlobalSurgicalPriceDisclosure(value) {
   const text = normalizedPriceDisclosure(value);
   return hasApprovedSurgicalPriceDisclosure(value) &&
     /e uma referencia para planejamento do valor global nao e um orcamento fechado/.test(text) &&
-    /o orcamento discrimina esses componentes e o que e incluido ou cobrado a parte/.test(text);
+    /a escolha do hospital pode alterar o valor o orcamento discrimina esses componentes/.test(text);
 }
 
 export function hasApprovedSurgicalPriceDisclosure(value) {

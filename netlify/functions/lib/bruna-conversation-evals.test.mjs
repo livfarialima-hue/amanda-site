@@ -297,3 +297,15 @@ test("correção de transcrição preserva escolha, ambiguidade e escopo do paga
     ["No áudio saiu presencial mas quero consulta online ou presencial.", false],
   ]) assert.equal(consultationQuestionTopics(text).includes("remote_consultation"), remote, text);
 });
+test("preço após aceite da busca de horários não repete o convite", () => {
+  const recentConversation = [
+    {role:"patient", text:"Quero saber sobre lipo de papada."},
+    {role:"assistant", source:"bruna", text:"Se quiser, posso verificar opções de horário com a equipe."},
+    {role:"patient", text:"Por favor, verifique."},
+  ];
+  const text = "Quanto custa a consulta com a Dra. Amanda?";
+  const plan = planAutomation({text,messageType:"text"});
+  const action = decideConversationAction({text,plan,recentConversation,messageType:"text",conversionExperienceEnabled:true});
+  assert.equal(action.replyContract.offerLiveConsultationSlots, false);
+  assert.ok(!action.replyContract.allowedCtaTypes.includes("availability_exploration"));
+});

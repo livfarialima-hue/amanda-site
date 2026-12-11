@@ -16,25 +16,47 @@
   },
   "scope": {
     "files": [
-      "ops/CHANGE-CANDIDATE.json",
-      "ops/IMPACT-REGISTRY.json",
+      "netlify/functions/lib/appointment-review-webhook.test.mjs",
+      "netlify/functions/lib/approved-price-timeout.mjs",
+      "netlify/functions/lib/bruna-conversation-evals.test.mjs",
+      "netlify/functions/lib/bruna-conversion-experience.mjs",
+      "netlify/functions/lib/bruna-policy/conversation-evals.jsonl",
+      "netlify/functions/lib/bruna-policy/rules.jsonl",
+      "netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs",
+      "netlify/functions/lib/bruna-preco-direto.integration.test.mjs",
+      "netlify/functions/lib/bruna-teleconsulta.integration.test.mjs",
+      "netlify/functions/lib/consultation-question-bundle.mjs",
+      "netlify/functions/lib/conversation-action-controller.mjs",
       "netlify/functions/lib/conversation-guidelines.mjs",
       "netlify/functions/lib/conversation-guidelines.test.mjs",
-      "netlify/functions/lib/conversation-action-controller.mjs",
+      "netlify/functions/lib/knowledge-learning.test.mjs",
+      "netlify/functions/lib/missing-text-webhook.test.mjs",
       "netlify/functions/lib/openai-shadow.mjs",
+      "netlify/functions/lib/openai-shadow.test.mjs",
+      "netlify/functions/lib/outbound-reply-gate.mjs",
+      "netlify/functions/lib/outbound-reply-gate.test.mjs",
+      "netlify/functions/lib/patient-facing-identity.mjs",
+      "netlify/functions/lib/patient-replies.test.mjs",
       "netlify/functions/lib/patient-turn-context.mjs",
-      "netlify/functions/lib/professional-fact-review.mjs",
-      "netlify/functions/lib/professional-fact-review.test.mjs",
+      "netlify/functions/lib/pediatric-handoff-webhook.test.mjs",
+      "netlify/functions/lib/price-holding-webhook.test.mjs",
       "netlify/functions/lib/procedure-answers.mjs",
       "netlify/functions/lib/procedure-answers.test.mjs",
-      "netlify/functions/lib/bruna-policy/conversation-evals.jsonl",
-      "netlify/functions/lib/outbound-reply-gate.mjs",
-      "netlify/functions/lib/outbound-reply-gate.test.mjs"
+      "netlify/functions/lib/professional-fact-review.mjs",
+      "netlify/functions/lib/professional-fact-review.test.mjs",
+      "netlify/functions/lib/surgical-price-policy.mjs",
+      "netlify/functions/lib/surgical-price-policy.test.mjs",
+      "netlify/functions/lib/surgical-price-review.test.mjs",
+      "netlify/functions/lib/ycloud-review-alert.test.mjs",
+      "ops/CHANGE-CANDIDATE.json",
+      "ops/IMPACT-REGISTRY.json"
     ],
     "contracts": [
       "change-governance",
       "bruna-conversation-safety",
-      "bruna-conversion-experience"
+      "bruna-conversion-experience",
+      "bruna-global-price-reference",
+      "patient-journey-funnel-followups"
     ]
   },
   "impact": {
@@ -71,7 +93,20 @@
       "netlify/functions/scheduled-followup.mjs",
       "netlify/functions/lib/bruna-policy/procedure-answers.json",
       "netlify/functions/lib/procedure-answers.mjs",
-      "netlify/functions/lib/procedure-answers.test.mjs"
+      "netlify/functions/lib/procedure-answers.test.mjs",
+      "netlify/functions/lib/conversation-guidelines.mjs",
+      "netlify/functions/lib/human-resume-processor.mjs",
+      "scripts/check-bruna-model-live.mjs",
+      "netlify/functions/lib/approved-price-timeout.mjs",
+      "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+      "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
+      "apps-script/clinica-liv-leads/KnowledgeBase.gs",
+      "apps-script/clinica-liv-leads/MetaAdsFunnelReview.gs",
+      "netlify/functions/classify-leads-background.mjs",
+      "netlify/functions/classify-leads.mjs",
+      "netlify/functions/human-resume-background.mjs",
+      "netlify/functions/lib/human-resume-dispatch.mjs",
+      "apps-script/clinica-liv-leads/LembretesConsultas.gs"
     ],
     "preservedInvariants": [
       "Fontes e textos aprovados, 43 respostas da equipe, posse humana, limites de CTA, redação e verificador em sombra."
@@ -81,12 +116,22 @@
         "contract": "bruna-conversion-experience",
         "system": "Netlify",
         "reference": "Conferir o webhook canônico e os modos antes de publicar."
+      },
+      {
+        "contract": "bruna-global-price-reference",
+        "system": "Netlify",
+        "reference": "GET https://draamandaschroeder.com.br/api/ycloud/webhook em 11/12/2026: ok, modular, writerStage e claimVerifierStage em shadow."
+      },
+      {
+        "contract": "patient-journey-funnel-followups",
+        "system": "Netlify",
+        "reference": "GET https://draamandaschroeder.com.br/api/ycloud/webhook em 11/12/2026: ok, modular, writerStage e claimVerifierStage em shadow."
       }
     ]
   },
   "verification": {
     "status": "passed_local",
-    "comparison": "Suíte local completa com 2641 testes aprovados, dos quais 487 nos módulos diretamente exercitados. A formação continua respondível em pedidos gerais e corporais. O catálogo, a redação e a validação de saída exigem interesse facial da pessoa para destacar essa atuação. Foram exercitados contexto explícito, retomada, troca de assunto, origem de anúncio e integração cardiológica nos pacotes cirúrgicos fechados.",
+    "comparison": "2642 testes locais aprovados. Apresentação curta, consulta online, composição da faixa, timeout, explicação da papada e continuidade do pedido de horários.",
     "commands": [
       "git diff --check",
       "npm.cmd run architecture:check",
@@ -123,7 +168,20 @@
       "node --test netlify/functions/lib/lifting-information.test.mjs netlify/functions/lib/interaction-continuity.test.mjs",
       "node --test netlify/functions/lib/bruna-acolhimento.integration.test.mjs",
       "node --test netlify/functions/lib/bruna-perguntas-conjuntas.integration.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs",
-      "node --test netlify/functions/lib/appointment-suggestions.test.mjs"
+      "node --test netlify/functions/lib/appointment-suggestions.test.mjs",
+      "node --test netlify/functions/lib/surgical-price-policy.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs",
+      "node --test scripts/check-bruna-model-live.test.mjs",
+      "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs netlify/functions/lib/commercial-contact.test.mjs netlify/functions/lib/procedure-context.test.mjs",
+      "node --test apps-script/clinica-liv-leads/Code.schema.test.mjs apps-script/clinica-liv-leads/DataQualityRepair.test.mjs apps-script/clinica-liv-leads/BusinessMilestones.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs",
+      "node --test apps-script/clinica-liv-leads/ConsultasSync.calendar.test.mjs",
+      "node --test apps-script/clinica-liv-leads/ConsultasSync.test.mjs apps-script/clinica-liv-leads/OpportunityStore.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs",
+      "node --test apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs apps-script/clinica-liv-leads/Code.schema.test.mjs netlify/functions/lib/profile-name.test.mjs netlify/functions/lib/conversation-ledger.test.mjs netlify/functions/lib/lead-classifier.test.mjs netlify/functions/lib/classify-leads.test.mjs",
+      "node --test netlify/functions/lib/human-resume-runtime.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-ledger.test.mjs",
+      "node --test netlify/functions/lib/patient-relationship.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
+      "node --test netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
+      "npm.cmd run ops:check",
+      "npm.cmd run site:build",
+      "npm.cmd run site:check"
     ]
   },
   "externalChecksPending": [

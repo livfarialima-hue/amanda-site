@@ -688,8 +688,8 @@ test("playbook keeps acknowledged human commitments silent and clarifies generic
 test("full instructions retain the production bytes, including the adapter suffix", async () => {
   const { createHash } = await import("node:crypto");
   const { buildConversationInstructions } = await import("./conversation-guidelines.mjs");
-  for (const [enabled, hash] of [[false, "66f8a157d6d7a857a147ed98bec76be8244f35ec1818a7ba050b9c6e5a50b6cd"],
-    [true, "30f8ff5fc5654f956ebe68ba1335195db9fce24c2c005663ef85320b956d2565"]]) {
+  for (const [enabled, hash] of [[false, "0ca10fdf3003c5f1b4e30754dbfe8f49e58cfa750f1f1160a0f56d9a3c4b1370"],
+    [true, "8d047cf2794f24535b6adf8c9130b1450321b862c9900ae879f60e5e36b2fa31"]]) {
     const options = { conversionExperienceEnabled: enabled };
     const full = buildConversationInstructions({ ...options, mode: "full" });
     assert.equal(createHash("sha256").update(full).digest("hex"), hash);

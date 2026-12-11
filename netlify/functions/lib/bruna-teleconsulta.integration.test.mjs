@@ -45,7 +45,7 @@ for (const text of ['Quanto custa a teleconsulta?', 'Quanto custa a consulta onl
     const plan=planFor(text,remoteHistory), bundle=buildConsultationQuestionBundle({plan,text,recentConversation:remoteHistory});
     assert.ok(consultationQuestionTopics(text).includes('price_consultation'));
     assert.match(bundle.body,/consulta online.*R\$ 500/);
-    assert.match(bundle.body,/exterior/);
+    assert.equal(/exterior/.test(bundle.body), /exterior/.test(text));
     assert.equal(bundle.pendingDetails.length,0);
     assert.doesNotMatch(bundle.body,/presencial|Pix|parcelamento|confirmar com a equipe|horário|agendada/);
     const action=decideConversationAction({text,plan,recentConversation:remoteHistory,conversionExperienceEnabled:true});
