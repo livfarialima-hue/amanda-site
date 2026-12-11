@@ -12,7 +12,7 @@ import catalog from "../netlify/functions/lib/bruna-policy/procedure-answers.jso
 assert.equal(process.env.SITE_ID,"c33facb6-eafc-4635-99d6-068bf8707227");
 assert.equal(process.env.BRANCH,"bruna-fase4a-modular");assert.equal(process.env.CONTEXT,"branch-deploy");
 assert.ok(process.env.OPENAI_API_KEY);assert.equal(manifest.claimVerifierStage,"shadow");assert.equal(manifest.writerStage,"shadow");assert.equal(catalog.length,37);
-assert.equal(execFileSync("git",["rev-parse","HEAD:netlify/functions"],{encoding:"utf8"}).trim(), "03f91d2a0a8ba9cad1b1a4a30bae491c100559bc");
+assert.equal(execFileSync("git",["rev-parse","HEAD:netlify/functions"],{encoding:"utf8"}).trim(), "cf4d0ecfb4db3a053cdacea12899759c33b29793");
 const scenarios=fs.readFileSync("netlify/functions/lib/bruna-policy/conversation-evals.jsonl","utf8").trim().split(/\r?\n/).map(JSON.parse);
 const find=id=>scenarios.find(x=>x.id===id);
 const cases=ids.flatMap(id=>{const item=find(id),general=find(id==="mini_individual"?"mini_geral":id.replace("individual_","geral_"));return [

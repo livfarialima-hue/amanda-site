@@ -31,6 +31,33 @@ import { validateOutboundReply } from "./outbound-reply-gate.mjs";
 
 const PHONE = "+5511961957144";
 
+test("red-risk catalog input is limited to an exact public question in an eligible turn", async () => {
+  const question = "Preciso fazer algum exame antes da primeira consulta?";
+  const base = {
+    text: question, professional: "amanda", procedure: "avaliacao_facial",
+    replyContract: {risk: "red", stage: "consideration", owner: "bruna", allowedResponseKind: "direct_answer"},
+    policyHints: {route: "standard_reply", reason: "ai_safety_triage"},
+  };
+  for (const [overrides, matches] of [
+    [{}, 1], [{text: question + " Tenho arritmia, posso operar?"}, 0],
+    [{professional: "daniel"}, 0], [{procedure: "otoplastia"}, 0],
+    [{hasPendingHumanObligation: true}, 0], [{deterministicUrgent: true}, 0],
+    [{patientRelationship: {state: "active_postop"}}, 0],
+    [{replyContract: {...base.replyContract, owner: "human_team"}}, 0],
+  ]) {
+    let answers;
+    await runOpenAIShadow({...base, ...overrides}, {
+      env: {OPENAI_API_KEY: "synthetic-test-key"}, logImpl: () => {},
+      fetchImpl: async (_url, options) => {
+        answers = JSON.parse(JSON.parse(options.body).input).reviewedProcedureAnswers;
+        return new Response(null, {status: 503});
+      },
+    });
+    assert.equal(answers?.length, matches, JSON.stringify(overrides));
+    if (matches) assert.equal(answers[0].question, question);
+  }
+});
+
 test("the real adapter distinguishes a requested price from generic openings with the same template provenance", async () => {
   const templateId = "procedure_evaluation_v1";
   const scenarios = [
