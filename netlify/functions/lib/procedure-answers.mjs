@@ -1,3 +1,4 @@
+import { catalogForDecision } from "./automation-mode.mjs";
 import catalog from "./bruna-policy/procedure-answers.json" with { type: "json" };
 import { isMinorContext } from "./knowledge-learning.mjs";
 
@@ -11,7 +12,11 @@ const aliases = {
   contorno_corporal: ["contorno-corporal", "pos-bariatrica"],
 };
 
-export function reviewedProcedureAnswers({ text, procedure, recentConversation = [], includeIds = false }) {
+export function reviewedProcedureAnswers(options) {
+  return catalogForDecision(process.env.WHATSAPP_AUTOMATION_MODE) ? selectReviewedProcedureAnswers(options) : [];
+}
+
+export function selectReviewedProcedureAnswers({ text, procedure, recentConversation = [], includeIds = false }) {
   const patientTurns = recentConversation.filter(turn => turn.role !== "assistant");
   const pediatricContext = [text, ...patientTurns.map(turn => turn.text)].some(value =>
     isMinorContext(value) || /\binfantil\b|\b(?:tenho|tem|de)\s+(?:[1-9]|1[0-7])\s+anos\b/i.test(value) ||

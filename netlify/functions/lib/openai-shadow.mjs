@@ -1,6 +1,7 @@
+import { capabilityMode } from "./automation-mode.mjs";
 import { PRICE_SUBJECT_QUESTION } from "./patient-turn-context.mjs";
 import { SURGICAL_PRICE_DISCLOSURE as literalPriceDisclosure } from './surgical-price-policy.mjs';
-import { reviewedProcedureAnswers } from "./procedure-answers.mjs";
+import { selectReviewedProcedureAnswers } from "./procedure-answers.mjs";
 import manifest from "./bruna-policy/manifest.json" with { type: "json" };
 import { writerSchema, writerFacts, shadowWriter, writerGuardChange, writerGuardsAllow } from "./bruna-writer.mjs";
 import { validateOutboundReply } from "./outbound-reply-gate.mjs";
@@ -34,7 +35,7 @@ import {
   buildSemanticReplyConversationAction,
 } from "./semantic-reply-policy.mjs";
 import { CONVERSATION_ACTIONS } from './conversation-action-controller.mjs';
-import { approvedProcedureInformationFacts, procedureReplyExample } from "./lifting-information.mjs";
+import { selectProcedureFacts, procedureReplyExample } from "./lifting-information.mjs";
 import { assessReplyContinuity, buildReplyContinuityContext } from "./reply-continuity.mjs";
 import { replyStyleRevisionReason } from "./outbound-reply-gate.mjs";
 
@@ -995,7 +996,7 @@ export async function runOpenAIShadow(
     priorInteractionKnown = false,
     deterministicUrgent = false,
   },
-  { writerStage = manifest.writerStage, scheduleWriter, guidelinesMode = ACTIVE_GUIDELINES_MODE, env = process.env, fetchImpl = fetch, getDurableConversationContextImpl = getDurableConversationContext, logImpl = writeOperationalLog } = {},
+  { writerStage: requestedWriterStage, scheduleWriter, guidelinesMode = ACTIVE_GUIDELINES_MODE, env = process.env, fetchImpl = fetch, getDurableConversationContextImpl = getDurableConversationContext, logImpl = writeOperationalLog } = {},
 ) {
   const apiKey = env.OPENAI_API_KEY;
 
@@ -1062,7 +1063,10 @@ export async function runOpenAIShadow(
   const conversionExperienceEnabled =
     isBrunaConversionExperienceEnabled(env);
   const normalizedPolicyHints = normalizePolicyHints(policyHints);
-  const approvedClinicalFacts = approvedProcedureInformationFacts({
+  const writerStage = capabilityMode("writerStage", env.WHATSAPP_AUTOMATION_MODE, requestedWriterStage === undefined ? manifest.capabilities : {writerStage: requestedWriterStage});
+  const catalogMode = capabilityMode("factCatalog", env.WHATSAPP_AUTOMATION_MODE);
+  const catalogShadow = manifest.capabilities.factCatalog === "shadow" && catalogMode !== "off";
+  let approvedClinicalFacts = catalogMode === "off" ? null : selectProcedureFacts({
     text,
     procedure,
     recentConversation: normalizedConversation,
@@ -1072,8 +1076,8 @@ export async function runOpenAIShadow(
     !hasPendingHumanObligation && !normalizedPatientRelationship.hasPendingHumanTask &&
     normalizedPatientRelationship.state !== "active_postop" &&
     !["active_care", "pause", "closed"].includes(normalizedReplyContract?.stage);
-  let procedureAnswers = canUseProcedureAnswers
-    ? reviewedProcedureAnswers({text, procedure, recentConversation: normalizedConversation, includeIds: writerStage === "shadow"})
+  let procedureAnswers = catalogMode !== "off" && canUseProcedureAnswers
+    ? selectReviewedProcedureAnswers({text, procedure, recentConversation: normalizedConversation, includeIds: catalogShadow || writerStage === "shadow"})
     : [];
   const redRisk = normalizedReplyContract?.risk === "red";
   if (redRisk) {
@@ -1086,6 +1090,12 @@ export async function runOpenAIShadow(
     procedureAnswers = generalTurn
       ? procedureAnswers.filter(item => exactQuestion(item.question) === exactQuestion(text))
       : [];
+  }
+  if (catalogShadow) {
+    const fields = { answerIds: procedureAnswers.map(item => item.id), topics: approvedClinicalFacts?.topics || [] };
+    approvedClinicalFacts = null;
+    procedureAnswers = [];
+    Promise.resolve().then(() => logImpl({source:"bruna_catalog_shadow", category:"catalog_selection", reason:"assessed", sourceId:eventId || randomUUID(), fields})).catch(() => {});
   }
   const siteResource =
     normalizedPatientRelationship.hasPendingHumanTask

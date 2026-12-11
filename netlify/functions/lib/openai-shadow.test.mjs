@@ -1,3 +1,4 @@
+import policyManifest from "./bruna-policy/manifest.json" with {type:"json"};
 import { PRICE_SUBJECT_QUESTION, priceChoiceRequest } from "./patient-turn-context.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -3734,4 +3735,26 @@ test("price subject depends on the latest unresolved choice", () => {
   for (const last of [patient("Quero saber só da cirurgia"), clinic("Quer a faixa da cirurgia?"),
     clinic("A indicação da cirurgia é discutida na consulta."), clinic("A cirurgia pode ser feita com sedação ou anestesia geral.")])
     assert.equal(priceChoiceRequest("E o valor?", [offer, last]), "");
+});
+
+test("catalog shadow measures approved identifiers without giving their text to the model", async () => {
+  const original = policyManifest.capabilities.factCatalog;
+  try {
+    for (const [globalMode, stage, visible, observed] of [["active","shadow",false,true],["off","shadow",false,false],["active","off",false,false],["active","active",true,false]]) {
+      policyManifest.capabilities.factCatalog = stage;
+      const events = [];
+      let input;
+      await runOpenAIShadow({professional:"amanda",procedure:"avaliacao_facial",text:"Preciso fazer algum exame antes da primeira consulta?"}, {
+        env:{WHATSAPP_AUTOMATION_MODE:globalMode,OPENAI_API_KEY:"test"}, logImpl:entry=>events.push(entry),
+        fetchImpl:async (_url,options)=>{input=JSON.parse(JSON.parse(options.body).input);return new Response(null,{status:503});}
+      });
+      assert.equal(input.reviewedProcedureAnswers.length > 0, visible);
+      const logs = events.filter(entry=>entry.source === "bruna_catalog_shadow");
+      assert.equal(logs.length, Number(observed));
+      if (observed) {
+        assert.ok(logs[0].fields.answerIds.includes("avaliacao-facial-consulta"));
+        assert.deepEqual(Object.keys(logs[0].fields).sort(), ["answerIds","topics"]);
+      }
+    }
+  } finally { policyManifest.capabilities.factCatalog = original; }
 });

@@ -1,4 +1,4 @@
-import manifest from "./bruna-policy/manifest.json" with {type:"json"};
+import { capabilityMode } from "./automation-mode.mjs";
 import {withClaimObserver} from "./claim-observer-context.mjs";
 import publicClinical from "./bruna-policy/approved-facts.json" with {type:"json"};
 import {getStore} from "@netlify/blobs";
@@ -59,6 +59,7 @@ export async function observeClaimShadow({input, patientAction, selectedCopy, pa
 // One isolated measurement for this release. Only an idle production worker
 // runs it; no provider send, fake lead or patient receipt is created.
 export async function checkClaimShadowRelease(){
+  if (capabilityMode("claimVerifier", process.env.WHATSAPP_AUTOMATION_MODE) !== "shadow") return;
   try {
     const store=getStore({name:"bruna-claim-shadow-v1",consistency:"strong"});
     const claim=await store.setJSON("checks/5b-start",{started:true},{onlyIfNew:true});
@@ -71,7 +72,7 @@ export async function checkClaimShadowRelease(){
 }
 
 export async function runWithClaimShadow(work, observe=observeClaimShadow){
-  if(manifest.claimVerifierStage!=="shadow") return work();
+  if(capabilityMode("claimVerifier", process.env.WHATSAPP_AUTOMATION_MODE)!=="shadow") return work();
   const tasks=[];
   try {
     return await withClaimObserver((args,replyResult)=>{

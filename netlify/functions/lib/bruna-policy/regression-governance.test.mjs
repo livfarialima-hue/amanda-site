@@ -47,7 +47,7 @@ test("every locked Bruna scenario remains unique and executable", async () => {
     ]),
   );
 
-  assert.ok(locked.length >= 47);
+  assert.ok(locked.length >= 200);
   assert.equal(new Set(locked).size, locked.length);
 
   for (const scenarioId of locked) {

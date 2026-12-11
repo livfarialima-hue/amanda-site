@@ -1,3 +1,4 @@
+import { catalogForDecision } from "./automation-mode.mjs";
 import catalog from "./bruna-policy/approved-facts.json" with { type: "json" };
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { usableProfileFirstName } from "./profile-name.mjs";
@@ -76,7 +77,11 @@ function selectedFact(entry) {
   return referencePage ? { topic, source: referencePage, statement } : { topic, statement };
 }
 
-export function approvedLiftingFacialFacts({ text, procedure } = {}) {
+export function approvedLiftingFacialFacts(options) {
+  return catalogForDecision(process.env.WHATSAPP_AUTOMATION_MODE) ? selectLiftingFacts(options) : null;
+}
+
+function selectLiftingFacts({ text, procedure } = {}) {
   const topics = liftingFacialInformationTopics({ text, procedure });
   if (!topics.length) return null;
   // Catalog order preserves the original FAQ-first ordering for combined questions.
@@ -114,9 +119,13 @@ export function procedureReplyExample(fact, procedure) {
   return procedureReplyExamples[procedure + ":" + fact.topic] || procedureReplyExamples[fact.topic] || "";
 }
 
-export function approvedProcedureInformationFacts({ text, procedure, recentConversation = [] } = {}) {
+export function approvedProcedureInformationFacts(options) {
+  return catalogForDecision(process.env.WHATSAPP_AUTOMATION_MODE) ? selectProcedureFacts(options) : null;
+}
+
+export function selectProcedureFacts({ text, procedure, recentConversation = [] } = {}) {
   const request = informationRequestText({ text, recentConversation });
-  const facial = approvedLiftingFacialFacts({ text: request, procedure });
+  const facial = selectLiftingFacts({ text: request, procedure });
   const facts = [...(facial?.facts || [])];
   const boundaries = [...(facial?.boundaries || [])];
   function appendFact(id) {
