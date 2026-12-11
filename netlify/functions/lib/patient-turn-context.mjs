@@ -101,6 +101,8 @@ const CONSULTATION_MODALITY_MENTION = /\b(?:online|on-line|teleconsulta|videocha
 export function latestConsultationModality(text, recentConversation = []) {
   const fold = value => String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
   const modality = value => {
+    // An explicit transcription correction supersedes only the reported mistake.
+    value = value.replace(/^(?:no (?:audio|ditado)|na transcricao)\s+(?:saiu|ficou|apareceu)\s+["']?(?:presencial|online|on-line|teleconsulta)["']?[, ]+mas\s+(?=(?:eu\s+)?(?:quero|prefiro)\b)/, "");
     const modes = new Set();
     const consultationSubject = /\b(?:consulta|avaliacao|atendimento|atende(?:m)?|atender)\b/.test(value);
     for (const clause of value.split(/[.!?;,\n]|\b(?:mas|porem)\b/)) {

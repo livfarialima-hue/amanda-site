@@ -271,3 +271,29 @@ test("conversão: valor sem complemento retoma a consulta presencial mais recent
   assert.match(bundle.body, /consulta presencial.*R\$ 500/i);
   assert.doesNotMatch(bundle.body, /mil/);
 });
+
+test("orientação geral e conclusões pessoais qualificadas passam por decisões distintas", () => {
+  const catalog = JSON.parse(readFileSync(new URL("./bruna-policy/procedure-answers.json", import.meta.url), "utf8"));
+  for (const scenario of scenarios.filter(s => s.id.startsWith("individual_") || s.id === "mini_individual")) {
+    const check = body => validateOutboundReply({body, currentText:scenario.currentText, conversationAction:scenario.conversationAction});
+    const approved = catalog.find(item => item.id === scenario.id.slice("individual_".length));
+    const general = approved?.answer ?? "A escolha entre minilifting e lifting facial depende da avaliação.";
+    assert.equal(check(general).allowed, true, scenario.id + ": " + check(general).reason);
+    const personal = scenario.body.replace(/^No seu caso, /i, "No seu caso, provavelmente ");
+    assert.equal(check(general + " " + personal + " A médica confirma na consulta.").allowed, false, scenario.id);
+  }
+  const checkBrief = (body, currentText) => validateOutboundReply({body,currentText,conversationAction:{action:"respond"}});
+  assert.equal(checkBrief("Acho que basta, mas só a médica confirma.", "Pelo meu relato o mini basta?").reason, "remote_diagnosis_or_indication");
+  assert.equal(checkBrief("Para saber se é seguro operar, a Dra. Amanda precisa avaliar seu histórico.", "Tenho olho seco. Posso operar?").allowed, true);
+  assert.equal(checkBrief("Acho que basta.", "Para confirmar a consulta, meu nome basta?").allowed, true);
+});
+
+test("correção de transcrição preserva escolha, ambiguidade e escopo do pagamento", () => {
+  for (const [text, remote] of [
+    ["Na transcrição apareceu presencial, mas eu prefiro a consulta online.", true],
+    ["No áudio saiu online mas quero consulta presencial.", false],
+    ["Quero saber da consulta presencial ou online.", false],
+    ["No áudio saiu presencial mas quero pagar online a consulta.", false],
+    ["No áudio saiu presencial mas quero consulta online ou presencial.", false],
+  ]) assert.equal(consultationQuestionTopics(text).includes("remote_consultation"), remote, text);
+});

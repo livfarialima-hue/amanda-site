@@ -1,6 +1,6 @@
 import {observeGateOutcome} from "./claim-observer-context.mjs";
 import { turnEntityFailure } from "./turn-entity-source.mjs";
-import { directMedicalAssertionReason, patterns } from "./gate-patterns.mjs";
+import { directMedicalAssertionReason, individualClinicalConclusion, patterns } from "./gate-patterns.mjs";
 import { falseHumanIdentityReason } from "./patient-facing-identity.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { isDirectSiteRequest, isUnrequestedRepeatedSiteUrl } from "./site-content.mjs";
@@ -336,6 +336,7 @@ function semanticUnsafeReplyReason(
   }
 
   if (
+    individualClinicalConclusion(raw, currentText) ||
     patterns.remoteIndication.test(raw) ||
     patterns.tissueAssessment.test(raw) ||
     patterns.bestProcedure.test(raw)

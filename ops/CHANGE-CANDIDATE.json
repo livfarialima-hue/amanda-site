@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-FASE6-CENARIOS",
   "title": "Fase 6: cenários, preço contextual e diferenciais da clínica",
-  "status": "implementing_local",
+  "status": "tested_local",
   "baseCommit": "62d0b6ab441a8e232d850abd22a37362a91b29fc",
   "authorization": {
     "recording": "external_release_preflight",
@@ -26,7 +26,8 @@
       "netlify/functions/lib/openai-shadow.test.mjs",
       "netlify/functions/lib/consultation-question-bundle.mjs",
       "netlify/functions/lib/conversation-guidelines.mjs",
-      "netlify/functions/lib/conversation-guidelines.test.mjs"
+      "netlify/functions/lib/conversation-guidelines.test.mjs",
+      "netlify/functions/lib/gate-patterns.mjs"
     ],
     "contracts": [
       "change-governance",
@@ -82,8 +83,8 @@
     ]
   },
   "verification": {
-    "status": "failed_local",
-    "comparison": "60/60 cenários anteriores e 114/140 adicionais passaram. O portão aceitou 25 rascunhos com conclusão individual e o detector de modalidade perdeu uma correção explícita em transcrição. Suíte completa: 2594/2620. Catálogo: 37 IDs públicos dos 80 revisados. Auditoria de conversão: seis diálogos sintéticos adicionais, cinco passaram e um revelou seleção prematura da faixa cirúrgica após pergunta ambígua. Correção local: esclarecer o objeto do preço e bloquear uma redação divergente no envio. Resultado final local: 10/10 testes dirigidos, 2604/2630 na suíte completa. Permanecem as 25 falhas clínicas e uma de modalidade em áudio da Fase 6. Diferenciais contextuais da Dra. Amanda avaliados em testes locais de instruções e catálogo de links. Objeção e negociação do valor da consulta testadas com contexto, pausa e separação da política cirúrgica.",
+    "status": "passed_local",
+    "comparison": "Fase 6: as 26 falhas reproduzidas na baseline foram corrigidas. 200/200 cenários de conversa. Controles pareados de explicação geral e conclusão pessoal em 38 situações, modalidade corrigida em transcrição e regressões dos ajustes de conversão. Suíte local final: 2634/2634, sem skips.",
     "commands": [
       "git diff --check",
       "npm.cmd run architecture:check",
@@ -123,7 +124,7 @@
     ]
   },
   "externalChecksPending": [
-    "Revisar os casos clínicos e a correção da modalidade antes de considerar publicação."
+    "Revisar o candidato conjunto antes da validação hospedada e de qualquer publicação."
   ],
   "rollback": {
     "local": "Reverter o commit de testes.",

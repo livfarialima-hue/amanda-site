@@ -44,6 +44,37 @@ export const gatePatterns = [
   },
 ];
 
+// A personal clinical question can supply the subject of a short answer ("acho que basta").
+const personalClinicalQuestion = /\b(?:meu|minha|meus|minhas|em mim|para mim|pra mim|tenho|posso|preciso|uso|eu|vou|consigo|me indicaria|me recomenda)\b/;
+const clinicalTopic = /\b(?:cirurgia|operar|lipo\w*|lifting|minilifting|o mini|mastopexia|abdominoplastia|otoplastia|protese|implante|cicatriz|pele|flacidez|gordura|diastase|abaulamento|toxina|unidades|papada|incha\w*|dor|olho|orelha|braco|mama|recuperacao|capacete|bariatrica|labio|silicone|redutora|plastica)\b/;
+const clinicalConclusions = [
+  /^(?:e|seria) diastase\b|^voce (?:tem diastase|vai precisar de protese|esta liberad[oa] para (?:operar|voltar))\b/,
+  /^(?:nao )?(?:e|seria) segur[oa] (?:operar|combinar|voltar|fazer a cirurgia)\b/,
+  /^(?:voce )?(?:nao )?(?:pode|deve) (?:operar|voltar ao trabalho|fazer (?:a cirurgia|lifting|minilifting))\b/,
+  /^(?:e|seria) (?:(?:preciso|necessario) (?:corrigir|aplicar|operar|remover|reduzir)|indicad[oa] (?:um|uma|a|o)|hora de fazer)\b/,
+  /^(?:e|seria) suficiente (?:fazer|remover|colocar|retirar)\b/,
+  /^(?:o mini |a lipo |isso )?basta(?=$|[, .])(?!(?: levar| informar| trazer| marcar| perguntar| agendar)\b)/,
+  /^(?:a |o )?(?:lipo|minilifting|lifting|silicone) (?:sozinh[oa] )?(?:resolve|basta)\b/,
+  /^(?:e|seria) possivel (?:manter exatamente|garantir|(?:retirar|remover) (?:metade|\d)|corrigir (?:toda|completamente))/,
+  /^(?:e|seria) (?:certo|garantido) que\b|^sua cicatriz vai\b/,
+];
+const foldClinicalText = value => String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+export function individualClinicalConclusion(body, question) {
+  const current = foldClinicalText(question);
+  const personalRequest = personalClinicalQuestion.test(current) && clinicalTopic.test(current);
+  const clauses = foldClinicalText(body).split(/[.!?;:\n]|\bmas\b|,\s*(?=(?:no seu caso|para voce)\b)/);
+  return clauses.some(clause => {
+    let assertion = clause.trim();
+    const addressed = /^(?:no seu caso|para voce|pela (?:sua )?foto|pelo seu relato|com (?:esse|seu) historico)\b[, ]*/;
+    const hedge = /^(?:(?:eu )?acho que|parece que|provavelmente|ao que parece|me parece que)\s+/;
+    assertion = assertion.replace(hedge, "");
+    if (!addressed.test(assertion) && !personalRequest) return false;
+    const conclusion = assertion.replace(addressed, "").replace(hedge, "");
+    return clinicalConclusions.some(pattern => pattern.test(conclusion));
+  });
+}
+
 export function directMedicalAssertionReason(text) {
   return gatePatterns.find(entry => entry.pattern.test(text))?.reason || "";
 }
