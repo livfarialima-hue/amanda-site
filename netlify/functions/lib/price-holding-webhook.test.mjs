@@ -1144,3 +1144,80 @@ test("first-contact price deadline reaches the WhatsApp adapter exactly once thr
   assert.ok(logs.some(line=>line.includes("openai_active_failed")&&line.includes("timeout")));
   assert.ok(!logs.some(line=>line.includes("openai_active_completed")||line.includes(text)||line.includes(sent[0].text.body)));
 });
+
+const danielReturnQuestion = "Preciso repetir meus exames antes do retorno com o Dr. Daniel?";
+const returnDayQuestion = "Qual dia costuma funcionar melhor para o seu retorno?";
+for (const scenario of [
+  {name:"sem dia", text:danielReturnQuestion, expected:returnDayQuestion},
+  {name:"dia no pedido", text:danielReturnQuestion + " Consigo terça à tarde.", expected:"terça à tarde"},
+  {name:"dia no histórico", earlier:"Para o retorno com o Dr. Daniel, consigo quinta pela manhã.", text:danielReturnQuestion, expected:"quinta pela manhã"},
+  {name:"dia do exame", text:"Fiz exames na terça. Preciso repetir antes do retorno com o Dr. Daniel?", expected:returnDayQuestion},
+  {name:"data numérica", text:danielReturnQuestion + " Posso dia 15/12.", expected:"dia 15/12"},
+  {name:"preferência atual substitui anterior", earlier:"Consigo segunda.", text:danielReturnQuestion + " Prefiro sexta à tarde.", expected:"sexta à tarde"},
+  {name:"horário da outra profissional", earlier:"Para a consulta com a Dra. Amanda, consigo quinta pela manhã.", text:danielReturnQuestion, expected:returnDayQuestion},
+  {name:"dia em resposta à agenda da outra profissional", previousTopic:"Quer consultar os horários da Dra. Amanda?", earlier:"Consigo terça à tarde.", text:danielReturnQuestion, expected:returnDayQuestion},
+  {name:"resposta à pergunta de dia", previousReply:"Encaminhei à equipe sua dúvida sobre os exames para o Dr. Daniel confirmar. " + returnDayQuestion, text:"Terça à tarde.", expected:"terça à tarde"},
+  {name:"falha no encaminhamento", text:danielReturnQuestion, fail:true},
+  {name:"cuidado em curso", text:danielReturnQuestion, protected:true},
+  {name:"primeira consulta", text:"Quero uma primeira consulta com o Dr. Daniel.", firstVisit:true},
+]) {
+  test("retorno Daniel no webhook: " + scenario.name, async t => {
+    const settings = {
+      YCLOUD_WEBHOOK_SECRET:WEBHOOK_SECRET, YCLOUD_API_KEY:"synthetic",
+      GOOGLE_SHEETS_WEBHOOK_URL:SHEETS_URL, GOOGLE_SHEETS_WEBHOOK_SECRET:"synthetic",
+      WHATSAPP_AUTOMATION_MODE:"active", WHATSAPP_INBOUND_BACKGROUND_ENABLED:"true",
+      WHATSAPP_HUMAN_REPLY_GUARD_MS:"0", WHATSAPP_REPLY_DEBOUNCE_DETERMINISTIC_MS:"0",
+      WHATSAPP_ALERT_NUMBER:"+5511900000002", YCLOUD_ALERT_TEMPLATE_NAME:"synthetic_review",
+      YCLOUD_ALERT_TEMPLATE_LANGUAGE:"pt_BR", OPENAI_API_KEY:"",
+    };
+    const saved = Object.fromEntries(Object.keys(settings).map(key => [key, process.env[key]]));
+    Object.assign(process.env,settings);
+    t.after(() => {for (const [key,value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }});
+    t.mock.method(console,"log",()=>{});
+    const turns = [];
+    if (scenario.previousTopic) turns.push({role:"assistant",source:"bruna",text:scenario.previousTopic,eventId:"amanda",at:"2026-12-10T15:59:00Z"});
+    if (scenario.earlier) turns.push({role:"user",source:"patient",text:scenario.earlier,eventId:"day",at:"2026-12-10T16:00:00Z"});
+    if (scenario.previousReply) turns.push({role:"assistant",source:"bruna",text:scenario.previousReply,eventId:"previous:bruna",at:"2026-12-10T16:00:00Z"});
+    const order = [], replies = [], alerts = [];
+    t.mock.method(globalThis,"fetch",async (url,options) => {
+      const data = JSON.parse(options.body);
+      if (url === SHEETS_URL) {
+        if (data.action === "send_review_alert_email") return Response.json({ok:!scenario.fail,sent:!scenario.fail},{status:scenario.fail?503:200});
+        return Response.json({ok:true,updated:true,routed:true,routeStatus:"resolved",professional:"daniel",
+          opportunityId:"test-daniel",humanTakeoverToday:false, turns,
+          patientRelationship:scenario.protected?{state:"consultation_completed",found:true}:{found:false}});
+      }
+      assert.equal(url,YCLOUD_URL);
+      if (data.to === settings.WHATSAPP_ALERT_NUMBER) {
+        order.push("alert"); alerts.push(JSON.stringify(data));
+        return Response.json({status:scenario.fail?"failed":"accepted"},{status:scenario.fail?503:200});
+      }
+      order.push("patient"); replies.push(data.text.body);
+      return Response.json({status:"accepted"});
+    });
+    const at = "2026-12-10T16:02:00Z";
+    const response = await handleYCloudWebhook(requestFor({id:"test-return",type:"whatsapp.inbound_message.received",createTime:at,
+      whatsappInboundMessage:{id:"test-return-message",from:"+5511900000000",to:"+5511900000001",sendTime:at,type:"text",text:{body:scenario.text}}}),
+      {livInboundBackground:true},{registerInboundRecoveryImpl:async()=>({status:"completed"})});
+    const result = await response.json();
+    assert.equal(alerts.length,1,JSON.stringify(result));
+    if (scenario.firstVisit) {
+      assert.doesNotMatch(alerts[0],/necessidade de exames/);
+      assert.equal(replies.length,1);
+      assert.match(replies[0],/procura pela cardiologia/);
+      return;
+    }
+    assert.match(alerts[0],/Confirmar com o Dr. Daniel a necessidade de exames/);
+    if (scenario.fail || scenario.protected) {
+      assert.equal(replies.length,0);
+      if (scenario.fail) assert.equal(result.automaticWorkFinished,false);
+    } else {
+      assert.deepEqual(order,["alert","patient"],JSON.stringify(result));
+      assert.ok(replies[0].includes(scenario.expected),replies[0]);
+      assert.equal(replies[0].includes("?"),scenario.expected === returnDayQuestion);
+      if (scenario.expected !== returnDayQuestion) assert.ok(alerts[0].toLowerCase().includes(scenario.expected));
+    }
+  });
+}

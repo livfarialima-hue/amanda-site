@@ -55,6 +55,7 @@ import {
   buildAdministrativeSideAnswer,
   buildOfficialChannelsReply,
   buildPatientReply,
+  buildDanielExamReturn,
   hasClinicLocationInConversation,
   hasConsultationExplanationInConversation,
   hasPendingReactivationHandoff,
@@ -5683,6 +5684,15 @@ export async function handleYCloudWebhook(
     relationshipAwarePlan,
     patientRelationship,
   );
+  const examReturn = delivery.professional === "daniel" &&
+    (relationshipAwarePlan.route === "daniel_greeting_and_alert" ||
+      (relationshipAwarePlan.route === "standard_reply" && !relationshipAwarePlan.procedure &&
+        relationshipAwarePlan.professional !== "amanda")) &&
+    !/\b(?:amanda|cirurgia|pré-operatório)\b/iu.test(text)
+    ? buildDanielExamReturn({ text, recentConversation: conversationHistory, receivedAt: contactAt }) : null;
+  if (examReturn && automationPlan.route === "standard_reply") {
+    Object.assign(automationPlan, {route: "daniel_greeting_and_alert", professional: "daniel", replyCode: "DANIEL-ENC-01"});
+  }
   const leadDeliveryFallbackActive = false;
   const patientAutomationReady =
     delivery.ok &&
@@ -6382,14 +6392,16 @@ export async function handleYCloudWebhook(
               safeReplySent: professionalFactReplySent,
             }),
           }
-        : prepareReviewAlertInput(alertInput, {
+        : prepareReviewAlertInput(examReturn ? {
+            ...alertInput, messageText: examReturn.teamRequest + "\n" + text,
+          } : alertInput, {
             decision: semanticReviewAssessment?.decision,
             plan: automationPlan,
           }),
     );
     reviewAlertQueued = true;
 
-    if (shouldQueuePriceHolding) {
+    if (shouldQueuePriceHolding || examReturn) {
       // A queued promise is not a delivered alert. Do not promise a return
       // until the existing transport has an accepted WhatsApp or email receipt.
       reviewAlertReceipt = await alertPromise;
@@ -6530,7 +6542,7 @@ export async function handleYCloudWebhook(
     }
   }
 
-  const patientReplyBody = buildPatientReply({
+  const patientReplyBody = examReturn?.patientReply || buildPatientReply({
     currentText: automationPlan.currentText,
     replyCode: automationPlan.replyCode,
     patientName: patientDisplayName,
@@ -6543,6 +6555,7 @@ export async function handleYCloudWebhook(
     ].includes(automationPlan.route) &&
     conversationAction.allowAutomaticReply &&
     Boolean(patientReplyBody) &&
+    (!examReturn || reviewAlertDelivered) &&
     delivery.ok &&
     !extremeNightDeferral &&
     shouldSendAutomaticPatientReply({
@@ -7053,6 +7066,7 @@ export async function handleYCloudWebhook(
     );
   const automaticWorkFinished =
     leadRoutingFinished &&
+    (!examReturn || !shouldQueueReviewAlert || reviewAlertDelivered) &&
     (!shouldQueuePriceHolding || (reviewAlertDelivered && priceCommitmentRecorded)) &&
     (!aiActiveQueued || !["failed", "deferred"].includes(aiActiveStatus)) &&
     (!priceHoldingQueued || terminalSendStatuses.has(priceHoldingStatus)) &&

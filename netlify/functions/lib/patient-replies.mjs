@@ -517,6 +517,66 @@ export function buildAppearanceDistressReviewReply({ patientName }) {
   ].join(" ");
 }
 
+const RETURN_DAY_QUESTION = "Qual dia costuma funcionar melhor para o seu retorno?";
+const RETURN_DAY = /(?<!\p{L})(?:(?:segunda|ter[çc]a|quarta|quinta|sexta)(?:-feira)?|s[áa]bado|domingo|amanh[ãa]|hoje)(?!\p{L})|\b(?:dia )?\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b|\bdia \d{1,2}\b/iu;
+
+function returnAvailability(text) {
+  if (/(?:qualquer dia|sem preferência de dia|não tenho preferência de dia)/iu.test(text)) {
+    return {detail: text.trim(), label: ""};
+  }
+  for (const clause of text.split(/[.!?;\n]+|,\s*(?=(?:preciso|consigo|prefiro|devo|posso)\b)/iu).reverse()) {
+    const day = RETURN_DAY.exec(clause);
+    if (!day) continue;
+    const before = clause.slice(0, day.index).trim();
+    if (before && !/^(?:na|no)$/iu.test(before) && !/(?:consigo|posso|prefiro|disponibilidade|pode ser|melhor|para o retorno|retorno|disponível)\s*(?:ir|voltar|na|no|para)?\s*$/iu.test(before)) continue;
+    if (/\b(?:exames?|coleta|laboratório)\b/iu.test(clause.slice(day.index)) || /\b(?:fazer|fiz|colher|colhi)\b/iu.test(before)) continue;
+    const rest = clause.slice(day.index + day[0].length);
+    const period = /^\s+(?:de manhã|pela manhã|à tarde|à noite|às \d{1,2}(?::\d{2}|h\d{0,2})?)/iu.exec(rest);
+    const simple = !/\b(?:não|exceto|menos|ou|mas)\b/iu.test(clause) &&
+      !rest.slice(period?.[0].length || 0).trim();
+    return { detail: clause.trim(), label: simple ? day[0].toLowerCase() + (period?.[0] || "") : "" };
+  }
+  return null;
+}
+
+export function buildDanielExamReturn({ text, recentConversation = [], receivedAt }) {
+  const last = recentConversation.at(-1);
+  let availability = returnAvailability(text);
+  const dayReply = availability && !text.includes("?") && last?.role === "assistant" &&
+    last.source === "bruna" && last.text?.includes(RETURN_DAY_QUESTION);
+  if (!dayReply && !(/\bexames?\b/iu.test(text) &&
+      /\b(?:retorno|retornar|reconsulta|voltar)\b/iu.test(text) &&
+      /\b(?:precis[oa]|necess[áa]ri[oa]s?|necessidade|devo|tenho que|tem que|quais|algum|pedir|repetir|levar|solicitar)\b/iu.test(text))) return null;
+  if (!availability) {
+    const otherCare = recentConversation.findLastIndex(turn =>
+      /\b(?:amanda|cirurgia|cirúrgic[oa]|pré-operatório)\b/iu.test(turn.text));
+    const returnContext = otherCare < 0 ? recentConversation : recentConversation.slice(otherCare + 1);
+    const danielStart = otherCare < 0 ? 0 : returnContext.findIndex(turn => /\b(?:daniel|cardiologia)\b/iu.test(turn.text));
+    const sameCare = danielStart < 0 ? [] : returnContext.slice(danielStart);
+    for (const turn of sameCare.slice().reverse()) {
+      if (!["patient", "user"].includes(turn.role)) continue;
+      availability = returnAvailability(turn.text);
+      // Keep a relative date in its original context rather than echoing it as today's date.
+      if (availability && /(?:amanh[ãa]|hoje)/iu.test(availability.detail) && turn.at) {
+        const localDate = date => new Date(date).toLocaleDateString("pt-BR", {timeZone:"America/Sao_Paulo"});
+        if (localDate(turn.at) !== localDate(receivedAt)) {
+          availability = {detail: `${availability.detail} (mensagem de ${localDate(turn.at)})`, label: ""};
+        }
+      }
+      if (availability) break;
+    }
+  }
+  let next = RETURN_DAY_QUESTION;
+  if (availability) next = availability.label
+    ? `Pedi à equipe que confira as opções para ${availability.label}.`
+    : "Passei sua disponibilidade à equipe para conferir as opções de retorno.";
+  return {
+    patientReply: dayReply ? next : `Encaminhei à equipe sua dúvida sobre os exames para o Dr. Daniel confirmar. ${next}`,
+    teamRequest: "Confirmar com o Dr. Daniel a necessidade de exames para o retorno. " +
+      (availability ? `Disponibilidade informada: ${availability.detail}. Conferir opções de retorno.` : "Preferência de dia ainda não informada."),
+  };
+}
+
 export function buildPatientReply({
   replyCode,
   currentText = "",
