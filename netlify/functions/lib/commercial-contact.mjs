@@ -58,6 +58,11 @@ export function isCommercialSolicitation(value) {
   const normalized = normalizeCommercialText(value);
   if (!normalized) return false;
 
+  // A profession or a request for photos alone can belong to a patient.
+  const offersMediaProduction = /\b(?:faco|fazemos|produzo|produzimos|ofereco|oferecemos)\s+(?:retratos|ensaios fotograficos|videos? institucionais?|fotos (?:do espaco|da clinica)|reels para (?:a |sua )?clinica)\b/.test(normalized);
+  const offersProposal = /\b(?:posso|podemos|gostaria de|faz sentido eu)\s+(?:(?:te|lhe|para voces)\s+)?(?:enviar|mandar|apresentar)\s+(?:uma |nossa |minha )?proposta\b/.test(normalized);
+  if (offersMediaProduction && offersProposal) return true;
+
   if (
     COMMERCIAL_SOLICITATION_PATTERNS.some((pattern) =>
       pattern.test(normalized),

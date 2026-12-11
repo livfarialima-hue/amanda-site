@@ -1032,6 +1032,8 @@ test("commercial solicitations are ignored before spending on AI", () => {
   for (const text of [
     "Olá, somos uma agência de marketing digital e gostaríamos de apresentar nossos serviços",
     "Tenho uma proposta comercial para a clínica",
+    "Vi que vocês têm cardiologia preventiva. Faço retratos, fotos do espaço e vídeo institucional. Posso te mandar uma proposta?",
+    "Produzimos vídeos institucionais para clínicas. Faz sentido eu enviar uma proposta personalizada?",
     "Gostaria de oferecer nossos serviços de gestão de tráfego",
     "Aceitam parceria de divulgação por permuta?",
     "Trabalho com gestão e otimização do Perfil da Empresa no Google para ampliar a visibilidade no Google Maps e conquistar clientes de forma orgânica.",
@@ -1051,6 +1053,17 @@ test("commercial solicitations are ignored before spending on AI", () => {
       "commercial_solicitation_or_partnership",
     );
     assert.equal(plan.automaticAllowed, false);
+  }
+});
+
+test("a patient's profession, photos or request to receive a proposal do not imply a supplier", () => {
+  for (const text of [
+    "Sou fotógrafa. Quero marcar uma consulta de cardiologia.",
+    "Faço retratos. Vocês podem me mandar uma proposta para a minha cirurgia?",
+    "Quero saber sobre lifting facial. Posso mandar fotos para a avaliação?",
+  ]) {
+    const plan = planAutomation({text, messageType:"text"});
+    assert.notEqual(plan.route, "ignore", text);
   }
 });
 
