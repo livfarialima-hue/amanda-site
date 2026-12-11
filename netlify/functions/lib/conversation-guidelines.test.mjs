@@ -722,3 +722,24 @@ test("price and general recovery retain financial guidance; active care and a pe
     assert.match(prompt, /Para possível urgência/);
   }
 });
+
+test("clinical details follow the current question, professional and send contract", async () => {
+  const {buildConversationInstructions} = await import("./conversation-guidelines.mjs");
+  const contract = {owner:"bruna", risk:"green", stage:"consideration", allowedResponseKind:"direct_answer", maxLinks:1};
+  const render = (currentText, overrides={}) => buildConversationInstructions({
+    mode:"modular", conversionExperienceEnabled:true, professional:"amanda", procedure:"lifting_facial",
+    contract, currentText, ...overrides,
+  }).split("Orientação para este turno: ")[1]?.split("Use reviewedProcedureAnswers")[0] || "";
+  assert.match(render("Tenho medo de perder minha expressão"), /foco em face/);
+  assert.match(render("O que está incluído no pacote?"), /pacotes cirúrgicos fechados.*Daniel Added.*USP/);
+  assert.match(render("Onde ela opera?"), /hospitais autorizados/);
+  assert.match(render("Qual a formação dela?"), /residências.*Unicamp/);
+  const siteResource = {url:"https://draamandaschroeder.com.br/lifting-facial/#resultados"};
+  assert.match(render("Tem antes e depois?", {siteResource}), /galeria/);
+  assert.equal(render("Tem antes e depois?"), "");
+  assert.equal(render("Tem antes e depois?", {siteResource, contract:{...contract,maxLinks:0}}), "");
+  for (const text of ["Quanto custa a consulta?", "Quero terça à tarde", "Obrigada, vou pensar", "Tenho medo da anestesia, posso operar com arritmia?"]) assert.equal(render(text), "");
+  for (const overrides of [{professional:"daniel"}, {urgent:true}, {humanPending:true}, {contract:{...contract,stage:"scheduling"}},
+    {contract:{...contract,risk:"red"}}, {relationship:{state:"active_postop"}}, {hints:{marketingPrefill:true}}])
+    assert.equal(render("Tenho medo da anestesia", overrides), "");
+});
