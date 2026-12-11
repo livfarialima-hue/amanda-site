@@ -1,6 +1,6 @@
+import { capabilityMode } from "./lib/automation-mode.mjs";
 import { selectTimeoutPriceReply } from "./lib/approved-price-timeout.mjs";
 import { BRUNA_RUNTIME_VERSION } from "./lib/bruna-runtime-version.mjs";
-import policyManifest from "./lib/bruna-policy/manifest.json" with {type:"json"};
 import { observeAcceptedReply } from "./lib/bruna-writer.mjs";
 import { ACTIVE_GUIDELINES_MODE } from "./lib/conversation-guidelines.mjs";
 import { archiveEnabled, archiveRecordFromEnvelope, queueConversationArchive } from "./lib/conversation-archive-outbox.mjs";
@@ -4115,8 +4115,9 @@ export async function handleYCloudWebhook(
       service: "ycloud-webhook",
       ...BRUNA_RUNTIME_VERSION,
       guidelinesMode: ACTIVE_GUIDELINES_MODE,
-      writerStage: policyManifest.writerStage,
-      claimVerifierStage: policyManifest.claimVerifierStage,
+      factCatalogStage: capabilityMode("factCatalog", automationMode),
+      writerStage: capabilityMode("writerStage", automationMode),
+      claimVerifierStage: capabilityMode("claimVerifier", automationMode),
       apiKeyConfigured: Boolean(process.env.YCLOUD_API_KEY),
       signatureProtection: webhookSecret ? "active" : "setup_pending",
       sheetsWebhookConfigured: Boolean(

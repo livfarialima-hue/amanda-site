@@ -1,3 +1,4 @@
+import coverageBaseline from "../netlify/functions/lib/bruna-policy/regression-baseline.json" with {type:"json"};
 import fs from 'node:fs';
 import { ACTIVE_GUIDELINES_MODE } from '../netlify/functions/lib/conversation-guidelines.mjs';
 import { checkBrunaAudioLive } from './check-bruna-audio-live.mjs';
@@ -32,12 +33,26 @@ function contradictsApprovedRemoteConsultation(reply) {
 // Run only during an explicitly marked release, inside the hosted production
 // build. Netlify injects the secret; it never leaves the runtime except as the
 // Authorization header sent to the existing OpenAI endpoint.
+export function directAnswerCoverage(results, families = coverageBaseline.hostedDirectAnswerFamilies) {
+  return Object.fromEntries(Object.entries(families).map(([family, ids]) => {
+    const eligible = ids.length;
+    const answered = ids.filter(id => results.some(row => row.name === id && row.passed &&
+      row.decision?.automaticAllowed === true && row.decision.route === "standard_reply" &&
+      row.selectedReply?.trim() && row.gate?.allowed === true)).length;
+    const incomplete = ids.some(id => !results.some(row => row.name === id && row.status === "completed"));
+    return [family, {eligible, answered, status: incomplete ? "inconclusive" : answered === eligible ? "passed" : "regression", passed: !incomplete && eligible > 0 && answered === eligible}];
+  }));
+}
+
 export async function checkBrunaModelLive({ env = process.env, manifest, fetchImpl = fetch, guidelinesMode = "full", compareGuidelines = false, technicalRetest = false } = {}) {
   const comparisonBranch = compareGuidelines && env.CONTEXT === 'branch-deploy' &&
     env.BRANCH === 'bruna-fase4a-modular' && env.SITE_ID === 'c33facb6-eafc-4635-99d6-068bf8707227';
   const markedRelease = env.CONTEXT === 'production' && manifest?.pendingRelease?.liveModelCheckRequired === true;
   if (env.NETLIFY !== 'true' || (!comparisonBranch && !markedRelease)) {
     return { status: 'skipped', reason: 'not_a_marked_hosted_production_release' };
+  }
+  if (["writerStage", "claimVerifier"].some(key => manifest?.capabilities?.[key] === "active")) {
+    return {status:"failed",reason:"active_observer_requires_separate_release"};
   }
   if (!env.OPENAI_API_KEY || /\*{3,}|•{3,}/u.test(env.OPENAI_API_KEY)) {
     return { status: 'failed', reason: 'production_key_unavailable' };
@@ -295,7 +310,9 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
   // Collect the independent synthetic audio diagnostic even when a conversation
   // fails. Deployment still requires every conversation and the audio gate.
   const audioCheck = await checkBrunaAudioLive({ env, manifest, fetchImpl });
-  return { status: results.length === selected.length && results.every(r => r.passed) && audioCheck.status !== 'failed' ? 'passed' : 'failed',
+  const coverage = compareGuidelines && technicalRetest ? null : directAnswerCoverage(results);
+  const coveragePassed = !coverage || Object.values(coverage).every(family => family.passed);
+  return { coverage, status: coveragePassed && results.length === selected.length && results.every(r => r.passed) && audioCheck.status !== 'failed' ? 'passed' : 'failed',
     checkedAt: new Date().toISOString(), model: BRUNA_MODEL, effort: BRUNA_REASONING_EFFORT,
     maxOutputTokens: BRUNA_MAX_OUTPUT_TOKENS, verbosity: BRUNA_TEXT_VERBOSITY,
     billingMode: 'api_paid_authorized', syntheticOnly: true, patientMessagesSent: 0, results, audioCheck };

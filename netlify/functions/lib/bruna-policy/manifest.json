@@ -1,6 +1,9 @@
 {
-  "writerStage": "shadow",
-  "claimVerifierStage": "shadow",
+  "capabilities": {
+    "factCatalog": "active",
+    "writerStage": "shadow",
+    "claimVerifier": "shadow"
+  },
   "bundleVersion": "2026-12-07.1",
   "promptVersion": "bruna-concierge-2026-12-07.1",
   "schemaVersion": "lead-opportunity-v1",
