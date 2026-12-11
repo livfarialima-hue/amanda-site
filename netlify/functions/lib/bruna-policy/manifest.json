@@ -7,7 +7,7 @@
   "knowledgeSnapshot": "kb-2026-12-07.1",
   "identityRole": "assistente_virtual_da_clinica_liv",
   "regressionBaselinePath": "netlify/functions/lib/bruna-policy/regression-baseline.json",
-  "regressionBaselineVersion": "2026-09-14.1",
+  "regressionBaselineVersion": "2026-12-10.1",
   "runtimeModel": "gpt-6.1-sol",
   "runtimeReasoningEffort": "medium",
   "classifierModel": "gpt-6.1-sol",
