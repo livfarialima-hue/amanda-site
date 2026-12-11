@@ -743,3 +743,21 @@ test("clinical details follow the current question, professional and send contra
     {contract:{...contract,risk:"red"}}, {relationship:{state:"active_postop"}}, {hints:{marketingPrefill:true}}])
     assert.equal(render("Tenho medo da anestesia", overrides), "");
 });
+
+test("objeção ao preço da consulta respeita negociação, pausa e escopo cirúrgico", async () => {
+  const {buildConversationInstructions} = await import("./conversation-guidelines.mjs");
+  const render = (currentText, previous, extras={}) => buildConversationInstructions({
+    mode:"modular", conversionExperienceEnabled:true, professional:"amanda", currentText,
+    contract:{stage:"consideration",risk:"yellow",owner:"bruna",allowedResponseKind:"direct_answer"},
+    recentConversation:previous ? [{role:"assistant",text:previous}] : [], ...extras,
+  }).split("Orientação para este turno: ")[1] || "";
+  const fee = "A consulta presencial com a Dra. Amanda custa R$ 500.";
+  assert.match(render("Achei caro", fee), /Objeção ao preço da consulta/);
+  assert.match(render("A avaliação ficou fora do meu orçamento"), /Objeção ao preço da consulta/);
+  for (const t of ["Se eu pagar no Pix tem desconto?", "Faz por 400?", "Consegue melhorar esse valor?"])
+    assert.match(render(t,fee), /Negociação da consulta/);
+  for (const [text,prior] of [["Qual o valor da consulta?",fee],["Achei caro, vou pensar",fee],
+    ["Tem desconto na cirurgia?",fee],["Achei caro","O orçamento cirúrgico depende do hospital."],
+    ["Achei caro","Qual horário você prefere?"]]) assert.doesNotMatch(render(text,prior), /Negociação da consulta|Objeção ao preço/);
+  assert.equal(render("A consulta ficou cara",fee,{humanPending:true}), "");
+});

@@ -1111,7 +1111,7 @@ export async function runOpenAIShadow(
         instructions: buildConversationInstructions({
           conversionExperienceEnabled, mode: guidelinesMode, contract: normalizedReplyContract,
           hints: normalizedPolicyHints, relationship: normalizedPatientRelationship, templateId,
-          currentText:text, professional, procedure, siteResource,
+          currentText:text, professional, procedure, siteResource, recentConversation:normalizedConversation,
           hasSite: Boolean(siteResource), hasKnowledge: Boolean(normalizedLearningContext.candidates.length || normalizedLearningContext.pendingQuestion),
           urgent: deterministicUrgent, humanPending: hasPendingHumanObligation,
         }),
