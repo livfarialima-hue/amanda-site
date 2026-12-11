@@ -42,6 +42,7 @@ export function selectConfirmedReplyText(semanticResult, approvedResult) {
   if (!semanticDecisionConfirmsDeterministicReply(semanticResult, approvedResult) ||
       semanticResult.decision.replyWording !== "contextual" ||
       approvedResult.decision.replyWording === "approved_exact" ||
+      approvedResult.decision.replyCode === "MARKETING-PREFILL-OPENING-01" ||
       !draft || draft.length > 1200 || !preservesProtectedFacts(draft, approved)) {
     return approved;
   }

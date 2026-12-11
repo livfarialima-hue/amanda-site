@@ -49,6 +49,13 @@ test("confirmed institutional facts allow a contextual answer without restoring 
   const text = "A consulta presencial com a Dra. Amanda é R$ 500. Você pode esclarecer suas dúvidas sem decidir agora por uma cirurgia.";
   assert.equal(selectConfirmedReplyText(contextual(text), approved), text);
 });
+test("a confirmed prefilled opening retains the approved role and question", () => {
+  const replyCode = "MARKETING-PREFILL-OPENING-01";
+  const suggestedReply = "Olá! Eu sou a Bruna, assistente da Clínica LIV Faria Lima. Posso te orientar sobre lifting facial. Como posso te chamar?";
+  const candidate = {...approved, decision: {...approved.decision, replyCode, suggestedReply}};
+  const changed = contextual(suggestedReply.replace("assistente", "assistente, concierge"), {replyCode});
+  assert.equal(selectConfirmedReplyText(changed, candidate), suggestedReply);
+});
 test("missing or invalid contextual permission keeps the exact approved text", () => {
   for (const replyWording of [undefined, "approved_exact", "anything"]) {
     assert.equal(selectConfirmedReplyText(contextual("A consulta é R$ 500.", { replyWording }), approved), approved.decision.suggestedReply);

@@ -156,7 +156,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
   ];
   const results = [];
   const retestNames = ['approved_price_with_photo_request', 'remote_consultation_price_continuation_1', 'full_history_name_correction'];
-  const selected = scenarios.filter(s=>['first_price_prefill_with_legacy_template','first_unrouted_generic_inquiry','remote_consultation_price_continuation_1','lipo_papada_complete_requested_answer','pure_appointment_request'].includes(s.name));
+  const selected = scenarios.filter(s=>s.genericPrefill||s.firstPrice);
   if (compareGuidelines && technicalRetest && selected.length !== retestNames.length) throw new Error('missing_retest_scenario');
   for (const scenario of selected) {
     const scenarioHistory = scenario.recentConversation || history;
@@ -313,7 +313,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
   }
   // Collect the independent synthetic audio diagnostic even when a conversation
   // fails. Deployment still requires every conversation and the audio gate.
-  const audioCheck = ({status:"skipped"});
+  const audioCheck = ({status:'skipped'});
   const coverage = compareGuidelines && technicalRetest ? null : directAnswerCoverage(results);
   const coveragePassed = !coverage || Object.values(coverage).every(family => family.passed);
   return { coverage, status: coveragePassed && results.length === selected.length && results.every(r => r.passed) && audioCheck.status !== 'failed' ? 'passed' : 'failed',

@@ -11,4 +11,3 @@
 
 [[context.production.plugins]]
   package = "./netlify/plugins/indexnow"
-
