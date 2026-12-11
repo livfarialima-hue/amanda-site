@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-OFERTA-AUDIOVISUAL",
   "title": "Reconhecer oferta de produção audiovisual à clínica",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "837951f877c2227f3c503206ec507e56e17b0c33",
   "authorization": {
     "recording": "external_release_preflight",
@@ -80,9 +80,7 @@
       "npm.cmd run site:check"
     ]
   },
-  "externalChecksPending": [
-    "Revisão antes de publicar."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o commit candidato.",
     "production": "Versão funcional anterior: 1057ec7a."
@@ -90,5 +88,23 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Primeiros atendimentos elegíveis e amostra semanal."
+  },
+  "release": {
+    "approvedCommit": "75ff805fc246c96309d36ab542b91f7898db8dfe",
+    "netlifyDeployId": "6b1c09ce3d859c7b984320f5",
+    "publishedAt": "2026-12-11T14:38:58.2430000Z",
+    "verifiedAt": "2026-12-11T14:40:35.2736930Z",
+    "appsScriptVersion": 172,
+    "appsScriptVersionSource": "Registro existente, fora desta publicação.",
+    "drivePlanSha256": "23635f380cd06532dfa3ff0d907c634ee0a4ab4867306e871de855534ec8df65",
+    "localTestsPassed": 2644,
+    "webhook": {
+      "automationMode": "active",
+      "claimVerifierStage": "shadow",
+      "writerStage": "shadow",
+      "guidelinesMode": "modular",
+      "factCatalogStage": "active"
+    },
+    "naturalEvidence": "Aguardando primeira ocorrência após a publicação."
   }
 }

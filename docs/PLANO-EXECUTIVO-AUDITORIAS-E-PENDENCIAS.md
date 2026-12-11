@@ -2,6 +2,8 @@
 
 ## Revisão da amostra semanal da Bruna
 
+Em 11/12/2026 11:38 (São Paulo), o Netlify publicou o commit 75ff805f no deploy 6b1c09ce3d859c7b984320f5. O webhook confirmou automação ativa, redação e verificador em sombra. Na reprodução com o código publicado, duas ofertas audiovisuais seguiram para silêncio e os pedidos pessoais de consulta e envio de fotos seguiram para atendimento. Na leitura da LEADS após a publicação, o último evento era de 08h19min50s, anterior à publicação. A bateria de conversa passou em 214 testes, incluindo preço após aceite de horários. Acompanhar a primeira ocorrência natural de cada rota e a continuidade após aceite de horários. Reversão funcional: 1057ec7a.
+
 Em 11/12/2026 às 10h44 (São Paulo), o Netlify publicou o commit 1057ec7a3f3ed21d5463fa1e6a6aa65ecd5b0e7f no deploy 6b1bfcfcb7595cce5137d35e. A Bruna usa a apresentação aprovada nas aberturas de campanha, contextualiza os diferenciais e evita repetir o convite de agenda. O webhook confirmou automação ativa, modo modular, catálogo ativo, redação e verificação de conteúdo em sombra. A requisição sem assinatura recebeu HTTP 401. O catálogo público continua com 37 respostas e as 43 internas permanecem exclusivas da equipe. A suíte local passou em 2.643 testes. Acompanhar na próxima amostra real a continuidade após o pedido de horários. Versão funcional anterior para reversão: 8ddaaae2.
 
 ## Fase 6 · cobertura por família e modos das capacidades
