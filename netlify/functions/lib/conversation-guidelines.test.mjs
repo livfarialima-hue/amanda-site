@@ -730,10 +730,35 @@ test("clinical details follow the current question, professional and send contra
     mode:"modular", conversionExperienceEnabled:true, professional:"amanda", procedure:"lifting_facial",
     contract, currentText, ...overrides,
   }).split("Orientação para este turno: ")[1]?.split("Use reviewedProcedureAnswers")[0] || "";
-  assert.match(render("Tenho medo de perder minha expressão"), /foco em face/);
+  assert.equal(render("Tenho medo de perder minha expressão"), "");
+  assert.match(render("Tenho medo de perder minha expressão no lifting facial"), /foco em face/);
+  assert.match(render("Tenho medo de perder minha expressão", {recentConversation:[{role:"patient",text:"Quero saber sobre lifting facial."}]}), /foco em face/);
   assert.match(render("O que está incluído no pacote?"), /pacotes cirúrgicos fechados.*Daniel Added.*USP/);
   assert.match(render("Onde ela opera?"), /hospitais autorizados/);
   assert.match(render("Qual a formação dela?"), /residências.*Unicamp/);
+  assert.match(render("Qual é o RQE da médica?"), /2017.*RQE 110472.*Cosmiatria e Procedimentos pelo Einstein/);
+  for (const question of ["Qual é o diferencial da clínica?", "Como funciona a cardiologia integrada?", "A primeira consulta inclui cardiologista?"]) {
+    assert.match(render(question), /integração entre cirurgia plástica e cardiologia.*própria clínica.*pacotes cirúrgicos fechados.*Daniel Added, cardiologista formado pela USP/);
+  }
+  for (const procedure of ["otoplastia", "mastopexia", "abdominoplastia", "blefaroplastia"]) {
+    assert.match(render("Como funciona a avaliação?", {procedure}), /fatos aprovados para o procedimento deste turno/);
+  }
+  assert.doesNotMatch(render("Como é a formação de cicatriz?"), /RQE|Einstein/);
+  assert.equal(render("Como funciona a integração clínica?", {professional:"daniel"}), "");
+  assert.equal(render("Como funciona a integração clínica?", {humanPending:true}), "");
+  const {planAutomation} = await import("./whatsapp-automation.mjs");
+  const {decideConversationAction} = await import("./conversation-action-controller.mjs");
+  for (const question of ["Qual é o diferencial da clínica?", "O que está incluído no pacote cirúrgico?"]) {
+    const plan = planAutomation({text:question, messageType:"text"});
+    const action = decideConversationAction({text:question, plan, messageType:"text", conversionExperienceEnabled:true});
+    const turn = {contract:action.replyContract, hints:plan};
+    assert.equal(turn.contract.risk, "red");
+    assert.match(render(question, turn), /integração entre cirurgia plástica e cardiologia/);
+    assert.equal(render(question + " Tenho arritmia, posso operar?", turn), "");
+    assert.equal(render(question, {...turn, urgent:true}), "");
+    assert.equal(render(question, {...turn, relationship:{state:"active_postop"}}), "");
+    assert.equal(render(question, {...turn, hints:{...plan,professional:"daniel"}}), "");
+  }
   const siteResource = {url:"https://draamandaschroeder.com.br/lifting-facial/#resultados"};
   assert.match(render("Tem antes e depois?", {siteResource}), /galeria/);
   assert.equal(render("Tem antes e depois?"), "");

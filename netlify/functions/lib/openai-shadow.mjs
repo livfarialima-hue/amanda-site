@@ -230,6 +230,7 @@ function normalizeReplyContract(value) {
       : "none",
     unresolvedIntents: intents,
     silenceReason: limitText(value.silenceReason, 120),
+    ...(value.marketingPrefill === true ? {marketingPrefill:true} : {}),
     maxQuestions: Math.max(0, Math.min(1, Number(value.maxQuestions) || 0)),
     maxLinks: Math.max(0, Math.min(1, Number(value.maxLinks) || 0)),
     allowCta: value.allowCta === true,
@@ -1077,7 +1078,9 @@ export async function runOpenAIShadow(
     normalizedPatientRelationship.state !== "active_postop" &&
     !["active_care", "pause", "closed"].includes(normalizedReplyContract?.stage);
   let procedureAnswers = catalogMode !== "off" && canUseProcedureAnswers
-    ? selectReviewedProcedureAnswers({text, procedure, recentConversation: normalizedConversation, includeIds: catalogShadow || writerStage === "shadow"})
+    ? selectReviewedProcedureAnswers({text, procedure, recentConversation: normalizedConversation,
+      marketingPrefill: normalizedPolicyHints?.marketingPrefill || normalizedReplyContract?.marketingPrefill,
+      includeIds: catalogShadow || writerStage === "shadow"})
     : [];
   const redRisk = normalizedReplyContract?.risk === "red";
   if (redRisk) {

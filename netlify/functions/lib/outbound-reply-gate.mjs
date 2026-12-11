@@ -18,7 +18,7 @@ import { sendYCloudPatientText } from "./ycloud-patient-message.mjs";
 import { recordDurableConversationTurn, prepareConversationLedgerReceipt,
   markConversationLedgerAccepted, completeConversationLedgerReceipt } from "./conversation-ledger.mjs";
 import { hasInternalReferenceExposure } from "./internal-reference-guard.mjs";
-import { PRICE_SUBJECT_QUESTION, withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
+import { hasClearFacialInterest, mentionsFacialFocus, PRICE_SUBJECT_QUESTION, withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
 import { hasAssertedProtectedClaim } from "./protected-facts.mjs";
 import { APPROVED_SURGICAL_RANGE_PATTERNS, containsApprovedSurgicalRange, containsPreviouslySharedLipoPapadaRange, containsPreviouslySharedBlefaroplastiaRange, hasBlefaroplastiaRangeScope, hasIsolatedLipoPapadaScope, hasOnlyApprovedSurgicalAmounts, hasApprovedGlobalSurgicalPriceDisclosure } from "./surgical-price-policy.mjs";
 import {
@@ -578,6 +578,11 @@ export function validateOutboundReply({
 
   const reply = limited(rawReply, MAX_REPLY_LENGTH);
   if (!reply) return { allowed: false, reason: "empty_reply" };
+
+  if (mentionsFacialFocus(reply) &&
+      !hasClearFacialInterest(currentText, recentConversation, conversationAction?.replyContract?.marketingPrefill)) {
+    return { allowed: false, reason: "facial_focus_without_patient_context" };
+  }
 
   const unsafeReason = unsafeReplyContentReason(reply);
   if (unsafeReason) {

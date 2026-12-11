@@ -37,7 +37,20 @@ test("answers verified facts and leaves only the duration pending", () => {
     /membro da Sociedade Brasileira de Cirurgia Plástica \(SBCP\)/,
   );
   assert.match(review.safeReply, /vou confirmar essa informação/);
+  assert.match(review.safeReply, /foco em cirurgias da face/);
   assert.doesNotMatch(review.safeReply, /mais de 10 anos|exclusivamente/i);
+});
+
+test("generic or body surgery experience questions receive the credentials without a facial pitch", () => {
+  for (const currentText of ["Há quanto tempo ela atua?", "Quantos anos de experiência ela tem em mastopexia?"]) {
+    const review = buildProfessionalFactPartialReview({
+      currentText,
+      procedure: "lifting_facial",
+      recentConversation: [{role:"assistant", text:"Podemos falar de lifting facial."}],
+    });
+    assert.match(review.safeReply, /médica desde 2017.*RQE 110472/);
+    assert.doesNotMatch(review.safeReply, /lifting|face|facial/iu);
+  }
 });
 
 test("a later assistant reply closes the old experience question", () => {

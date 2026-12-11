@@ -1,7 +1,49 @@
+import { foldMarketingText, isLikelyMarketingPrefilledMessage } from "./marketing-prefill.mjs";
+
 // Pure linguistic signals. Acceptance needs an explicit offer in the caller;
 // it never authorizes a procedure, payment, booking or clinical recommendation.
 export const UNAVAILABLE_PATIENT_TEXT = "[Mensagem de texto indisponível na integração.]";
 export const PENDING_AUDIO_TEXT = "[Áudio recebido; transcrição em andamento.]";
+
+// A campaign reference, inferred procedure or the clinic's own words are not patient intent.
+function topicText(value) {
+  return foldMarketingText(value)
+    .replace(/(?:https?:\/\/|www\.)\S+|\b(?:ref\.\s*:?|ref\s*:|jid\s*:)\s*\S+|\b(?:g26|m26|site-)[a-z0-9_-]+\b/g, " ")
+    .replace(/\b(?:vi|vim|cheguei|encontrei|conheci)\b[^.!?,;]{0,40}\b(?:anuncio|post|pagina|video)\b[^.!?,;]*?(?=[.!?,;]|$|\b(?:mas|quero|queria|gostaria|procuro|tenho interesse)\b)/g, " ")
+    .replace(/\b(?:no|pelo|do) face\b|\bface (?:interna|externa|anterior|posterior)\b/g, " ")
+    .trim();
+}
+const facialTopic = /\b(?:rosto|face|facial|faciais|palpebras?|sobrancelhas?|blefaroplastia|papada|queixo|nariz|bochechas?|mandibula|testa|cervicoplastia|lifting cervical|deep plane|ritidoplastia|otoplastia|orelhas?|rinoplastia|lip lifting|labios?)\b/;
+const conflictingTopic = /\b(?:mamas?|mamaria|seios?|peito|silicone|mastopexia|mamoplastia|abdome|abdomen|abdominal|abdominoplastia|barriga|bracos?|coxas?|gluteos?|corporal|pernas?|intima|ninfoplastia|vulva|(?:pequenos|grandes) labios|cardiologia|cardiologista)\b/;
+function excludesFacialTopic(text) {
+  return conflictingTopic.test(text) ||
+    /\b(?:desisti|esquece|deixa (?:pra la|para la)|mudei de (?:ideia|assunto)|outro assunto|outra (?:coisa|regiao|parte do corpo))\b/.test(text) ||
+    /\b(?:nao (?:quero|procuro|e|tenho interesse|estou (?:buscando|procurando))|sem interesse)\b(?!\s+(?:ficar|perder|mudar (?:a |minha )?expressao)\b)/.test(text);
+}
+
+export function hasClearFacialInterest(currentText, recentConversation = [], marketingPrefill = false) {
+  if (marketingPrefill) return false;
+  const current = topicText(currentText);
+  if (!current || excludesFacialTopic(current)) return false;
+  if (facialTopic.test(current)) return true;
+  if (!Array.isArray(recentConversation) ||
+      !/\b(?:expressao|naturalidade|ficar artificial|(?:n?esse|deste|desse) procedimento|(?:n?essa|desta|dessa) cirurgia|nao sei que procedimento procurar)\b/.test(current)) return false;
+  for (const turn of recentConversation.slice(-4).reverse()) {
+    const prior = topicText(turn?.text);
+    if (excludesFacialTopic(prior)) return false;
+    if (turn?.role === "patient" || turn?.role === "user" || turn?.source === "paciente" || turn?.direction === "IN") {
+      if (turn.marketingPrefill || isLikelyMarketingPrefilledMessage(turn)) return false;
+      if (prior === current) continue;
+      return facialTopic.test(prior);
+    }
+  }
+  return false;
+}
+
+export function mentionsFacialFocus(body) {
+  const text = foldMarketingText(body).replace(/[*_~]/g, "");
+  return /\b(?:foco(?: (?:principal|profissional))?(?: (?:dela|da (?:dra\.? )?amanda))?(?: e| esta)?|focad[ao]|especialista|especializada|voltada|dedicada|dedica(?:-se)?|atua(?:cao)? (?:principalmente|especialmente)|se concentra)\s+(?:(?:em|n[ao]s?|aos?|as?|para|com|o|de|da)\s+){0,3}(?:(?:cirurgias?|procedimentos?|plastica|regiao)\s+(?:(?:da|do|de|na)\s+)?)?(?:face(?! (?:interna|externa|anterior|posterior))|rosto|facial|faciais)\b/.test(text);
+}
 
 // Remove only a locally negated scheduling phrase. Keep other clauses (including
 // a positive request after "mas") so a refusal is neither consent nor a global veto.

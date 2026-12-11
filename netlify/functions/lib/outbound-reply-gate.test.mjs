@@ -24,6 +24,40 @@ import {
 } from "./patient-replies.mjs";
 import { SURGICAL_PRICE_DISCLOSURE } from './surgical-price-policy.mjs';
 
+test("a facial credential requires a facial topic identified by the patient", () => {
+  const facial = { role: "patient", text: "Quero saber sobre lifting facial." };
+  const clinic = { role: "assistant", text: "A Dra. pode explicar a avaliação." };
+  const check = (currentText, recentConversation = [], body = "A Dra. Amanda é cirurgiã plástica com foco em face.") =>
+    validateOutboundReply({ body, currentText, recentConversation, conversationAction: {action: "respond"} });
+  for (const [text, history] of [
+    ["Quero saber sobre mastopexia."], ["Pela minha descrição, qual cirurgia devo procurar?"],
+    ["Quanto custa a consulta? Ref. SITE-lifting-facial"], ["Qual a formação dela? G26-LIFTING-FACIAL"],
+    ["Vi o anúncio de lifting facial. Quanto custa a consulta?"],
+    ["Encontrei vocês no Face. Quanto custa a consulta?"], ["Procuro cirurgia nos pequenos lábios."],
+    ["Como funciona a avaliação?", [facial, clinic]], ["E essa cirurgia?", [{...facial, role: "assistant"}]],
+    ["E essa cirurgia?", [{...facial, marketingPrefill: true}]],
+    ["Tenho medo de ficar artificial", [facial, {role: "patient", text: "Agora quero falar das mamas."}]],
+    ["Não quero lifting facial. Estou procurando uma consulta."],
+  ]) assert.equal(check(text, history).reason, "facial_focus_without_patient_context", text);
+  for (const body of ["Ela tem atuação voltada para o rosto.", "A Dra. Amanda atua principalmente em cirurgias faciais.",
+    "O foco dela é a cirurgia da face.", "A Dra. tem *foco em face*."]) {
+    assert.equal(check("Qual é o RQE dela?", [], body).reason, "facial_focus_without_patient_context", body);
+  }
+  assert.equal(check("Tenho interesse em blefaroplastia.").allowed, true);
+  assert.equal(check("Quero saber do lifting facial, mas não quero perder a expressão.").allowed, true);
+  assert.equal(check("E essa cirurgia?", [facial, clinic]).allowed, true);
+});
+
+test("a structured ad opening cannot introduce a facial credential on the way to WhatsApp", async () => {
+  const {planAutomation} = await import("./whatsapp-automation.mjs");
+  const currentText = "Quero saber sobre a avaliação para lifting facial.";
+  const plan = planAutomation({text: currentText, messageType: "text", templateId: "procedure_evaluation_v1"});
+  const action = decideConversationAction({text: currentText, messageType: "text", plan, conversionExperienceEnabled:true});
+  assert.equal(action.replyContract.marketingPrefill, true);
+  const result = validateOutboundReply({body:"A Dra. Amanda tem foco em face.", currentText, conversationAction:action});
+  assert.equal(result.reason, "facial_focus_without_patient_context");
+});
+
 test("a polite specific clarification does not restart an answered discovery", () => {
   const currentText = "A parte de cima";
   const recentConversation = [{ role: "assistant", source: "bruna", text: "Qual é sua dúvida sobre a avaliação?" }];
