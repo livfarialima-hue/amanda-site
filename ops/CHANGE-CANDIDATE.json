@@ -147,7 +147,18 @@
       "node --test netlify/functions/lib/bruna-runtime.test.mjs",
       "node --test netlify/functions/lib/claim-shadow.test.mjs netlify/functions/lib/claim-verifier.test.mjs netlify/functions/lib/inbound-recovery-runtime.test.mjs netlify/functions/lib/procedure-answers.test.mjs"
     ],
-    "hostedDeployId": "6b1b50ab0061d2e9831520e3"
+    "hostedDeployId": "6b1b50ab0061d2e9831520e3",
+    "productionAttempts": [
+      {
+        "id": "6b1b52ddf0471f2441eb6e7b",
+        "published": false
+      },
+      {
+        "id": "6b1b54063efce97c49e2da10",
+        "published": false
+      }
+    ],
+    "productionFinding": "64fb7dca: dois builds interrompidos no cenário de lipo de papada isolada por “pele flácida”. Nos dois, 23 dos primeiros 24 cenários e 3/3 áudios passaram. Candidato seguinte ajusta apenas o teste hospedado; confirmar antes de substituir o commit autorizado."
   },
   "externalChecksPending": [
     "Publicação e conferência do recibo caso este candidato seja liberado."

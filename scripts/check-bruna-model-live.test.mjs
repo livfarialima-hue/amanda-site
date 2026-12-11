@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { directAnswerCoverage, checkBrunaModelLive, writeBrunaModelPreflightLog } from './check-bruna-model-live.mjs';
+import { mentionsLooseSkin, directAnswerCoverage, checkBrunaModelLive, writeBrunaModelPreflightLog } from './check-bruna-model-live.mjs';
 
 const manifest = { pendingRelease: { liveModelCheckRequired: true } };
 const env = { NETLIFY: 'true', CONTEXT: 'production', OPENAI_API_KEY: 'synthetic-secret-not-for-logs' };
@@ -483,4 +483,11 @@ test("coverage preserves the denominator on timeout, missing row, veto or incorr
     assert.deepEqual(groups.a, {eligible:1, answered:0, status, passed:false});
     assert.equal(groups.b.status, "inconclusive");
   }
+});
+
+test("the isolated submental lipo probe recognizes explicit loose skin in the production wording", () => {
+  for (const phrase of ["pele solta", "flacidez", "Se houver pele flácida ou alterações do platisma"]) {
+    assert.equal(mentionsLooseSkin(phrase), true);
+  }
+  assert.equal(mentionsLooseSkin("A lipo remove gordura localizada abaixo do queixo."), false);
 });
