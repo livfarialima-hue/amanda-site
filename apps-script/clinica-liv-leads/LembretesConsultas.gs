@@ -522,10 +522,14 @@ function processarLembretesConsultasInterno_(
 
   garantirEstruturaLembretesConsultas_(sheet);
 
+  const reconciliation = vinculoAutomaticoLembreteAtivo_()
+    ? conferirVinculosLembretes_(spreadsheet, sheet, now, true)
+    : null;
   const values = sheet.getDataRange().getValues();
 
   if (values.length < 2) {
-    return { ok: true, active: true, sent: 0 };
+    return { ok: true, active: true, sent: 0,
+      reconciliationExceptions: reconciliation?.exceptions.length || 0 };
   }
 
   const columns = mapearColunasLembretesConsultas_(values[0]);
@@ -548,6 +552,12 @@ function processarLembretesConsultasInterno_(
 
   for (let rowIndex = 1; rowIndex < values.length; rowIndex += 1) {
     const row = values[rowIndex];
+    if (String(row[columns.id]).startsWith("vinculo-liv-") &&
+        (!reconciliation?.verified.has(row[columns.id]) ||
+         row[columns.reminder48h] || row[columns.reminderSameDay] || row[columns.lastAttempt])) {
+      blockedByUnverifiedSchedule += 1;
+      continue;
+    }
     const normalizedPhone =
       typeof normalizarTelefonePreferenciaContato_ ===
       "function"
@@ -725,7 +735,7 @@ function processarLembretesConsultasInterno_(
         ),
         location: formatarLocalLembreteConsulta_(
           row[columns.location],
-        ),
+        ).replace(/\s+/g, " ").trim(),
       },
       secret,
       properties,
@@ -765,6 +775,7 @@ function processarLembretesConsultasInterno_(
     blockedByInvalidPatientData,
     blockedByUnverifiedSchedule,
     blockedByUnsupportedProfessional,
+    reconciliationExceptions: reconciliation?.exceptions.length || 0,
   };
 }
 
@@ -1517,4 +1528,114 @@ function formatarDataLembretesConsultas_(date, format) {
     LEMBRETES_CONSULTAS_CONFIG.timezone,
     format,
   );
+}
+
+function vinculoAutomaticoLembreteAtivo_() {
+  return typeof PropertiesService !== "undefined" &&
+    PropertiesService.getScriptProperties().getProperty("LEMBRETES_VINCULAR_CONFIRMADAS") === "true";
+}
+
+// Sem agendar, enviar ou expor dados das pessoas na prévia. A chave é independente
+// das duas chaves de disparo e não instala outro acionador.
+function diagnosticarVinculosLembretes() {
+  const book = SpreadsheetApp.openById(LEMBRETES_CONSULTAS_CONFIG.spreadsheetId);
+  const sheet = book.getSheetByName(LEMBRETES_CONSULTAS_CONFIG.sheetName);
+  const report = conferirVinculosLembretes_(book, sheet, new Date(), false);
+  const summary = {
+    active: vinculoAutomaticoLembreteAtivo_(), readOnly: true,
+    verified: report.verified.size, missing: report.missing, exceptions: report.exceptions,
+  };
+  console.log(JSON.stringify(summary));
+  return summary;
+}
+
+function conferirVinculosLembretes_(book, sheet, now, write) {
+  const report = { verified: new Set(), exceptions: [], missing: 0 };
+  try {
+    const calendarId = CONSULTAS_SYNC_CONFIG.roomCalendars["Sala 1"];
+    const calendar = CalendarApp.getCalendarById(calendarId);
+    const values = sheet.getDataRange().getValues();
+    const c = mapearColunasLembretesConsultas_(values[0]);
+    const opp = values[0].indexOf("Opportunity ID");
+    if (opp < 0 || values[0].lastIndexOf("Opportunity ID") !== opp) throw new Error("invalid_header");
+    const rows = values.slice(1);
+    const key = date => formatarDataLembretesConsultas_(date, "yyyy-MM-dd HH:mm");
+    const events = calendar.getEvents(now, new Date(now.getTime() + 7 * 86400000));
+    const pending = [];
+    const seen = new Set();
+    let sources;
+    for (const event of events) {
+      const start = event.getStartTime();
+      if (start <= now || event.isAllDayEvent()) continue;
+      const id = normalizarIdEventoConsulta_(event.getId());
+      const existing = rows.filter(r => id && normalizarIdEventoConsulta_(r[c.calendarEventId]) === id);
+      if (existing.length === 1 && !String(existing[0][c.id]).startsWith("vinculo-liv-")) continue;
+      if (!existing.length && !/\bconsulta\b/.test(normalizarTextoLembretesConsultas_(event.getTitle()))) continue;
+      const slot = key(start);
+      seen.add(id);
+      if (existing.length === 1 && (existing[0][c.reminder48h] || existing[0][c.reminderSameDay] ||
+          existing[0][c.lastAttempt] || !statusPermiteLembreteConsulta_(existing[0][c.status]) ||
+          normalizarChaveAgendamentoMonitorado_(existing[0][c.reminderCancelledAppointment]) === slot)) {
+        // O planejador diário ainda precisa mostrar tentativas sem recibo.
+        if (!write) report.verified.add(existing[0][c.id]);
+        continue;
+      }
+      const conflict = events.some(other => other !== event &&
+        other.getStartTime() < event.getEndTime() && other.getEndTime() > start);
+      if (!sources) sources = lerFontesVinculoConsulta_(book, now);
+      const candidate = !conflict && identificarVinculoConsulta_(sources, event);
+      const linked = existing[0];
+      if (!candidate || existing.length > 1 || rows.some(r => r !== linked && (
+        r[opp] === candidate.opportunityId ||
+        normalizarTelefoneLembretesConsultas_(r[c.phone]) === candidate.phone ||
+        combinarDataHorarioLembretesConsultas_(r[c.date], r[c.time])?.getTime() === start.getTime()
+      ))) {
+        report.exceptions.push(slot);
+        continue;
+      }
+      if (linked) {
+        if (rows.filter(r => r[c.id] === linked[c.id]).length !== 1 ||
+            linked[opp] !== candidate.opportunityId ||
+            normalizarTelefoneLembretesConsultas_(linked[c.phone]) !== candidate.phone ||
+            linked[c.name] !== candidate.name || linked[c.professional] !== "Dra. Amanda" ||
+            linked[c.calendarId] !== calendarId || linked[c.location] !== "Clínica LIV" ||
+            combinarDataHorarioLembretesConsultas_(linked[c.date], linked[c.time])?.getTime() !== start.getTime() ||
+            normalizarChaveAgendamentoMonitorado_(linked[c.monitoredAppointment]) !== slot) {
+          report.exceptions.push(slot);
+          continue;
+        }
+        report.verified.add(linked[c.id]);
+      } else {
+        pending.push(candidate);
+      }
+    }
+    for (const row of rows) {
+      if (!String(row[c.id]).startsWith("vinculo-liv-") || row[c.reminder48h] ||
+          row[c.reminderSameDay] || !statusPermiteLembreteConsulta_(row[c.status])) continue;
+      const start = combinarDataHorarioLembretesConsultas_(row[c.date], row[c.time]);
+      if (start > now && !seen.has(normalizarIdEventoConsulta_(row[c.calendarEventId]))) {
+        report.exceptions.push(key(start));
+      }
+    }
+    for (const candidate of pending) {
+      const slot = key(candidate.start);
+      const live = localizarEventoConsulta_(calendar, candidate.eventId);
+      if (pending.filter(p => p.phone === candidate.phone).length !== 1 ||
+          !live || live.getId() !== candidate.eventId || live.getStartTime().getTime() !== candidate.start.getTime() ||
+          identificarVinculoConsulta_(sources, live)?.opportunityId !== candidate.opportunityId ||
+          calendar.getEvents(candidate.start, live.getEndTime()).length !== 1) {
+        report.exceptions.push(slot);
+        continue;
+      }
+      report.missing++;
+      // Releitura completa no próximo ciclo antes da primeira tentativa.
+      if (write && !vincularEventoExistenteConsulta_(sheet, candidate, calendarId)) report.exceptions.push(slot);
+    }
+  } catch (error) {
+    // A falha de uma fonte bloqueia somente a reconciliação, sem expor PII.
+    report.verified.clear();
+    report.exceptions.push("leitura indisponível");
+    console.warn("reconciliation_read_failed");
+  }
+  return report;
 }

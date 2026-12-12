@@ -6384,3 +6384,181 @@ function estaNoHorarioConsultasSync_(date) {
     hour < CONSULTAS_SYNC_CONFIG.endHour
   );
 }
+
+// A equipe já reservou a sala. Não usar o fluxo de criação/edição de eventos.
+// Esta leitura não abre oportunidades, não altera a fila e não copia a conversa.
+function lerFontesVinculoConsulta_(book, now) {
+  function read(name, fields, tail) {
+    const sheet = book.getSheetByName(name);
+    if (!sheet || !sheet.getLastRow()) throw new Error("missing_source");
+    const width = sheet.getLastColumn();
+    const headers = sheet.getRange(1, 1, 1, width).getDisplayValues()[0];
+    const indexes = fields.map(function (field) {
+      const index = headers.indexOf(field);
+      if (index < 0 || headers.lastIndexOf(field) !== index) throw new Error("invalid_header");
+      return index;
+    });
+    const last = sheet.getLastRow();
+    const size = Math.min(last - 1, tail || last);
+    if (!size) return [];
+    const first = last - size + 1;
+    const start = Math.min(...indexes);
+    const range = sheet.getRange(first, start + 1, size, Math.max(...indexes) - start + 1);
+    return range.getDisplayValues().map(function (row, i) {
+      return indexes.map(function (index) { return row[index - start].trim(); }).concat(first + i);
+    });
+  }
+  const leads = read(CONSULTAS_SYNC_CONFIG.leadSheetNames[0], [
+    "Opportunity ID", "Telefone (E.164)", "Profissional responsável", "Nome",
+    "Situação do lead", "Nunca responder com robô", "Data da consulta", "Horário da consulta",
+    "Profissional da consulta", "Sala da consulta", "Resultado do último agendamento",
+  ]);
+  const crm = read("_CRM_OPORTUNIDADES", [
+    "Opportunity ID", "Telefone (E.164)", "Profissional", "Aba visível",
+    "Linha visível", "Estado", "Fase",
+  ]);
+  const messages = read("_WHATSAPP_MENSAGENS", [
+    "Opportunity ID", "Telefone", "Profissional", "Origem", "Direção",
+    "Data e hora", "Texto", "Tipo de mensagem", "Aba do lead",
+  ], 1200);
+  return { leads, crm, messages, now };
+}
+
+function conversaConfirmaVinculoConsulta_(source, lead, start, created) {
+  const normalize = normalizarTextoLembretesConsultas_;
+  const day = formatarDataLembretesConsultas_(start, "dd/MM");
+  const hour = formatarDataLembretesConsultas_(start, "HH:mm");
+  const time = new RegExp("\\b0?" + Number(hour.slice(0, 2)) +
+    (hour.endsWith(":00") ? "(?::00|h(?:00)?)" : "[:h]" + hour.slice(-2)) + "\\b");
+  const date = new RegExp("\\b0?" + Number(day.slice(0, 2)) + "/0?" + Number(day.slice(-2)) + "\\b");
+  const phone = normalizarTelefoneLembretesConsultas_(lead[1]);
+  const history = [];
+  for (const [id, number, doctor, author, direction, stamp, body, type, tab] of source.messages) {
+    if (id !== lead[0] && normalizarTelefoneLembretesConsultas_(number) !== phone) continue;
+    const match = stamp.match(/^(\d\d)\/(\d\d)\/(\d{4}) (\d\d:\d\d:\d\d)$/);
+    if (!match) return false;
+    const at = Date.parse(match[3] + "-" + match[2] + "-" + match[1] + "T" + match[4] + "-03:00");
+    if (!Number.isFinite(at) || at > source.now.getTime()) return false;
+    if (at < created.getTime() - 24 * 3600000) continue;
+    if (id !== lead[0] || normalizarTelefoneLembretesConsultas_(number) !== phone ||
+        doctor !== "amanda" || tab !== CONSULTAS_SYNC_CONFIG.leadSheetNames[0]) return false;
+    history.push({ at, author, direction, type, text: normalize(body).replace(/\s+/g, " ") });
+  }
+  history.sort((a, b) => a.at - b.at);
+  let accepted = 0;
+  let confirmed = 0;
+  let explicitSlot = false;
+  for (const m of history) {
+    const patient = m.author === "paciente" && m.direction === "IN";
+    const team = m.author === "equipe_humana" && m.direction === "OUT";
+    const text = m.text;
+    const wrongDay = /\bdia\s+(\d{1,2})\b/.exec(text);
+    if ((accepted || (patient && time.test(text))) &&
+        ((wrongDay && Number(wrongDay[1]) !== Number(day.slice(0, 2))) ||
+         /\b(?:deixa pra|deixa para|esquece|sem interesse|nao|negativo|outra data|outro dia|parar|pare|bloquear|suspender)\b/.test(text))) return false;
+    if (/\b(cancel\w*|remarc\w*|reagend\w*|desmarc\w*|adiar|desist\w*|nao (?:vou|posso|consigo|quero|poderei)|trocar (?:o )?horario|outro horario|teleconsulta|online|nao me|nao envie|pare de|sair)\b/.test(text)) return false;
+    if (confirmed) {
+      if (!text || m.type !== "text" || /\b(lembre\w*|confirmando|amanha|mud\w*|alter\w*|encaixe|troca\w*|outro dia|imprevisto|atras\w*|desculpa|desist\w*|nao da|nao vai)\b/.test(text) ||
+          /\b\d{1,2}(?:h\d{0,2}|:\d\d)\b/.test(text)) return false;
+      continue;
+    }
+    if (accepted && patient && /\b\d{1,2}(?:h\d{0,2}|:\d\d)\b/.test(text)) return false;
+    if (accepted && patient && /\b(?:mudar|mudou|troca|outro dia|outro horario|deixar para|desculpa|melhor|prefiro|espera)\b/.test(text)) return false;
+    if (accepted && (m.type !== "text" || !text)) return false;
+    if (m.type !== "text" || !text || (text.includes("?") && patient)) continue;
+    const slot = date.test(text) && time.test(text);
+    if (patient && time.test(text) && /\b(vou agendar|pode ser|confirmo|quero agendar|prefiro|pode marcar)\b/.test(text)) {
+      if (/\b(?:nao|mas|talvez|ou|se)\b/.test(text) ||
+          (text.match(/\b\d{1,2}(?:h\d{0,2}|:\d\d)\b/g) || []).length !== 1 ||
+          (text.match(/\b\d{1,2}\/\d{1,2}\b/g) || []).some(d => !date.test(d))) return false;
+      accepted = m.at;
+      explicitSlot = slot;
+    }
+    if (team && accepted && m.at > accepted && Math.abs(m.at - created.getTime()) <= 3600000) {
+      const statement = text.split(/[.!?]/)[0];
+      const reserved = /\breservei (?:o )?seu horario\b/.test(statement) &&
+        date.test(statement) && time.test(statement);
+      const booked = /\b(?:sua )?consulta (?:foi |esta )?(?:agendada|confirmada|marcada)[.! ]*$/.test(text);
+      if ((text.match(/\b\d{1,2}(?:h\d{0,2}|:\d\d)\b/g) || []).some(t => !time.test(t)) ||
+          (text.match(/\b\d{1,2}\/\d{1,2}\b/g) || []).some(d => !date.test(d))) return false;
+      if ((reserved || (booked && (slot || explicitSlot))) &&
+          !/\b(nao|ainda|se|mas|talvez|ou|aguardando|pendente|provisori\w*)\b/.test(text.split("?")[0]) &&
+          !/\b(?:agendada|confirmada|marcada)\s*\?/.test(text)) confirmed = m.at;
+    }
+  }
+  return Boolean(confirmed);
+}
+
+// Uma opção na fila ou um primeiro nome coincidente nunca bastam.
+function identificarVinculoConsulta_(source, event) {
+  const start = event.getStartTime();
+  const created = event.getDateCreated();
+  const normalize = normalizarTextoLembretesConsultas_;
+  const time = formatarDataLembretesConsultas_(start, "HH:mm");
+  const title = normalize(event.getTitle()).replace(/\s+/g, " ");
+  const match = title.match(/^(\d\d?:\d\d) consulta nova ([a-z'-]+(?: [a-z'-]+)*)$/);
+  if (!match || match[1].padStart(5, "0") !== time || !event.getId() ||
+      event.isRecurringEvent() || event.getEndTime() - start !== 3600000 ||
+      !Number.isFinite(created.getTime()) || created > source.now ||
+      start <= source.now || created >= start || start - created > 90 * 86400000 ||
+      event.getLastUpdated() - created > 60000 ||
+      String(event.getDescription() || "").trim() || String(event.getLocation() || "").trim()) return null;
+  const normalizePhone = normalizarTelefoneLembretesConsultas_;
+  const candidates = source.leads.filter(function (lead) {
+    const [id, number, doctor, name, status, blocked, date, hour, professional, room, result, row] = lead;
+    const patient = validarDadosPacienteLembreteConsulta_({ phone: number, name });
+    if (!opportunityIdValidoConsulta_(id) || !patient.ok || doctor !== "amanda" ||
+        !/^[a-z'-]+(?: [a-z'-]+)*$/.test(normalize(name)) ||
+        ![normalize(name), normalize(patient.firstName)].includes(match[2]) ||
+        !statusPermiteLembreteConsulta_(status) || !/^(false|falso|nao|0)$/.test(normalize(blocked)) ||
+        (date && extrairDataLembretesConsultas_(date) !== formatarDataLembretesConsultas_(start, "yyyy-MM-dd")) ||
+        (hour && extrairHorarioLembretesConsultas_(hour) !== time) ||
+        (professional && !/^(?:dra\.? )?amanda$/.test(normalize(professional))) ||
+        (room && room !== "Sala 1") || (result && !statusPermiteLembreteConsulta_(result))) return false;
+    if (source.leads.filter(l => l[0] === id || normalizePhone(l[1]) === patient.phone).length !== 1) return false;
+    const records = source.crm.filter(r => r[0] === id || normalizePhone(r[1]) === patient.phone);
+    if (records.length !== 1) return false;
+    const r = records[0];
+    return r[0] === id && normalizePhone(r[1]) === patient.phone && r[2] === doctor &&
+      r[3] === CONSULTAS_SYNC_CONFIG.leadSheetNames[0] && Number(r[4]) === row && r[5] === "open" &&
+      statusPermiteLembreteConsulta_(r[6]) && conversaConfirmaVinculoConsulta_(source, lead, start, created);
+  });
+  if (candidates.length !== 1) return null;
+  const [opportunityId, number, , name] = candidates[0];
+  return { opportunityId, phone: normalizePhone(number), name, start, eventId: event.getId() };
+}
+
+// O chamador detém o mesmo lock do disparador. Não reutilizar linha anterior:
+// cancelamentos, tentativas, remarcações e recibos existentes são preservados.
+function vincularEventoExistenteConsulta_(sheet, candidate, calendarId) {
+  const values = sheet.getDataRange().getValues();
+  const headers = values[0];
+  const c = mapearColunasLembretesConsultas_(headers);
+  const opp = headers.indexOf(CONSULTAS_SYNC_HEADERS.opportunityId);
+  if (opp < 0 || values.slice(1).some(row =>
+    row[opp] === candidate.opportunityId ||
+    normalizarTelefoneLembretesConsultas_(row[c.phone]) === candidate.phone ||
+    normalizarIdEventoConsulta_(row[c.calendarEventId]) === normalizarIdEventoConsulta_(candidate.eventId) ||
+    combinarDataHorarioLembretesConsultas_(row[c.date], row[c.time])?.getTime() === candidate.start.getTime()
+  )) return false;
+  const fields = {
+    id: "vinculo-liv-" + Utilities.getUuid(),
+    opportunityId: candidate.opportunityId, phone: candidate.phone, name: candidate.name,
+    professional: "Dra. Amanda", room: "Sala 1", consultationType: "Primeira consulta",
+    location: "Clínica LIV", scheduledDate: formatarDataLembretesConsultas_(candidate.start, "dd/MM/yyyy"),
+    scheduledTime: formatarDataLembretesConsultas_(candidate.start, "HH:mm"),
+    durationMinutes: 60, status: "Agendada", calendarId, calendarEventId: candidate.eventId,
+    calendarSyncStatus: "Sincronizado",
+  };
+  const row = headers.map(() => "");
+  for (const key of Object.keys(fields)) {
+    const header = CONSULTAS_SYNC_HEADERS[key];
+    const index = headers.indexOf(header);
+    if (index < 0 || headers.lastIndexOf(header) !== index) throw new Error("invalid_header");
+    row[index] = fields[key];
+  }
+  row[c.monitoredAppointment] = formatarDataLembretesConsultas_(candidate.start, "yyyy-MM-dd HH:mm");
+  sheet.appendRow(row);
+  SpreadsheetApp.flush();
+  return true;
+}
