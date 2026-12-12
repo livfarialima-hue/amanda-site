@@ -3504,8 +3504,8 @@ test("a structured lipo prefill recovers one transient Sheets failure without ju
     assert.equal(
       patientReply,
       "Olá, Fabrícia! Eu sou a Bruna, assistente da Clínica LIV Faria Lima. " +
-        "Posso te orientar sobre lipo de papada. " +
-        "O que você gostaria de entender primeiro?",
+        "Na avaliação, a Dra. Amanda examina a gordura abaixo do queixo e a firmeza da pele para explicar o que a lipo pode melhorar. " +
+        "O que você gostaria de esclarecer na avaliação?",
     );
     assert.doesNotMatch(patientReply, /R\$ 500/);
     assert.doesNotMatch(patientReply, /obrigada pela confiança/i);

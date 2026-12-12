@@ -215,6 +215,20 @@ for (const [procedure, detail] of [
   ["lifting_cervical", /contorno do pescoço/],
   ["lifting_facial", /rosto e o pescoço/],
   ["otoplastia", /dobras e assimetrias de cada orelha/],
+  ["blefaroplastia", /pálpebras superiores e inferiores/],
+  ["frontoplastia", /posição das sobrancelhas/],
+  ["avaliacao_facial", /rosto como um todo/],
+  ["lip_lifting", /lábio, o nariz e o sorriso/],
+  ["lipo_papada", /gordura abaixo do queixo/],
+  ["rinoplastia", /função nasal/],
+  ["lipoaspiracao", /distribuição de volume/],
+  ["abdominoplastia", /parede abdominal/],
+  ["mastopexia", /proporções das mamas/],
+  ["protese_mama", /possibilidades de planejamento/],
+  ["mamoplastia_redutora", /sintomas que a pessoa relata/],
+  ["braquioplastia", /contorno dos braços/],
+  ["contorno_corporal", /regiões que mais importam/],
+  ["cirurgias_combinadas", /planejamento seguro/],
 ]) {
   test(`evaluation prefill explains ${procedure} before asking one question`, () => {
     for (const patientName of ["", "Carla"]) {
@@ -264,6 +278,7 @@ test("future otoplasty prefills receive a conversational response without agenda
 
 test("a ninfoplastia prefill names the procedure and adds privacy without requesting sensitive details", () => {
   const reply = buildMarketingPrefilledOpeningReply({
+    currentText: "Como funciona a avaliação?",
     patientName: "Gessica",
     procedure: "ninfoplastia",
   });

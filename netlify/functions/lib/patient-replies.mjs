@@ -209,9 +209,11 @@ export function buildMarketingPrefilledOpeningReply({
   const introduction = introduceBruna
     ? `${greeting(patientName)} ${BRUNA_INTRODUCTION}`
     : "Claro.";
-  const asksAboutEvaluation = /\bcomo (?:funciona|é|seria) (?:a |uma )?(?:avaliação|consulta)\b/iu.test(currentText);
-  if (asksAboutEvaluation && ["lifting_cervical", "lifting_facial", "otoplastia"].includes(procedure)) {
-    const explanation = procedureOpeningMicrovalue(procedure);
+  const asksAboutEvaluation = /\bcomo (?:funciona|é|seria) (?:a |uma )?(?:avalia[çc][aã]o|consulta)\b/iu.test(currentText);
+  const explanation = asksAboutEvaluation && procedureLabel && !SENSITIVE_PROCEDURES.has(procedure)
+    ? procedureOpeningMicrovalue(procedure)
+    : "";
+  if (explanation) {
     const question = introduceBruna && !hasUsableName
       ? "Como posso te chamar?"
       : "O que você gostaria de esclarecer na avaliação?";
