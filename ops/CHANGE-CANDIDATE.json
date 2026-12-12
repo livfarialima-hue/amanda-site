@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-YCLOUD-ECO-HUMANO",
   "title": "Confirmação durável de textos da equipe antes das gravações lentas na LEADS",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "d58d7bfdc449ef20760a70e043bf5a66235771e7",
   "authorization": {
     "recording": "external_release_preflight",
@@ -140,9 +140,7 @@
       "node --test netlify/functions/lib/inbound-reply-context.test.mjs netlify/functions/lib/reply-debounce.test.mjs netlify/functions/lib/inbound-background-intake.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/ignored-inbound-supersedes-reply.test.mjs"
     ]
   },
-  "externalChecksPending": [
-    "Netlify, modo dos ecos, segurança de assinatura e reconciliação YCloud/LEADS"
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o commit candidato.",
     "production": "Suspender novas admissões duráveis pela configuração de background se necessário. Drenar os ecos pendentes com o worker compatível antes de restaurar dd319578."
@@ -150,5 +148,27 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Primeiros ecos após a publicação. Conferir 202, recebimento na LEADS, duplicatas e agenda."
+  },
+  "release": {
+    "approvedCommit": "400a796f6e2d9c6ee898ce62dce02bae09d45668",
+    "netlifyDeployId": "6b1daa5cc063d5f8d3dcbb4a",
+    "publishedAt": "2026-12-12T20:15:32.2210000Z",
+    "verifiedAt": "2026-12-12T20:16:32.8726841Z",
+    "appsScriptVersion": 173,
+    "appsScriptVersionSource": "Registro existente, fora desta publicação.",
+    "drivePlanSha256": "d2e43a810c40ad240cf32fef4dcaeb35720c8db7f4fac431faf802169c989455",
+    "localTestsPassed": 2690,
+    "hostedScenariosPassed": 32,
+    "hostedAudioPassed": 3,
+    "webhook": {
+      "humanTextEchoMode": "durable_after_pause",
+      "unsignedPostStatus": 401,
+      "guidelinesMode": "modular",
+      "automationMode": "active",
+      "claimVerifierStage": "shadow",
+      "writerStage": "shadow",
+      "factCatalogStage": "active"
+    },
+    "naturalEvidence": "Até a verificação, a última tentativa do YCloud foi às 16h42, antes da publicação. As oito entradas e os três ecos anteriores constavam uma vez cada no histórico da LEADS. Os três ecos também constavam uma vez cada no controle humano. Pendente conferir o primeiro evento espontâneo após o deploy."
   }
 }

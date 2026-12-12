@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## YCloud e registros da equipe no WhatsApp
+
+Em 12/12/2026 17:15 (São Paulo), o Netlify publicou 400a796f no deploy 6b1daa5cc063d5f8d3dcbb4a. Para textos da equipe no fluxo da clínica, a confirmação ao YCloud agora depende da pausa da Bruna, do histórico e da gravação durável. A LEADS e as reservas são processadas em segundo plano. Reenvios usam a mesma chave por contato e mensagem. O comprovante preserva a modalidade e o resultado da reserva antes da etapa seguinte. Em caso de falha no disparo, a fila é verificada a cada cinco minutos. Áudio e encaminhamentos de profissionais externos mantêm o fluxo anterior.
+
+Passaram 2.690 testes locais, incluindo os 102 dirigidos. As simulações cobriram espera de 28 segundos, duas entregas simultâneas, falha depois da reserva, paciente durante atendimento humano e eventos fora de ordem. Em produção, modo durável ativo, arquivo habilitado, assinatura exigida (401 sem assinatura), redação e verificador em sombra. Apps Script sem alteração. O teste hospedado aprovou 32 de 32 cenários sintéticos e 3 de 3 áudios, sem mensagem para pacientes. Até a verificação, a última tentativa do YCloud foi às 16h42, antes da publicação. As oito entradas e os três ecos anteriores constavam uma vez cada no histórico da LEADS. Os três ecos também constavam uma vez cada no controle humano. Pendente conferir o primeiro evento espontâneo após o deploy.
+
+Reversão para dd319578 somente após drenar trabalhos de texto pendentes com a versão compatível. Acompanhar a confirmação no YCloud e conferir unicidade no histórico, atendimento humano e agenda nos próximos casos.
+
 ## Backup de texto do WhatsApp da clínica
 
 Em 12/12/2026, um arquivo privado de zero bytes impedia a confirmação de um lote. A revisão única estava vazia. Às 16h05 (São Paulo), o arquivo foi preservado com nome de quarentena na mesma pasta do Drive. Antes da intervenção, 11 das 12 mensagens do dia na LEADS tinham cópia identificável, e a mensagem ausente no Drive foi confirmada no WhatsApp Web.
@@ -14,7 +22,7 @@ O commit d33f860a foi publicado no Apps Script v173 e no Netlify, deploy 6b1da30
 
 Em 12/12/2026 16:59 (São Paulo), o Netlify publicou dd319578 no deploy 6b1da697603c2bce95930e1e. A abertura de campanha explica a avaliação de 17 procedimentos quando essa é a pergunta. A ninfoplastia preserva a abordagem reservada. Foram aprovados 2.682 testes locais e as 14 novas aberturas passaram pelo portão de envio em simulação. Webhook ativo em modo modular, redação e verificação em sombra e POST sem assinatura rejeitado com 401. Reversão funcional d33f860a. Monitorar respostas à abertura e agendamentos em conversas espontâneas.
 
-Em 12/12 até 16h43, os oito IDs de entrada do YCloud estavam na LEADS uma vez cada. Três eventos de saída da equipe reapareceram após timeout. Os três estavam registrados uma vez no histórico e uma vez na aba de atendimento humano. Investigar o tempo de confirmação de mark_human_takeover e a idempotência dos efeitos posteriores antes de mudar a entrega.
+Em 12/12 até 16h43, os oito IDs de entrada do YCloud estavam na LEADS uma vez cada. Três eventos de saída da equipe reapareceram após timeout. Os três estavam registrados uma vez no histórico e uma vez na aba de atendimento humano. Correção e verificação registradas na seção YCloud e registros da equipe no WhatsApp.
 
 Em 12/12/2026 15:15 (São Paulo), o Netlify publicou o commit d947fd7a no deploy 6b1d8e4309e9579bf332c416. A Bruna encaminha dúvidas de exames do retorno com o Dr. Daniel, aproveita a preferência de dia e evita perguntar novamente quando o retorno já está marcado. Em mensagens de campanha que perguntam como funciona a avaliação de cervicoplastia, lifting facial ou otoplastia, a abertura inclui uma explicação específica. Passaram 2.662 testes locais, 15 cenários dirigidos de retorno e três simulações das aberturas no webhook. A validação hospedada com o modelo real passou na segunda execução após um timeout de 20 segundos no cenário de preço com fotos. Webhook ativo, modo modular, redação e verificação em sombra, POST sem assinatura rejeitado com 401. Conferir o primeiro atendimento real de cada fluxo, inclusive a entrega do alerta à equipe. Reversão funcional em 75ff805f.
 
