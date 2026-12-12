@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-CONSULTA-PAGAMENTO",
   "title": "Preço da consulta presencial e comparação de Pix e cartão sem reabrir agendamento",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "53d0a40be71bec8e044ecd62d47c74b6b2608165",
   "authorization": {
     "recording": "external_release_preflight",
@@ -11,7 +11,7 @@
   },
   "risk": {
     "level": "critical",
-    "externalWritesPerformed": false,
+    "externalWritesPerformed": true,
     "patientEffects": true
   },
   "scope": {
@@ -157,9 +157,7 @@
     ],
     "comparison": "2.742 testes integrais, 1.881 dirigidos com sobreposição, 65 combinações de contexto e 3 históricos avaliados sem gravação."
   },
-  "externalChecksPending": [
-    "Netlify, testes hospedados e modo do webhook"
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter apenas o delta financeiro.",
     "production": "Restaurar a implantação anterior verificada sem tocar em LEADS e Calendar."
@@ -167,5 +165,27 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Próximas 48h e revisão em 18/12. Vigiar troca de contexto, envio duplicado e dúvidas pendentes."
+  },
+  "release": {
+    "approvedCommit": "1c52505ce86eaba100151b897ca51e4945b2a3e4",
+    "netlifyDeployId": "6b1dc869927583475fd519a0",
+    "publishedAt": "2026-12-12T22:23:52.5870000Z",
+    "verifiedAt": "2026-12-12T22:24:26.9381655Z",
+    "appsScriptVersion": 176,
+    "appsScriptVersionSource": "Registro existente, fora desta publicação.",
+    "drivePlanSha256": "522065cbb9e2dbbef15c3796daf3475a91411ae96a4a8b80951f606eea1bc61f",
+    "localTestsPassed": 2742,
+    "paymentContextChecks": 65,
+    "consultationPriceHistoryChecks": 3,
+    "webhook": {
+      "automationMode": "active",
+      "guidelinesMode": "modular",
+      "unsignedPostStatus": 401,
+      "claimVerifierStage": "shadow",
+      "writerStage": "shadow",
+      "factCatalogStage": "active",
+      "humanTextEchoMode": "durable_after_pause"
+    },
+    "naturalEvidence": "Teste de pagamento com transporte simulado. Pendente primeiro caso espontâneo após a publicação."
   }
 }

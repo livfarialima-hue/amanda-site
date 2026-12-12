@@ -2,6 +2,8 @@
 
 ## Preço da consulta e condições de pagamento · 12/12/2026
 
+Publicado em 12/12 às 19h23 de São Paulo, commit 1c52505c, implantação 6b1dc869927583475fd519a0. Passaram 2.742 testes locais. De 65 combinações de contexto e texto, cinco permitidas e 60 bloqueadas como esperado. A regra de preço foi conferida em três históricos sem reprocessar o CRM. O teste específico de WhatsApp usou transporte simulado. Falta observar uma conversa espontânea. Bruna ativa, modo modular, redação e verificador em sombra. Requisição sem assinatura recusada com 401. Se necessário, restaurar o deploy anterior 6b1dafc0eecbac3a7bfef64d sem repetir envios.
+
 Daniel confirmou o total de R$ 500 no Pix ou duas parcelas de R$ 250 sem juros no cartão para a consulta presencial da Dra. Amanda. A resposta exata exige dúvida isolada, contexto presencial da profissional, seleção pelo servidor e confirmação semântica. Não estender a outros profissionais, cirurgia, teleconsulta, negociação ou retomada humana. A regra genérica da biblioteca continua sem números.
 
 O classificador distingue o custo da consulta de uma estimativa obtida após avaliação. Informar somente o número de parcelas não resolve a comparação com Pix. Conferir na revisão de 18/12 as próximas ações e os casos de dúvida após agendamento. Preservar histórico e não contatar pacientes por causa da auditoria.
