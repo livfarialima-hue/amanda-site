@@ -2,6 +2,10 @@
 
 ## Aníbal · reconciliação de reserva existente · 12/12/2026
 
+Publicado o adaptador administrativo 8c84ee4d. A operação assistida reconciliou duas seleções da mesma consulta em um único lote. Releitura confirmou uma linha vinculada, um único evento com versão preservada e zero escritas na repetição. Corrigida a validação de sala que incidia indevidamente sobre a célula de resultado do lead. A rotina do Aníbal foi atualizada e relida. A primeira execução autônoma ainda precisa ser observada.
+
+Passaram 2.721 testes da suíte e mais dois cenários de falha e releitura. O Apps Script v175 continua com um acionador de quinze minutos e ambas as proteções habilitadas. Lembretes habilitados no Netlify. A verificação sem envio reconheceu a janela de 24 horas. Conferir o recibo natural e eventuais mudanças com a rotina existente. Reverter suspendendo o adaptador, preservar a reserva e os recibos, encaminhar discrepâncias à equipe.
+
 Operação administrativa em `scripts/anibal-calendar.mjs`. O conector lê a LEADS e o Calendar. Conferir os três módulos da versão vigente e usar o adaptador com o escopo de ConsultasSync, OpportunityStore e LembretesConsultas conforme AnibalCalendar.test.mjs. Revisar o diálogo até o último evento e exigir aceite, confirmação da equipe e prova do vínculo com a reserva. Primeiro nome isolado exige confirmação humana. O caso suportado é a primeira consulta presencial da Amanda na Sala 1, de uma hora, fora da grade e antes da janela de lembrete. Divergências ficam para a equipe.
 
 Reler as fontes completas, conferir cabeçalhos, células livres, fórmulas, preferências e revisão antes do lote. Executar buildBatch uma vez via Sheets, com a chave de unicidade no mesmo lote. Calendar somente leitura. Após sucesso ou erro, reler as duas fontes e exigir uma consulta vinculada, agenda visível, seleções encerradas e zero novas escritas. Usar auditReminder sem envio. Sem acesso ao adaptador ou com dados parciais, sinalizar a pendência. Monitorar o recibo natural em D-1, sem disparar outro lembrete.

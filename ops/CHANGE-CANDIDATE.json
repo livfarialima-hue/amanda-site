@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "ANIBAL-CALENDAR-ADOPTION",
   "title": "Conciliação administrativa de reserva existente da Sala 1 com Consultas",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "48de7353764c52c79a8c889eaee97f318fa55729",
   "authorization": {
     "recording": "external_release_preflight",
@@ -11,7 +11,7 @@
   },
   "risk": {
     "level": "high",
-    "externalWritesPerformed": false,
+    "externalWritesPerformed": true,
     "patientEffects": false
   },
   "scope": {
@@ -95,9 +95,7 @@
     ],
     "comparison": "2.721 testes da suíte, 875 dirigidos com sobreposição e dois testes adicionais de falha e releitura. Simulação local da elegibilidade, sem transporte."
   },
-  "externalChecksPending": [
-    "Reler Consultas, Calendar, seleção, agenda visível e elegibilidade sem enviar."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o adaptador administrativo e restaurar a orientação anterior.",
     "production": "Suspender a operação. Em divergência bloquear apenas o lembrete correspondente pela via oficial, reler recibos e preservar reserva, histórico e consentimento. Corrigir o vínculo com a equipe."
@@ -105,5 +103,21 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Primeiras 48h e próxima consulta. Confirmar unicidade, horário e recibo antes de qualquer nova intervenção."
+  },
+  "release": {
+    "approvedCommit": "8c84ee4d736f0ca1cfe2292fe1d810aef2d30143",
+    "verifiedAt": "2026-12-12T21:08:04.472Z",
+    "appsScriptVersion": 175,
+    "netlifyDeployId": "6b1dafc0eecbac3a7bfef64d",
+    "netlifyDeploySource": "Recibo anterior, sem alteração de runtime. WhatsApp ativo e lembrete habilitado em produção.",
+    "drivePlanSha256": "1387e94be4f1bbe22f2e22fb03fb790925c582ee8401862647b0c8b8da233f68",
+    "localTestsPassed": 2721,
+    "additionalTests": 2,
+    "calendarReadOnly": true,
+    "linked": 1,
+    "matchedSelections": 2,
+    "replayWrites": 0,
+    "reminder": "Elegibilidade verificada sem envio. Aguardar ciclo natural.",
+    "automation": "Orientação relida, recorrência ativa, primeira rodada autônoma pendente."
   }
 }
