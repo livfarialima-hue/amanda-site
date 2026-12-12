@@ -2572,6 +2572,7 @@ async function completeOpenAIActive({
       consultationInformationRequest &&
       hasConsultationExplanationInConversation(
         input.recentConversation,
+        plan?.procedure || input.procedure,
       );
     const availabilityRequested =
       consultationInformationRequest &&

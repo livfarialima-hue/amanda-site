@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "BRUNA-PERGUNTA-AVALIACAO",
-  "title": "Pergunta de continuidade por procedimento após explicar a avaliação",
-  "status": "published_verified",
-  "baseCommit": "8c9237862c63e8f96886e2885bf50c7c2579b0c4",
+  "changeId": "BRUNA-CONTINUIDADE-PRECO-AVALIACAO",
+  "title": "Evitar repetir a explicação da avaliação na pergunta seguinte de preço",
+  "status": "tested_local",
+  "baseCommit": "044d615b19b89cb8f8bf29ffd5b87db21e6c2d27",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -16,10 +16,13 @@
   },
   "scope": {
     "files": [
-      "netlify/functions/lib/openai-shadow.test.mjs",
       "ops/CHANGE-CANDIDATE.json",
+      "netlify/functions/human-resume.mjs",
       "netlify/functions/lib/patient-replies.mjs",
-      "netlify/functions/lib/patient-replies.test.mjs"
+      "netlify/functions/lib/patient-replies.test.mjs",
+      "netlify/functions/lib/surgical-price-review.mjs",
+      "netlify/functions/lib/surgical-price-review.test.mjs",
+      "netlify/functions/ycloud-webhook.mjs"
     ],
     "contracts": [
       "change-governance",
@@ -69,13 +72,13 @@
       {
         "contract": "bruna-conversation-safety",
         "system": "LEADS e YCloud",
-        "reference": "YCloud e LEADS às 17h19 de 12/12 sem novo evento desde o deploy 400a796f. Modo de conversão ativo e oito entradas reconciliadas."
+        "reference": "YCloud e LEADS às 17h30 de 12/12, três ecos anteriores uma vez por aba e sem novo evento. Produção 89786afd."
       }
     ]
   },
   "verification": {
     "status": "passed_local",
-    "comparison": "2.691 testes locais passaram, incluindo 177 dirigidos. As 68 combinações de 17 procedimentos, duas formulações e presença ou ausência de nome passaram no controlador e portão de saída.",
+    "comparison": "2.692 testes locais, incluindo 324 dirigidos. As 17 aberturas com e sem nome foram reconhecidas. Mantidos preço, pagamento e ressalvas.",
     "commands": [
       "git diff --check",
       "npm.cmd run architecture:check",
@@ -113,32 +116,10 @@
   "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o commit candidato.",
-    "production": "Restaurar 400a796f preservando a confirmação durável de mensagens da equipe."
+    "production": "Restaurar 89786afd preservando a confirmação durável de mensagens da equipe."
   },
   "monitoring": {
     "owner": "Daniel",
     "window": "Primeiros atendimentos elegíveis e amostra semanal."
-  },
-  "release": {
-    "approvedCommit": "89786afdea5c136dc6ccf918ceeb6f89c6bcdbd9",
-    "netlifyDeployId": "6b1dad41b166886ad525c167",
-    "publishedAt": "2026-12-12T20:27:48.1110000Z",
-    "verifiedAt": "2026-12-12T20:28:57.3137063Z",
-    "appsScriptVersion": 173,
-    "appsScriptVersionSource": "Registro existente, fora desta publicação.",
-    "drivePlanSha256": "887f72709962f779d39eeb0b22d0bb270d010fcfcd3fa9734838bb027badbd93",
-    "localTestsPassed": 2691,
-    "hostedScenariosPassed": 32,
-    "hostedAudioPassed": 3,
-    "webhook": {
-      "writerStage": "shadow",
-      "claimVerifierStage": "shadow",
-      "factCatalogStage": "active",
-      "guidelinesMode": "modular",
-      "automationMode": "active",
-      "unsignedPostStatus": 401,
-      "humanTextEchoMode": "durable_after_pause"
-    },
-    "naturalEvidence": "Até 17h28, nenhum evento novo da equipe no YCloud após a publicação da correção. Os três eventos anteriores continuam com um registro cada nas duas abas da LEADS."
   }
 }

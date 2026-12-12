@@ -287,9 +287,9 @@ function requestedPriceGuide(procedure, currentText, recentConversation) {
   return priceGuideParagraph(procedure, recentConversation);
 }
 
-function priceNextStep(recentConversation, currentText) {
+function priceNextStep(recentConversation, currentText, procedure) {
   if (/n[aã]o\s+(?:quero|pretendo|vou)\s+(?:agendar|marcar)|vou pensar|prefiro pensar|s[oó]\s+(?:estou\s+)?pesquisando/i.test(currentText)) return '';
-  return hasConsultationExplanationInConversation(recentConversation)
+  return hasConsultationExplanationInConversation(recentConversation, procedure)
     ? ''
     : 'Se quiser, posso te explicar como funciona a avaliação com a Dra. Amanda.';
 }
@@ -378,6 +378,7 @@ function clarificationFor(
       consultationContextPreviouslyShared:
         hasConsultationExplanationInConversation(
           recentConversation,
+          procedure,
         ),
       consultationPriceRequested: true,
       introduceBruna: false,
@@ -531,7 +532,7 @@ export function buildSurgicalPriceSuggestedReply({
       paymentContext,
       LOCATION_REQUEST_PATTERN.test(currentText) && !hasClinicLocationInConversation(recentConversation) ? CLINIC_LOCATION_REPLY.split('\n')[0] : '',
       requestedPriceGuide(procedure, currentText, recentConversation),
-      offerNextStep ? priceNextStep(recentConversation, currentText) : '',
+      offerNextStep ? priceNextStep(recentConversation, currentText, procedure) : '',
     ].filter(Boolean).join('\n\n');
   }
   if (procedure === "lifting_cervical") {

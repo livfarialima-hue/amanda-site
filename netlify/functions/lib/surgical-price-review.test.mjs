@@ -1,5 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { buildMarketingPrefilledOpeningReply } from "./patient-replies.mjs";
+
+test("after the otoplasty explanation, quote the same approved range without offering the explanation again", () => {
+  const quote = procedure => buildSurgicalPriceSuggestedReply({
+    procedure: "otoplastia", currentText: "Quanto custa a otoplastia?", directToPatient: true,
+    introduceBruna: false, includeGreeting: false,
+    recentConversation: [{ role: "assistant", source: "bruna", text: buildMarketingPrefilledOpeningReply({
+      procedure, patientName: "Carla", conversionExperienceEnabled: true, currentText: "Como funciona a avaliação?",
+    }) }],
+  });
+  const same = quote("otoplastia"), other = quote("lifting_cervical");
+  assert.match(same, /entre R\$ 8 mil e R\$ 14 mil/);
+  assert.doesNotMatch(same, /posso te explicar como funciona/i);
+  assert.equal(other, same + "\n\nSe quiser, posso te explicar como funciona a avaliação com a Dra. Amanda.");
+});
 
 test("price continuation after unavailable text asks only the missing procedure without exposing a gap", () => {
   const reply = buildSurgicalPriceHoldingReply({

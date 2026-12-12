@@ -237,6 +237,19 @@ for (const [procedure, detail] of [
         patientName, procedure, conversionExperienceEnabled: true,
       });
       assert.match(reply, detail);
+      const history = [{ role: "assistant", source: "bruna", text: reply }];
+      const alreadyExplained = hasConsultationExplanationInConversation(history, procedure);
+      assert.equal(alreadyExplained, true);
+      const price = buildConsultationInformationReply({ procedure, consultationPriceRequested: true,
+        consultationContextPreviouslyShared: alreadyExplained, consultationNextStep: "answer_only",
+        conversionExperienceEnabled: true });
+      assert.match(price, /R\$ 500/);
+      assert.match(price, /parcelamento/);
+      assert.doesNotMatch(price, /Na avaliação|horário|posso verificar|como posso te chamar/i);
+      const other = procedure === "lifting_facial" ? "otoplastia" : "lifting_facial";
+      assert.equal(hasConsultationExplanationInConversation(history, other), false);
+      assert.equal(hasConsultationExplanationInConversation([{ role: "user", text: reply }], procedure), false);
+      assert.equal(hasConsultationExplanationInConversation([{ ...history[0], professional: "daniel" }], procedure), false);
       assert.ok(reply.indexOf("?") > reply.search(detail));
       assert.equal(reply.split("?").length, 2);
       assert.equal(reply.includes("Como posso te chamar?"), !patientName);

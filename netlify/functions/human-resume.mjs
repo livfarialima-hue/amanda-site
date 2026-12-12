@@ -788,7 +788,8 @@ export async function processHumanResumeJob(
         patientName: job.patientName,
         procedure: enrichedPlan.procedure || job.procedure,
         consultationNextStep: conversationAction.replyContract?.consultationNextStep || 'answer_only',
-        consultationContextPreviouslyShared: hasConsultationExplanationInConversation(job.recentConversation),
+        consultationContextPreviouslyShared: hasConsultationExplanationInConversation(
+          job.recentConversation, enrichedPlan.procedure || job.procedure),
         consultationPriceRequested: enrichedPlan.consultationPriceRequested === true,
         conversionExperienceEnabled: isBrunaConversionExperienceEnabled(env),
         locationRequested: conversationAction.replyContract?.unresolvedIntents?.includes('location') === true,

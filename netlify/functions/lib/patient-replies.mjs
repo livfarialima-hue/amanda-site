@@ -154,8 +154,13 @@ export function hasClinicLocationInConversation(
   });
 }
 
+const evaluationOpenings = Object.keys(PROCEDURE_LABELS)
+  .filter(key => !SENSITIVE_PROCEDURES.has(key))
+  .map(key => [key, procedureOpeningMicrovalue(key)])
+  .filter(([, explanation]) => explanation);
+
 export function hasConsultationExplanationInConversation(
-  recentConversation = [],
+  recentConversation = [], procedure = "",
 ) {
   return (Array.isArray(recentConversation)
     ? recentConversation
@@ -164,6 +169,12 @@ export function hasConsultationExplanationInConversation(
     const text = typeof turn === "string"
       ? turn
       : String(turn?.text || turn?.content || "");
+    if (["user", "patient"].includes(turn?.role) || ["patient", "paciente"].includes(turn?.source) ||
+        turn?.direction === "IN" || turn?.professional === "daniel") return false;
+    // Recognize the approved wording before falling back to generic patterns.
+    // An opening for another procedure must not suppress this explanation.
+    const opening = evaluationOpenings.find(([, explanation]) => text.includes(explanation));
+    if (opening) return !procedure || opening[0] === procedure;
     return CONSULTATION_EXPLANATION_PATTERNS.some((pattern) =>
       pattern.test(text),
     );
