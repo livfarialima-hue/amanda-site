@@ -1,5 +1,13 @@
 # Apps Script da Clínica LIV
 
+## Funil Google Ads · versão 175 de 12/12/2026
+
+No deployment canônico, a v174 (28881bca) introduziu a leitura conjunta de fila e mensagens por oportunidade da Amanda. A v175 (0b90dd32) refinou os sinais de pedido, oferta e aceite de horários. Só GoogleAdsFunnelReview.gs mudou desde v173. O script Ads 12117745 usa o leitor de 28881bca, idêntico em 0b90dd32. Mantidos os gatilhos e o CRM.
+
+Agregados v3 e Google_Rotas v2 são visões alternativas da mesma coorte. contacts_classified exige fila concluída com data e identificadores atuais, inclusive em Novo. valid_contacts_classified continua sendo o indicador por fase. Separar pendência de ausência de dados. Os sinais são heurísticos, cumulativos e anônimos. O grupo reflete o anúncio, não um diagnóstico. O indicador de silêncio exige registro de saída com preço há pelo menos 48h, sem nova entrada e sem fase agendada ou posterior. Não comprova entrega, objeção ou desistência. Aceite de avançar não é consulta confirmada. Sem atribuição ou período compatível, custo por grupo fica indisponível.
+
+Para reverter, restaurar o arquivo de agregação de v173 no editor (gatilho diário) e na implantação existente, preservar os demais arquivos e restaurar o leitor do Ads de 3f1d718e. Regenerar apenas as duas abas anônimas e conferir os totais.
+
 ## Backup de conversas · versão 173 de 12/12/2026
 
 A implantação canônica usa a versão 173 do Apps Script, commit d33f860a. Somente ConversationArchive.gs mudou em relação à versão 172. A recuperação exige revisão original validada e confirmação de arquivo privado vazio. Preserva o artefato, relê a nova cópia e verifica o SHA-256 antes de confirmar a gravação. A liberação da reserva aguarda até cinco segundos. Para reverter, restaurar a versão 172 no mesmo deployment, preservando os arquivos e a fila.

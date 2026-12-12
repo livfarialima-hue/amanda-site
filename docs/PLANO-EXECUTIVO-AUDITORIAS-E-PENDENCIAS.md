@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Google Ads · cobertura e interação · 12/12/2026
+
+Apps Script v174 e v175, commits 28881bca e 0b90dd32, e script 12117745 salvo e relido. Coortes de 7, 30 e 90 dias reconciliadas nas duas abas. De 12/11 a 11/12, 26 processados, 22 Novo, quatro qualificados ou posteriores e uma consulta realizada registrada. A leitura anterior confundia saída de Novo com processamento. Contagens de interação podem se sobrepor. Não houve mudança de fase, atendimento, conversão ou mídia.
+
+Conferir no próximo ciclo das 8h15 e na revisão de 14/12 o frescor, a leitura de custos e os vínculos de grupo ausentes. Revisar em 19/12 a concordância de oferta e aceite com as conversas. Não inferir desistência por silêncio. Reverter o relatório em caso de exposição de dados, regressão de fases, divergência de somas ou falha de atualização.
+
 ## YCloud e registros da equipe no WhatsApp
 
 Em 12/12/2026 17:15 (São Paulo), o Netlify publicou 400a796f no deploy 6b1daa5cc063d5f8d3dcbb4a. Para textos da equipe no fluxo da clínica, a confirmação ao YCloud agora depende da pausa da Bruna, do histórico e da gravação durável. A LEADS e as reservas são processadas em segundo plano. Reenvios usam a mesma chave por contato e mensagem. O comprovante preserva a modalidade e o resultado da reserva antes da etapa seguinte. Em caso de falha no disparo, a fila é verificada a cada cinco minutos. Áudio e encaminhamentos de profissionais externos mantêm o fluxo anterior.

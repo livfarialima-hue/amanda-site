@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "ADS-COBERTURA-20261212",
   "title": "Cobertura da classificação, interação e custos do funil Google",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "54381c92b58e7cc61f85b4e94f7510dc823e393f",
   "authorization": {
     "recording": "external_release_preflight",
@@ -18,10 +18,13 @@
     "files": [
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json",
+      "campanhas/conversion-tracking.test.mjs",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
       "google-ads-scripts/google-ads-search-review-email.js",
       "google-ads-scripts/google-ads-search-review-email.test.mjs",
-      "ops/CHANGE-CANDIDATE.json",
-      "campanhas/conversion-tracking.test.mjs"
+      "ops/CHANGE-CANDIDATE.json"
     ],
     "contracts": [
       "change-governance",
@@ -114,9 +117,7 @@
       "npm.cmd test"
     ]
   },
-  "externalChecksPending": [
-    "Conferir script Ads e rotina de agregação, somente leitura de LEADS."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o delta do relatório.",
     "production": "Restaurar apenas os dois relatórios do baseline, preservar demais arquivos e deployment."
@@ -124,5 +125,22 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Primeiro ciclo, 48h e 7 dias. Reverter se houver dados individuais, divergência de fases, soma ou falha de atualização."
+  },
+  "release": {
+    "approvedCommit": "0b90dd32bcc7f7262004151c100b9f20fd2a0589",
+    "netlifyDeployId": "6b1dafc0eecbac3a7bfef64d",
+    "netlifyDeploySource": "Recibo da versão anterior, Netlify fora deste pacote.",
+    "verifiedAt": "2026-12-12T20:48:19.412124+00:00",
+    "appsScriptVersion": 175,
+    "drivePlanSha256": "3cafe32f67a7c757dc75990ba01faa33c0ea5fad19018cf3a1402baa84fd06dd",
+    "googleAdsScript": "12117745",
+    "googleAdsSource": "28881bcacb54997f87b22eaf6394063d10433f9f",
+    "localTestsPassed": 2700,
+    "anonymousCohorts": [
+      4,
+      26,
+      68
+    ],
+    "previousReceipt": "54381c92b58e7cc61f85b4e94f7510dc823e393f"
   }
 }
