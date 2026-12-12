@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-RETORNO-E-AVALIACAO",
   "title": "Retorno com exames do Dr. Daniel e explicação inicial da avaliação da Dra. Amanda",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "2e2311d39947943dd84d4898c75d54c45195898b",
   "authorization": {
     "recording": "external_release_preflight",
@@ -88,7 +88,7 @@
   },
   "verification": {
     "status": "passed_local",
-    "comparison": "2.662 testes aprovados. 15 casos dirigidos de retorno com exames. Três aberturas de avaliação reproduzidas com uma saída por webhook simulado. Modelo hospedado pendente.",
+    "comparison": "2.662 testes aprovados. 15 casos dirigidos de retorno com exames. Três aberturas de avaliação reproduzidas com uma saída por webhook simulado. Validação hospedada aprovada na repetição após timeout de preço com fotos.",
     "commands": [
       "git diff --check",
       "npm.cmd run architecture:check",
@@ -126,9 +126,7 @@
       "node --test netlify/functions/lib/bruna-runtime.test.mjs"
     ]
   },
-  "externalChecksPending": [
-    "Revisão do candidato pelo usuário antes de publicar."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o commit candidato.",
     "production": "Versão funcional anterior 75ff805f."
@@ -136,5 +134,24 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Primeiros atendimentos elegíveis e amostra semanal."
+  },
+  "release": {
+    "approvedCommit": "d947fd7aa807a7034a5070706f0e9730ca4af6cf",
+    "netlifyDeployId": "6b1d8e4309e9579bf332c416",
+    "publishedAt": "2026-12-12T18:15:41.1360000Z",
+    "verifiedAt": "2026-12-12T18:16:08.9456425Z",
+    "appsScriptVersion": 172,
+    "appsScriptVersionSource": "Registro existente, fora desta publicação.",
+    "drivePlanSha256": "d3887c018077bcdbe7538ed0b8061527a4b02fecbe5d76d4bccee626aba2a360",
+    "localTestsPassed": 2662,
+    "webhook": {
+      "writerStage": "shadow",
+      "claimVerifierStage": "shadow",
+      "factCatalogStage": "active",
+      "automationMode": "active",
+      "unsignedPostStatus": 401,
+      "guidelinesMode": "modular"
+    },
+    "naturalEvidence": "Aguardando primeira ocorrência após a publicação."
   }
 }
