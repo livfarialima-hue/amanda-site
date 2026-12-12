@@ -1,5 +1,9 @@
 # Apps Script da Clínica LIV
 
+## Retomada manual após oferta de horários · 12/12/2026
+
+Apps Script v178, commit 4b5a6640, verificado às 20h21 de São Paulo. Quando a última mensagem sobre a consulta da Dra. Amanda oferece opções e pergunta se a pessoa prefere manhã ou tarde, a primeira sugestão manual genérica passa a perguntar se ficou alguma dúvida antes de escolher um horário. Apenas Retomadas.gs mudou nos 30 arquivos. Passaram 2.743 testes, incluindo 94 de retomadas. HTTP 200. Para reverter, restaurar o fonte e a implantação v177 após conferir alterações posteriores.
+
 ## Fechamentos em revisão · 12/12/2026
 
 Apps Script v177, commit d7fc36e2, conferido às 20h05 de São Paulo no mesmo endereço de produção. Os relatórios do Google e da Meta excluem marcos com estado `review_required` da contagem de fechamentos. Uma oportunidade continua valendo no máximo uma vez por grupo, mesmo com vários aceites.

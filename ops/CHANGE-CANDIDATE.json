@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "RETOMADA-MANUAL-APOS-OFERTA",
   "title": "Preservar a etapa de escolha de horário no rascunho manual",
-  "status": "committed",
+  "status": "published_verified",
   "baseCommit": "4e3269f27a2b54c3f05dddc25d257ed8c74ff49f",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,13 +12,17 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
       "ops/CHANGE-CANDIDATE.json",
       "apps-script/clinica-liv-leads/Retomadas.gs",
-      "apps-script/clinica-liv-leads/Retomadas.test.mjs"
+      "apps-script/clinica-liv-leads/Retomadas.test.mjs",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json"
     ],
     "contracts": [
       "change-governance",
@@ -164,9 +168,7 @@
     ],
     "comparison": "2743 testes completos e 94 de retomadas. Comparação em memória de 21 registros desde novembro, um rascunho manual ajustado e sete automáticos preservados."
   },
-  "externalChecksPending": [
-    "Verificar implantação e primeiro rascunho manual natural."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o ajuste do rascunho e seus testes.",
     "production": "Restaurar Retomadas da v177 e manter a implantação anterior."
@@ -174,5 +176,19 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Próximas sugestões manuais até a revisão de 18/12."
+  },
+  "release": {
+    "approvedCommit": "4b5a6640b5ca6577583e4c36699a85fd297c4c64",
+    "netlifyDeployId": "6b1dc869927583475fd519a0",
+    "netlifySource": "Recibo anterior. Netlify fora da publicação.",
+    "appsScriptVersion": 178,
+    "verifiedAt": "2026-12-12T23:21:40.954Z",
+    "drivePlanSha256": "c2236305596e2598d2acabc4e8186539a03d71744895ff50f7f6032276559695",
+    "previousAppsScriptVersion": 177,
+    "verifiedFiles": 30,
+    "transferFileSha256": "9b892ad63127f500da58e0ee950631d03536e674451306c6b0346b0c929b3a0c",
+    "healthHttp": 200,
+    "testsPassed": 2743,
+    "naturalEvidence": "Simulação de três registros da semana com código recuperado da v178. Aguardar primeiro rascunho novo elegível."
   }
 }
