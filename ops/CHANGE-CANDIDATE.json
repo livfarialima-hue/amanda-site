@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-CONTINUIDADE-PRECO-AVALIACAO",
   "title": "Evitar repetir a explicação da avaliação na pergunta seguinte de preço",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "044d615b19b89cb8f8bf29ffd5b87db21e6c2d27",
   "authorization": {
     "recording": "external_release_preflight",
@@ -121,5 +121,27 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Primeiros atendimentos elegíveis e amostra semanal."
+  },
+  "release": {
+    "approvedCommit": "3f1d718ee6f3d9d82b4a43404de9d6c5a1daab2f",
+    "netlifyDeployId": "6b1dafc0eecbac3a7bfef64d",
+    "publishedAt": "2026-12-12T20:38:24.1660000Z",
+    "verifiedAt": "2026-12-12T20:39:10.8058068Z",
+    "appsScriptVersion": 173,
+    "appsScriptVersionSource": "Registro existente, fora desta publicação.",
+    "drivePlanSha256": "27f4e32e6ae4c39d8900b98e89132aa89c91db751f5ad6846413f16e6a93bcb3",
+    "localTestsPassed": 2692,
+    "hostedScenariosPassed": 32,
+    "hostedAudioPassed": 3,
+    "webhook": {
+      "writerStage": "shadow",
+      "humanTextEchoMode": "durable_after_pause",
+      "unsignedPostStatus": 401,
+      "factCatalogStage": "active",
+      "automationMode": "active",
+      "claimVerifierStage": "shadow",
+      "guidelinesMode": "modular"
+    },
+    "naturalEvidence": "Até 17h38, nenhum novo evento da equipe no YCloud após a correção. Os três anteriores aparecem uma única vez por aba na LEADS."
   }
 }
