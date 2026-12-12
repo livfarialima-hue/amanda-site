@@ -1149,6 +1149,9 @@ const danielReturnQuestion = "Preciso repetir meus exames antes do retorno com o
 const returnDayQuestion = "Qual dia costuma funcionar melhor para o seu retorno?";
 for (const scenario of [
   {name:"sem dia", text:danielReturnQuestion, expected:returnDayQuestion},
+  {name:"retorno já marcado", text:danielReturnQuestion + " Meu retorno já está marcado para terça.", scheduled:true},
+  {name:"retorno marcado no histórico", earlier:"Agendei meu retorno com o Dr. Daniel para terça.", text:danielReturnQuestion, scheduled:true},
+  {name:"retorno ainda não marcado", text:danielReturnQuestion + " Meu retorno ainda não está marcado.", expected:returnDayQuestion},
   {name:"dia no pedido", text:danielReturnQuestion + " Consigo terça à tarde.", expected:"terça à tarde"},
   {name:"dia no histórico", earlier:"Para o retorno com o Dr. Daniel, consigo quinta pela manhã.", text:danielReturnQuestion, expected:"quinta pela manhã"},
   {name:"dia do exame", text:"Fiz exames na terça. Preciso repetir antes do retorno com o Dr. Daniel?", expected:returnDayQuestion},
@@ -1210,6 +1213,13 @@ for (const scenario of [
       return;
     }
     assert.match(alerts[0],/Confirmar com o Dr. Daniel a necessidade de exames/);
+    if (scenario.scheduled) {
+      assert.deepEqual(order, ["alert", "patient"]);
+      assert.match(alerts[0], /já marcou o retorno.*terça/);
+      assert.match(replies[0], /confirmar com o Dr. Daniel/);
+      assert.doesNotMatch(replies[0], /\?|opções|agendado|confirmado/);
+      return;
+    }
     if (scenario.fail || scenario.protected) {
       assert.equal(replies.length,0);
       if (scenario.fail) assert.equal(result.automaticWorkFinished,false);

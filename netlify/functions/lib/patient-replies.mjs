@@ -521,6 +521,12 @@ const RETURN_DAY_QUESTION = "Qual dia costuma funcionar melhor para o seu retorn
 const RETURN_DAY = /(?<!\p{L})(?:(?:segunda|ter[çc]a|quarta|quinta|sexta)(?:-feira)?|s[áa]bado|domingo|amanh[ãa]|hoje)(?!\p{L})|\b(?:dia )?\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b|\bdia \d{1,2}\b/iu;
 
 function returnAvailability(text) {
+  const scheduled = /\b(?:retorno|reconsulta)(?: com o (?:dr\.? )?daniel)?(?: já)?(?: está| foi| ficou| tá)? (?:marcad[oa]|agendad[oa]|confirmad[oa])\b|\b(?:marquei|agendei|confirmei)\s+(?:meu |o )?retorno\b/iu;
+  for (const sentence of text.split(/(?<!Dr)[.!?;\n]+/iu)) {
+    if (scheduled.test(sentence) && !/\b(?:não|nao|ainda preciso|desmarquei|cancelei|remarcar|reagendar)\b/iu.test(sentence)) {
+      return { detail: sentence.trim(), scheduled: true };
+    }
+  }
   if (/(?:qualquer dia|sem preferência de dia|não tenho preferência de dia)/iu.test(text)) {
     return {detail: text.trim(), label: ""};
   }
@@ -532,7 +538,7 @@ function returnAvailability(text) {
     if (/\b(?:exames?|coleta|laboratório)\b/iu.test(clause.slice(day.index)) || /\b(?:fazer|fiz|colher|colhi)\b/iu.test(before)) continue;
     const rest = clause.slice(day.index + day[0].length);
     const period = /^\s+(?:de manhã|pela manhã|à tarde|à noite|às \d{1,2}(?::\d{2}|h\d{0,2})?)/iu.exec(rest);
-    const simple = !/\b(?:não|exceto|menos|ou|mas)\b/iu.test(clause) &&
+    const simple = !/\b(?:não|nao|exceto|menos|ou|mas)\b/iu.test(clause) &&
       !rest.slice(period?.[0].length || 0).trim();
     return { detail: clause.trim(), label: simple ? day[0].toLowerCase() + (period?.[0] || "") : "" };
   }
@@ -565,6 +571,12 @@ export function buildDanielExamReturn({ text, recentConversation = [], receivedA
       }
       if (availability) break;
     }
+  }
+  if (availability?.scheduled) {
+    return {
+      patientReply: "Encaminhei sua dúvida à equipe para confirmar com o Dr. Daniel se você precisa de mais algum exame antes do retorno.",
+      teamRequest: `Confirmar com o Dr. Daniel a necessidade de exames. O paciente informou que já marcou o retorno: ${availability.detail}.`,
+    };
   }
   let next = RETURN_DAY_QUESTION;
   if (availability) next = availability.label

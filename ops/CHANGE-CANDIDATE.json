@@ -108,7 +108,7 @@
       "node --test netlify/functions/lib/procedure-answers.test.mjs",
       "node --test netlify/functions/lib/professional-fact-review.test.mjs"
     ],
-    "comparison": "12 casos no webhook com integrações simuladas; 2656 testes locais aprovados. Alerta aceito antes da resposta, aproveitamento do dia no contexto do profissional e manutenção do controle humano."
+    "comparison": "15 casos no webhook com integrações simuladas e 2659 testes locais aprovados. Retorno já marcado dispensa nova pergunta de agenda. Alerta aceito antes da resposta, aproveitamento do dia no contexto do profissional e manutenção do controle humano."
   },
   "externalChecksPending": [
     "Revisão do candidato pelo usuário antes de publicar."
