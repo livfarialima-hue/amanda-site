@@ -2,8 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { archiveRecordFromEnvelope, archiveFileDigest, queueConversationArchive, exportConversationArchive, fetchWithConversationArchive } from "./conversation-archive-outbox.mjs";
 import { handleYCloudWebhook } from "../ycloud-webhook.mjs";
+import { config as archiveConfig } from "../conversation-archive.mjs";
 import { createHmac } from "node:crypto";
 const env = { WHATSAPP_CONVERSATION_ARCHIVE_ENABLED: "true", WHATSAPP_CONVERSATION_ARCHIVE_START_AT: "2026-10-13T23:25:00.000Z" };
+
+test("archive runs every five minutes, two minutes after the other scheduled workers", () => {
+  const [minutes, ...rest] = archiveConfig.schedule.split(" ");
+  assert.deepEqual(rest, ["*", "*", "*", "*"]);
+  assert.deepEqual(minutes.split(",").map(Number), Array.from({ length: 12 }, (_, i) => 5 * i + 2));
+});
+
 export function fakeArchiveStore() {
   const data = new Map();
   return { data, getStoreImpl: () => ({ get: async key => data.get(key) || null,

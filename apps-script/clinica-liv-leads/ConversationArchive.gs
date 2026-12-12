@@ -42,11 +42,15 @@ function arquivarConversasNoDrive_(input) {
   } finally { lock.releaseLock(); }
   try { return arquivarLoteConversasNoDrive_(input); }
   finally {
-    if (lock.tryLock(1000)) {
+    // Wait for a short concurrent patient write to finish before giving up
+    // cleanup for the full lease. Never release another worker's reservation.
+    if (lock.tryLock(5000)) {
       try {
         const current = JSON.parse(properties.getProperty(key) || "null");
         if (current && current.token === token) properties.deleteProperty(key);
       } finally { lock.releaseLock(); }
+    } else {
+      console.warn("archive_lease_release_deferred");
     }
   }
 }
@@ -75,20 +79,31 @@ function arquivarLoteConversasNoDrive_(input) {
       mediaFilesIncluded: false, authority: "read_only_projection" }) + "\n" + JSON.stringify(record) + "\n";
     const digest = hashArquivoConversas_(content), name = "conversa_" + entry.revision + ".jsonl";
     const files = folder.getFilesByName(name);
-    let file = null, inspected = 0, emptyDuplicates = 0;
+    let file = null, inspected = 0;
+    const emptyFiles = [];
     while (files.hasNext()) {
       if (++inspected > 10) return { ok: false, error: "ambiguous_archive_file" };
       const candidate = files.next();
       if (candidate.isTrashed() || candidate.getSharingAccess() !== DriveApp.Access.PRIVATE)
         return { ok: false, error: "archive_readback_failed" };
       const candidateContent = candidate.getBlob().getDataAsString("UTF-8");
-      if (candidateContent === "") { emptyDuplicates++; continue; }
+      if (candidateContent === "") { emptyFiles.push(candidate); continue; }
       if (file || hashArquivoConversas_(candidateContent) !== digest)
         return { ok: false, error: "ambiguous_archive_file" };
       file = candidate;
     }
-    // Leave empty artifacts untouched. Only one verified nonempty revision is authoritative.
-    if (!file && emptyDuplicates) return { ok: false, error: "archive_empty_file_requires_review" };
+    // A failed Drive write can leave a zero-byte placeholder. Never mutate it.
+    // Rebuild only from the validated outbox entry, under the existing lease.
+    // Drive permits duplicate names. Leave room for the verified copy on retry.
+    if (emptyFiles.length) {
+      if (!file && inspected >= 10) return { ok: false, error: "ambiguous_archive_file" };
+      for (const empty of emptyFiles) {
+        if (empty.isTrashed() || empty.getSharingAccess() !== DriveApp.Access.PRIVATE ||
+            empty.getMimeType() !== "text/plain" || empty.getSize() !== 0 ||
+            empty.getBlob().getDataAsString("UTF-8") !== "")
+          return { ok: false, error: "archive_empty_file_requires_review" };
+      }
+    }
     if (!file) file = folder.createFile(name, content, "text/plain");
     if (file.isTrashed() || file.getSharingAccess() !== DriveApp.Access.PRIVATE ||
         hashArquivoConversas_(file.getBlob().getDataAsString("UTF-8")) !== digest) return { ok: false, error: "archive_readback_failed" };

@@ -1,5 +1,15 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Backup de texto do WhatsApp da clínica
+
+Em 12/12/2026, um arquivo privado de zero bytes impedia a confirmação de um lote. A revisão única estava vazia. Às 16h05 (São Paulo), o arquivo foi preservado com nome de quarentena na mesma pasta do Drive. Antes da intervenção, 11 das 12 mensagens do dia na LEADS tinham cópia identificável, e a mensagem ausente no Drive foi confirmada no WhatsApp Web.
+
+Às 16h10 e 16h15, o serviço estava ocupado. Às 16h18, uma execução do exportador vigente fora da janela das outras rotinas gerou duas cópias com SHA-256 válido, inclusive a revisão antes vazia. Foi agendada uma conferência local da integridade e da correspondência com a LEADS às 9h35, 15h35 e 21h35, com tolerância de 90 minutos para correspondências em atraso.
+
+Às 16h20, o ciclo automático confirmou três revisões. A última pendência observada foi exportada às 16h36 após nova execução fora do horário de concorrência. A mensagem das 10h44 foi conferida no WhatsApp Web, na LEADS e no Drive. As 74 mensagens registradas na LEADS nos dias 11 e 12 até a conferência tinham cópia identificável. As 125 revisões JSONL examinadas passaram na verificação SHA-256. A cobertura do histórico completo do WhatsApp permanece desconhecida.
+
+O candidato local do Apps Script permite recriar a cópia a partir da revisão original validada na fila. Mantém o arquivo vazio intacto, exige releitura com hash correto antes do recibo e aguarda até cinco segundos para liberar a reserva ao final. No Netlify, o candidato desloca o backup em dois minutos e mantém o intervalo de cinco minutos. Passaram 188 testes de integração e 2.668 na suíte completa. A publicação depende de aprovação do commit exato e nova conferência dos dois destinos. Daniel acompanha os três primeiros ciclos e as 24 horas seguintes. Em caso de divergência, restaurar as versões anteriores sem excluir arquivos, modificar o CRM ou reenviar mensagens.
+
 ## Revisão da amostra semanal da Bruna
 
 Em 12/12/2026 15:15 (São Paulo), o Netlify publicou o commit d947fd7a no deploy 6b1d8e4309e9579bf332c416. A Bruna encaminha dúvidas de exames do retorno com o Dr. Daniel, aproveita a preferência de dia e evita perguntar novamente quando o retorno já está marcado. Em mensagens de campanha que perguntam como funciona a avaliação de cervicoplastia, lifting facial ou otoplastia, a abertura inclui uma explicação específica. Passaram 2.662 testes locais, 15 cenários dirigidos de retorno e três simulações das aberturas no webhook. A validação hospedada com o modelo real passou na segunda execução após um timeout de 20 segundos no cenário de preço com fotos. Webhook ativo, modo modular, redação e verificação em sombra, POST sem assinatura rejeitado com 401. Conferir o primeiro atendimento real de cada fluxo, inclusive a entrega do alerta à equipe. Reversão funcional em 75ff805f.

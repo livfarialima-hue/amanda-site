@@ -10,4 +10,6 @@ export default async () => {
   console.log(JSON.stringify({ source: "conversation_archive", ...result }));
   if (result.status === "failed") throw new Error("conversation_archive_failed");
 };
-export const config = { schedule: "*/5 * * * *" };
+// Offset the archive by two minutes from classification, inbound recovery and
+// human resume. They all compete for the same Apps Script lock on */5.
+export const config = { schedule: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *" };
