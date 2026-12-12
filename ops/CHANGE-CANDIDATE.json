@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-ARQUIVO-VAZIO-20261212",
   "title": "Recuperar revisões vazias e separar o horário do backup das rotinas concorrentes",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "96164c19fc53d0fe7503fdee0bd26a9d6744fe75",
   "authorization": {
     "recording": "external_release_preflight",
@@ -13,7 +13,7 @@
     "level": "high",
     "externalWritesPerformed": true,
     "patientEffects": false,
-    "operationalActions": "Fora da publicação do candidato, houve isolamento reversível do artefato vazio no Drive, acionamento do exportador vigente e configuração de conferência local recorrente. Nenhuma alteração de código em produção, de LEADS ou de mensagens."
+    "operationalActions": "Artefato vazio preservado na pasta, recuperação com o exportador vigente, monitoramento local ativo. Commit aprovado publicado nos dois destinos. Projeção executiva atualizada e relida. Sem alteração de LEADS ou envio de mensagens."
   },
   "scope": {
     "contracts": [
@@ -26,7 +26,9 @@
       "apps-script/clinica-liv-leads/ConversationArchive.test.mjs",
       "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
       "netlify/functions/conversation-archive.mjs",
-      "netlify/functions/lib/conversation-archive-outbox.test.mjs"
+      "netlify/functions/lib/conversation-archive-outbox.test.mjs",
+      "apps-script/clinica-liv-leads/production-target.json",
+      "apps-script/clinica-liv-leads/README.md"
     ]
   },
   "impact": {
@@ -86,9 +88,7 @@
       "npm.cmd run ops:check"
     ]
   },
-  "externalChecksPending": [
-    "Revalidar versão ativa do Apps Script e deploy do Netlify, obter autorização do SHA exato para ambos os destinos e verificar a nova cadência, exportação natural e projeção do painel."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o commit isolado.",
     "production": "Restaurar no deployment canônico a versão imediatamente anterior verificada antes da publicação. Não reverter nem apagar arquivos ou recibos, não reenviar mensagens. Restaurar no Netlify o deploy anterior verificado e conferir a frequência de cinco minutos."
@@ -96,5 +96,18 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Primeiros três ciclos e primeiras 24 horas. Acompanhar arquivos sem cópia válida, erros e atrasos por identificador. Interromper publicação se houver duplicidade válida ou falha de privacidade."
+  },
+  "release": {
+    "approvedCommit": "d33f860aa5e74ebae793734216c00d81a224caab",
+    "netlifyDeployId": "6b1da30fa9cf3dab66fb5e15",
+    "publishedAt": "2026-12-12T19:44:18.565Z",
+    "verifiedAt": "2026-12-12T19:48:44Z",
+    "appsScriptVersion": 173,
+    "drivePlanSha256": "5d8a30b5526fd630681c4fda996df7aa028d1e1052d5976cbf1e3fa769145ca5",
+    "localTestsPassed": 2668,
+    "webhook": {
+      "automationMode": "active"
+    },
+    "naturalEvidence": "Primeiro ciclo automático às 16h47min09s de São Paulo, caught_up com zero pendências. Primeira gravação com tráfego novo ainda em observação."
   }
 }

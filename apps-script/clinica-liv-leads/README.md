@@ -1,5 +1,10 @@
 # Apps Script da Clínica LIV
 
+## Backup de conversas · versão 173 de 12/12/2026
+
+A implantação canônica usa a versão 173 do Apps Script, commit d33f860a. Somente ConversationArchive.gs mudou em relação à versão 172. A recuperação exige revisão original validada e confirmação de arquivo privado vazio. Preserva o artefato, relê a nova cópia e verifica o SHA-256 antes de confirmar a gravação. A liberação da reserva aguarda até cinco segundos. Para reverter, restaurar a versão 172 no mesmo deployment, preservando os arquivos e a fila.
+
+
 ## Fase 3 · candidato local para buscas na base aprovada
 
 O painel semanal conta em `buscas_truncadas_registradas` as consultas do atendimento com mais de 40 regras elegíveis após o filtro. A semana é a do evento de consulta. Repetições da mesma entrada, profissional, procedimento e snapshot contam uma vez. O evento contém identificadores técnicos e dispensa o texto da pergunta. Zero indica ausência de registros, inclusive para semanas anteriores à instrumentação. Falhas de gravação geram aviso técnico e preservam a resposta da consulta.
