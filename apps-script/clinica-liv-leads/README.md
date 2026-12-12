@@ -1,5 +1,9 @@
 # Apps Script da Clínica LIV
 
+## Retomadas simples em sombra · 12/12/2026
+
+Apps Script v179, commit 30c15c8d, verificado às 20h50 de São Paulo. A sombra analisa primeiras retomadas automáticas canceladas por revisão ou atendimento humano. Distingue faixa geral de lifting facial ou cervical e avaliação de otoplastia em adultos. Não envia mensagens nem altera a fila. Os 30 arquivos foram conferidos, somente Retomadas.gs mudou. O evento bruna_followup_shadow registra contagens sem conversa ou identificadores. A observação ocorre após liberar a trava. Passaram 2.745 testes, incluindo 96 de retomadas. HTTP 200. Para reverter, restaurar o fonte e a implantação v178 após conferir alterações posteriores.
+
 ## Retomada manual após oferta de horários · 12/12/2026
 
 Apps Script v178, commit 4b5a6640, verificado às 20h21 de São Paulo. Quando a última mensagem sobre a consulta da Dra. Amanda oferece opções e pergunta se a pessoa prefere manhã ou tarde, a primeira sugestão manual genérica passa a perguntar se ficou alguma dúvida antes de escolher um horário. Apenas Retomadas.gs mudou nos 30 arquivos. Passaram 2.743 testes, incluindo 94 de retomadas. HTTP 200. Para reverter, restaurar o fonte e a implantação v177 após conferir alterações posteriores.

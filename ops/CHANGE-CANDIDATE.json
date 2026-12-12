@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "RETOMADA-SIMPLES-SOMBRA",
   "title": "Classificar cancelamentos de retomadas simples em sombra",
-  "status": "committed",
+  "status": "published_verified",
   "baseCommit": "808318a06f4a47003d1164e635b990afd81ba72d",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,13 +12,17 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
       "ops/CHANGE-CANDIDATE.json",
       "apps-script/clinica-liv-leads/Retomadas.gs",
-      "apps-script/clinica-liv-leads/Retomadas.test.mjs"
+      "apps-script/clinica-liv-leads/Retomadas.test.mjs",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json"
     ],
     "contracts": [
       "change-governance",
@@ -164,9 +168,7 @@
     ],
     "comparison": "2745 testes, 96 de retomada, 22 de revisão e endpoint. Nos sete históricos, quatro candidatos, dois humanos e um contexto complexo. 112 vetos testados. Falha simulada após destravar, sem envio."
   },
-  "externalChecksPending": [
-    "Verificar implantação e primeiro cancelamento natural."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter a sombra e seus testes.",
     "production": "Restaurar Retomadas da v178 e manter a implantação anterior."
@@ -174,5 +176,19 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Próximas retomadas em sombra até a revisão de 18/12."
+  },
+  "release": {
+    "approvedCommit": "30c15c8de6711702a7b963965b706900e9df9883",
+    "netlifyDeployId": "6b1dc869927583475fd519a0",
+    "netlifySource": "Recibo anterior. Netlify fora da publicação.",
+    "appsScriptVersion": 179,
+    "verifiedAt": "2026-12-12T23:50:06.083Z",
+    "drivePlanSha256": "5c5af56e6e4235f01acee05db631b43d673ae4134cf92b2ed2b0d0f0d0ad74e8",
+    "previousAppsScriptVersion": 178,
+    "verifiedFiles": 30,
+    "transferFileSha256": "9b892ad63127f500da58e0ee950631d03536e674451306c6b0346b0c929b3a0c",
+    "healthHttp": 200,
+    "testsPassed": 2745,
+    "naturalEvidence": "Simulação de sete históricos com código recuperado da v179. Aguardar primeiro cancelamento novo elegível."
   }
 }

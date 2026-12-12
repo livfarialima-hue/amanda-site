@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Retomadas simples em sombra · 12/12/2026
+
+Apps Script v179, commit 30c15c8d, verificado às 20h50 de São Paulo. A sombra analisa primeiras retomadas automáticas canceladas por revisão ou atendimento humano. Distingue faixa geral de lifting facial ou cervical e avaliação de otoplastia em adultos. Não envia mensagens nem altera a fila. Reprodução em memória de sete cancelamentos desde novembro. Quatro candidatos, dois atendimentos humanos e um contexto complexo. Reavaliar o primeiro caso espontâneo e a adequação dos textos antes de autorizar envio.
+
 ## Retomada manual após oferta de horários · 12/12/2026
 
 Apps Script v178, commit 4b5a6640, verificado às 20h21 de São Paulo. Quando a última mensagem sobre a consulta da Dra. Amanda oferece opções e pergunta se a pessoa prefere manhã ou tarde, a primeira sugestão manual genérica passa a perguntar se ficou alguma dúvida antes de escolher um horário. A simulação de 21 registros alterou um manual e preservou os sete automáticos. Verificar o primeiro caso natural na revisão de 18/12.
