@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Preço da consulta e condições de pagamento · 12/12/2026
+
+Daniel confirmou o total de R$ 500 no Pix ou duas parcelas de R$ 250 sem juros no cartão para a consulta presencial da Dra. Amanda. A resposta exata exige dúvida isolada, contexto presencial da profissional, seleção pelo servidor e confirmação semântica. Não estender a outros profissionais, cirurgia, teleconsulta, negociação ou retomada humana. A regra genérica da biblioteca continua sem números.
+
+O classificador distingue o custo da consulta de uma estimativa obtida após avaliação. Informar somente o número de parcelas não resolve a comparação com Pix. Conferir na revisão de 18/12 as próximas ações e os casos de dúvida após agendamento. Preservar histórico e não contatar pacientes por causa da auditoria.
+
 ## Lembrete de consulta · vínculo automático ativo em 12/12/2026
 
 Apps Script v176, commit ca90f298, no mesmo deployment. Os 30 arquivos foram conferidos e o serviço respondeu HTTP 200. O modelo de WhatsApp e o Netlify permanecem os mesmos. A rotina preserva o endereço e o mapa em uma linha. A chave LEMBRETES_VINCULAR_CONFIRMADAS foi ativada após a prévia e relida com as duas proteções de envio. Há um único acionador de 15 minutos, das 9h às 19h de São Paulo.

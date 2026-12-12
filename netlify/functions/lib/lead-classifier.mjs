@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { normalizeMarketingPrefillTemplateId } from "./marketing-prefill.mjs";
-import { isAutomatedBusinessReply, isPersonalAppearanceConcern } from "./patient-turn-context.mjs";
+import { isAutomatedBusinessReply, isPersonalAppearanceConcern, isConsultationCostInquiry } from "./patient-turn-context.mjs";
+import { asksPaymentComparison } from "./consultation-payment.mjs";
 import { isAppointmentOfferAcceptance } from "./appointment-suggestions.mjs";
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
@@ -477,18 +478,32 @@ export function enforceCommercialEvidenceGuard({ currentStatus = "Novo", message
   const priceQuestion = /(?:valor|pre[cç]o|custa|cobram|cobrada).{0,50}(?:consulta|avalia[cç][aã]o)|(?:consulta|avalia[cç][aã]o).{0,50}(?:valor|pre[cç]o|custa|cobram|cobrada)/i;
   const lastPriceIndex = meaningful.findLastIndex(message => {
     const text = String(message.text || "");
-    return message.direction === "IN" && !message.marketingPrefill && priceQuestion.test(text) &&
+    return message.direction === "IN" && !message.marketingPrefill && priceQuestion.test(text) && isConsultationCostInquiry(text) &&
       !/\b(?:paguei|pago|j[aá] sei|recebi|entendi o valor)\b/i.test(text) &&
       (/\?|(?:qual|quanto|custa|cobram|cobrada|gostaria de saber|queria saber)/i.test(text) ||
         /^(?:o )?(?:valor|pre[cç]o) (?:da |de |para )?(?:consulta|avalia[cç][aã]o)[.! ]*$/i.test(text));
   });
-  if (lastPriceIndex >= 0 && result.professional !== "daniel" && result.recommendedStatus !== "Não qualificado") {
-    const answered = meaningful.slice(lastPriceIndex + 1).some(message => message.direction === "OUT" &&
+  if (lastPriceIndex >= 0 && result.professional === "amanda" && result.recommendedStatus !== "Não qualificado") {
+    const comparison = asksPaymentComparison(meaningful[lastPriceIndex].text);
+    const later = meaningful.slice(lastPriceIndex + 1);
+    const answered = later.some(message => message.direction === "OUT" &&
+      (comparison
+      ? /(?:mesmo (?:valor|total|preço)|(?:valor|total|preço) (?:é |fica )?o mesmo|(?:2x|duas vezes) de R\$\s*250 sem juros)/i.test(message.text || "") &&
+        !/(?:vou (?:ver|conferir|confirmar)|não (?:sei|é|fica)|\?|cirurgia|procedimento|orçamento)/i.test(message.text || "")
+      :
       /(?:R\$\s*500|500\s*reais)/i.test(message.text || "") &&
-      !/vou (?:ver|conferir|confirmar)|n[aã]o (?:[ée]|custa)/i.test(message.text || ""));
-    if (!answered) {
+      !/vou (?:ver|conferir|confirmar)|n[aã]o (?:[ée]|custa)/i.test(message.text || "")));
+    const scheduled = [currentStatus,result.recommendedStatus].includes("Consulta agendada") ||
+      result.appointmentOutcome === "confirmed";
+    const laterStage = [currentStatus,result.recommendedStatus].some(status =>
+      ["Consulta realizada","Paciente convertido"].includes(status)) ||
+      ["missed","attended"].includes(result.appointmentOutcome) || result.procedureMilestone !== "none";
+    if (!answered && !laterStage) {
       result.expectedParty = "clinic";
-      result.nextAction = "Informar o valor da consulta e esclarecer a dúvida pendente antes de propor agendamento.";
+      result.nextAction = comparison
+        ? "Conferir se a equipe esclareceu o total da consulta no Pix e no cartão."
+        : scheduled ? "Conferir a dúvida sobre o valor da consulta já agendada."
+        : "Informar o valor da consulta e esclarecer a dúvida pendente antes de propor agendamento.";
     }
   }
   const last = meaningful.at(-1);

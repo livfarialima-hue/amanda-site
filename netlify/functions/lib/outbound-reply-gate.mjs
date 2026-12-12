@@ -1,5 +1,6 @@
 import {observeGateOutcome} from "./claim-observer-context.mjs";
 import { turnEntityFailure } from "./turn-entity-source.mjs";
+import { PAYMENT_CODE, PAYMENT_REASON, PAYMENT_COPY, inPersonPaymentQuestion } from "./consultation-payment.mjs";
 import { directMedicalAssertionReason, individualClinicalConclusion, patterns } from "./gate-patterns.mjs";
 import { falseHumanIdentityReason } from "./patient-facing-identity.mjs";
 import { createHash, randomUUID } from "node:crypto";
@@ -211,6 +212,7 @@ function semanticUnsafeReplyReason(
   conversationAction = {},
   recentConversation = [],
   currentText = '',
+  paymentAuthorized = false,
 ) {
   const raw = String(value || "");
   const text = normalizedText(raw);
@@ -296,11 +298,11 @@ function semanticUnsafeReplyReason(
     return "reimbursement_promise";
   }
 
-  if (
+  if (!paymentAuthorized && (
     patterns.installments.test(raw) ||
     patterns.percentDiscount.test(raw) ||
     patterns.interestTerms.test(raw)
-  ) {
+  )) {
     return "unapproved_payment_specifics";
   }
 
@@ -312,7 +314,7 @@ function semanticUnsafeReplyReason(
     return "internal_confirmation_language";
   }
 
-  if (!protectedApprovedRange) {
+  if (!protectedApprovedRange && !paymentAuthorized) {
     const amounts = raw.match(patterns.moneyAmount) || [];
     for (const amount of amounts) {
       const compact = amount.replace(patterns.amountSeparator, "").toLowerCase();
@@ -570,6 +572,7 @@ export function validateOutboundReply({
   currentText,
   recentConversation = [],
   conversationAction,
+  professional, procedure, selectedCopy, patientRelationship,
 }) {
   const rawReply = String(body || "").trim();
   if (Array.from(rawReply).length > MAX_REPLY_LENGTH) {
@@ -685,11 +688,22 @@ export function validateOutboundReply({
     }
   }
 
+  const paymentAuthorized = reply === PAYMENT_COPY && professional === "amanda" && !procedure &&
+    selectedCopy?.professional === professional && !selectedCopy.procedure &&
+    selectedCopy.replyCode === PAYMENT_CODE && selectedCopy.suggestedReply === reply &&
+    conversationAction?.action === CONVERSATION_ACTIONS.RESPOND &&
+    conversationAction.semanticReplyAuthorized === true && conversationAction.semanticReplyCode === PAYMENT_CODE &&
+    conversationAction.replyContract?.sourceReason === PAYMENT_REASON &&
+    conversationAction.replyContract.owner === "bruna" && conversationAction.replyContract.risk !== "red" &&
+    !patientRelationship?.hasPendingHumanTask && !patientRelationship?.neverBotReply &&
+    (!patientRelationship?.professional || patientRelationship.professional === "amanda") &&
+    inPersonPaymentQuestion(currentText,recentConversation);
   const semanticUnsafeReason = semanticUnsafeReplyReason(
     reply,
     conversationAction,
     recentConversation,
     currentText,
+    paymentAuthorized,
   );
   if (semanticUnsafeReason) {
     return { allowed: false, reason: semanticUnsafeReason };
@@ -925,6 +939,7 @@ async function deliverControlledReply(
     currentText,
     recentConversation,
     conversationAction,
+    professional, procedure, selectedCopy, patientRelationship,
   });
   if (!validation.allowed) {
     return {

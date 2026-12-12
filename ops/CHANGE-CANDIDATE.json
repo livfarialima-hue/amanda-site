@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "LEMBRETES-CONSULTAS-VINCULO-20261212",
-  "title": "Vincular consultas presenciais já confirmadas pela equipe ao lembrete único",
-  "status": "published_verified",
-  "baseCommit": "9b3b39959471ae66002ab84697a9ae8f1d690d41",
+  "changeId": "BRUNA-CONSULTA-PAGAMENTO",
+  "title": "Preço da consulta presencial e comparação de Pix e cartão sem reabrir agendamento",
+  "status": "tested_local",
+  "baseCommit": "53d0a40be71bec8e044ecd62d47c74b6b2608165",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -11,145 +11,161 @@
   },
   "risk": {
     "level": "critical",
-    "externalWritesPerformed": true,
+    "externalWritesPerformed": false,
     "patientEffects": true
   },
   "scope": {
     "files": [
-      "apps-script/clinica-liv-leads/AgendaCuidados.gs",
-      "apps-script/clinica-liv-leads/ConsultasSync.gs",
-      "apps-script/clinica-liv-leads/LembretesConsultas.gs",
-      "apps-script/clinica-liv-leads/LembretesConsultas.test.mjs",
-      "apps-script/clinica-liv-leads/README.md",
-      "apps-script/clinica-liv-leads/production-target.json",
       "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
-      "docs/whatsapp-clinica-liv-operacao.md",
-      "ops/CHANGE-CANDIDATE.json"
+      "netlify/functions/lib/consultation-payment.mjs",
+      "netlify/functions/lib/consultation-payment.test.mjs",
+      "netlify/functions/lib/conversation-action-controller.mjs",
+      "netlify/functions/lib/lead-classifier.mjs",
+      "netlify/functions/lib/lead-classifier.test.mjs",
+      "netlify/functions/lib/outbound-reply-gate.mjs",
+      "netlify/functions/lib/patient-turn-context.mjs",
+      "netlify/functions/lib/whatsapp-automation.mjs",
+      "netlify/functions/ycloud-webhook.mjs",
+      "ops/CHANGE-CANDIDATE.json",
+      "ops/IMPACT-REGISTRY.json"
     ],
     "contracts": [
       "change-governance",
-      "appointment-reminders",
-      "patient-journey-funnel-followups",
-      "professional-routing",
-      "patient-lifecycle-governance",
-      "patient-care-milestones"
+      "bruna-conversation-safety",
+      "bruna-conversion-experience",
+      "patient-journey-funnel-followups"
     ]
   },
   "impact": {
     "consumers": [
       "AGENTS.md",
-      "apps-script/clinica-liv-leads/AgendaCuidados.gs",
-      "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+      "docs/GOVERNANCA-OPERACIONAL-LOCAL-E-DRIVE.md",
+      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
       "apps-script/clinica-liv-leads/Code.gs",
-      "apps-script/clinica-liv-leads/CuidadosProgramados.gs",
-      "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
-      "apps-script/clinica-liv-leads/KnowledgeBase.gs",
       "apps-script/clinica-liv-leads/LeadClassification.gs",
-      "apps-script/clinica-liv-leads/LembretesConsultas.gs",
-      "apps-script/clinica-liv-leads/MetaAdsFunnelReview.gs",
       "apps-script/clinica-liv-leads/PainelDecisoesDiarias.gs",
       "apps-script/clinica-liv-leads/Retomadas.gs",
-      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
-      "docs/GOVERNANCA-OPERACIONAL-LOCAL-E-DRIVE.md",
-      "netlify/functions/appointment-reminder.mjs",
+      "netlify/functions/human-resume.mjs",
+      "netlify/functions/lib/conversation-action-controller.mjs",
+      "netlify/functions/lib/lead-classifier.mjs",
+      "netlify/functions/lib/whatsapp-automation.mjs",
+      "netlify/functions/ycloud-webhook.mjs",
+      "netlify/functions/lib/patient-replies.mjs",
+      "netlify/functions/lib/surgical-price-review.mjs",
+      "netlify/functions/lib/appointment-suggestions.mjs",
+      "netlify/functions/lib/appointment-confirmation.mjs",
+      "netlify/functions/lib/extreme-night-policy.mjs",
+      "netlify/functions/lib/knowledge-learning.mjs",
+      "netlify/functions/lib/consultation-question-bundle.mjs",
+      "netlify/functions/lib/lifting-information.mjs",
+      "netlify/functions/lib/openai-shadow.mjs",
+      "netlify/functions/lib/professional-fact-review.mjs",
+      "netlify/functions/appointment-review.mjs",
+      "netlify/functions/lib/inbound-message-kind.mjs",
+      "netlify/functions/lib/extract-inbound-text.mjs",
+      "netlify/functions/lib/bruna-conversion-experience.mjs",
+      "netlify/functions/lib/outbound-reply-gate.mjs",
+      "netlify/functions/lib/knowledge-wording.mjs",
+      "netlify/functions/lib/semantic-reply-policy.mjs",
+      "netlify/functions/scheduled-followup.mjs",
+      "netlify/functions/lib/bruna-policy/procedure-answers.json",
+      "netlify/functions/lib/procedure-answers.mjs",
+      "netlify/functions/lib/procedure-answers.test.mjs",
+      "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+      "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
+      "apps-script/clinica-liv-leads/KnowledgeBase.gs",
+      "apps-script/clinica-liv-leads/MetaAdsFunnelReview.gs",
       "netlify/functions/classify-leads-background.mjs",
       "netlify/functions/classify-leads.mjs",
       "netlify/functions/human-resume-background.mjs",
-      "netlify/functions/human-resume.mjs",
-      "netlify/functions/lib/appointment-confirmation.mjs",
-      "netlify/functions/lib/external-professional-context.mjs",
       "netlify/functions/lib/human-resume-dispatch.mjs",
-      "netlify/functions/scheduled-followup.mjs",
-      "netlify/functions/ycloud-webhook.mjs",
-      "scripts/anibal-calendar.mjs"
+      "apps-script/clinica-liv-leads/LembretesConsultas.gs"
     ],
     "preservedInvariants": [
-      "Não criar nem modificar eventos, reservar horários, alterar leads, campanhas ou registrar consentimento presumido.",
-      "Somente primeira consulta presencial da Amanda com aceite, confirmação humana, identidade única, evento único e CRM coincidentes. Outros fluxos existentes preservados.",
-      "Uma tentativa, sem repetir após falha. Respeitar bloqueios, cancelamentos e agenda viva. Somente o acionador existente, ativação separada."
+      "Somente texto exato, presencial da Amanda, seleção determinística confirmada e contexto isolado. Sem ampliação para outros profissionais, cirurgia ou teleconsulta.",
+      "Manter posse humana, revisão, pausa, agenda, fontes e gate final. 43 só equipe. Redação e verificador em sombra.",
+      "Classificação não confirma pagamento nem agenda. Preservar fase e dúvidas financeiras não resolvidas."
     ],
     "liveReadOnlyPreflight": [
       {
-        "contract": "appointment-reminders",
-        "system": "Apps Script, Calendar, LEADS, Netlify e recibos YCloud na LEADS",
-        "reference": "12/12/2026 17h44–18h01 BRT. Apps Script v175, três fontes iguais à base, acionador único e duas chaves ativas. Netlify ativo. Consultas sem registros futuros, dois vínculos identificados em sete dias sem gravar. YCloud com modelo ativo, uma falha em novembro e zero tentativas em dezembro. Código da falha não visível."
+        "contract": "bruna-conversation-safety",
+        "system": "WhatsApp e LEADS",
+        "reference": "Produção ativa. Três próximas ações confundiram consulta, procedimento e parcelamento. Daniel confirmou valor e condições da consulta presencial. Não reprocessar contatos."
       },
       {
         "contract": "patient-journey-funnel-followups",
-        "system": "Apps Script, Calendar, LEADS, Netlify e recibos YCloud na LEADS",
-        "reference": "12/12/2026 17h44–18h01 BRT. Apps Script v175, três fontes iguais à base, acionador único e duas chaves ativas. Netlify ativo. Consultas sem registros futuros, dois vínculos identificados em sete dias sem gravar. YCloud com modelo ativo, uma falha em novembro e zero tentativas em dezembro. Código da falha não visível."
+        "system": "WhatsApp e LEADS",
+        "reference": "Produção ativa. Três próximas ações confundiram consulta, procedimento e parcelamento. Daniel confirmou valor e condições da consulta presencial. Não reprocessar contatos."
       },
       {
-        "contract": "professional-routing",
-        "system": "Apps Script, Calendar, LEADS, Netlify e recibos YCloud na LEADS",
-        "reference": "12/12/2026 17h44–18h01 BRT. Apps Script v175, três fontes iguais à base, acionador único e duas chaves ativas. Netlify ativo. Consultas sem registros futuros, dois vínculos identificados em sete dias sem gravar. YCloud com modelo ativo, uma falha em novembro e zero tentativas em dezembro. Código da falha não visível."
-      },
-      {
-        "contract": "patient-lifecycle-governance",
-        "system": "Apps Script, Calendar, LEADS, Netlify e recibos YCloud na LEADS",
-        "reference": "12/12/2026 17h44–18h01 BRT. Apps Script v175, três fontes iguais à base, acionador único e duas chaves ativas. Netlify ativo. Consultas sem registros futuros, dois vínculos identificados em sete dias sem gravar. YCloud com modelo ativo, uma falha em novembro e zero tentativas em dezembro. Código da falha não visível."
-      },
-      {
-        "contract": "patient-care-milestones",
-        "system": "Apps Script, Calendar, LEADS, Netlify e recibos YCloud na LEADS",
-        "reference": "12/12/2026 17h44–18h01 BRT. Apps Script v175, três fontes iguais à base, acionador único e duas chaves ativas. Netlify ativo. Consultas sem registros futuros, dois vínculos identificados em sete dias sem gravar. YCloud com modelo ativo, uma falha em novembro e zero tentativas em dezembro. Código da falha não visível."
+        "contract": "bruna-conversion-experience",
+        "system": "WhatsApp e LEADS",
+        "reference": "Produção ativa. Três próximas ações confundiram consulta, procedimento e parcelamento. Daniel confirmou valor e condições da consulta presencial. Não reprocessar contatos."
       }
     ]
   },
   "verification": {
     "status": "passed_local",
-    "comparison": "34 testes do proprietário, 212 testes de integração e 2706 testes na suíte completa. Escopo, arquitetura, build e verificação de 54 páginas passaram. Prévia local em leitura com calendário e dados atuais identificou dois vínculos ausentes em sete dias. A entrega real permanece sem comprovação. Na integração com o Aníbal passaram 79 testes. A prévia no Apps Script confirmou um vínculo ainda ausente, sem duplicar o já registrado.",
     "commands": [
       "git diff --check",
+      "npm.cmd run architecture:check",
+      "npm.cmd run change:check",
+      "npm.cmd test",
+      "node --test netlify/functions/lib/appointment-review-webhook.test.mjs netlify/functions/lib/automation-identity-guard.test.mjs netlify/functions/lib/pediatric-handoff-webhook.test.mjs",
+      "node --test netlify/functions/lib/bruna-aprendizado-clinico.integration.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
+      "node --test netlify/functions/lib/bruna-autonomia.integration.test.mjs apps-script/clinica-liv-leads/KnowledgeBase.test.mjs",
+      "node --test netlify/functions/lib/bruna-coerencia-logica.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-conversa-natural.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-dois-assuntos.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-marketing-care.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-nome-pessoal.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-pausa-decisao.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-perguntas-simples.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-ponte-consulta.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/surgical-price-review.test.mjs netlify/functions/lib/price-journey.integration.test.mjs netlify/functions/lib/whatsapp-automation.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs",
+      "node --test netlify/functions/lib/bruna-preco-fotos.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-procedimento-contextual.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-procedimento-preco-recuperacao.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-reacoes.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-teleconsulta.integration.test.mjs",
+      "node --test netlify/functions/lib/human-resume-policy.test.mjs netlify/functions/lib/human-resume-queue.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs",
+      "node --test netlify/functions/lib/interaction-continuity.test.mjs",
+      "node --test netlify/functions/lib/knowledge-learning.test.mjs",
+      "node --test netlify/functions/lib/overnight-webhook.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs",
+      "node --test netlify/functions/lib/protected-facts.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs",
+      "node --test netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
+      "node --test netlify/functions/lib/procedure-answers.test.mjs",
+      "node --test netlify/functions/lib/professional-fact-review.test.mjs",
       "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs netlify/functions/lib/commercial-contact.test.mjs netlify/functions/lib/procedure-context.test.mjs",
       "node --test apps-script/clinica-liv-leads/Code.schema.test.mjs apps-script/clinica-liv-leads/DataQualityRepair.test.mjs apps-script/clinica-liv-leads/BusinessMilestones.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs",
       "node --test apps-script/clinica-liv-leads/ConsultasSync.calendar.test.mjs",
       "node --test apps-script/clinica-liv-leads/ConsultasSync.test.mjs apps-script/clinica-liv-leads/OpportunityStore.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs",
       "node --test apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs apps-script/clinica-liv-leads/Code.schema.test.mjs netlify/functions/lib/profile-name.test.mjs netlify/functions/lib/conversation-ledger.test.mjs netlify/functions/lib/lead-classifier.test.mjs netlify/functions/lib/classify-leads.test.mjs",
-      "node --test apps-script/clinica-liv-leads/CuidadosProgramados.test.mjs netlify/functions/lib/scheduled-care.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs",
-      "node --test apps-script/clinica-liv-leads/LembretesConsultas.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs netlify/functions/lib/ycloud-appointment-reminder.test.mjs netlify/functions/lib/appointment-reminder-endpoint.test.mjs",
-      "node --test netlify/functions/lib/bruna-marketing-care.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-procedimento-contextual.integration.test.mjs",
       "node --test netlify/functions/lib/human-resume-runtime.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-ledger.test.mjs",
       "node --test netlify/functions/lib/patient-relationship.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
-      "node --test netlify/functions/lib/professional-registry.test.mjs netlify/functions/lib/external-professional-context.test.mjs netlify/functions/lib/appointment-confirmation.test.mjs netlify/functions/lib/human-review-envelope.test.mjs apps-script/clinica-liv-leads/OperationalEvents.test.mjs apps-script/clinica-liv-leads/AgendaCuidados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
       "node --test netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
-      "npm.cmd run architecture:check",
-      "npm.cmd run change:check",
       "npm.cmd run ops:check",
       "npm.cmd run site:build",
       "npm.cmd run site:check",
-      "npm.cmd test"
-    ]
+      "node --test netlify/functions/lib/bruna-conversion-experience.test.mjs netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/conversation-action-controller.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs netlify/functions/lib/openai-shadow.test.mjs netlify/functions/lib/bruna-conversation-evals.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
+      "node --test netlify/functions/lib/lifting-information.test.mjs netlify/functions/lib/interaction-continuity.test.mjs",
+      "node --test netlify/functions/lib/bruna-acolhimento.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-perguntas-conjuntas.integration.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs",
+      "node --test netlify/functions/lib/appointment-suggestions.test.mjs"
+    ],
+    "comparison": "2.742 testes integrais, 1.881 dirigidos com sobreposição, 65 combinações de contexto e 3 históricos avaliados sem gravação."
   },
-  "externalChecksPending": [],
+  "externalChecksPending": [
+    "Netlify, testes hospedados e modo do webhook"
+  ],
   "rollback": {
-    "local": "Reverter apenas o commit deste pacote.",
-    "production": "Desativar a reconciliação. Em caso de erro de identidade suspender lembretes e conferir os vínculos antes de restaurar v175. Manter os recibos."
+    "local": "Reverter apenas o delta financeiro.",
+    "production": "Restaurar a implantação anterior verificada sem tocar em LEADS e Calendar."
   },
   "monitoring": {
-    "owner": "Daniel e equipe",
-    "window": "Primeiro ciclo e 48h. Conferir exceções, tentativas e recibos de entrega. Suspender ao primeiro vínculo incorreto ou duplicado."
-  },
-  "release": {
-    "approvedCommit": "ca90f298d0975610b4106ba82455df68b5b0b2cd",
-    "appsScriptVersion": 176,
-    "verifiedAt": "2026-12-12T22:02:48.000Z",
-    "netlifyDeployId": "6b1dafc0eecbac3a7bfef64d",
-    "netlifyDeploySource": "Recibo preservado. Publicação exclusivamente Apps Script.",
-    "localTestsPassed": 2706,
-    "headAndVersionFilesCompared": 30,
-    "reminderTriggers": 1,
-    "reminderFlagsVerified": 3,
-    "afterActivation": {
-      "readOnly": true,
-      "active": true,
-      "missing": 1,
-      "exceptions": 0
-    },
-    "patientTestMessages": 0,
-    "delivery": "Aguardar janela natural, conferir na YCloud.",
-    "drivePlanSha256": "aa84793e2bc221621aa1fe3997c2ecea317a67612d2398a83ad05234d3907c59",
-    "integrationTestsPassed": 79
+    "owner": "Daniel",
+    "window": "Próximas 48h e revisão em 18/12. Vigiar troca de contexto, envio duplicado e dúvidas pendentes."
   }
 }

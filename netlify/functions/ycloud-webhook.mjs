@@ -11,6 +11,7 @@ import { PENDING_AUDIO_TEXT } from "./lib/patient-turn-context.mjs";
 export { extractInboundText } from "./lib/extract-inbound-text.mjs";
 import { refreshInboundReplyContext } from "./lib/inbound-reply-context.mjs";
 import { buildConsultationQuestionBundle } from './lib/consultation-question-bundle.mjs';
+import { paymentCandidate } from "./lib/consultation-payment.mjs";
 import {
   enrichAutomationPlanFromConversation,
   isAvailabilityRequest,
@@ -2633,7 +2634,11 @@ async function completeOpenAIActive({
       ? buildAdministrativeSideAnswer({ text: input.text,
           professional: plan.professional || input.professional,
           relationship: input.patientRelationship }) : null;
-    const deterministicReplyResult = administrativeAnswer || consultationBundle?.candidate || acceptedProcedurePriceReply || (appointmentPreferenceBody
+    const paymentAnswer = paymentCandidate({plan, text:input.text, recentConversation:input.recentConversation,
+      relationship:patientRelationship, blocked:hasPendingHumanObligation || input.pendingCommitments?.length ||
+        unansweredPatientBlock.requiresContextualReply || humanContextContinuationCandidate || input.procedure ||
+        (input.professional && input.professional !== "amanda")});
+    const deterministicReplyResult = paymentAnswer || administrativeAnswer || consultationBundle?.candidate || acceptedProcedurePriceReply || (appointmentPreferenceBody
       ? {
           status: "completed",
           model: "deterministic-appointment-preference",

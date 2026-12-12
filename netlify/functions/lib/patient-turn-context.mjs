@@ -132,7 +132,15 @@ export function isConsultationCostInquiry(text) {
   const value = String(text || "").normalize("NFD").replace(/\p{M}/gu, "").replace(/\ba todo custo\b/gi, "")
     // Asking to obtain an estimate through a consultation does not ask its fee.
     .replace(/\borcamento\s+(?:por|via|com|durante)\s+(?:(?:a|uma)\s+)?(?:teleconsulta|consulta|avaliacao)\b/gi, "");
-  return CONSULTATION_COST_PATTERN.test(value);
+  // A visit can be the timing of an estimate, rather than the item being priced.
+  // Keep an independent explicit fee question in the same message.
+  if (/\b(?:valor|preco|custo|orcamento)\s+(?:da|de uma|de|do)\s+(?:consulta|avaliacao|teleconsulta)\b|\bquanto custa (?:a |uma )?(?:consulta|avaliacao|teleconsulta)\b/i.test(value)) return true;
+  const subject = value
+    .replace(/\b(?:orcamento|valor|preco)(?: final| definitivo| exato)? depende (?:da|de uma) (?:consulta|avaliacao)\b/gi, "")
+    .replace(/\b(?:antes de |depois de )(?:agendar|marcar|passar|ir|fazer)\s+(?:pela |na |a |uma )?(?:consulta|avaliacao)\b/gi, "")
+    .replace(/\b(?:passar|passando|ir)\s+(?:pela |na )(?:consulta|avaliacao)\s+(?=(?:para|pra)\s+(?:saber|ter|conhecer|descobrir))/gi, "")
+    .replace(/\b(?:na|apos a|durante a|depois da|antes da|com a)\s+(?:consulta|avaliacao)\s+(?=(?:para |pra |que |eu |consigo |vou |posso |da |saber|ter |descobrir|conhecer))/gi, "");
+  return CONSULTATION_COST_PATTERN.test(subject);
 }
 
 const CONSULTATION_MODALITY_MENTION = /\b(?:online|on-line|teleconsulta|videochamada|videoconsulta|presencial|remot[oa]|a distancia|por video)\b/;

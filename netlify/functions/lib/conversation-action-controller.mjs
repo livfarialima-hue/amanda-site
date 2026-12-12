@@ -1,3 +1,4 @@
+import { PAYMENT_REASON } from "./consultation-payment.mjs";
 import { liftingFacialInformationTopics } from "./lifting-information.mjs";
 import { isDirectSiteRequest } from "./site-content.mjs";
 import { buildReplyContinuityContext } from "./reply-continuity.mjs";
@@ -450,7 +451,7 @@ function inferUnresolvedIntents({
   ) {
     add("price_surgery");
   }
-  if (PAYMENT_PATTERN.test(value)) add("payment_terms");
+  if (plan?.reason === PAYMENT_REASON || PAYMENT_PATTERN.test(value)) add("payment_terms");
   const schedulingText = withoutNegatedSchedulingMentions(valueWithoutSocialGreeting);
   if (
     (schedulingRequest && (schedulingText === valueWithoutSocialGreeting || /\b(?:remarcar|reagendar)\b/i.test(schedulingText))) ||

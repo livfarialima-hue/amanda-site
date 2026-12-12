@@ -1,3 +1,4 @@
+import { PAYMENT_CODE, PAYMENT_REASON, inPersonPaymentQuestion } from "./consultation-payment.mjs";
 import { isReactionMessageType } from "./inbound-message-kind.mjs";
 import { isProfessionalExperienceDetailRequest } from "./professional-fact-review.mjs";
 import { PRICE_SUBJECT_QUESTION, priceChoiceRequest, isClearInformationAcceptance, isAutomatedBusinessReply, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics, latestConsultationModality, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
@@ -313,6 +314,11 @@ export function enrichAutomationPlanFromConversation(
       ['consultation_question_bundle','consultation_information_request','price_without_confirmed_procedure'].includes(plan.reason)) {
     return {...plan, route:'standard_reply', reason:'open_question_for_ai', replyCode:null,
       professional:null, automaticAllowed:true};
+  }
+  if (["price_without_confirmed_procedure","consultation_information_request","open_question_for_ai"].includes(plan.reason) &&
+      !plan.procedure && !plan.marketingPrefill && inPersonPaymentQuestion(plan.currentText,recentConversation)) {
+    return {...plan, route:"standard_reply", reason:PAYMENT_REASON, replyCode:PAYMENT_CODE,
+      professional:"amanda", procedure:null, automaticAllowed:true};
   }
   const priceContextEligible = ["price_without_confirmed_procedure", "price_initial_information", "ai_safety_triage",
     "open_question_for_ai", "outside_conservative_rules", "known_conversation_continuation"].includes(plan.reason) ||
@@ -815,6 +821,10 @@ function buildAutomationPlan({
     isInsuranceAcceptanceRequest(normalizedText);
 
   const questionTopics = consultationQuestionTopics(normalizedText);
+  if (!marketingPrefilledMessage && !procedure && inPersonPaymentQuestion(normalizedText, recentConversation)) {
+    return {route:"standard_reply", reason:PAYMENT_REASON, replyCode:PAYMENT_CODE,
+      professional:"amanda", procedure:null, automaticAllowed:true};
+  }
   if (!marketingPrefilledMessage && !LEGACY_ADMINISTRATIVE_REQUEST_PATTERN.test(normalizedText) &&
       /\b(?:online|on-line|teleconsulta|videochamada|videoconsulta|remot[oa]|a distancia|por video)\b/i.test(normalizedText) &&
       !questionTopics.includes('remote_consultation')) {

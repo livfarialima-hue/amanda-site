@@ -1,6 +1,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+const comparison = "O valor da consulta parcelada e no Pix é o mesmo?";
+function classifyPrice(question, answer, status = "Consulta agendada", overrides = {}) {
+  return enforceCommercialEvidenceGuard({currentStatus:status,messages:[
+    {direction:"IN",text:question}, {direction:"OUT",text:answer},
+  ],classification:validClassification({recommendedStatus:status,nextAction:"Aguardar retorno",
+    expectedParty:"patient",...overrides})});
+}
+test("a visit as a step to a procedure estimate is not a question about the visit fee",()=>{
+  for(const text of ["Só passando na consulta para saber a média de valor?",
+    "O orçamento definitivo depende da avaliação presencial, mas queria uma referência de valores antes de agendar a consulta.",
+    "Quero uma referência de valores antes de agendar a consulta."]){
+    assert.equal(classifyPrice(text,"Na consulta a médica avalia.", "Qualificado").nextAction,"Aguardar retorno");
+  }
+});
+test("partial payment answer keeps the real question, not another invitation",()=>{
+  for (const answer of ["Parcela em até 2x no cartão", "A consulta custa R$ 500.", "Sua consulta foi agendada."]) {
+    const result=classifyPrice(comparison,answer);
+    assert.equal(result.expectedParty,"clinic");
+    assert.match(result.nextAction,/Pix e no cartão/);
+    assert.doesNotMatch(result.nextAction,/agend|horário/);
+    assert.equal(result.recommendedStatus,"Consulta agendada");
+    assert.equal(result.procedureMilestone,"none");
+  }
+  assert.equal(classifyPrice(comparison,"O total é o mesmo no Pix e no cartão.").expectedParty,"patient");
+  assert.equal(classifyPrice(comparison,"Parcela em 2x","Consulta realizada").nextAction,"Aguardar retorno");
+  assert.equal(classifyPrice(comparison,"Parcela em 2x","Qualificado",{professional:"daniel"}).nextAction,"Aguardar retorno");
+  assert.doesNotMatch(classifyPrice("Qual o valor da consulta?","Agendada!").nextAction,/propor/);
+});
+
 test("a contextual amount answers the price question and Amanda's price rule does not overwrite cardiology", () => {
   for (const [professional, amount] of [["amanda", "R$ 500"], ["daniel", "R$ 700"]]) {
     const result = enforceCommercialEvidenceGuard({ currentStatus: "Novo", messages: [
