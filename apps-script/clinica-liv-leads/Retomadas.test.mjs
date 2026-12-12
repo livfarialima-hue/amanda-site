@@ -4141,3 +4141,20 @@ test("commitments deduplicate by the exact request and preserve distinct request
   assert.equal(writes.length,3);
   assert.equal(runtime.resolverCompromissosPaciente_({phone:base.phone,text:"Obrigada"}).preserved,true);
 });
+
+test("manual draft continues after the team explained the consultation and offered periods", () => {
+  const original = "Olá! Sobre lifting facial, você prefere entender como funciona o procedimento ou como são definidos os valores?";
+  const last = "A consulta com a Dra. Amanda custa R$ 500. Para eu te passar duas opções de horário, você prefere de manhã ou à tarde?";
+  const plan = { modo: "Manual", automatico: false, etapa: {numero: 1}, lead: {}, sugestao: original,
+    ultimaMensagem: {direcao: "OUT", texto: last} };
+  const draft = context.sugestaoManualAposOfertaRetomada_(plan);
+  assert.equal(draft, "Olá! Ficou alguma dúvida sobre a consulta que eu possa esclarecer antes de você escolher um horário?");
+  assert.equal(plan.sugestao, original);
+  for (const change of [
+    {automatico:true}, {modo:"Suspensa na planilha"}, {etapa:{numero:2}}, {sugestao:""}, {sugestao:"Mensagem específica"},
+    {ultimaMensagem:{direcao:"IN", texto:last}},
+    ...["Você prefere de manhã ou à tarde?", "A consulta com a Dra. Amanda custa R$ 500.",
+        last+" Sua consulta está confirmada.", last.replace("Amanda","outra médica"), last.replace("consulta","cirurgia")]
+      .map(texto=>({ultimaMensagem:{direcao:"OUT", texto}}))
+  ]) assert.equal(context.sugestaoManualAposOfertaRetomada_({...plan,...change}), change.sugestao ?? original);
+});

@@ -1946,6 +1946,7 @@ function enviarEmailDiarioRetomadasInterno_(agora) {
       : candidato.automatico
         ? "Automático"
         : "Manual";
+    candidato.sugestao = sugestaoManualAposOfertaRetomada_(candidato);
   });
 
   const sugeridosParaEquipe = selecionados.filter(function (candidato) {
@@ -3032,6 +3033,30 @@ function horarioRetomadaPorIndice_(horarios, indice) {
     ":" +
     String(minuto).padStart(2, "0")
   );
+}
+
+// Só adapta o rascunho depois da decisão de envio. Nunca cria um plano.
+function sugestaoManualAposOfertaRetomada_(candidato) {
+  const original = candidato.sugestao;
+  const ultima = candidato.ultimaMensagem;
+  if (
+    candidato.automatico !== false ||
+    candidato.modo !== "Manual" ||
+    candidato.etapa.numero !== 1 ||
+    !ultima || ultima.direcao !== "OUT" ||
+    !/prefere entender como funciona o procedimento ou como são definidos os valores\?$/i.test(original || "")
+  ) return original;
+
+  const texto = normalizarTextoRetomadas_(ultima.texto);
+  if (
+    !/\bconsulta com a dra\.? amanda\b/.test(texto) ||
+    !/opcoes de horarios?,? (?:voce )?prefere (?:de |pela )?manha ou (?:a |de |pela )?tarde\?$/.test(texto) ||
+    /\b(?:cancelada|confirmada|agendada|reservada|remarcar|retorno|daniel)\b/.test(texto)
+  ) return original;
+
+  const nome = primeiroNomeSeguroRetomada_(candidato.lead.nome);
+  const saudacao = nome ? "Oi, " + nome + "!" : "Olá!";
+  return saudacao + " Ficou alguma dúvida sobre a consulta que eu possa esclarecer antes de você escolher um horário?";
 }
 
 function sugerirMensagemRetomada_(
