@@ -302,3 +302,55 @@ test("funil soma aliases documentados na cobertura e alerta captura recente", ()
   assert.match(aliasAlert.evidence, /4 contato\(s\)/);
   assert.match(aliasAlert.evidence, /2 canônicos/);
 });
+
+test("leitura cruzada do agregado novo e custos por etapa, sem inventar cobertura no legado", () => {
+  const owner = readFileSync(new URL("../apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs", import.meta.url), "utf8");
+  const now = new Date();
+  const env = {Date, Utilities: {formatDate: (date, zone, fmt) => fmt.includes("HH") ? date.toISOString() : date.toISOString().slice(0, 10)}};
+  const get = name => runInNewContext(owner + "\n;" + name, { ...env });
+  const leads = [["Opportunity ID", "Profissional", "Estado", "Fase", "Data do contato", "Plataforma de aquisição", "Campanha"],
+    ["private", "amanda", "open", "Novo", new Date(+now - 2 * 86400000), "Google", "G26LIFT"]];
+  const flags = () => new Set(["replied_to_bruna", "appointment_offered"]);
+  const sheets = {
+    Agregados: [get("GOOGLE_ADS_FUNNEL_AGGREGATE_HEADERS"), ...get("construirAgregadosFunilGoogleAds_")(leads, [], now, flags)],
+    Google_Rotas: [get("GOOGLE_ADS_ROUTE_AGGREGATE_HEADERS"), ...get("construirAgregadosRotasGoogleAds_")(leads, [], [], now, flags)],
+  };
+  const read = runInNewContext(source + "\n;readFunnelAggregates", {Date, SpreadsheetApp: {openById: () => ({getSheetByName: k => ({getDataRange: () => ({getValues: () => sheets[k]})})})}});
+  const row = sheets.Agregados.find(r => r[2] === 30);
+  const context = {thirtyDays: {start: row[3], end: row[4]}};
+  const summarize = () => loadFunction("commercialSummary")({funnelAggregates: read([], context), thirtyDayCampaigns: [{campaign: "S_BR_SP_LIFTING_FACIAL", cost: 50}]}).join(" ");
+  assert.match(summarize(), /Processados 1 .*100,00%/);
+  assert.match(summarize(), /Resposta à Bruna 1 \(R\$ 50,00\)/);
+  assert.match(summarize(), /Grupo N\/D/);
+  assert.doesNotMatch(summarize(), /private/);
+  context.thirtyDays.start = "outro período";
+  assert.doesNotMatch(summarize(), /R\$ 50,00/);
+  sheets.Agregados = sheets.Agregados.map(r => r.slice(0, 19));
+  sheets.Agregados.slice(1).forEach(r => r[0] = "google_ads_funnel_aggregate_v2");
+  assert.match(summarize(), /interação N\/D/);
+});
+
+test("grupo exato usa gasto próprio e evita somar rotas de outra execução", () => {
+  const headers = ["schema_version", "generated_at", "campaign", "ad_group", "window_days", "contacts_identified", "contacts_classified", "qualified_or_later", "scheduled_or_later", "completed_or_later", ...Object.keys(loadFunction("FUNNEL_SIGNALS"))];
+  const generatedAt = new Date();
+  const row = ["google_ads_route_aggregate_v2", generatedAt, "C", "A", 30, 1, 1, 0, 0, 0, ...headers.slice(10).map(() => 0)];
+  const sheet = {getSheetByName: () => ({getDataRange: () => ({getValues: () => [headers, row, row]})})};
+  let seen = false;
+  const read = runInNewContext(source + "\n;readProcedureFunnel", { Date, AdsApp: {search: () => ({
+    hasNext: () => !seen, next: () => {
+      seen = true;
+      return {campaign: {name: "C"}, adGroup: {name: "A"}, metrics: {costMicros: 25000000}};
+    },
+  })}});
+  const total = {schemaVersion: "google_ads_funnel_aggregate_v3", generatedAt, contacts: 2, aligned: true};
+  const context = {thirtyDays: {start: "2026-11-12", end: "2026-12-11"}};
+  const groups = read(sheet, total, context, []);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].media.cost, 25);
+  assert.equal(groups[0].contacts, 2);
+  const funnelAggregates = [];
+  funnelAggregates.procedures = groups;
+  assert.match(loadFunction("commercialSummaryHtml")({funnelAggregates}), /R\$ 12,50/);
+  row[1] = new Date(+generatedAt - 1000);
+  assert.equal(read(sheet, total, context, []).length, 0);
+});

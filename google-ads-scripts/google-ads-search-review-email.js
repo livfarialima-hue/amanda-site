@@ -417,6 +417,110 @@ function readSharedNegatives(warnings) {
   }
 }
 
+const FUNNEL_SIGNALS = {
+  processing_pending: "Pendentes", processing_unknown: "Processamento N/D", new_phase: "Novo",
+  history_unknown: "Histórico incompleto", prefill_only: "Só mensagem pronta",
+  replied_to_bruna: "Resposta à Bruna", price_inquiry: "Pergunta de preço",
+  information_interest: "Informação", personal_interest: "Interesse pessoal",
+  appointment_interest: "Interesse em consulta", financial_objection: "Objeção financeira",
+  logistic_objection: "Objeção logística", not_interested: "Recusa explícita",
+  incompatible: "Incompatível", insufficient_evidence: "Evidência insuficiente",
+  price_sent: "Preço registrado", price_unanswered_48h: "Sem resposta após preço ≥48h",
+  appointment_offered: "Oferta de horários", offer_accepted: "Aceite da oferta",
+};
+
+function readCommercialSignals(row, headers) {
+  const result = {};
+  Object.keys(FUNNEL_SIGNALS).forEach(key => {
+    result[key] = nullableNumber(row[headers.indexOf(key)]);
+  });
+  return result;
+}
+
+// Uma campanha pode anunciar mais de um procedimento. Não ratear custos sem grupo identificado.
+function readProcedureFunnel(spreadsheet, total, context, warnings) {
+  if (!total || total.schemaVersion !== "google_ads_funnel_aggregate_v3") return [];
+  try {
+    const [headers, ...rows] = spreadsheet.getSheetByName("Google_Rotas").getDataRange().getValues();
+    const grouped = new Map();
+    const fields = { contacts: "contacts_identified", classified: "contacts_classified",
+      qualified: "qualified_or_later", scheduled: "scheduled_or_later", completed: "completed_or_later" };
+    for (const row of rows) {
+      const get = key => row[headers.indexOf(key)];
+      if (Number(get("window_days")) !== 30) continue;
+      if (get("schema_version") !== "google_ads_route_aggregate_v2" ||
+          parseDateTime(get("generated_at")) !== parseDateTime(total.generatedAt)) throw new Error("versões ou horários divergentes");
+      const campaign = get("campaign"), group = get("ad_group");
+      const key = JSON.stringify([campaign, group]);
+      if (!grouped.has(key)) grouped.set(key, { campaign, group, signals: {}, aligned: total.aligned });
+      const item = grouped.get(key);
+      for (const name of Object.keys(fields)) {
+        const n = nullableNumber(get(fields[name]));
+        if (n === null && name !== "classified") throw new Error("fase ausente");
+        item[name] = (item[name] || 0) + (n || 0);
+      }
+      for (const name of Object.keys(FUNNEL_SIGNALS)) {
+        const n = nullableNumber(get(name));
+        if (n === null) throw new Error("sinal ausente");
+        item.signals[name] = (item.signals[name] || 0) + n;
+      }
+    }
+    const items = Array.from(grouped.values());
+    if (items.reduce((n, row) => n + row.contacts, 0) !== total.contacts) throw new Error("contagens divergentes");
+    if (total.aligned && items.some(item => !String(item.group).startsWith("__"))) {
+      const costs = safeQuery("gasto por grupo", `SELECT campaign.name, ad_group.name, metrics.cost_micros
+        FROM ad_group WHERE segments.date BETWEEN '${context.thirtyDays.start}' AND '${context.thirtyDays.end}'
+        AND campaign.status = 'ENABLED' AND campaign.advertising_channel_type = 'SEARCH'`, warnings);
+      items.forEach(item => {
+        const matches = costs.filter(r => r.campaign.name === item.campaign && r.adGroup.name === item.group);
+        if (matches.length === 1) item.media = { cost: microsToMoney(matches[0].metrics.costMicros) };
+      });
+    }
+    return items;
+  } catch (error) {
+    warnings.push("Procedimentos N/D — " + compactError(error));
+    return [];
+  }
+}
+
+function commercialSummary(report) {
+  const rows = report.funnelAggregates.filter(r => r.windowDays === 30);
+  const result = ["Interação em 30 dias. Os sinais podem coexistir. Aceite de horários não confirma consulta. Silêncio após preço exclui agendados e não prova desistência. Custos entre parênteses. O grupo indica o procedimento anunciado."];
+  for (const row of rows.concat(report.funnelAggregates.procedures || [])) {
+    if (!row.signals || row.signals.processing_unknown == null) continue;
+    const total = row.campaign === "__TOTAL__";
+    const label = (total ? "Conta" : row.campaign) + (row.group ? " / " + (row.group.startsWith("__") ? "Grupo N/D" : row.group) : "");
+    const media = row.group ? row.media : total ? (report.thirtyDayCampaigns.length ? sumCampaignMetrics(report.thirtyDayCampaigns) : null)
+      : report.thirtyDayCampaigns.find(item => item.campaign === row.campaign);
+    const s = row.signals;
+    const processed = row.contacts && s.processing_unknown === row.contacts ? null : row.classified;
+    const coverage = processed == null ? null : safeRatio(processed, row.contacts);
+    const cost = n => brl(row.aligned && media && media.cost != null ? safeCost(media.cost, n) : null);
+    const parts = [label, "Processados " + integer(processed) + " (" + percent(coverage) + ")"];
+    Object.keys(FUNNEL_SIGNALS).forEach((key, i) => {
+      const n = i >= 4 && row.contacts && s.history_unknown === row.contacts ? null : s[key];
+      if (total || n || n == null) parts.push(FUNNEL_SIGNALS[key] + " " + integer(n) +
+        (["replied_to_bruna", "personal_interest", "appointment_interest", "appointment_offered", "offer_accepted", "price_sent"].includes(key) ? " (" + cost(n) + ")" : ""));
+    });
+    for (const [label, n] of [["Contatos", row.contacts], ["Qualificados+", row.qualified], ["Agendados+", row.scheduled], ["Realizados+", row.completed]]) {
+      parts.push(label + " " + integer(n) + " (" + cost(n) + ")");
+    }
+    result.push(parts.join(" · "));
+  }
+  if (result.length === 1) result.push("Processamento e interação N/D. Aguardando agregado atualizado.");
+  return result;
+}
+
+function commercialSummaryHtml(report) {
+  const [intro, ...rows] = commercialSummary(report);
+  const content = rows.map(line => {
+    const [label, ...items] = line.split(" · ");
+    return "<tr><th align='left' valign='top'>" + html(label) + "</th><td>" +
+      items.map(html).join(" · ") + "</td></tr>";
+  }).join("");
+  return "<p>" + html(intro) + "</p><table border='1' cellpadding='6' style='border-collapse:collapse'>" + content + "</table>";
+}
+
 function readFunnelAggregates(warnings, context) {
   try {
     const spreadsheet = SpreadsheetApp.openById(CONFIG.aggregateSpreadsheetId);
@@ -438,7 +542,12 @@ function readFunnelAggregates(warnings, context) {
       windowDays: Number(row[indexes.window_days]),
       campaign: String(row[indexes.campaign] || "N/D"),
       contacts: nullableNumber(row[indexes.contacts_identified]),
-      classified: nullableNumber(row[headers.indexOf("contacts_classified")]),
+      classified: row[indexes.schema_version] === "google_ads_funnel_aggregate_v3" ? nullableNumber(row[headers.indexOf("contacts_classified")]) : null,
+      aligned: Boolean(context && context.thirtyDays && ["start", "end"].every(part => {
+        const cell = row[headers.indexOf("window_" + part)];
+        return (cell instanceof Date ? formatYmd(cell) : cell) === context.thirtyDays[part];
+      })),
+      signals: readCommercialSignals(row, headers),
       validContacts: nullableNumber(row[headers.indexOf("valid_contacts_classified")]),
       qualified: nullableNumber(row[indexes.qualified_or_later]),
       scheduled: nullableNumber(row[indexes.scheduled_or_later]),
@@ -455,6 +564,8 @@ function readFunnelAggregates(warnings, context) {
       throw new Error(`agregado desatualizado (${Number.isFinite(ageHours) ? ageHours.toFixed(1) : "N/D"} h)`);
     }
     rows.freshnessHours = ageHours;
+    const total = rows.find(r => r.windowDays === 30 && r.campaign === "__TOTAL__");
+    rows.procedures = readProcedureFunnel(spreadsheet, total, context, warnings);
     return markSource(rows, true, "funil anônimo da planilha");
   } catch (error) {
     warnings.push(`funil anônimo da planilha: N/D — ${compactError(error)}. Métricas de negócio e custos por etapa não devem ser inferidos.`);
@@ -1503,14 +1614,15 @@ function addFunnelSuggestions(suggestions, data) {
       rollback: "restaurar apenas o parâmetro comprovadamente necessário se a cobertura cair",
     });
   }
-  const costPerQualified = safeCost(account30.cost, total30.qualified);
-  const costPerScheduled = safeCost(account30.cost, total30.scheduled);
+  const matchingSpend = total30.aligned && data.thirtyDayCampaigns && data.thirtyDayCampaigns.length;
+  const costPerQualified = matchingSpend ? safeCost(account30.cost, total30.qualified) : null;
+  const costPerScheduled = matchingSpend ? safeCost(account30.cost, total30.scheduled) : null;
   suggestions.push({
     priority: "P1",
     decision: total30.scheduled > 0 ? "Aguardar dados" : "Corrigir agora",
     area: "Funil Google Ads — 30 dias",
     problem: "Eficiência até o resultado de negócio",
-    evidence: `${integer(total30.contacts)} contatos; ${integer(total30.validContacts)} válidos classificados; ${integer(total30.qualified)} qualificados+; ${integer(total30.scheduled)} agendados+; ${integer(total30.completed)} realizados+; custo/qualificado ${brl(costPerQualified)}; custo/agendado ${brl(costPerScheduled)}.`,
+    evidence: `${integer(total30.contacts)} contatos; ${integer(total30.validContacts)} válidos por fase; ${integer(total30.qualified)} qualificados+; ${integer(total30.scheduled)} agendados+; ${integer(total30.completed)} realizados+; custo/qualificado ${brl(costPerQualified)}; custo/agendado ${brl(costPerScheduled)}.`,
     change: "Priorizar a etapa com maior perda verificável e manter mídia estável enquanto a mensuração estiver incompleta.",
     guardrail: "Fases refletem estado atual da coorte; ausência de marco de fechamento não prova ausência real.",
     confidence: coverage !== null && coverage >= 0.8 ? "média" : "baixa",
@@ -1695,8 +1807,9 @@ function buildPlainTextEmail(report, context) {
   const funnel30 = report.funnelAggregates.find((row) => row.windowDays === 30 && row.campaign === "__TOTAL__");
   lines.push("", "Funil anônimo — 30 dias:");
   lines.push(funnel30
-    ? `- contatos ${integer(funnel30.contacts)}; válidos classificados ${integer(funnel30.validContacts)}; qualificados+ ${integer(funnel30.qualified)}; agendados+ ${integer(funnel30.scheduled)}; realizados+ ${integer(funnel30.completed)}; fechamentos por marco ${integer(funnel30.procedureClosed)}.`
+    ? `- contatos ${integer(funnel30.contacts)}; válidos por fase ${integer(funnel30.validContacts)}; qualificados+ ${integer(funnel30.qualified)}; agendados+ ${integer(funnel30.scheduled)}; realizados+ ${integer(funnel30.completed)}; fechamentos por marco ${integer(funnel30.procedureClosed)}.`
     : "- N/D. Não interpretar como zero.");
+  lines.push(...commercialSummary(report));
   if (report.warnings.length) {
     lines.push("", "Limitações/N/D:");
     report.warnings.forEach((warning) => lines.push(`- ${warning}`));
@@ -1730,9 +1843,9 @@ function buildHtmlEmail(report, context) {
   const sourceRows = Object.keys(report.sourceStatus).map((key) => `<tr><td>${html(key)}</td><td>${report.sourceStatus[key] ? "OK" : "N/D"}</td></tr>`).join("");
   const funnelRows = report.funnelAggregates.filter((row) => row.windowDays === 30).map((row) => {
     const campaign = row.campaign === "__TOTAL__" ? "Conta" : row.campaign === "__UNKNOWN_CAMPAIGN__" ? "Campanha N/D" : row.campaign;
-    const media = row.campaign === "__TOTAL__" ? thirtyTotals : report.thirtyDayCampaigns.find((item) => item.campaign === row.campaign);
+    const media = row.campaign === "__TOTAL__" ? (report.thirtyDayCampaigns.length ? thirtyTotals : null) : report.thirtyDayCampaigns.find((item) => item.campaign === row.campaign);
     const resolvedAttribution = Number(row.canonicalAttribution || 0) + Number(row.legacyAliasAttribution || 0);
-    return `<tr><td>${html(campaign)}</td><td>${integer(row.contacts)}</td><td>${integer(row.validContacts)}</td><td>${integer(row.qualified)}</td><td>${integer(row.scheduled)}</td><td>${integer(row.completed)}</td><td>${integer(row.procedureClosed)}</td><td>${integer(row.canonicalAttribution)}</td><td>${integer(row.legacyAliasAttribution)}</td><td>${percent(safeRatio(resolvedAttribution,row.contacts))}</td><td>${brl(media ? safeCost(media.cost,row.qualified) : null)}</td><td>${brl(media ? safeCost(media.cost,row.scheduled) : null)}</td></tr>`;
+    return `<tr><td>${html(campaign)}</td><td>${integer(row.contacts)}</td><td>${integer(row.validContacts)}</td><td>${integer(row.qualified)}</td><td>${integer(row.scheduled)}</td><td>${integer(row.completed)}</td><td>${integer(row.procedureClosed)}</td><td>${integer(row.canonicalAttribution)}</td><td>${integer(row.legacyAliasAttribution)}</td><td>${percent(safeRatio(resolvedAttribution,row.contacts))}</td><td>${brl(row.aligned && media ? safeCost(media.cost,row.qualified) : null)}</td><td>${brl(row.aligned && media ? safeCost(media.cost,row.scheduled) : null)}</td></tr>`;
   }).join("");
 
   return `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#1f2937;line-height:1.45">
@@ -1753,7 +1866,9 @@ function buildHtmlEmail(report, context) {
     <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%"><tr><th>Campanha</th><th>Impr.</th><th>Cliques</th><th>CTR</th><th>CPC</th><th>Gasto</th><th>Conversões</th><th>IS</th><th>Perda orçamento</th><th>Perda rank</th></tr>${campaignRows || "<tr><td colspan='10'>N/D</td></tr>"}</table>
     <h2>Funil anônimo da LEADS — coorte de 30 dias</h2>
     <p>O arquivo agregado não contém nome, telefone, mensagem, click ID ou Opportunity ID. Fases refletem o estado atual da coorte. N/D nunca é convertido em zero.</p>
-    <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%"><tr><th>Campanha</th><th>Contatos</th><th>Válidos classificados</th><th>Qualificados+</th><th>Agendados+</th><th>Realizados+</th><th>Fechamento por marco</th><th>Código canônico</th><th>Alias legado</th><th>Cobertura resolvida</th><th>Custo/qualificado</th><th>Custo/agendado</th></tr>${funnelRows || "<tr><td colspan='12'>N/D — fonte indisponível; não interpretar como zero.</td></tr>"}</table>
+    <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%"><tr><th>Campanha</th><th>Contatos</th><th>Válidos por fase</th><th>Qualificados+</th><th>Agendados+</th><th>Realizados+</th><th>Fechamento por marco</th><th>Código canônico</th><th>Alias legado</th><th>Cobertura resolvida</th><th>Custo/qualificado</th><th>Custo/agendado</th></tr>${funnelRows || "<tr><td colspan='12'>N/D — fonte indisponível; não interpretar como zero.</td></tr>"}</table>
+    <h3>Processamento e conversa</h3>
+    ${commercialSummaryHtml(report)}
     <h2>Saúde das fontes</h2><table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse"><tr><th>Fonte</th><th>Status</th></tr>${sourceRows}</table>
     ${monthlyBlock}
     <h2>Limitações e N/D</h2>${warningRows}

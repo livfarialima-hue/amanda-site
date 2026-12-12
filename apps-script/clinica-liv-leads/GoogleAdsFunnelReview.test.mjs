@@ -148,7 +148,7 @@ test("o agregado separa alias histórico, código canônico e código ambíguo",
   const total7 = rows.find((row) => row[2] === 7 && row[5] === "__TOTAL__");
   const blef7 = rows.find((row) => row[2] === 7 && row[5] === "S_BR_SP_BLEFAROPLASTIA");
 
-  assert.equal(total7[0], "google_ads_funnel_aggregate_v2");
+  assert.equal(total7[0], "google_ads_funnel_aggregate_v3");
   assert.equal(total7[14], 1);
   assert.equal(total7[15], 1);
   assert.equal(total7[16], 1);
@@ -172,7 +172,7 @@ test("o agregado de rotas publica apenas grupo, landing e CTA registrados", () =
   ], new Date("2026-08-15T15:00:00Z"));
 
   const route7 = rows.find((row) => row[2] === 7);
-  assert.equal(route7[0], "google_ads_route_aggregate_v1");
+  assert.equal(route7[0], "google_ads_route_aggregate_v2");
   assert.equal(route7[5], "S_BR_SP_BLEFAROPLASTIA");
   assert.equal(route7[6], "AG_BLEFAROPLASTIA");
   assert.equal(route7[7], "/conteudos/quanto-custa-blefaroplastia-sao-paulo/");
@@ -308,4 +308,81 @@ test("arquivo não envia e-mail nem contém campos de PII", () => {
   ["MailApp", "GmailApp", "Telefone", "Nome do paciente", "Mensagem"].forEach((token) => {
     assert.equal(source.includes(token), false, token);
   });
+});
+
+const queueHeaders = ["Opportunity ID", "Profissional", "Estado", "Última classificação", "Até Message ID", "Último Message ID", "Quantidade de mensagens"];
+const messageHeaders = ["Opportunity ID", "Profissional", "Data e hora", "Message ID", "Direção", "Origem", "Template ID", "Texto", "Tipo de mensagem"];
+const cut = new Date("2026-12-12T15:00:00Z");
+function scenario(turns, hours = 49) {
+  const history = turns.map(([who, text, template, type], i) => [
+    "private", "amanda", new Date(+cut - hours * 3600000 + i), "msg" + i,
+    who === "paciente" ? "IN" : "OUT", who, template || "", text, type || "text",
+  ]);
+  const last = history.at(-1)[3];
+  return load("indiceAnaliticoGoogleAds_")([queueHeaders, ["private", "amanda", "done", cut, last, last, history.length]], [messageHeaders, ...history], cut)("private");
+}
+
+test("26 processados incluindo 22 Novo, quatro qualificados+ e uma consulta, sem dados individuais", () => {
+  const queue = [queueHeaders], messages = [messageHeaders];
+  const sourceRows = [["Opportunity ID", "Profissional", "Estado", "Fase", "Data do contato", "Plataforma de aquisição", "Campanha"]];
+  for (let i = 0; i < 26; i++) {
+    const id = "private" + i;
+    queue.push([id, "amanda", "done", cut, "mid", "mid", 1]);
+    messages.push([id, "amanda", cut, "mid", "IN", "paciente", "", "valor secreto", "text"]);
+    sourceRows.push([id, "amanda", "open", i < 22 ? "Novo" : i < 25 ? "Qualificado" : "Consulta realizada", new Date("2026-12-01"), "Google", "G26LIFT"]);
+  }
+  const analytics = load("indiceAnaliticoGoogleAds_")(queue, messages, cut);
+  for (const [build, headers, args] of [
+    ["construirAgregadosFunilGoogleAds_", "GOOGLE_ADS_FUNNEL_AGGREGATE_HEADERS", [sourceRows, []]],
+    ["construirAgregadosRotasGoogleAds_", "GOOGLE_ADS_ROUTE_AGGREGATE_HEADERS", [sourceRows, [], []]],
+  ]) {
+    const row = load(build)(...args, cut, analytics).find(r => r[2] === 30);
+    const cols = load(headers);
+    assert.equal(row.length, cols.length);
+    assert.deepEqual(["contacts_classified", "new_phase", "qualified_or_later", "completed_or_later", "price_inquiry"].map(k => row[cols.indexOf(k)]), [26, 22, 4, 1, 26]);
+    assert.doesNotMatch(JSON.stringify(row), /private|secreto/);
+  }
+});
+
+test("fila ausente, duplicada, de outro profissional ou desatualizada não prova processamento", () => {
+  const index = load("indiceAnaliticoGoogleAds_");
+  const job = ["a", "amanda", "done", cut, "m", "m", 1];
+  for (const rows of [[], [job, job], [["a", "daniel", ...job.slice(2)]]]) {
+    assert.ok(index([queueHeaders, ...rows], [], cut)("a").has("processing_unknown"));
+  }
+  assert.ok(index([queueHeaders, [...job.slice(0, 5), "m2", 2]], [], cut)("a").has("processing_pending"));
+  assert.ok(index([queueHeaders, job], [messageHeaders, ["a", "amanda", cut, "m2"]], cut)("a").has("processing_unknown"));
+});
+
+test("mensagem pronta repetida não comprova resposta e silêncio não é objeção", () => {
+  const inbound = ["paciente", "Quero agendar", "procedure_evaluation_v1"];
+  const price = ["bruna", "O valor é R$ 500."];
+  const flags = scenario([inbound, price, inbound]);
+  assert.ok(flags.has("prefill_only") && !flags.has("replied_to_bruna") && !flags.has("appointment_interest"));
+  assert.ok(scenario([inbound, price]).has("price_unanswered_48h"));
+  assert.ok(!scenario([inbound, price], 24).has("price_unanswered_48h"));
+  assert.ok(!scenario([inbound, price, ["paciente", "ok"]]).has("price_unanswered_48h"));
+  assert.ok(!flags.has("financial_objection") && !flags.has("not_interested"));
+  assert.ok(scenario([["paciente", "Olá! Gostaria de uma faixa geral de valores para o lifting facial como ponto de partida. Ref. G26LIFT"]]).has("prefill_only"));
+});
+
+test("aceite curto depende da oferta imediata e inequívoca", () => {
+  const yes = ["paciente", "Sim!"];
+  const offer = ["bruna", "Posso verificar os horários disponíveis?"];
+  assert.ok(scenario([offer, yes]).has("offer_accepted"));
+  for (const t of ["Posso explicar a consulta?", "Prefere horários ou informações?", "Não temos horários disponíveis."]) {
+    assert.ok(!scenario([["bruna", t], yes]).has("offer_accepted"));
+  }
+  assert.ok(!scenario([offer, ["equipe_humana", "Posso explicar?"], yes]).has("offer_accepted"));
+});
+
+test("distingue preço, informação, interesse, objeções, recusa e lacunas", () => {
+  for (const [text, key] of [
+    ["valor?", "price_inquiry"], ["Como funciona?", "information_interest"],
+    ["Quero fazer um lifting", "personal_interest"], ["Quais os horários?", "appointment_interest"],
+    ["Para mim é caro", "financial_objection"], ["É muito longe", "logistic_objection"],
+    ["Desisti", "not_interested"], ["Número errado", "incompatible"], ["Olá", "insufficient_evidence"],
+  ]) assert.ok(scenario([["paciente", text]]).has(key), text);
+  assert.ok(!scenario([["paciente", "Não quero agendar"]]).has("appointment_interest"));
+  assert.ok(!scenario([["paciente", "Não achei muito caro"]]).has("financial_objection"));
 });

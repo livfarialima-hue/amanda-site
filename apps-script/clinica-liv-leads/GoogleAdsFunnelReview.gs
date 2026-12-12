@@ -33,6 +33,141 @@ const GOOGLE_ADS_LEGACY_CAMPAIGN_ALIAS_REGISTRY = Object.freeze({
   G26B01: "S_BR_SP_MARCA",
 });
 
+// Leitura analítica. Não grava decisões no CRM nem devolve texto ou identidade ao Ads.
+const GOOGLE_ADS_SIGNALS = Object.freeze([
+  "processing_pending", "processing_unknown", "new_phase", "history_unknown",
+  "prefill_only", "replied_to_bruna", "price_inquiry", "information_interest",
+  "personal_interest", "appointment_interest", "financial_objection",
+  "logistic_objection", "not_interested", "incompatible", "insufficient_evidence",
+  "price_sent", "price_unanswered_48h", "appointment_offered", "offer_accepted",
+]);
+
+function linhasAnaliticasGoogleAds_(values, required) {
+  const headers = (values[0] || []).map(normalizarTextoAgregadoGoogleAds_);
+  const keys = ["opportunity id", "profissional", ...required];
+  if (keys.some(k => !headers.includes(k) || headers.indexOf(k) !== headers.lastIndexOf(k))) return null;
+  const columns = keys.map(k => headers.indexOf(k));
+  const groups = new Map();
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    if (!linhaAmandaGoogleAds_(row[columns[1]])) continue;
+    const id = String(row[columns[0]] || "").trim();
+    if (!id) continue;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(columns.slice(2).map(col => row[col]));
+  }
+  return groups;
+}
+
+function indiceAnaliticoGoogleAds_(queue, ledger, now) {
+  const jobs = linhasAnaliticasGoogleAds_(queue, [
+    "estado", "ultima classificacao", "ate message id", "ultimo message id", "quantidade de mensagens",
+  ]);
+  const messages = linhasAnaliticasGoogleAds_(ledger, [
+    "data e hora", "message id", "direcao", "origem", "template id", "texto", "tipo de mensagem",
+  ]);
+  const cache = new Map();
+  return id => {
+    if (cache.has(id)) return cache.get(id);
+    const rows = jobs && jobs.get(id);
+    const history = messages && messages.get(id);
+    const flags = new Set();
+    cache.set(id, flags);
+    if (!rows || rows.length !== 1) return flags.add("processing_unknown").add("history_unknown");
+    const [state, date, through, latest, size] = rows[0];
+    const done = state === "done" && date instanceof Date && date <= now &&
+      String(through || "").trim() && through === latest;
+    if (!done) flags.add(["pending", "processing", "waiting_messages", "done"].includes(state)
+      ? "processing_pending" : "processing_unknown");
+    if (!history || !history.length || history.length !== Number(size) ||
+        history.some(([at, mid]) => !(at instanceof Date && at <= now) || !mid) ||
+        new Set(history.map(m => m[1])).size !== history.length) {
+      return flags.add("history_unknown");
+    }
+    history.sort((a, b) => a[0] - b[0]);
+    if (history[history.length - 1][1] !== latest) {
+      if (done) flags.add("processing_unknown");
+      return flags.add("history_unknown");
+    }
+    return sinaisHistoricoGoogleAds_(flags, history, now);
+  };
+}
+
+// Sinais observados podem coexistir. A resposta curta só vale para a oferta imediatamente anterior.
+function sinaisHistoricoGoogleAds_(flags, history, now) {
+  let sawBruna = false, offered = false, lastPrice = null, prefill = false, personalTurn = false;
+  for (const [at, , direction, origin, template, raw, type] of history) {
+    const t = normalizarTextoAgregadoGoogleAds_(raw);
+    if (direction === "OUT" && ["bruna", "equipe_humana"].includes(origin)) {
+      if (origin === "bruna") sawBruna = true;
+      if (/r\s*\$\s*\d/.test(t)) {
+        flags.add("price_sent");
+        lastPrice = at;
+      }
+      offered = /\b(?:posso|podemos|quer|gostaria|prefere|vamos|verificar|verificasse)\b.{0,75}\b(?:horarios?|datas?|agendar|marcar (?:a |uma )?consulta)\b/.test(t)
+        && !/\b(?:nao|cancelar|remarcar|reagendar|retorno)\b/.test(t);
+      if (offered) flags.add("appointment_offered");
+      offered = offered && !/\bou\b|explicar|duvida|informacoes/.test(t) && (t.match(/\?/g) || []).length <= 1;
+      continue;
+    }
+    if (direction !== "IN" || origin !== "paciente") {
+      flags.add("history_unknown");
+      offered = false;
+      lastPrice = null;
+      continue;
+    }
+    lastPrice = null;
+    // As páginas de preço antigas enviam texto fixo com referência, sem Template ID.
+    if (template === "procedure_evaluation_v1" ||
+        /^ola! tenho interesse em [^.!?]{1,80} com a dra\. amanda e gostaria de entender melhor como funciona a avaliacao\. ref\.? g26/.test(t) ||
+        /^ola! gostaria de (?:uma faixa geral de valores para (?:o lifting facial|a cervicoplastia \(lifting cervical\)) como ponto de partida|entender como o orcamento da blefaroplastia e montado e como funciona a avaliacao)\. ref\.? g26/.test(t)) {
+      prefill = true;
+      offered = false;
+      continue;
+    }
+    personalTurn = true;
+    if (sawBruna) flags.add("replied_to_bruna");
+    if (!t || (type && type !== "text")) {
+      flags.add("insufficient_evidence");
+      offered = false;
+      continue;
+    }
+    if (offered && /^(?:sim|claro|pode|pode ser|quero|pode verificar|sim por favor)[.! ,]*$/.test(t)) {
+      flags.add("offer_accepted").add("appointment_interest");
+    }
+    offered = false;
+    if (/\b(?:numero errado|mandei por engano|sou fornecedor|oferecemos servicos de marketing)\b/.test(t)) {
+      flags.add("incompatible");
+      continue;
+    }
+    if (/\b(?:nao tenho interesse|nao quero mais|desisti|nao quero (?:agendar|marcar consulta))\b/.test(t)) flags.add("not_interested");
+    if (/\b(?:nao consigo pagar|fora do meu orcamento|muito car[oa]|para mim e caro|acima do que posso pagar)\b/.test(t) && !/nao (?:e|achei|esta) (?:muito )?car/.test(t)) flags.add("financial_objection");
+    if (/\b(?:muito longe|nao consigo ir|nao tenho disponibilidade|nao consigo viajar|horarios nao funcionam)\b/.test(t)) flags.add("logistic_objection");
+    if (/\b(?:valor(?:es)?|preco|quanto custa|quanto fica|orcamento|faixa de valor)\b/.test(t)) flags.add("price_inquiry");
+    if (/\b(?:como funciona|explicar|avaliacao|recuperacao|tecnica|endoscopico|convenio|internacao|anestesia|pesquisando)\b/.test(t)) flags.add("information_interest");
+    if (!/\b(?:nao|apenas pesquisando|so pesquisando|somente pesquisando)\b/.test(t)) {
+      if (/\b(?:quero|gostaria de|preciso de|pretendo|penso em) (?:fazer (?:um |uma |a |o )?|tratar |corrigir |operar )(?:lifting|blefaroplastia|cirurgia|otoplastia|minh[ao]s? |as |o |a |lipo|mamoplastia|mastopexia|abdominoplastia)/.test(t)) flags.add("personal_interest");
+      if (/\b(?:quero agendar|gostaria de agendar|marcar (?:a |uma )?(?:consulta|avaliacao)|tem horarios?|quais (?:os )?(?:horarios|dias)|datas disponiveis)\b/.test(t)) flags.add("appointment_interest");
+    }
+  }
+  if (prefill && !personalTurn && !flags.has("history_unknown")) flags.add("prefill_only");
+  if (lastPrice && !flags.has("history_unknown") && now - lastPrice >= 48 * 3600000) flags.add("price_unanswered_48h");
+  const intent = ["prefill_only", "price_inquiry", "information_interest", "personal_interest",
+    "appointment_interest", "financial_objection", "logistic_objection", "not_interested", "incompatible"];
+  if (!intent.some(k => flags.has(k))) flags.add("insufficient_evidence");
+  return flags;
+}
+
+function gravarAgregadoGoogleAds_(sheet, headers, rows) {
+  const width = headers.length;
+  const oldRows = sheet.getLastRow();
+  if (sheet.getMaxColumns() < width) sheet.insertColumnsAfter(sheet.getMaxColumns(), width - sheet.getMaxColumns());
+  const values = [headers.slice(), ...rows];
+  while (values.length < oldRows) values.push(Array(width).fill(""));
+  sheet.getRange(1, 1, values.length, width).setValues(values);
+  sheet.setFrozenRows(1);
+}
+
 const GOOGLE_ADS_FUNNEL_AGGREGATE_HEADERS = Object.freeze([
   "schema_version",
   "generated_at",
@@ -53,6 +188,7 @@ const GOOGLE_ADS_FUNNEL_AGGREGATE_HEADERS = Object.freeze([
   "unknown_campaign_attribution",
   "source_rows",
   "definition_note",
+  ...GOOGLE_ADS_SIGNALS,
 ]);
 
 const GOOGLE_ADS_ROUTE_AGGREGATE_HEADERS = Object.freeze([
@@ -79,6 +215,7 @@ const GOOGLE_ADS_ROUTE_AGGREGATE_HEADERS = Object.freeze([
   "dimension_status",
   "source_rows",
   "definition_note",
+  ...GOOGLE_ADS_SIGNALS,
 ]);
 
 const GOOGLE_ADS_AD_GROUP_REGISTRY = Object.freeze({
@@ -175,16 +312,23 @@ function publicarAgregadosFunilGoogleAds() {
     ? attributionSheet.getDataRange().getValues()
     : [];
   const now = new Date();
+  const read = name => {
+    const sheet = sourceSpreadsheet.getSheetByName(name);
+    return sheet ? sheet.getDataRange().getValues() : [];
+  };
+  const analytics = indiceAnaliticoGoogleAds_(read("_WHATSAPP_CLASSIFICACAO"), read("_WHATSAPP_MENSAGENS"), now);
   const rows = construirAgregadosFunilGoogleAds_(
     sourceValues,
     milestoneValues,
     now,
+    analytics,
   );
   const routeRows = construirAgregadosRotasGoogleAds_(
     sourceValues,
     milestoneValues,
     attributionValues,
     now,
+    analytics,
   );
 
   const targetSpreadsheet = SpreadsheetApp.openById(
@@ -199,11 +343,7 @@ function publicarAgregadosFunilGoogleAds() {
     );
   }
 
-  targetSheet.clearContents();
-  targetSheet
-    .getRange(1, 1, rows.length + 1, GOOGLE_ADS_FUNNEL_AGGREGATE_HEADERS.length)
-    .setValues([GOOGLE_ADS_FUNNEL_AGGREGATE_HEADERS.slice(), ...rows]);
-  targetSheet.setFrozenRows(1);
+  gravarAgregadoGoogleAds_(targetSheet, GOOGLE_ADS_FUNNEL_AGGREGATE_HEADERS, rows);
 
   let routeSheet = targetSpreadsheet.getSheetByName(
     GOOGLE_ADS_FUNNEL_REVIEW_CONFIG.routeAggregateSheet,
@@ -213,11 +353,7 @@ function publicarAgregadosFunilGoogleAds() {
       GOOGLE_ADS_FUNNEL_REVIEW_CONFIG.routeAggregateSheet,
     );
   }
-  routeSheet.clearContents();
-  routeSheet
-    .getRange(1, 1, routeRows.length + 1, GOOGLE_ADS_ROUTE_AGGREGATE_HEADERS.length)
-    .setValues([GOOGLE_ADS_ROUTE_AGGREGATE_HEADERS.slice(), ...routeRows]);
-  routeSheet.setFrozenRows(1);
+  gravarAgregadoGoogleAds_(routeSheet, GOOGLE_ADS_ROUTE_AGGREGATE_HEADERS, routeRows);
   SpreadsheetApp.flush();
 
   return {
@@ -250,7 +386,7 @@ function configurarRotinaAgregadosFunilGoogleAds() {
   };
 }
 
-function construirAgregadosFunilGoogleAds_(sourceValues, milestoneValues, now) {
+function construirAgregadosFunilGoogleAds_(sourceValues, milestoneValues, now, analytics) {
   if (!Array.isArray(sourceValues) || sourceValues.length < 1) {
     throw new Error("google_ads_funnel_source_unreadable");
   }
@@ -311,6 +447,7 @@ function construirAgregadosFunilGoogleAds_(sourceValues, milestoneValues, now) {
           attribution,
           opportunityId,
           closedOpportunityIds,
+          analytics,
         );
       });
     });
@@ -319,14 +456,14 @@ function construirAgregadosFunilGoogleAds_(sourceValues, milestoneValues, now) {
       .sort((left, right) => left[0].localeCompare(right[0]))
       .forEach(([campaign, bucket]) => {
         results.push([
-          "google_ads_funnel_aggregate_v2",
+          "google_ads_funnel_aggregate_v3",
           generatedAt,
           windowDays,
           formatarDiaGoogleAds_(start),
           formatarDiaGoogleAds_(yesterday),
           campaign,
           bucket.contacts,
-          bucket.classified,
+          classificadosGoogleAds_(bucket),
           bucket.valid,
           bucket.qualified,
           bucket.scheduled,
@@ -337,7 +474,8 @@ function construirAgregadosFunilGoogleAds_(sourceValues, milestoneValues, now) {
           bucket.legacyAlias,
           bucket.unknown,
           sourceRows,
-          "Coorte por data do contato; fases refletem o estado atual. Contato válido = classificado e não marcado como não qualificado. Aliases históricos resolvidos permanecem separados da captura canônica. Procedimento fechado = somente marco canônico registrado; ausência de marco não prova ausência real.",
+          "Coorte por data do contato; fases refletem o estado atual. Classificação atual = fila concluída até a última mensagem, inclusive Novo. Válidos por fase excluem Novo e Não qualificado. Sinais cumulativos. Silêncio de 48h não prova desistência. Aliases históricos resolvidos permanecem separados da captura canônica. Procedimento fechado = somente marco canônico registrado; ausência de marco não prova ausência real.",
+          ...bucket.signals,
         ]);
       });
   });
@@ -345,11 +483,11 @@ function construirAgregadosFunilGoogleAds_(sourceValues, milestoneValues, now) {
 }
 
 /**
- * Publica uma segunda visão anônima, sem alterar o contrato v2 da aba Agregados.
+ * Publica uma segunda visão anônima, com as mesmas métricas da aba Agregados.
  * As dimensões só são expostas quando correspondem exatamente aos registros
  * canônicos abaixo. Ausência de schema, valores livres e conflitos viram N/D.
  */
-function construirAgregadosRotasGoogleAds_(sourceValues, milestoneValues, attributionValues, now) {
+function construirAgregadosRotasGoogleAds_(sourceValues, milestoneValues, attributionValues, now, analytics) {
   if (!Array.isArray(sourceValues) || sourceValues.length < 1) {
     throw new Error("google_ads_route_source_unreadable");
   }
@@ -426,6 +564,7 @@ function construirAgregadosRotasGoogleAds_(sourceValues, milestoneValues, attrib
         campaignAttribution,
         opportunityId,
         closedOpportunityIds,
+        analytics,
       );
     });
 
@@ -434,7 +573,7 @@ function construirAgregadosRotasGoogleAds_(sourceValues, milestoneValues, attrib
       .forEach((bucket) => {
         const metrics = bucket.metrics;
         results.push([
-          "google_ads_route_aggregate_v1",
+          "google_ads_route_aggregate_v2",
           generatedAt,
           windowDays,
           formatarDiaGoogleAds_(start),
@@ -444,7 +583,7 @@ function construirAgregadosRotasGoogleAds_(sourceValues, milestoneValues, attrib
           bucket.landingRoute,
           bucket.ctaLocation,
           metrics.contacts,
-          metrics.classified,
+          classificadosGoogleAds_(metrics),
           metrics.valid,
           metrics.qualified,
           metrics.scheduled,
@@ -457,6 +596,7 @@ function construirAgregadosRotasGoogleAds_(sourceValues, milestoneValues, attrib
           bucket.dimensionStatus,
           sourceRows,
           "Coorte por data do contato e junção exata por Opportunity ID. Grupo, landing e CTA só são publicados por allowlist; ausências, conflitos e valores não registrados permanecem N/D. Fases refletem o estado atual e não devem ser somadas à aba Agregados.",
+          ...metrics.signals,
         ]);
       });
   });
@@ -632,13 +772,23 @@ function resolverAtribuicaoCampanhaGoogleAds_(value) {
   return { campaign: null, kind: "unknown", code };
 }
 
-function novoBucketFunilGoogleAds_() {
-  return { contacts: 0, classified: 0, valid: 0, qualified: 0, scheduled: 0, completed: 0, converted: 0, closed: 0, canonical: 0, legacyAlias: 0, unknown: 0 };
+function classificadosGoogleAds_(bucket) {
+  const unknown = bucket.signals[GOOGLE_ADS_SIGNALS.indexOf("processing_unknown")];
+  return bucket.contacts && unknown === bucket.contacts ? "" : bucket.classified;
 }
 
-function acumularLinhaFunilGoogleAds_(bucket, phase, state, attribution, opportunityId, closedIds) {
+function novoBucketFunilGoogleAds_() {
+  return { signals: GOOGLE_ADS_SIGNALS.map(() => 0), contacts: 0, classified: 0, valid: 0, qualified: 0, scheduled: 0, completed: 0, converted: 0, closed: 0, canonical: 0, legacyAlias: 0, unknown: 0 };
+}
+
+function acumularLinhaFunilGoogleAds_(bucket, phase, state, attribution, opportunityId, closedIds, analytics) {
   bucket.contacts += 1;
-  if (phase && phase !== "novo") bucket.classified += 1;
+  const flags = analytics ? analytics(opportunityId) : new Set(["processing_unknown", "history_unknown"]);
+  if (!flags.has("processing_unknown") && !flags.has("processing_pending")) bucket.classified += 1;
+  GOOGLE_ADS_SIGNALS.forEach((key, i) => {
+    if (key === "price_unanswered_48h" && rankFaseGoogleAds_(phase) >= 2) return;
+    if (key === "new_phase" ? phase === "novo" : flags.has(key)) bucket.signals[i]++;
+  });
   if (phase && phase !== "novo" && phase !== "nao qualificado") bucket.valid += 1;
   const rank = rankFaseGoogleAds_(phase);
   if (rank >= 1) bucket.qualified += 1;

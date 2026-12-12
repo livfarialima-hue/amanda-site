@@ -382,10 +382,23 @@ test("preserves the procedure-specific intent on the new price pages", () => {
     messageType: "text",
     templateId: blephLink.dataset.templateId,
   });
-  assert.equal(plan.route, "human_review");
-  assert.equal(plan.reason, "surgical_price_review");
+  // The November policy permits a reference for generic requests, never for isolated lids or revisions.
+  assert.equal(plan.route, "standard_reply");
+  assert.equal(plan.reason, "blefaroplastia_price_range_direct");
+  assert.equal(plan.replyCode, "BLEFAROPLASTIA-PRICE-RANGE-01");
   assert.equal(plan.procedure, "blefaroplastia");
-  assert.equal(plan.automaticAllowed, false);
+  assert.equal(plan.automaticAllowed, true);
+  for (const scope of ["inferior", "só superior", "revisional"]) {
+    const specific = planAutomation({
+      text: blephMessage.replace("blefaroplastia é", "blefaroplastia " + scope + " é"),
+      messageType: "text",
+      templateId: blephLink.dataset.templateId,
+    });
+    assert.equal(specific.route, "human_review", scope);
+    assert.equal(specific.reason, "surgical_price_review", scope);
+    assert.equal(specific.procedure, "blefaroplastia", scope);
+    assert.equal(specific.automaticAllowed, false, scope);
+  }
 });
 
 test("cervical consultation labels keep the neutral prefill and attributed journey", () => {
