@@ -1,5 +1,11 @@
 # WhatsApp Clínica LIV — rotina operacional
 
+## Lembrete de consulta · vínculo automático ativo em 12/12/2026
+
+A Bruna procura nos próximos sete dias primeiras consultas presenciais de uma hora na Sala 1 da Dra. Amanda, com o título de horário seguido de “consulta nova” e nome. Exige identidade única no CRM e no cadastro, aceite no WhatsApp e confirmação da equipe compatíveis com o evento. O limite de leitura é de 1.200 mensagens recentes. Uma reserva sem dados suficientes fica para conferência. O processo inclui somente vínculos ausentes em Consultas, preserva os eventos originais e relê tudo em novo ciclo. O Aníbal deve consultar a linha existente antes de qualquer intervenção e evitar nova gravação. Pendências de sincronização administrativa não autorizam outra mensagem.
+
+O lembrete único tem alvo 24 horas antes da consulta e dispensa aprovação individual. Uma tentativa sem recibo bloqueia repetição. A equipe verifica a entrega na YCloud. Consultas já registradas seguem a rotina anterior.
+
 ## Fase 4B · redação em sombra no WhatsApp
 
 Em 09/12/2026, o webhook confirmou writerStage shadow no commit 771fbaa1, deploy 6b196391fec5c40f92496928. O observador roda após a aceitação da resposta de referência pelo provedor e só recebe capacidade de registrar métricas. O build passou em 32 cenários de decisão, 3 de áudio e nos dois ensaios sintéticos de redação. O catálogo automático contém 37 respostas; as 43 da equipe ficam fora. A primeira correlação natural entre envio e métrica segue pendente. Base de reversão: e3c40dba, deploy 6b195b943345b31babc35ae3.

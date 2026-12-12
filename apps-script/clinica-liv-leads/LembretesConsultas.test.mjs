@@ -719,3 +719,177 @@ test("the web app exposes only the dedicated reminder cancellation route", async
     /Agendamento do lembrete cancelado/,
   );
 });
+
+const syncSource = await readFile(new URL("./ConsultasSync.gs", import.meta.url), "utf8");
+
+function fixtureVinculo() {
+  const start = new Date("2027-03-09T16:00:00-03:00");
+  const now = new Date("2027-03-08T16:05:00-03:00");
+  const created = new Date("2027-03-07T13:00:00-03:00");
+  const phone = "+5511000000000";
+  const tab = "Google Ads - Conversões";
+  const leads = [["opp-test", phone, "amanda", "Teste Fictício", "Consulta agendada",
+    "FALSE", "", "", "", "", "", 2]];
+  const crm = [["opp-test", phone, "amanda", tab, "2", "open", "Consulta agendada"]];
+  const messages = [
+    ["opp-test", phone, "amanda", "paciente", "IN", "07/03/2027 12:30:00",
+      "Vou agendar no dia 09/03 às 16:00", "text", tab],
+    ["opp-test", phone, "amanda", "equipe_humana", "OUT", "07/03/2027 13:10:00",
+      "Sua consulta foi agendada!", "text", tab],
+  ];
+  const sources = { leads, crm, messages, now };
+  const event = {
+    getId: () => "test@google.com",
+    getStartTime: () => start,
+    getEndTime: () => new Date(+start + 3600000),
+    getTitle: () => "16:00 consulta nova Teste",
+    getDescription: () => "", getLocation: () => "",
+    isRecurringEvent: () => false, isAllDayEvent: () => false,
+    getDateCreated: () => created, getLastUpdated: () => created,
+  };
+  const calendar = { getEvents: () => [event], getEventById: () => event };
+  const calls = [];
+  const properties = { getProperty: () => null };
+  const rows = [];
+  const sheet = {
+    getParent: () => book,
+    getDataRange: () => ({ getValues: () => rows.map(r => r.slice()) }),
+    getLastColumn: () => rows[0].length,
+    getLastRow: () => rows.length,
+    appendRow: row => rows.push(row.slice()),
+    getRange: (r, c, n, width) => ({
+      getValues: () => [rows[r-1].slice(c-1, c-1+width)],
+      setValue: value => { rows[r-1][c-1] = value; },
+      clearContent: () => { rows[r-1][c-1] = ""; },
+    }),
+  };
+  const book = { getSheetByName: name => name === "Consultas" ? sheet : null };
+  const ctx = vm.createContext({
+    Date, console, Utilities: { formatDate, getUuid: () => "synthetic" },
+    CalendarApp: { getCalendarById: () => calendar },
+    PropertiesService: { getScriptProperties: () => properties },
+    SpreadsheetApp: { openById: () => book, flush() {} },
+    UrlFetchApp: { fetch(url, args) {
+      calls.push(JSON.parse(args.payload));
+      if (ctx.fail) throw new Error("synthetic_timeout");
+      return { getResponseCode: () => 200, getContentText: () => '{"ok":true,"sent":true}' };
+    } },
+  });
+  vm.runInContext(syncSource + "\n" + source, ctx);
+  rows.push([...new Set(vm.runInContext(
+    "[...Object.values(CONSULTAS_SYNC_HEADERS),...Object.values(LEMBRETES_CONSULTAS_HEADERS)]", ctx,
+  ))]);
+  ctx.lerFontesVinculoConsulta_ = () => sources;
+  const enable = () => { properties.getProperty = k => k === "LEMBRETES_VINCULAR_CONFIRMADAS" ? "true" : null; };
+  const run = () => ctx.processarLembretesConsultasInterno_(now, "fixture", properties);
+  return { ctx, sheet, rows, calls, run, enable, calendar, event, sources };
+}
+
+test("synthetic: preview is read-only, activation links once and next cycle sends once", () => {
+  const { ctx, rows, calls, run, enable } = fixtureVinculo();
+  const preview = ctx.diagnosticarVinculosLembretes();
+  assert.equal(preview.active, false);
+  run();
+  assert.equal(rows.length, 1);
+  enable();
+  run();
+  assert.equal(rows.length, 2);
+  assert.equal(calls.length, 0);
+  assert.equal(rows[1][rows[0].indexOf("Consentimento para contato")], "");
+  assert.equal(rows[1][rows[0].indexOf("ID do evento Google")], "test@google.com");
+  assert.equal(run().sent, 1);
+  assert.equal(run().sent, 0);
+  assert.equal(rows.length, 2);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].appointmentDate, "09/03/2027");
+  assert.equal(calls[0].appointmentTime, "16:00");
+  assert.match(calls[0].location, /maps\.google\.com/);
+  assert.doesNotMatch(calls[0].location, /[\r\n\t]/);
+});
+
+test("synthetic: time-only reply needs final day and hour from the team", () => {
+  const { sources, enable, run, rows } = fixtureVinculo();
+  enable();
+  sources.messages[0][6] = "Pode ser 16h";
+  run();
+  assert.equal(rows.length, 1);
+  sources.messages[1][6] = "Reservei seu horário das 16:00 no dia 09/03. Obrigada!";
+  run();
+  assert.equal(rows.length, 2);
+});
+
+test("synthetic: no adoption on incomplete evidence, ambiguous identity or room conflict", () => {
+  for (const change of [
+    f => f.sources.messages.pop(),
+    f => { f.sources.messages[1][3] = "bruna"; },
+    f => { f.sources.messages[0][6] = "Pode ser dia 10/03 às 16h"; },
+    f => { f.sources.messages[1][6] = "Às 17:00 sua consulta foi agendada"; },
+    f => { f.sources.messages[1][6] = "Sua consulta foi agendada?"; },
+    f => { f.sources.messages[0][6] = "Pode ser dia 10 às 16h"; f.sources.messages[1][6] = "Reservei seu horário das 16:00 no dia 09/03"; },
+    f => { f.sources.leads[0][5] = "TRUE"; },
+    f => { f.sources.leads[0][2] = "daniel"; },
+    f => { f.sources.leads[0][4] = "Cancelada"; },
+    f => { f.sources.crm[0][4] = "3"; },
+    f => { f.sources.crm.push(f.sources.crm[0]); },
+    f => { f.event.getTitle = () => "16:00 consulta nova Outra"; },
+    f => { f.event.isRecurringEvent = () => true; },
+    f => { f.calendar.getEvents = () => [f.event, { ...f.event }]; },
+    f => { f.calendar.getEventById = () => null; },
+  ]) {
+    const f = fixtureVinculo();
+    f.enable();
+    change(f);
+    assert.equal(f.run().reconciliationExceptions > 0, true, String(change));
+    assert.equal(f.rows.length, 1);
+    assert.equal(f.calls.length, 0);
+  }
+});
+
+test("synthetic: live cancellation, changed evidence or missing event prevent dispatch", () => {
+  for (const change of [
+    f => { f.sources.messages.push([...f.sources.messages[0].slice(0,5),
+      "07/03/2027 13:20:00","Preciso remarcar","text","Google Ads - Conversões"]); },
+    f => { f.sources.leads[0][5] = "TRUE"; },
+    f => { f.calendar.getEvents = () => []; },
+    f => { f.rows[1][f.rows[0].indexOf("Agendamento do lembrete cancelado")] = "2027-03-09 16:00"; },
+    f => { f.rows[1][f.rows[0].indexOf("Consentimento para contato")] = "Não"; },
+    f => { f.rows[1][f.rows[0].indexOf("Telefone (E.164)")] = "+5511000000001"; },
+    f => { f.rows.push(f.rows[1].slice()); },
+    f => { f.ctx.PropertiesService.getScriptProperties().getProperty = () => null; },
+  ]) {
+    const f = fixtureVinculo();
+    f.enable();
+    f.run();
+    assert.equal(f.rows.length, 2);
+    change(f);
+    f.run();
+    assert.equal(f.calls.length, 0, String(change));
+  }
+});
+
+test("synthetic: uncertain delivery reserves the attempt and cannot replay", () => {
+  const f = fixtureVinculo();
+  f.enable();
+  f.run();
+  f.ctx.fail = true;
+  assert.equal(f.run().failed, 1);
+  f.run();
+  assert.equal(f.calls.length, 1);
+});
+
+test("synthetic: only an unverified booking goes to the daily exception list, without writing", async () => {
+  const f = fixtureVinculo();
+  f.enable();
+  vm.runInContext(await readFile(new URL("./AgendaCuidados.gs", import.meta.url), "utf8"), f.ctx);
+  f.ctx.formatarDataRetomadas_ = (d, fmt) => formatDate(d, "", fmt);
+  const daily = () => f.ctx.criarAgendaCuidadosConsultas_(f.sheet, f.sources.now, { raw: true });
+  assert.equal(daily().length, 0);
+  f.sources.messages.pop();
+  const exceptions = daily();
+  assert.equal(exceptions.length, 1);
+  assert.equal(exceptions[0].automatico, false);
+  assert.equal(exceptions[0].telefone, "");
+  assert.match(exceptions[0].contexto, /2027-03-09 16:00/);
+  assert.equal(f.rows.length, 1);
+  assert.equal(f.calls.length, 0);
+});

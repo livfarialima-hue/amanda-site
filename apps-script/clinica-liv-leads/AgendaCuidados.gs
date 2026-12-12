@@ -76,7 +76,7 @@ function diagnosticarAgendaCuidados() {
 }
 
 function criarAgendaCuidadosConsultas_(planilha, agora, options) {
-  if (!planilha || planilha.getLastRow() < 2) return [];
+  if (!planilha || planilha.getLastRow() < 1) return [];
 
   const valores = planilha.getDataRange().getValues();
   const colunas = mapearCabecalhosAgendaCuidados_(valores[0]);
@@ -110,6 +110,24 @@ function criarAgendaCuidadosConsultas_(planilha, agora, options) {
     if (chaves.has(chave)) return;
     chaves.add(chave);
     itens.push(item);
+  }
+
+  const vinculos = typeof vinculoAutomaticoLembreteAtivo_ === "function" &&
+    typeof planilha.getParent === "function" && vinculoAutomaticoLembreteAtivo_()
+    ? conferirVinculosLembretes_(planilha.getParent(), planilha, agora, false)
+    : null;
+  if (vinculos) {
+    for (const slot of new Set(vinculos.exceptions)) {
+      adicionar({
+        sourceKey: "revisao-vinculo-" + slot,
+        categoria: "Lembrete de consulta — reconciliar agenda",
+        nome: "Sala 1", telefone: "", horario: "", dataReferencia: hoje,
+        contexto: "Conferir evento e cadastro em Consultas (" + slot +
+          "). Vínculo automático indisponível. Verificar a conversa e o histórico antes de agir.",
+        responsavel: "Amanda/equipe", automatico: false, futuro: false,
+        prioridade: 1, sugestao: "",
+      });
+    }
   }
 
   valores.slice(1).forEach(function (linha) {
@@ -244,22 +262,25 @@ function criarAgendaCuidadosConsultas_(planilha, agora, options) {
       });
     }
 
-    adicionarLembretesConsultaAgendaCuidados_({
-      linha: linha,
-      colunas: colunas,
-      agora: agora,
-      hoje: hoje,
-      inicioHoje: inicioHoje,
-      fimHoje: fimHoje,
-      telefone: telefone,
-      nome: identidade,
-      nomePaciente: nomeCompleto,
-      profissional: profissional,
-      status: status,
-      neverBotReply:
-        contactPreferences.neverBotReply === true,
-      adicionar: adicionarDaLinha,
-    });
+    const idConsulta = String(valorAgendaCuidados_(linha, colunas, ["id da consulta"]) || "");
+    if (!idConsulta.startsWith("vinculo-liv-") || vinculos?.verified.has(idConsulta)) {
+      adicionarLembretesConsultaAgendaCuidados_({
+        linha: linha,
+        colunas: colunas,
+        agora: agora,
+        hoje: hoje,
+        inicioHoje: inicioHoje,
+        fimHoje: fimHoje,
+        telefone: telefone,
+        nome: identidade,
+        nomePaciente: nomeCompleto,
+        profissional: profissional,
+        status: status,
+        neverBotReply:
+          contactPreferences.neverBotReply === true,
+        adicionar: adicionarDaLinha,
+      });
+    }
 
     if (contactPreferences.neverFollowUp !== true) {
       adicionarNaoComparecimentoAgendaCuidados_({

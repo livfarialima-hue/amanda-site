@@ -1,5 +1,13 @@
 # Apps Script da Clínica LIV
 
+## Lembrete de consulta · vínculo automático ativo em 12/12/2026
+
+Apps Script v176, commit ca90f298, no mesmo deployment. Os 30 arquivos foram conferidos e o serviço respondeu HTTP 200. O modelo de WhatsApp e o Netlify permanecem os mesmos. A rotina preserva o endereço e o mapa em uma linha. A chave LEMBRETES_VINCULAR_CONFIRMADAS foi ativada após a prévia e relida com as duas proteções de envio. Há um único acionador de 15 minutos, das 9h às 19h de São Paulo.
+
+A Bruna procura nos próximos sete dias primeiras consultas presenciais de uma hora na Sala 1 da Dra. Amanda, com o título de horário seguido de “consulta nova” e nome. Exige identidade única no CRM e no cadastro, aceite no WhatsApp e confirmação da equipe compatíveis com o evento. O limite de leitura é de 1.200 mensagens recentes. Uma reserva sem dados suficientes fica para conferência. O processo inclui somente vínculos ausentes em Consultas, preserva os eventos originais e relê tudo em novo ciclo. O Aníbal deve consultar a linha existente antes de qualquer intervenção e evitar nova gravação. Pendências de sincronização administrativa não autorizam outra mensagem.
+
+Às 19h02 BRT a prévia em produção mostrou uma consulta elegível ainda sem vínculo e nenhuma exceção. A consulta já reconciliada pelo Aníbal ficou fora da inclusão. Verificar a criação no próximo ciclo diurno e a entrega natural no provedor em D−1. Em novembro houve uma falha apesar da marca de envio local. Não reenviar automaticamente. Se houver divergência de identidade ou duplicidade, desligar a nova chave e preservar recibos. Para restaurar a v175, verificar primeiro as linhas incluídas e suspender os lembretes durante a reversão do editor e do deployment.
+
 ## Funil Google Ads · versão 175 de 12/12/2026
 
 No deployment canônico, a v174 (28881bca) introduziu a leitura conjunta de fila e mensagens por oportunidade da Amanda. A v175 (0b90dd32) refinou os sinais de pedido, oferta e aceite de horários. Só GoogleAdsFunnelReview.gs mudou desde v173. O script Ads 12117745 usa o leitor de 28881bca, idêntico em 0b90dd32. Mantidos os gatilhos e o CRM.

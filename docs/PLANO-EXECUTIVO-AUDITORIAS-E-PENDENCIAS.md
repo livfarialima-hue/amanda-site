@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Lembrete de consulta · vínculo automático ativo em 12/12/2026
+
+Apps Script v176, commit ca90f298, no mesmo deployment. Os 30 arquivos foram conferidos e o serviço respondeu HTTP 200. O modelo de WhatsApp e o Netlify permanecem os mesmos. A rotina preserva o endereço e o mapa em uma linha. A chave LEMBRETES_VINCULAR_CONFIRMADAS foi ativada após a prévia e relida com as duas proteções de envio. Há um único acionador de 15 minutos, das 9h às 19h de São Paulo.
+
+Às 19h02 BRT a prévia em produção mostrou uma consulta elegível ainda sem vínculo e nenhuma exceção. A consulta já reconciliada pelo Aníbal ficou fora da inclusão. Verificar a criação no próximo ciclo diurno e a entrega natural no provedor em D−1. Em novembro houve uma falha apesar da marca de envio local. Não reenviar automaticamente. Se houver divergência de identidade ou duplicidade, desligar a nova chave e preservar recibos. Para restaurar a v175, verificar primeiro as linhas incluídas e suspender os lembretes durante a reversão do editor e do deployment.
+
 ## Aníbal · reconciliação de reserva existente · 12/12/2026
 
 Publicado o adaptador administrativo 8c84ee4d. A operação assistida reconciliou duas seleções da mesma consulta em um único lote. Releitura confirmou uma linha vinculada, um único evento com versão preservada e zero escritas na repetição. Corrigida a validação de sala que incidia indevidamente sobre a célula de resultado do lead. A rotina do Aníbal foi atualizada e relida. A primeira execução autônoma ainda precisa ser observada.
