@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-PERGUNTA-AVALIACAO",
   "title": "Pergunta de continuidade por procedimento após explicar a avaliação",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "8c9237862c63e8f96886e2885bf50c7c2579b0c4",
   "authorization": {
     "recording": "external_release_preflight",
@@ -110,9 +110,7 @@
       "node --test netlify/functions/lib/professional-fact-review.test.mjs"
     ]
   },
-  "externalChecksPending": [
-    "Validar build e webhook de produção."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o commit candidato.",
     "production": "Restaurar 400a796f preservando a confirmação durável de mensagens da equipe."
@@ -120,5 +118,27 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Primeiros atendimentos elegíveis e amostra semanal."
+  },
+  "release": {
+    "approvedCommit": "89786afdea5c136dc6ccf918ceeb6f89c6bcdbd9",
+    "netlifyDeployId": "6b1dad41b166886ad525c167",
+    "publishedAt": "2026-12-12T20:27:48.1110000Z",
+    "verifiedAt": "2026-12-12T20:28:57.3137063Z",
+    "appsScriptVersion": 173,
+    "appsScriptVersionSource": "Registro existente, fora desta publicação.",
+    "drivePlanSha256": "887f72709962f779d39eeb0b22d0bb270d010fcfcd3fa9734838bb027badbd93",
+    "localTestsPassed": 2691,
+    "hostedScenariosPassed": 32,
+    "hostedAudioPassed": 3,
+    "webhook": {
+      "writerStage": "shadow",
+      "claimVerifierStage": "shadow",
+      "factCatalogStage": "active",
+      "guidelinesMode": "modular",
+      "automationMode": "active",
+      "unsignedPostStatus": 401,
+      "humanTextEchoMode": "durable_after_pause"
+    },
+    "naturalEvidence": "Até 17h28, nenhum evento novo da equipe no YCloud após a publicação da correção. Os três eventos anteriores continuam com um registro cada nas duas abas da LEADS."
   }
 }

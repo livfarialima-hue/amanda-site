@@ -20,6 +20,10 @@ O commit d33f860a foi publicado no Apps Script v173 e no Netlify, deploy 6b1da30
 
 ## Revisão da amostra semanal da Bruna
 
+Em 12/12/2026 17:27 (São Paulo), o Netlify publicou 89786afd no deploy 6b1dad41b166886ad525c167. Quando uma abertura de campanha pergunta pela avaliação e há nome confiável, a Bruna explica a avaliação e faz uma pergunta ligada ao procedimento. Sem nome confiável, pergunta só como chamar a pessoa. A conversa sobre ninfoplastia continua reservada. Passaram 2.691 testes locais, inclusive 177 dirigidos. Em simulação, 68 combinações passaram pelo controlador e pela validação de envio. Modo de conversão e confirmação durável ativos, redação e verificação em sombra, POST sem assinatura rejeitado com 401. Na hospedagem, 32 de 32 cenários e três áudios passaram sem envio a pacientes. Até 17h28, nenhum evento novo da equipe no YCloud após a publicação da correção. Os três eventos anteriores continuam com um registro cada nas duas abas da LEADS.
+
+Acompanhar, por procedimento, a proporção de aberturas com resposta espontânea em 24 horas e consultas confirmadas em sete dias, separando perfis com e sem nome. Não atribuir ganho à mudança sem base comparável. Reversão funcional para 400a796f.
+
 Em 12/12/2026 16:59 (São Paulo), o Netlify publicou dd319578 no deploy 6b1da697603c2bce95930e1e. A abertura de campanha explica a avaliação de 17 procedimentos quando essa é a pergunta. A ninfoplastia preserva a abordagem reservada. Foram aprovados 2.682 testes locais e as 14 novas aberturas passaram pelo portão de envio em simulação. Webhook ativo em modo modular, redação e verificação em sombra e POST sem assinatura rejeitado com 401. Reversão funcional d33f860a. Monitorar respostas à abertura e agendamentos em conversas espontâneas.
 
 Em 12/12 até 16h43, os oito IDs de entrada do YCloud estavam na LEADS uma vez cada. Três eventos de saída da equipe reapareceram após timeout. Os três estavam registrados uma vez no histórico e uma vez na aba de atendimento humano. Correção e verificação registradas na seção YCloud e registros da equipe no WhatsApp.
