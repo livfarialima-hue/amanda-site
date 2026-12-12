@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "FUNIL-MARCOS-REVISAO",
   "title": "Excluir marcos aguardando revisão do fechamento nos relatórios de Google e Meta",
-  "status": "committed",
+  "status": "published_verified",
   "baseCommit": "6eb6528234a88c5204310b08a751e02794df9a22",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,7 +12,7 @@
   "risk": {
     "level": "high",
     "patientEffects": false,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
@@ -20,7 +20,11 @@
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
       "apps-script/clinica-liv-leads/MetaAdsFunnelReview.gs",
-      "apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs"
+      "apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json"
     ],
     "contracts": [
       "change-governance",
@@ -111,16 +115,33 @@
     ],
     "comparison": "Antes do filtro os dois testes falharam. Depois passaram 26 testes dos relatórios e 2742 da suíte completa. Mantidas as mesmas 14 oportunidades únicas nos dois conjuntos de fechamento. Os quatro tipos de marco em revisão foram excluídos em simulação."
   },
-  "externalChecksPending": [
-    "Conferir preservação da rotina TransferenciaAuditada existente apenas no Apps Script. A versão editável e v176 coincidem nos 30 arquivos. Não copiar identificadores operacionais para o repositório.",
-    "Publicar apenas os dois filtros e conferir agregados de Google e Meta."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o filtro e os dois testes de regressão.",
-    "production": "Reimplantar a versão anterior verificada no mesmo destino e conferir os agregados."
+    "production": "Restaurar os dois filtros editáveis e a implantação v176 conferindo alterações concorrentes e preservando TransferenciaAuditada."
   },
   "monitoring": {
     "owner": "Daniel",
     "window": "Conferir primeira atualização dos dois relatórios e primeiro marco em revisão."
+  },
+  "release": {
+    "approvedCommit": "d7fc36e272005b8d294536a7238a1b02b7ccd505",
+    "netlifyDeployId": "6b1dc869927583475fd519a0",
+    "netlifySource": "Último recibo existente. Nenhuma alteração de Netlify neste pacote.",
+    "appsScriptVersion": 177,
+    "verifiedAt": "2026-12-12T23:05:44.380Z",
+    "drivePlanSha256": "2b388f6601007b826359f5046df045e9d9e121e4581b7d62e597d9599162c925",
+    "previousAppsScriptVersion": 176,
+    "verifiedFiles": 30,
+    "transferFileSha256": "9b892ad63127f500da58e0ee950631d03536e674451306c6b0346b0c929b3a0c",
+    "healthHttp": 200,
+    "testsPassed": 2742,
+    "aggregateComparison": {
+      "google": 16,
+      "routes": 52,
+      "meta": 17,
+      "changed": 0
+    },
+    "naturalEvidence": "Comparação em memória dos fontes recuperados de ambas as versões. Aguardando ciclo diário e caso real review_required."
   }
 }

@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Fechamentos em revisão · 12/12/2026
+
+Apps Script v177, commit d7fc36e2, conferido às 20h05 de São Paulo no mesmo endereço de produção. Os relatórios do Google e da Meta excluem marcos com estado `review_required` da contagem de fechamentos. Uma oportunidade continua valendo no máximo uma vez por grupo, mesmo com vários aceites.
+
+Os 2.742 testes locais passaram. A comparação em memória das versões 176 e 177 com a LEADS preservou as 16 linhas do Google, 52 de rotas e 17 da Meta. A simulação de aceite pendente passou de um fechamento a zero nos dois canais. Conferir a geração diária de 13/12 depois das 8h25 e o primeiro caso real em revisão. Sem alteração de campanhas, conversas ou reservas.
+
 ## Preço da consulta e condições de pagamento · 12/12/2026
 
 Publicado em 12/12 às 19h23 de São Paulo, commit 1c52505c, implantação 6b1dc869927583475fd519a0. Passaram 2.742 testes locais. De 65 combinações de contexto e texto, cinco permitidas e 60 bloqueadas como esperado. A regra de preço foi conferida em três históricos sem reprocessar o CRM. O teste específico de WhatsApp usou transporte simulado. Falta observar uma conversa espontânea. Bruna ativa, modo modular, redação e verificador em sombra. Requisição sem assinatura recusada com 401. Se necessário, restaurar o deploy anterior 6b1dafc0eecbac3a7bfef64d sem repetir envios.

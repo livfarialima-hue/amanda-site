@@ -1,5 +1,9 @@
 # WhatsApp Clínica LIV — rotina operacional
 
+## Fechamentos em revisão · 12/12/2026
+
+Apps Script v177, commit d7fc36e2, conferido às 20h05 de São Paulo no mesmo endereço de produção. Os relatórios do Google e da Meta excluem marcos com estado `review_required` da contagem de fechamentos. Uma oportunidade continua valendo no máximo uma vez por grupo, mesmo com vários aceites. A exclusão vale para o indicador de fechamento por marco. O histórico e a fase do contato permanecem intactos. Aguardar o processamento diário para consultar as novas projeções. Não repetir o envio do orçamento nem reclassificar a conversa para atualizar o relatório.
+
 ## Lembrete de consulta · vínculo automático ativo em 12/12/2026
 
 A Bruna procura nos próximos sete dias primeiras consultas presenciais de uma hora na Sala 1 da Dra. Amanda, com o título de horário seguido de “consulta nova” e nome. Exige identidade única no CRM e no cadastro, aceite no WhatsApp e confirmação da equipe compatíveis com o evento. O limite de leitura é de 1.200 mensagens recentes. Uma reserva sem dados suficientes fica para conferência. O processo inclui somente vínculos ausentes em Consultas, preserva os eventos originais e relê tudo em novo ciclo. O Aníbal deve consultar a linha existente antes de qualquer intervenção e evitar nova gravação. Pendências de sincronização administrativa não autorizam outra mensagem.

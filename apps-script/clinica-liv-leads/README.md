@@ -1,5 +1,13 @@
 # Apps Script da Clínica LIV
 
+## Fechamentos em revisão · 12/12/2026
+
+Apps Script v177, commit d7fc36e2, conferido às 20h05 de São Paulo no mesmo endereço de produção. Os relatórios do Google e da Meta excluem marcos com estado `review_required` da contagem de fechamentos. Uma oportunidade continua valendo no máximo uma vez por grupo, mesmo com vários aceites.
+
+Na publicação, os 30 arquivos editáveis coincidiam com a versão 176. A releitura da v177 confirmou somente as duas mudanças de filtro e HTTP 200 na consulta de saúde. Para reverter os filtros, voltar a implantação à versão 176 e restaurar também os dois fontes editáveis usados pelos acionadores, conferindo alterações posteriores antes de escrever.
+
+A rotina administrativa TransferenciaAuditada está no projeto remoto e usa uma aba reservada. O recibo estava concluído. Ela não foi executada. Para preservar a rotina sem colocar dados operacionais no Git, comparar a versão implantada com a editável antes de publicar e aplicar apenas os arquivos do commit sobre uma cópia conferida do projeto completo. Conferir o SHA-256 do arquivo TransferenciaAuditada.js obtido pelo clasp nas versões 176 e 177, `9b892ad63127f500da58e0ee950631d03536e674451306c6b0346b0c929b3a0c`. Se o arquivo divergir, investigar antes de sobrescrever.
+
 ## Lembrete de consulta · vínculo automático ativo em 12/12/2026
 
 Apps Script v176, commit ca90f298, no mesmo deployment. Os 30 arquivos foram conferidos e o serviço respondeu HTTP 200. O modelo de WhatsApp e o Netlify permanecem os mesmos. A rotina preserva o endereço e o mapa em uma linha. A chave LEMBRETES_VINCULAR_CONFIRMADAS foi ativada após a prévia e relida com as duas proteções de envio. Há um único acionador de 15 minutos, das 9h às 19h de São Paulo.
