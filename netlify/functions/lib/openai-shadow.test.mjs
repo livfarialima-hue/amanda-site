@@ -3347,6 +3347,7 @@ test("coded acquisition remains silent when Sheets cannot establish a route", as
 
 test("a structured lipo prefill recovers one transient Sheets failure without jumping to schedule", async () => {
   const environmentKeys = [
+    "BRUNA_CONVERSION_EXPERIENCE_V1",
     "YCLOUD_WEBHOOK_SECRET",
     "YCLOUD_API_KEY",
     "GOOGLE_SHEETS_WEBHOOK_URL",
@@ -3366,6 +3367,7 @@ test("a structured lipo prefill recovers one transient Sheets failure without ju
   let appendLeadAttempts = 0;
 
   Object.assign(process.env, {
+    BRUNA_CONVERSION_EXPERIENCE_V1: "true",
     YCLOUD_WEBHOOK_SECRET: "webhook-test-secret",
     YCLOUD_API_KEY: "ycloud-test-key",
     GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.example.test/webhook",
@@ -3505,7 +3507,7 @@ test("a structured lipo prefill recovers one transient Sheets failure without ju
       patientReply,
       "Olá, Fabrícia! Eu sou a Bruna, assistente da Clínica LIV Faria Lima. " +
         "Na avaliação, a Dra. Amanda examina a gordura abaixo do queixo e a firmeza da pele para explicar o que a lipo pode melhorar. " +
-        "O que você gostaria de esclarecer na avaliação?",
+        "O que você gostaria de melhorar no contorno abaixo do queixo?",
     );
     assert.doesNotMatch(patientReply, /R\$ 500/);
     assert.doesNotMatch(patientReply, /obrigada pela confiança/i);

@@ -240,10 +240,21 @@ for (const [procedure, detail] of [
       assert.ok(reply.indexOf("?") > reply.search(detail));
       assert.equal(reply.split("?").length, 2);
       assert.equal(reply.includes("Como posso te chamar?"), !patientName);
-      assert.doesNotMatch(reply, /R\$|horário|agendar|principal dúvida|assistente virtual/i);
+      assert.doesNotMatch(reply, /R\$|horário|agendar|principal dúvida|esclarecer na avaliação|foto|assistente virtual/i);
     }
   });
 }
+
+test("short evaluation prefill invites context only on a named first turn", () => {
+  const input = { currentText: "Gostaria de entender a avaliação.", procedure: "otoplastia",
+    patientName: "Carla", conversionExperienceEnabled: true };
+  const reply = buildMarketingPrefilledOpeningReply(input);
+  assert.match(reply, /dobras e assimetrias.*formato ou na posição das orelhas\?$/);
+  assert.doesNotMatch(buildMarketingPrefilledOpeningReply({ ...input, introduceBruna: false }), /formato ou na posição/);
+  assert.doesNotMatch(buildMarketingPrefilledOpeningReply({ ...input, conversionExperienceEnabled: false }), /formato ou na posição/);
+  assert.match(buildMarketingPrefilledOpeningReply({ ...input, patientName: "" }), /Como posso te chamar\?$/);
+  assert.doesNotMatch(buildMarketingPrefilledOpeningReply({ ...input, procedure: "ninfoplastia" }), /mudar|melhorar|região|foto/);
+});
 
 test("opens a prefilled site inquiry without assuming scheduling intent", () => {
   const reply = buildMarketingPrefilledOpeningReply({

@@ -1,32 +1,29 @@
 {
   "schemaVersion": 1,
-  "changeId": "BRUNA-YCLOUD-ECO-HUMANO",
-  "title": "Confirmação durável de textos da equipe antes das gravações lentas na LEADS",
-  "status": "published_verified",
-  "baseCommit": "d58d7bfdc449ef20760a70e043bf5a66235771e7",
+  "changeId": "BRUNA-PERGUNTA-AVALIACAO",
+  "title": "Pergunta de continuidade por procedimento após explicar a avaliação",
+  "status": "tested_local",
+  "baseCommit": "8c9237862c63e8f96886e2885bf50c7c2579b0c4",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
     "publicationAuthorizedInCommit": false
   },
   "risk": {
-    "level": "high",
+    "level": "medium",
     "externalWritesPerformed": false,
     "patientEffects": false
   },
   "scope": {
     "files": [
-      "netlify/functions/ycloud-webhook.mjs",
-      "netlify/functions/ycloud-recovery.mjs",
-      "netlify/functions/lib/inbound-recovery.mjs",
-      "netlify/functions/lib/inbound-background-intake.test.mjs",
-      "netlify/functions/lib/netlify-blobs-contract.test.mjs",
-      "ops/CHANGE-CANDIDATE.json"
+      "netlify/functions/lib/openai-shadow.test.mjs",
+      "ops/CHANGE-CANDIDATE.json",
+      "netlify/functions/lib/patient-replies.mjs",
+      "netlify/functions/lib/patient-replies.test.mjs"
     ],
     "contracts": [
       "change-governance",
-      "bruna-conversation-safety",
-      "durable-storage-conditional-writes"
+      "bruna-conversation-safety"
     ]
   },
   "impact": {
@@ -63,44 +60,22 @@
       "netlify/functions/scheduled-followup.mjs",
       "netlify/functions/lib/bruna-policy/procedure-answers.json",
       "netlify/functions/lib/procedure-answers.mjs",
-      "netlify/functions/lib/procedure-answers.test.mjs",
-      "netlify/functions/lib/appointment-review-store.mjs",
-      "netlify/functions/lib/business-number-registry.mjs",
-      "netlify/functions/lib/attribution-journey-store.mjs",
-      "netlify/functions/lib/external-professional-context.mjs",
-      "netlify/functions/lib/human-resume-queue.mjs",
-      "netlify/functions/lib/conversation-memory.mjs",
-      "netlify/functions/lib/conversation-ledger.mjs",
-      "netlify/functions/lib/inbound-recovery.mjs",
-      "netlify/functions/lib/patient-reply-throttle.mjs",
-      "netlify/functions/lib/review-alert-throttle.mjs",
-      "netlify/functions/lib/reply-debounce.mjs",
-      "netlify/functions/lib/scheduled-care.mjs",
-      "netlify/functions/ycloud-recovery.mjs",
-      "netlify/functions/appointment-reminder.mjs",
-      "netlify/functions/ycloud-recovery-background.mjs"
+      "netlify/functions/lib/procedure-answers.test.mjs"
     ],
     "preservedInvariants": [
-      "Pausa humana e memória antes da confirmação. Evento assinado, armazenamento condicional e processamento exclusivo por mensagem. Nenhum envio ao paciente pelo eco.",
-      "Comprovante antes do registro humano, modalidade preservada e reserva com identificador estável. Áudio e terceiros seguem o fluxo anterior.",
-      "43 respostas da equipe, redação e verificador em sombra."
+      "Fontes e textos aprovados, 43 respostas da equipe, posse humana, limites de CTA, redação e verificador em sombra."
     ],
     "liveReadOnlyPreflight": [
       {
         "contract": "bruna-conversation-safety",
-        "system": "Netlify, YCloud e LEADS",
-        "reference": "Produção dd319578 com fila ativa, 8 entradas reconciliadas, 3 ecos de texto repetidos após timeout com um registro por evento no histórico e no atendimento humano."
-      },
-      {
-        "contract": "durable-storage-conditional-writes",
-        "system": "Netlify, YCloud e LEADS",
-        "reference": "Produção dd319578 com fila ativa, 8 entradas reconciliadas, 3 ecos de texto repetidos após timeout com um registro por evento no histórico e no atendimento humano."
+        "system": "LEADS e YCloud",
+        "reference": "YCloud e LEADS às 17h19 de 12/12 sem novo evento desde o deploy 400a796f. Modo de conversão ativo e oito entradas reconciliadas."
       }
     ]
   },
   "verification": {
     "status": "passed_local",
-    "comparison": "2.690 testes locais e 102 dirigidos passaram. Em simulação a confirmação precedeu o trabalho de 28 s na LEADS. Reserva única após timeout, proteção de modalidade e posse humana, inclusive eventos fora de ordem.",
+    "comparison": "2.691 testes locais passaram, incluindo 177 dirigidos. As 68 combinações de 17 procedimentos, duas formulações e presença ou ausência de nome passaram no controlador e portão de saída.",
     "commands": [
       "git diff --check",
       "npm.cmd run architecture:check",
@@ -132,43 +107,18 @@
       "node --test netlify/functions/lib/protected-facts.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs",
       "node --test netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
       "node --test netlify/functions/lib/procedure-answers.test.mjs",
-      "node --test netlify/functions/lib/professional-fact-review.test.mjs",
-      "node --test netlify/functions/lib/netlify-blobs-contract.test.mjs netlify/functions/lib/inbound-recovery.test.mjs netlify/functions/lib/ycloud-recovery.test.mjs",
-      "node --test netlify/functions/lib/business-number-registry.test.mjs netlify/functions/lib/attribution-journey-store.test.mjs netlify/functions/lib/external-professional-context.test.mjs netlify/functions/lib/human-resume-queue.test.mjs netlify/functions/lib/conversation-memory.test.mjs netlify/functions/lib/conversation-ledger.test.mjs netlify/functions/lib/inbound-recovery.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/patient-reply-throttle.test.mjs netlify/functions/lib/review-alert-throttle.test.mjs netlify/functions/lib/reply-debounce.test.mjs netlify/functions/lib/scheduled-care.test.mjs",
-      "node --test netlify/functions/lib/inbound-recovery-runtime.test.mjs",
-      "node --test netlify/functions/lib/inbound-background-intake.test.mjs netlify/functions/lib/sheets-action-timeout.test.mjs",
-      "node --test netlify/functions/lib/inbound-reply-context.test.mjs netlify/functions/lib/reply-debounce.test.mjs netlify/functions/lib/inbound-background-intake.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/ignored-inbound-supersedes-reply.test.mjs"
+      "node --test netlify/functions/lib/professional-fact-review.test.mjs"
     ]
   },
-  "externalChecksPending": [],
+  "externalChecksPending": [
+    "Validar build e webhook de produção."
+  ],
   "rollback": {
     "local": "Reverter o commit candidato.",
-    "production": "Suspender novas admissões duráveis pela configuração de background se necessário. Drenar os ecos pendentes com o worker compatível antes de restaurar dd319578."
+    "production": "Restaurar 400a796f preservando a confirmação durável de mensagens da equipe."
   },
   "monitoring": {
     "owner": "Daniel",
-    "window": "Primeiros ecos após a publicação. Conferir 202, recebimento na LEADS, duplicatas e agenda."
-  },
-  "release": {
-    "approvedCommit": "400a796f6e2d9c6ee898ce62dce02bae09d45668",
-    "netlifyDeployId": "6b1daa5cc063d5f8d3dcbb4a",
-    "publishedAt": "2026-12-12T20:15:32.2210000Z",
-    "verifiedAt": "2026-12-12T20:16:32.8726841Z",
-    "appsScriptVersion": 173,
-    "appsScriptVersionSource": "Registro existente, fora desta publicação.",
-    "drivePlanSha256": "d2e43a810c40ad240cf32fef4dcaeb35720c8db7f4fac431faf802169c989455",
-    "localTestsPassed": 2690,
-    "hostedScenariosPassed": 32,
-    "hostedAudioPassed": 3,
-    "webhook": {
-      "humanTextEchoMode": "durable_after_pause",
-      "unsignedPostStatus": 401,
-      "guidelinesMode": "modular",
-      "automationMode": "active",
-      "claimVerifierStage": "shadow",
-      "writerStage": "shadow",
-      "factCatalogStage": "active"
-    },
-    "naturalEvidence": "Até a verificação, a última tentativa do YCloud foi às 16h42, antes da publicação. As oito entradas e os três ecos anteriores constavam uma vez cada no histórico da LEADS. Os três ecos também constavam uma vez cada no controle humano. Pendente conferir o primeiro evento espontâneo após o deploy."
+    "window": "Primeiros atendimentos elegíveis e amostra semanal."
   }
 }

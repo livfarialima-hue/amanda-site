@@ -197,6 +197,28 @@ export function buildCampaignReferenceExplanationReply({
     .join(" ");
 }
 
+// Only for the first, generic campaign turn. A question added by the person
+// takes priority in the router. Never ask for photos or imply an indication.
+const EVALUATION_OPENING_QUESTIONS = Object.freeze({
+  lifting_facial: "O que você gostaria de melhorar sem perder suas características?",
+  lifting_cervical: "O que mais chamou sua atenção no contorno do pescoço?",
+  blefaroplastia: "O que você percebeu na região dos olhos que motivou a sua procura?",
+  frontoplastia: "O que você gostaria de entender melhor sobre a região da testa e das sobrancelhas?",
+  otoplastia: "O que você gostaria de mudar no formato ou na posição das orelhas?",
+  avaliacao_facial: "Tem alguma região do rosto que você gostaria de avaliar primeiro?",
+  lip_lifting: "O que você gostaria de saber sobre o efeito do procedimento no sorriso?",
+  lipo_papada: "O que você gostaria de melhorar no contorno abaixo do queixo?",
+  rinoplastia: "O que motivou você a procurar uma avaliação do nariz?",
+  lipoaspiracao: "Qual região você gostaria de avaliar primeiro?",
+  abdominoplastia: "O que você gostaria de entender melhor sobre a cirurgia do abdômen?",
+  mastopexia: "O que você gostaria de saber sobre o resultado da mastopexia?",
+  protese_mama: "O que você gostaria de saber sobre a escolha da prótese?",
+  mamoplastia_redutora: "O que você gostaria de saber primeiro sobre a redução das mamas?",
+  braquioplastia: "O que você gostaria de esclarecer sobre a cirurgia dos braços?",
+  contorno_corporal: "Por qual região você gostaria de começar?",
+  cirurgias_combinadas: "Quais procedimentos você tem em mente?",
+});
+
 export function buildMarketingPrefilledOpeningReply({
   patientName,
   procedure,
@@ -209,14 +231,17 @@ export function buildMarketingPrefilledOpeningReply({
   const introduction = introduceBruna
     ? `${greeting(patientName)} ${BRUNA_INTRODUCTION}`
     : "Claro.";
-  const asksAboutEvaluation = /\bcomo (?:funciona|é|seria) (?:a |uma )?(?:avalia[çc][aã]o|consulta)\b/iu.test(currentText);
+  const asksAboutEvaluation = /\bcomo (?:funciona|é|seria) (?:a |uma )?(?:avalia[çc][aã]o|consulta)\b/iu.test(currentText) ||
+    (conversionExperienceEnabled && /\bentender (?:melhor )?(?:a |uma )?avalia[çc][aã]o\b/iu.test(currentText));
   const explanation = asksAboutEvaluation && procedureLabel && !SENSITIVE_PROCEDURES.has(procedure)
     ? procedureOpeningMicrovalue(procedure)
     : "";
   if (explanation) {
     const question = introduceBruna && !hasUsableName
       ? "Como posso te chamar?"
-      : "O que você gostaria de esclarecer na avaliação?";
+      : introduceBruna && conversionExperienceEnabled && EVALUATION_OPENING_QUESTIONS[procedure]
+        ? EVALUATION_OPENING_QUESTIONS[procedure]
+        : "O que você gostaria de esclarecer na avaliação?";
     return `${introduction} ${explanation} ${question}`;
   }
   const microvalue = conversionExperienceEnabled && SENSITIVE_PROCEDURES.has(procedure)
