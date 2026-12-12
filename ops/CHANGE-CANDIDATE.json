@@ -3,7 +3,7 @@
   "changeId": "ADS-COBERTURA-20261212",
   "title": "Cobertura da classificação, interação e custos do funil Google",
   "status": "tested_local",
-  "baseCommit": "3f1d718ee6f3d9d82b4a43404de9d6c5a1daab2f",
+  "baseCommit": "54381c92b58e7cc61f85b4e94f7510dc823e393f",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -11,7 +11,7 @@
   },
   "risk": {
     "level": "high",
-    "externalWritesPerformed": false,
+    "externalWritesPerformed": true,
     "patientEffects": false
   },
   "scope": {
@@ -77,18 +77,18 @@
       {
         "contract": "patient-journey-funnel-followups",
         "system": "LEADS, Apps Script, Ads e agregado",
-        "reference": "12/12/2026, v173, 26 filas atuais, 22 Novo. Agregados v2 e Google_Rotas v1. Script 12117745 idêntico ao repositório, execução 09h07."
+        "reference": "12/12/2026, v173, 26 filas atuais, 22 Novo. Agregados v2 e Google_Rotas v1. Script 12117745 idêntico ao repositório, execução 09h07. V174 verificada às 17h41. Agregados 26/26. Ajuste de sensibilidade de horários, sem mudar classificação do CRM."
       },
       {
         "contract": "google-ads-acquisition-conversion",
         "system": "LEADS, Apps Script, Ads e agregado",
-        "reference": "12/12/2026, v173, 26 filas atuais, 22 Novo. Agregados v2 e Google_Rotas v1. Script 12117745 idêntico ao repositório, execução 09h07."
+        "reference": "12/12/2026, v173, 26 filas atuais, 22 Novo. Agregados v2 e Google_Rotas v1. Script 12117745 idêntico ao repositório, execução 09h07. V174 verificada às 17h41. Agregados 26/26. Ajuste de sensibilidade de horários, sem mudar classificação do CRM."
       }
     ]
   },
   "verification": {
     "status": "passed_local",
-    "comparison": "2.699 testes integrais, 945 dirigidos, 41 do relatório. Base sintética 26 processados, 22 Novo, 4 qualificados+ e 1 consulta. Ajuste exclusivamente de teste de preço conforme política de novembro e 0c339b65. Artefato sem erros.",
+    "comparison": "2.700 testes integrais, 946 dirigidos, 42 do relatório. Base sintética 26 processados, 22 Novo, 4 qualificados+ e 1 consulta. Ajuste exclusivamente de teste de preço conforme política de novembro e 0c339b65. Artefato sem erros.",
     "commands": [
       "git diff --check",
       "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs netlify/functions/lib/commercial-contact.test.mjs netlify/functions/lib/procedure-context.test.mjs",

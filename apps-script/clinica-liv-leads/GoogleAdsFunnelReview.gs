@@ -95,6 +95,7 @@ function indiceAnaliticoGoogleAds_(queue, ledger, now) {
 
 // Sinais observados podem coexistir. A resposta curta só vale para a oferta imediatamente anterior.
 function sinaisHistoricoGoogleAds_(flags, history, now) {
+  let shortAcceptance = false;
   let sawBruna = false, offered = false, lastPrice = null, prefill = false, personalTurn = false;
   for (const [at, , direction, origin, template, raw, type] of history) {
     const t = normalizarTextoAgregadoGoogleAds_(raw);
@@ -104,10 +105,13 @@ function sinaisHistoricoGoogleAds_(flags, history, now) {
         flags.add("price_sent");
         lastPrice = at;
       }
-      offered = /\b(?:posso|podemos|quer|gostaria|prefere|vamos|verificar|verificasse)\b.{0,75}\b(?:horarios?|datas?|agendar|marcar (?:a |uma )?consulta)\b/.test(t)
-        && !/\b(?:nao|cancelar|remarcar|reagendar|retorno)\b/.test(t);
+      const invitation = /\b(?:posso|podemos|quer|gostaria|prefere|vamos|verificar|verificasse)\b.{0,75}\b(?:horarios?|datas?|agendar|marcar (?:a |uma )?consulta)\b/.test(t);
+      const concrete = /\b(?:proximos horarios|horarios disponiveis|temos|tenho|funcionaria|te atende)\b/.test(t) &&
+        /\b(?:[01]?\d|2[0-3])(?:h(?:[0-5]\d)?|:[0-5]\d)\b/.test(t);
+      offered = (invitation || concrete) && !/\b(?:cancelar|remarcar|reagendar|reagendada|retorno|nao temos|nao posso|nao podemos|nao ha)\b/.test(t);
       if (offered) flags.add("appointment_offered");
-      offered = offered && !/\bou\b|explicar|duvida|informacoes/.test(t) && (t.match(/\?/g) || []).length <= 1;
+      offered = offered && !/\bnao\b/.test(t);
+      shortAcceptance = offered && !/\bou\b|explicar|duvida|informacoes/.test(t) && (t.match(/\?/g) || []).length <= 1;
       continue;
     }
     if (direction !== "IN" || origin !== "paciente") {
@@ -132,7 +136,9 @@ function sinaisHistoricoGoogleAds_(flags, history, now) {
       offered = false;
       continue;
     }
-    if (offered && /^(?:sim|claro|pode|pode ser|quero|pode verificar|sim por favor)[.! ,]*$/.test(t)) {
+    const explicitYes = /^(?:eu )?(?:quero (?:agendar|marcar)(?: uma consulta)?[,]? sim|sim[,]? quero (?:agendar|marcar)|pode (?:verificar|enviar) (?:os )?horarios)(?:[.!]|$)/.test(t);
+    const shortYes = /^(?:sim|claro|pode|pode ser|quero|pode verificar|sim por favor)[.! ,]*$/.test(t);
+    if (offered && (explicitYes || (shortAcceptance && shortYes))) {
       flags.add("offer_accepted").add("appointment_interest");
     }
     offered = false;
@@ -145,9 +151,10 @@ function sinaisHistoricoGoogleAds_(flags, history, now) {
     if (/\b(?:muito longe|nao consigo ir|nao tenho disponibilidade|nao consigo viajar|horarios nao funcionam)\b/.test(t)) flags.add("logistic_objection");
     if (/\b(?:valor(?:es)?|preco|quanto custa|quanto fica|orcamento|faixa de valor)\b/.test(t)) flags.add("price_inquiry");
     if (/\b(?:como funciona|explicar|avaliacao|recuperacao|tecnica|endoscopico|convenio|internacao|anestesia|pesquisando)\b/.test(t)) flags.add("information_interest");
-    if (!/\b(?:nao|apenas pesquisando|so pesquisando|somente pesquisando)\b/.test(t)) {
-      if (/\b(?:quero|gostaria de|preciso de|pretendo|penso em) (?:fazer (?:um |uma |a |o )?|tratar |corrigir |operar )(?:lifting|blefaroplastia|cirurgia|otoplastia|minh[ao]s? |as |o |a |lipo|mamoplastia|mastopexia|abdominoplastia)/.test(t)) flags.add("personal_interest");
-      if (/\b(?:quero agendar|gostaria de agendar|marcar (?:a |uma )?(?:consulta|avaliacao)|tem horarios?|quais (?:os )?(?:horarios|dias)|datas disponiveis)\b/.test(t)) flags.add("appointment_interest");
+    for (const clause of t.split(/[.!?;]+/)) {
+      if (/\b(?:nao|desisti|apenas pesquisando|so pesquisando|somente pesquisando)\b/.test(clause)) continue;
+      if (/\b(?:quero|gostaria de|preciso de|pretendo|penso em) (?:fazer (?:um |uma |a |o )?|tratar |corrigir |operar )(?:lifting|blefaroplastia|cirurgia|otoplastia|minh[ao]s? |as |o |a |lipo|mamoplastia|mastopexia|abdominoplastia)/.test(clause)) flags.add("personal_interest");
+      if (/\b(?:quero agendar|gostaria de agendar|marcar (?:a |uma )?(?:consulta|avaliacao)|tem (?:algum )?horarios?|quais (?:os )?(?:horarios|dias)|datas disponiveis|opcoes de agenda|ultimo horario (?:no|para) agendamento|quando (?:ela )?abre a agenda)\b/.test(clause)) flags.add("appointment_interest");
     }
   }
   if (prefill && !personalTurn && !flags.has("history_unknown")) flags.add("prefill_only");

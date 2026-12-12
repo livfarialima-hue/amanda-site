@@ -386,3 +386,17 @@ test("distingue preço, informação, interesse, objeções, recusa e lacunas", 
   assert.ok(!scenario([["paciente", "Não quero agendar"]]).has("appointment_interest"));
   assert.ok(!scenario([["paciente", "Não achei muito caro"]]).has("financial_objection"));
 });
+
+test("aceite de avançar, pedido de agenda e horários concretos são sinais independentes", () => {
+  const offer = ["bruna", "Posso verificar um horário para consulta, manhã ou tarde?"];
+  const yes = scenario([offer, ["paciente", "Eu quero agendar sim. Não sei quando ela abre a agenda."]]);
+  assert.ok(yes.has("offer_accepted") && yes.has("appointment_interest"));
+  assert.ok(!scenario([offer, ["paciente", "Sim"]]).has("offer_accepted"));
+  const slots = ["equipe_humana", "Próximos horários disponíveis são terça 10:00 e quinta 14h. Algum te atende?"];
+  assert.ok(scenario([slots]).has("appointment_offered"));
+  assert.ok(!scenario([["equipe_humana", "Não temos horários disponíveis às 10h"]]).has("appointment_offered"));
+  for (const text of ["Quais opções de agenda?", "Qual o último horário no agendamento?", "Quero agendar. Não consigo viajar hoje."]) {
+    assert.ok(scenario([["paciente", text]]).has("appointment_interest"), text);
+  }
+  assert.ok(!scenario([["paciente", "Não quero agendar"]]).has("appointment_interest"));
+});
