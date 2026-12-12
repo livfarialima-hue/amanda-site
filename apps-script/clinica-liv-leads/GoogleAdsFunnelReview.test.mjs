@@ -82,6 +82,8 @@ test("corrigir fase e anular accepted preserva a qualificação legítima no Goo
 
   const before = aggregate("Paciente convertido", "recorded");
   const after = aggregate("Qualificado", "voided");
+  assert.deepEqual(aggregate("Qualificado", "review_required"), after);
+  assert.equal(aggregate("Qualificado", "recorded")[13], 1);
   assert.equal(before[9], 1);
   assert.equal(before[12], 1);
   assert.equal(before[13], 1);

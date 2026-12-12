@@ -829,7 +829,7 @@ function marcosFechamentoGoogleAds_(values) {
     const state = indexes.Estado === undefined
       ? ""
       : normalizarTextoAgregadoGoogleAds_(row[indexes.Estado]);
-    if (["voided", "invalid", "rejected"].includes(state)) return;
+    if (["voided", "invalid", "rejected", "review_required"].includes(state)) return;
     const milestone = normalizarTextoAgregadoGoogleAds_(row[indexes.Marco]);
     if (!["accepted", "procedure_closed", "payment_confirmed", "completed"].includes(milestone)) return;
     const opportunityId = String(row[indexes["Opportunity ID"]] || "").trim();

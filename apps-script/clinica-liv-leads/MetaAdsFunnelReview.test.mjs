@@ -99,6 +99,8 @@ test("corrigir fase e anular accepted preserva a qualificação legítima na Met
 
   const before = aggregate("Paciente convertido", "recorded");
   const after = aggregate("Qualificado", "voided");
+  assert.deepEqual(aggregate("Qualificado", "review_required"), after);
+  assert.equal(aggregate("Qualificado", "recorded")[15], 1);
   assert.equal(before[11], 1);
   assert.equal(before[14], 1);
   assert.equal(before[15], 1);
