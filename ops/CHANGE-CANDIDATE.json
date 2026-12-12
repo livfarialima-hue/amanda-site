@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "RETOMADA-MANUAL-APOS-OFERTA",
-  "title": "Preservar a etapa de escolha de horário no rascunho manual",
-  "status": "published_verified",
-  "baseCommit": "4e3269f27a2b54c3f05dddc25d257ed8c74ff49f",
+  "changeId": "RETOMADA-SIMPLES-SOMBRA",
+  "title": "Classificar cancelamentos de retomadas simples em sombra",
+  "status": "committed",
+  "baseCommit": "808318a06f4a47003d1164e635b990afd81ba72d",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -12,17 +12,13 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": true
+    "externalWritesPerformed": false
   },
   "scope": {
     "files": [
       "ops/CHANGE-CANDIDATE.json",
       "apps-script/clinica-liv-leads/Retomadas.gs",
-      "apps-script/clinica-liv-leads/Retomadas.test.mjs",
-      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
-      "docs/whatsapp-clinica-liv-operacao.md",
-      "apps-script/clinica-liv-leads/README.md",
-      "apps-script/clinica-liv-leads/production-target.json"
+      "apps-script/clinica-liv-leads/Retomadas.test.mjs"
     ],
     "contracts": [
       "change-governance",
@@ -85,34 +81,34 @@
       "netlify/functions/lib/scheduled-followup-context-review.mjs"
     ],
     "preservedInvariants": [
-      "Somente primeira sugestão manual com escolha de período ainda sem resposta.",
+      "Análise somente após cancelamento, sem envio e sem identificadores nos logs.",
       "Não alterar seleção, agendamento, aprovação, transporte, modelo automático, bloqueios, etapas posteriores ou histórico."
     ],
     "liveReadOnlyPreflight": [
       {
         "contract": "appointment-reminders",
         "system": "WhatsApp, LEADS e Apps Script",
-        "reference": "12/12/2026, v177. Três retomadas de 06 a 12/12. Uma sugestão manual voltou à descoberta depois da oferta da equipe. Sem envio registrado. Não reabrir o histórico."
+        "reference": "12/12/2026, v178. Sete cancelamentos desde novembro, cinco por revisão e dois por tomada humana. Não reativar planos."
       },
       {
         "contract": "patient-journey-funnel-followups",
         "system": "WhatsApp, LEADS e Apps Script",
-        "reference": "12/12/2026, v177. Três retomadas de 06 a 12/12. Uma sugestão manual voltou à descoberta depois da oferta da equipe. Sem envio registrado. Não reabrir o histórico."
+        "reference": "12/12/2026, v178. Sete cancelamentos desde novembro, cinco por revisão e dois por tomada humana. Não reativar planos."
       },
       {
         "contract": "professional-routing",
         "system": "WhatsApp, LEADS e Apps Script",
-        "reference": "12/12/2026, v177. Três retomadas de 06 a 12/12. Uma sugestão manual voltou à descoberta depois da oferta da equipe. Sem envio registrado. Não reabrir o histórico."
+        "reference": "12/12/2026, v178. Sete cancelamentos desde novembro, cinco por revisão e dois por tomada humana. Não reativar planos."
       },
       {
         "contract": "patient-lifecycle-governance",
         "system": "WhatsApp, LEADS e Apps Script",
-        "reference": "12/12/2026, v177. Três retomadas de 06 a 12/12. Uma sugestão manual voltou à descoberta depois da oferta da equipe. Sem envio registrado. Não reabrir o histórico."
+        "reference": "12/12/2026, v178. Sete cancelamentos desde novembro, cinco por revisão e dois por tomada humana. Não reativar planos."
       },
       {
         "contract": "followup-message-copy",
         "system": "WhatsApp, LEADS e Apps Script",
-        "reference": "12/12/2026, v177. Três retomadas de 06 a 12/12. Uma sugestão manual voltou à descoberta depois da oferta da equipe. Sem envio registrado. Não reabrir o histórico."
+        "reference": "12/12/2026, v178. Sete cancelamentos desde novembro, cinco por revisão e dois por tomada humana. Não reativar planos."
       }
     ]
   },
@@ -166,29 +162,17 @@
       "node --test apps-script/clinica-liv-leads/Retomadas.test.mjs",
       "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs"
     ],
-    "comparison": "2743 testes completos e 94 de retomadas. Comparação em memória de 21 registros desde novembro, um rascunho manual ajustado e sete automáticos preservados."
+    "comparison": "2745 testes, 96 de retomada, 22 de revisão e endpoint. Nos sete históricos, quatro candidatos, dois humanos e um contexto complexo. 112 vetos testados. Falha simulada após destravar, sem envio."
   },
-  "externalChecksPending": [],
+  "externalChecksPending": [
+    "Verificar implantação e primeiro cancelamento natural."
+  ],
   "rollback": {
-    "local": "Reverter o ajuste do rascunho e seus testes.",
-    "production": "Restaurar Retomadas da v177 e manter a implantação anterior."
+    "local": "Reverter a sombra e seus testes.",
+    "production": "Restaurar Retomadas da v178 e manter a implantação anterior."
   },
   "monitoring": {
     "owner": "Daniel",
-    "window": "Próximas sugestões manuais até a revisão de 18/12."
-  },
-  "release": {
-    "approvedCommit": "4b5a6640b5ca6577583e4c36699a85fd297c4c64",
-    "netlifyDeployId": "6b1dc869927583475fd519a0",
-    "netlifySource": "Recibo anterior. Netlify fora da publicação.",
-    "appsScriptVersion": 178,
-    "verifiedAt": "2026-12-12T23:21:40.954Z",
-    "drivePlanSha256": "c2236305596e2598d2acabc4e8186539a03d71744895ff50f7f6032276559695",
-    "previousAppsScriptVersion": 177,
-    "verifiedFiles": 30,
-    "transferFileSha256": "9b892ad63127f500da58e0ee950631d03536e674451306c6b0346b0c929b3a0c",
-    "healthHttp": 200,
-    "testsPassed": 2743,
-    "naturalEvidence": "Simulação de três registros da semana com código recuperado da v178. Aguardar primeiro rascunho novo elegível."
+    "window": "Próximas retomadas em sombra até a revisão de 18/12."
   }
 }

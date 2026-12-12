@@ -4094,12 +4094,14 @@ function processarRetomadasAutomaticas() {
     return { ok: false, active: true, sent: 0, error: "busy_retry" };
   }
 
+  const sombra = [];
   try {
     const care = typeof processarCuidadosProgramados_ === "function" ? processarCuidadosProgramados_(agora, segredo, propriedades) : null;
-    const marketing = propriedades.getProperty(RETOMADAS_CONFIG.propriedadeAtiva) === "true" ? processarRetomadasAutomaticasInterno_(agora, segredo, propriedades) : { ok: true, active: false, sent: 0 };
+    const marketing = propriedades.getProperty(RETOMADAS_CONFIG.propriedadeAtiva) === "true" ? processarRetomadasAutomaticasInterno_(agora, segredo, propriedades, sombra) : { ok: true, active: false, sent: 0 };
     return Object.assign({}, marketing, { care: care });
   } finally {
     lock.releaseLock();
+    if (sombra.length) observarCancelamentosRetomada_(sombra, agora);
   }
 }
 
@@ -4115,10 +4117,95 @@ function estaNoHorarioRetomadasAutomaticas_(data) {
   );
 }
 
+// Observação somente após a fila gravar o cancelamento. Sem transporte ou escrita na LEADS.
+function avaliarSombraRetomada_(plano, fontes, agora) {
+  const { mensagens, eventos, crm, compromissos, consultas, escolhas, humanos } = fontes;
+  const { telefone, ancora, etapa, modo, modelo, motivo, suspenso, repetido } = plano;
+  if (motivo === "human_takeover_active") return "human";
+  if (motivo !== "human_review_required" || modo !== "Automático" || etapa !== 1 ||
+      modelo !== false || suspenso !== false || repetido !== false || !telefone || !ancora) return "blocked";
+  const mesmoTelefone = v => normalizarTelefoneRetomadas_(v) === telefone;
+  const conversa = mensagens.filter(m => mesmoTelefone(m[0])).sort((a,b) => a[2] - b[2]);
+  if (conversa.length < 2 || conversa.length > 4) return "context";
+  const saida = conversa[conversa.length - 1];
+  const ultimaEntrada = conversa[conversa.length - 2];
+  const id = saida[7];
+  if (!id || saida[3] !== ancora || saida[1] !== "OUT" || saida[10] !== "bruna" ||
+      saida[4] !== ultimaEntrada[4] + ":bruna" ||
+      new Set(conversa.map(m => m[3])).size !== conversa.length ||
+      conversa.some((m,i) => !m[3] || !m[4] || !m[5] || m[7] !== id ||
+        m[8] !== "amanda" || m[9] !== RETOMADAS_CONFIG.planilhaLeads || m[12] !== "text" ||
+        !(m[2] instanceof Date) || !Number.isFinite(+m[2]) || m[2] > agora ||
+        (i && m[2] <= conversa[i-1][2]) ||
+        (m !== saida && (m[1] !== "IN" || m[10] !== "paciente")))) return "context";
+  const hora = Number(formatarDataRetomadas_(agora, "HH"));
+  if (!(hora >= RETOMADAS_CONFIG.horaInicioRetomadas && hora < RETOMADAS_CONFIG.horaFimRetomadas) ||
+      agora - saida[2] < RETOMADAS_CONFIG.intervaloMesmoContatoHoras * 3600000 ||
+      agora - ultimaEntrada[2] > RETOMADAS_CONFIG.janelaWhatsAppMinutos * 60000) return "window";
+  const registros = crm.filter(r => r[0] === id || mesmoTelefone(r[1]));
+  const r = registros[0];
+  if (registros.length !== 1 || r[0] !== id || !mesmoTelefone(r[1]) || r[3] !== "amanda" ||
+      r[4] !== saida[9] || Number(r[5]) !== Number(saida[6]) || r[6] !== "open" ||
+      r[7] !== "Novo" || r[8] !== "new_lead" || r[9] !== "bruna" || r[10] !== "patient" ||
+      humanos.some(x => mesmoTelefone(x[2])) ||
+      consultas.some(x => mesmoTelefone(x[1]) || x[64] === id) ||
+      escolhas.some(x => mesmoTelefone(x[2]) || x[1] === id) ||
+      compromissos.some(x => (x[11] === id || mesmoTelefone(x[1])) && x[7] !== "Resolvido")) return "pending";
+  const recibos = eventos.filter(e => e[2] === id);
+  const e = recibos[0];
+  if (recibos.length !== 1 || e[1] !== ultimaEntrada[4] || e[3] !== "automatic_reply_sent" ||
+      e[4] !== "bruna" || e[6] !== "completed" || e[9] !== "amanda" ||
+      e[12] !== "standard_reply" || e[16] !== "passed" || !e[20]) return "receipt";
+  const pedido = conversa[0][5].trim().replace(/\s+Ref\.\s+[\w-]+$/, "");
+  const texto = saida[5].trim();
+  const faixa = pedido.match(/^Olá! Gostaria de uma faixa geral de valores para (o lifting facial|a cervicoplastia \(lifting cervical\)) como ponto de partida\.$/);
+  if (faixa && conversa.length === 2 && e[14] === "LIFTING-PRICE-RANGE-01" &&
+      texto.includes(faixa[1]) && /R\$\s*\d.*R\$\s*\d/.test(texto) &&
+      texto.endsWith("explicar como funciona a avaliação com a Dra. Amanda.")) {
+    return faixa[1] === "o lifting facial" ? "candidate_face" : "candidate_neck";
+  }
+  if (pedido === "Olá! Tenho interesse em otoplastia em adultos com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação." &&
+      conversa.slice(1,-1).every(m => /^(bom dia|boa tarde|boa noite|tudo bom|tudo bem)\s*[!.?]?$/i.test(m[5].trim())) &&
+      e[14] === "AMANDA-CONSULTA-INFO-01" && texto.includes("otoplastia") &&
+      texto.endsWith("verificar opções de horário com a equipe.")) return "candidate_ears";
+  return "review";
+}
+
+function observarCancelamentosRetomada_(planos, agora) {
+  if (!planos.length) return;
+  try {
+    const arquivo = SpreadsheetApp.openById(CONFIG.spreadsheetId);
+    function ler(nome, colunas) {
+      const aba = arquivo.getSheetByName(nome);
+      const n = aba.getLastRow() - 1;
+      if (n < 0) throw Error("missing_schema");
+      return n ? aba.getRange(2,1,n,colunas).getValues() : [];
+    }
+    const fontes = {
+      mensagens: ler(RETOMADAS_CONFIG.planilhaMensagens,13),
+      eventos: ler("_WHATSAPP_OPERACAO_EVENTOS",21),
+      crm: ler("_CRM_OPORTUNIDADES",11),
+      compromissos: ler(RETOMADAS_CONFIG.planilhaCompromissos,12),
+      consultas: ler(RETOMADAS_CONFIG.planilhaConsultas,65),
+      escolhas: ler("_AGENDAMENTOS_PENDENTES",3),
+      humanos: ler("_WHATSAPP_ATENDIMENTO_HUMANO",3),
+    };
+    const contagem = {};
+    planos.forEach(plano => {
+      const resultado = avaliarSombraRetomada_(plano, fontes, agora);
+      contagem[resultado] = (contagem[resultado] || 0) + 1;
+    });
+    console.log(JSON.stringify({event:"bruna_followup_shadow", contagem}));
+  } catch (_) {
+    console.log(JSON.stringify({event:"bruna_followup_shadow", error:"unavailable"}));
+  }
+}
+
 function processarRetomadasAutomaticasInterno_(
   agora,
   segredo,
   propriedades,
+  sombra = [],
 ) {
   const arquivo = SpreadsheetApp.openById(CONFIG.spreadsheetId);
   const planilhaControle = obterPlanilhaControleRetomadas_(arquivo);
@@ -4251,6 +4338,17 @@ function processarRetomadasAutomaticasInterno_(
           validacao.reason,
         ]]);
       cancelados += 1;
+      if (modo === "Automático" && etapaRetomada === 1 && linha[17] === false &&
+          ["human_review_required","human_takeover_active"].includes(validacao.reason)) {
+        sombra.push({
+          telefone, ancora: messageIdBase, etapa: etapaRetomada, modo, modelo: linha[17],
+          motivo: validacao.reason,
+          suspenso: !lead || lead.status !== "Novo" || lead.neverFollowUp !== false ||
+            lead.neverBotReply !== false || lead.suspendAutomaticFollowUp !== false,
+          repetido: linhas.some((outra,i) => i !== indice &&
+            normalizarTelefoneRetomadas_(outra[2]) === telefone),
+        });
+      }
       continue;
     }
 

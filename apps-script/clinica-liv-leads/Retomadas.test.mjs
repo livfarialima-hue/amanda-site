@@ -4158,3 +4158,102 @@ test("manual draft continues after the team explained the consultation and offer
       .map(texto=>({ultimaMensagem:{direcao:"OUT", texto}}))
   ]) assert.equal(context.sugestaoManualAposOfertaRetomada_({...plan,...change}), change.sugestao ?? original);
 });
+
+test("shadow classifies four simple histories and vetoes 112 unsafe variants without sending", () => {
+  const scope = vm.createContext({ Date, Utilities: context.Utilities });
+  vm.runInContext(source, scope);
+  const now = new Date("2026-12-10T10:30:00-03:00");
+  const phone = "+5511999990001";
+  function fixture(kind, greetings) {
+    const ears = kind === "ears";
+    const topic = kind === "face" ? "o lifting facial" : "a cervicoplastia (lifting cervical)";
+    const question = ears
+      ? "Olá! Tenho interesse em otoplastia em adultos com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação."
+      : "Olá! Gostaria de uma faixa geral de valores para " + topic + " como ponto de partida.";
+    const reply = ears
+      ? "Na avaliação de otoplastia, se quiser, posso verificar opções de horário com a equipe."
+      : "Para " + topic + ", referência de R$ 1 a R$ 2. Posso explicar como funciona a avaliação com a Dra. Amanda.";
+    const texts = [question, ...greetings, reply];
+    const messages = texts.map((text,i) => {
+      const out = i === texts.length - 1;
+      return [phone,out?"OUT":"IN",new Date(+now-12*3600000+i*60000),"m"+i,out?"e"+(i-1)+":bruna":"e"+i,
+        text,3,"opp","amanda","Google Ads - Conversões",out?"bruna":"paciente","","text"];
+    });
+    const plan = { telefone:phone, ancora:messages.at(-1)[3], etapa:1, modo:"Automático", modelo:false,
+      motivo:"human_review_required", suspenso:false, repetido:false };
+    const event = ["e","e"+(texts.length-2),"opp","automatic_reply_sent","bruna","","completed","","","amanda","","","standard_reply","",
+      ears?"AMANDA-CONSULTA-INFO-01":"LIFTING-PRICE-RANGE-01","","passed","","","","snapshot"];
+    return {plan, data:{mensagens:messages,eventos:[event],crm:[["opp",phone,"","amanda","Google Ads - Conversões",3,"open","Novo","new_lead","bruna","patient"]],
+      humanos:[],compromissos:[],consultas:[],escolhas:[]},now};
+  }
+  const vetoes = [
+    x=>x.plan.suspenso=true, x=>x.plan.repetido=true, x=>x.plan.etapa=2, x=>x.plan.modelo=true,
+    x=>x.plan.ancora="changed", x=>x.plan.motivo="human_takeover_active", x=>x.plan.modo="Manual",
+    x=>x.data.humanos.push(["","",phone]), x=>x.data.escolhas.push(["","opp"]),
+    x=>x.data.consultas.push(["",phone]), x=>x.data.compromissos.push(["",phone]),
+    x=>x.data.crm[0][9]="human_team", x=>x.data.crm.push(x.data.crm[0]),
+    x=>x.data.eventos=[], x=>x.data.eventos.push(x.data.eventos[0]), x=>x.data.eventos[0][16]="review",
+    x=>x.data.eventos[0][20]="", x=>x.data.eventos[0][14]="UNKNOWN", x=>x.data.eventos[0][6]="failed",
+    x=>x.data.mensagens[0][8]="daniel", x=>x.data.mensagens[0][7]="another", x=>x.data.mensagens[0][12]="audio",
+    x=>x.data.mensagens.at(-1)[10]="unknown", x=>x.data.mensagens[0][5]+=" Não me chame",
+    x=>x.data.mensagens[0][5]+=" E para uma criança?", x=>x.data.mensagens[0][5]+=" Achei caro",
+    x=>x.now=new Date(+now+86400000), x=>x.now=new Date(+now-10*3600000),
+  ];
+  assert.equal(vetoes.length,28);
+  for (const args of [["face",[]],["neck",[]],["ears",[]],["ears",["Boa noite","Tudo bom ?"]]]) {
+    const run = x=>scope.avaliarSombraRetomada_(x.plan,x.data,x.now);
+    assert.equal(run(fixture(...args)), "candidate_"+args[0]);
+    for (const mutate of vetoes) {
+      const x=fixture(...args);
+      mutate(x);
+      assert.doesNotMatch(run(x), /^candidate_/, String(mutate));
+    }
+  }
+  const logs=[];
+  scope.console={log:s=>logs.push(s)};
+  const x=fixture("face",[]);
+  const values=Object.values(x.data);
+  const book={getSheetByName(){const rows=values.shift();return {getLastRow:()=>rows.length+1,getRange:()=>({getValues:()=>rows})}}};
+  scope.CONFIG={spreadsheetId:"test"};
+  scope.SpreadsheetApp={openById:()=>book};
+  scope.observarCancelamentosRetomada_([],now);
+  assert.equal(logs.length,0);
+  scope.observarCancelamentosRetomada_([x.plan],now);
+  scope.SpreadsheetApp={openById:()=>null};
+  scope.observarCancelamentosRetomada_([x.plan],now);
+  assert.deepEqual(logs.map(s=>JSON.parse(s)),[
+    {event:"bruna_followup_shadow",contagem:{candidate_face:1}},
+    {event:"bruna_followup_shadow",error:"unavailable"},
+  ]);
+});
+
+test("shadow source failure happens after cancellation and unlock, never retries or sends", () => {
+  const calls = [];
+  const now = new Date();
+  const phone = "+5511999990001";
+  const row = ["plan",now,phone,"anchor",1,"10:30","Novo","","draft","Automático","Programada",now,"","","","","",false];
+  const sheet = {getLastRow:()=>2,getRange:()=>({getValues:()=>[row],
+    setValues:values=>calls.push(values[0][0])})};
+  let open=0;
+  const scope = vm.createContext({
+    Date, CONFIG:{spreadsheetId:"test"},
+    PropertiesService:{getScriptProperties:()=>({getProperty:()=>"true"})},
+    LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>calls.push("unlock")})},
+    SpreadsheetApp:{openById:()=>{if(++open>1) throw Error("private");return {getSheetByName:()=>sheet};}},
+    console:{log:s=>calls.push(JSON.parse(s).error)},
+  });
+  vm.runInContext(source,scope);
+  Object.assign(scope,{
+    estaNoHorarioRetomadasAutomaticas_:()=>true,
+    obterPlanilhaControleRetomadas_:()=>sheet,
+    carregarLeadsRetomadas_:()=>({[phone]:{status:"Novo"}}),
+    carregarConversasRetomadas_:()=>({}),carregarAtendimentosHumanosRetomadas_:()=>({}),
+    obterConfiguracaoRetomadasAutomaticasPorModelo_:()=>({active:false}),
+    validarRetomadaAutomatica_:()=>({ok:false,reason:"human_review_required"}),
+    enviarRetomadaAutomatica_:()=>assert.fail("transport called"),
+  });
+  const outcome=scope.processarRetomadasAutomaticas();
+  assert.equal(outcome.sent,0);
+  assert.equal(outcome.cancelled,1);
+  assert.deepEqual(calls,["Cancelada — human_review_required","unlock","unavailable"]);
+});
