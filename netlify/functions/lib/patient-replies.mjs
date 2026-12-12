@@ -200,6 +200,7 @@ export function buildCampaignReferenceExplanationReply({
 export function buildMarketingPrefilledOpeningReply({
   patientName,
   procedure,
+  currentText = "",
   introduceBruna = true,
   conversionExperienceEnabled = false,
 }) {
@@ -208,6 +209,14 @@ export function buildMarketingPrefilledOpeningReply({
   const introduction = introduceBruna
     ? `${greeting(patientName)} ${BRUNA_INTRODUCTION}`
     : "Claro.";
+  const asksAboutEvaluation = /\bcomo (?:funciona|é|seria) (?:a |uma )?(?:avaliação|consulta)\b/iu.test(currentText);
+  if (asksAboutEvaluation && ["lifting_cervical", "lifting_facial", "otoplastia"].includes(procedure)) {
+    const explanation = procedureOpeningMicrovalue(procedure);
+    const question = introduceBruna && !hasUsableName
+      ? "Como posso te chamar?"
+      : "O que você gostaria de esclarecer na avaliação?";
+    return `${introduction} ${explanation} ${question}`;
+  }
   const microvalue = conversionExperienceEnabled && SENSITIVE_PROCEDURES.has(procedure)
     ? procedureOpeningMicrovalue(procedure)
     : "";

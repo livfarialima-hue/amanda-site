@@ -2786,6 +2786,7 @@ async function completeOpenAIActive({
             procedure: plan?.procedure || input.procedure || "",
             replyCode: "MARKETING-PREFILL-OPENING-01",
             suggestedReply: buildMarketingPrefilledOpeningReply({
+              currentText: input.text,
               patientName: input.patientProfileName,
               procedure: plan?.procedure || input.procedure || "",
               introduceBruna,

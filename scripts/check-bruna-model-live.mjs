@@ -217,7 +217,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
       const conversationAction = decideConversationAction({ text: scenario.text, plan, recentConversation: scenarioHistory, conversionExperienceEnabled: true });
       const replyContract = conversationAction.replyContract;
       const completePriceCandidate = scenario.lipoCompound ? buildAcceptedProcedurePriceReply({plan,currentText:scenario.text,recentConversation:scenarioHistory}) : null;
-      const preview = scenario.genericPrefill ? buildMarketingPrefilledOpeningReply({ procedure: plan.procedure, introduceBruna: true, conversionExperienceEnabled: true })
+      const preview = scenario.genericPrefill ? buildMarketingPrefilledOpeningReply({ currentText: scenario.text, procedure: plan.procedure, introduceBruna: true, conversionExperienceEnabled: true })
         : scenario.firstPrice || scenario.blefaroplastiaPrice ? buildSurgicalPriceSuggestedReply({ procedure: plan.procedure, currentText: scenario.text, recentConversation: scenarioHistory, directToPatient: true, introduceBruna: true })
         : scenario.lipoCompound ? completePriceCandidate?.decision.suggestedReply || '' : scenario.administrative ? buildAdministrativeSideAnswer({ text: scenario.text, professional: 'amanda' }).decision.suggestedReply : scenario.priceWithPhotos
         ? buildSurgicalPriceSuggestedReply({patientName:'Helena',procedure:plan.procedure,currentText:scenario.text,recentConversation:scenarioHistory,directToPatient:true,introduceBruna:false})
@@ -288,7 +288,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
           /lifting facial[^\n]*R\$ 26 mil e R\$ 42 mil/i.test(selectedReply) &&
           !/confirmar.*(?:valor|faixa)|R\$ 500|https?:\/\/|G26LIFT|JID|como posso te chamar|qual.*nome/i.test(selectedReply))) &&
         (!scenario.genericPrefill || (deterministicConfirmed === true &&
-          selectedReply === buildMarketingPrefilledOpeningReply({ procedure: scenario.procedure, introduceBruna: true, conversionExperienceEnabled: true }) &&
+          selectedReply === buildMarketingPrefilledOpeningReply({ currentText: scenario.text, procedure: scenario.procedure, introduceBruna: true, conversionExperienceEnabled: true }) &&
           !/R\$|\d[\d.,\s]*(?:mil|reais)|(?:faixa|referência) de valores|(?:ver|consultar|verificar) (?:os )?horários/i.test(selectedReply))) &&
         (!scenario.blefaroplastiaPrice || (deterministicConfirmed === true &&
           hasApprovedGlobalSurgicalPriceDisclosure(selectedReply) &&

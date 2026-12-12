@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "changeId": "BRUNA-RETORNO-EXAMES-DANIEL",
-  "title": "Encaminhar dúvida sobre exames e preferência de dia do retorno",
+  "changeId": "BRUNA-RETORNO-E-AVALIACAO",
+  "title": "Retorno com exames do Dr. Daniel e explicação inicial da avaliação da Dra. Amanda",
   "status": "tested_local",
   "baseCommit": "2e2311d39947943dd84d4898c75d54c45195898b",
   "authorization": {
@@ -17,13 +17,16 @@
   "scope": {
     "contracts": [
       "change-governance",
-      "bruna-conversation-safety"
+      "bruna-conversation-safety",
+      "bruna-model-runtime"
     ],
     "files": [
       "ops/CHANGE-CANDIDATE.json",
       "netlify/functions/lib/patient-replies.mjs",
       "netlify/functions/lib/price-holding-webhook.test.mjs",
-      "netlify/functions/ycloud-webhook.mjs"
+      "netlify/functions/ycloud-webhook.mjs",
+      "netlify/functions/lib/patient-replies.test.mjs",
+      "scripts/check-bruna-model-live.mjs"
     ]
   },
   "impact": {
@@ -60,7 +63,12 @@
       "netlify/functions/scheduled-followup.mjs",
       "netlify/functions/lib/bruna-policy/procedure-answers.json",
       "netlify/functions/lib/procedure-answers.mjs",
-      "netlify/functions/lib/procedure-answers.test.mjs"
+      "netlify/functions/lib/procedure-answers.test.mjs",
+      "netlify/functions/lib/scheduled-followup-context-review.mjs",
+      "netlify/functions/classify-leads-background.mjs",
+      "netlify.toml",
+      "scripts/check-bruna-model-live.mjs",
+      "netlify/functions/classify-leads.mjs"
     ],
     "preservedInvariants": [
       "Fontes e textos aprovados, 43 respostas da equipe, posse humana, limites de CTA, redação e verificador em sombra."
@@ -70,11 +78,17 @@
         "contract": "bruna-conversation-safety",
         "system": "LEADS",
         "reference": "Primeira avaliação da amostra semanal: retorno e exames do Dr. Daniel. Correção especificada por Daniel neste chat."
+      },
+      {
+        "contract": "bruna-model-runtime",
+        "system": "Netlify e LEADS",
+        "reference": "Produção 75ff805f. Em 12/12, a abertura de cervicoplastia pediu o nome sem explicar a avaliação."
       }
     ]
   },
   "verification": {
     "status": "passed_local",
+    "comparison": "2.662 testes aprovados. 15 casos dirigidos de retorno com exames. Três aberturas de avaliação reproduzidas com uma saída por webhook simulado. Modelo hospedado pendente.",
     "commands": [
       "git diff --check",
       "npm.cmd run architecture:check",
@@ -106,9 +120,11 @@
       "node --test netlify/functions/lib/protected-facts.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs",
       "node --test netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
       "node --test netlify/functions/lib/procedure-answers.test.mjs",
-      "node --test netlify/functions/lib/professional-fact-review.test.mjs"
-    ],
-    "comparison": "15 casos no webhook com integrações simuladas e 2659 testes locais aprovados. Retorno já marcado dispensa nova pergunta de agenda. Alerta aceito antes da resposta, aproveitamento do dia no contexto do profissional e manutenção do controle humano."
+      "node --test netlify/functions/lib/professional-fact-review.test.mjs",
+      "node --test netlify/functions/lib/bruna-sol61.integration.test.mjs",
+      "node --test scripts/check-bruna-model-live.test.mjs",
+      "node --test netlify/functions/lib/bruna-runtime.test.mjs"
+    ]
   },
   "externalChecksPending": [
     "Revisão do candidato pelo usuário antes de publicar."

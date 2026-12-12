@@ -211,6 +211,26 @@ test("does not invent insurance guidance for another or unknown procedure", () =
   );
 });
 
+for (const [procedure, detail] of [
+  ["lifting_cervical", /contorno do pescoço/],
+  ["lifting_facial", /rosto e o pescoço/],
+  ["otoplastia", /dobras e assimetrias de cada orelha/],
+]) {
+  test(`evaluation prefill explains ${procedure} before asking one question`, () => {
+    for (const patientName of ["", "Carla"]) {
+      const reply = buildMarketingPrefilledOpeningReply({
+        currentText: "Gostaria de entender melhor como funciona a avaliação.",
+        patientName, procedure, conversionExperienceEnabled: true,
+      });
+      assert.match(reply, detail);
+      assert.ok(reply.indexOf("?") > reply.search(detail));
+      assert.equal(reply.split("?").length, 2);
+      assert.equal(reply.includes("Como posso te chamar?"), !patientName);
+      assert.doesNotMatch(reply, /R\$|horário|agendar|principal dúvida|assistente virtual/i);
+    }
+  });
+}
+
 test("opens a prefilled site inquiry without assuming scheduling intent", () => {
   const reply = buildMarketingPrefilledOpeningReply({
     patientName: "Fabrícia Silva",
