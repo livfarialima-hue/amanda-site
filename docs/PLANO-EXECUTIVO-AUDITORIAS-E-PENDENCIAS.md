@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Aníbal · reconciliação de reserva existente · 12/12/2026
+
+Operação administrativa em `scripts/anibal-calendar.mjs`. O conector lê a LEADS e o Calendar. Conferir os três módulos da versão vigente e usar o adaptador com o escopo de ConsultasSync, OpportunityStore e LembretesConsultas conforme AnibalCalendar.test.mjs. Revisar o diálogo até o último evento e exigir aceite, confirmação da equipe e prova do vínculo com a reserva. Primeiro nome isolado exige confirmação humana. O caso suportado é a primeira consulta presencial da Amanda na Sala 1, de uma hora, fora da grade e antes da janela de lembrete. Divergências ficam para a equipe.
+
+Reler as fontes completas, conferir cabeçalhos, células livres, fórmulas, preferências e revisão antes do lote. Executar buildBatch uma vez via Sheets, com a chave de unicidade no mesmo lote. Calendar somente leitura. Após sucesso ou erro, reler as duas fontes e exigir uma consulta vinculada, agenda visível, seleções encerradas e zero novas escritas. Usar auditReminder sem envio. Sem acesso ao adaptador ou com dados parciais, sinalizar a pendência. Monitorar o recibo natural em D-1, sem disparar outro lembrete.
+
 ## Google Ads · cobertura e interação · 12/12/2026
 
 Apps Script v174 e v175, commits 28881bca e 0b90dd32, e script 12117745 salvo e relido. Coortes de 7, 30 e 90 dias reconciliadas nas duas abas. De 12/11 a 11/12, 26 processados, 22 Novo, quatro qualificados ou posteriores e uma consulta realizada registrada. A leitura anterior confundia saída de Novo com processamento. Contagens de interação podem se sobrepor. Não houve mudança de fase, atendimento, conversão ou mídia.

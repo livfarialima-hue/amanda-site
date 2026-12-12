@@ -843,6 +843,7 @@
         "apps-script/clinica-liv-leads/LembretesConsultas.gs"
       ],
       "coveredPaths": [
+        "apps-script/clinica-liv-leads/AnibalCalendar.test.mjs",
         "apps-script/clinica-liv-leads/BusinessMilestones.gs",
         "apps-script/clinica-liv-leads/BusinessMilestones.test.mjs",
         "apps-script/clinica-liv-leads/CentralAtendimento.gs",
@@ -909,7 +910,8 @@
         "netlify/functions/lib/whatsapp-automation.mjs",
         "netlify/functions/lib/whatsapp-automation.test.mjs",
         "netlify/functions/scheduled-followup.mjs",
-        "netlify/functions/ycloud-webhook.mjs"
+        "netlify/functions/ycloud-webhook.mjs",
+        "scripts/anibal-calendar.mjs"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/BusinessMilestones.test.mjs",
