@@ -27,6 +27,12 @@ function eventHash(eventId) {
     .digest("hex");
 }
 
+export function humanEchoKey(phone, messageId) {
+  // Separate namespace from patient intake. Do not retain the phone or WAMID
+  // in the terminal receipt.
+  return "echo-" + createHash("sha256").update(JSON.stringify([phone, messageId])).digest("hex");
+}
+
 function contentReceipt(rawBody) {
   try {
     const payload = JSON.parse(rawBody);
@@ -188,6 +194,7 @@ function normalizedPending(value) {
   return {
     version: 1,
     primaryIntake: value.primaryIntake === true,
+    ...(value.humanEcho ? { humanEcho: value.humanEcho } : {}),
     status: ["pending", "processing"].includes(value.status)
       ? value.status
       : "pending",
@@ -217,6 +224,7 @@ export async function registerInboundRecovery(
     contentType,
     origin,
     primaryIntake = false,
+    humanEcho,
   },
   {
     getStoreImpl = getStore,
@@ -227,6 +235,7 @@ export async function registerInboundRecovery(
   const normalized = normalizedPending({
     status: "pending",
     primaryIntake,
+    humanEcho,
     eventId,
     phone,
     rawBody,
@@ -410,6 +419,22 @@ export async function completeInboundRecovery(
   } catch {
     return { status: "failed" };
   }
+}
+
+// A later Sheets timeout must not restart a booking that already finished.
+// Only the current worker may checkpoint, and only in the pending record.
+export async function checkpointEchoAppointment(job, result, { getStoreImpl = getStore } = {}) {
+  if (!job?.humanEcho?.appointment || !job.queueKey || !job.claimToken) return false;
+  const store = recoveryStore(getStoreImpl);
+  const entry = await store.getWithMetadata(job.queueKey, { type: "json", consistency: "strong" });
+  if (!entry?.etag || entry.data?.claimToken !== job.claimToken) return false;
+  const write = await store.setJSON(job.queueKey, {
+    ...entry.data,
+    humanEcho: { ...entry.data.humanEcho, result: {
+      appointmentId: result.appointmentId || "", status: result.status,
+    } },
+  }, { onlyIfMatch: entry.etag });
+  return write.modified;
 }
 
 export async function rescheduleInboundRecovery(

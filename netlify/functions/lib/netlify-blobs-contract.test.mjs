@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createHmac } from "node:crypto";
+import { handleYCloudWebhook, humanControlActiveToday } from "../ycloud-webhook.mjs";
+import { markHumanTakeover, getHumanResumeControl } from "./human-resume-queue.mjs";
+import { appendConversationTurn } from "./conversation-memory.mjs";
+import { ensureReviewAlertSuggestion } from "./ycloud-review-alert.mjs";
 import { getStore } from "@netlify/blobs";
 import {
   registerInboundRecovery,
+  checkpointEchoAppointment,
   claimDueInboundRecoveries,
   rescheduleInboundRecovery,
   completeInboundRecovery,
@@ -89,6 +95,169 @@ function recoverableMessage(type, overrides = {}) {
       ...(type === "text" ? { text: { body: "Quero saber sobre lifting cervical." } } : { errors: [{ code: "131060" }] }),
       ...overrides } });
 }
+
+function echoFixture(t, text = "Vou confirmar com a equipe e retorno por aqui.") {
+  const { getStoreImpl } = transportStore();
+  const now = Date.parse("2026-10-14T19:00:01Z");
+  const settings = {
+    WHATSAPP_INBOUND_BACKGROUND_ENABLED: "true", WHATSAPP_AUTOMATION_MODE: "active",
+    YCLOUD_WEBHOOK_SECRET: "synthetic", GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic",
+    GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.test/",
+  };
+  for (const [key, value] of Object.entries(settings)) {
+    const old = process.env[key];
+    process.env[key] = value;
+    t.after(() => { if (old === undefined) delete process.env[key]; else process.env[key] = old; });
+  }
+  const at = new Date(now - 1000).toISOString();
+  const payload = { type: "whatsapp.smb.message.echoes", id: "synthetic-echo", createTime: at,
+    whatsappMessage: { type: "text", text: { body: text }, from: "+5511900000001", to: incoming.phone,
+      wamid: "wamid.synthetic-echo", sendTime: at } };
+  const request = () => {
+    const body = JSON.stringify(payload);
+    const sig = createHmac("sha256", settings.YCLOUD_WEBHOOK_SECRET).update("1." + body).digest("hex");
+    return new Request("https://example.test/api/ycloud/webhook", { method: "POST", body,
+      headers: { "YCloud-Signature": "t=1,s=" + sig, "X-LIV-Durable-Retry": "1" } });
+  };
+  const calls = [], other = [], history = [];
+  const state = { dispatches: 0, pauses: 0, failures: 0 };
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (String(url) !== settings.GOOGLE_SHEETS_WEBHOOK_URL) {
+      other.push(String(url)); throw new Error("unexpected network");
+    }
+    const body = JSON.parse(options.body);
+    calls.push(body);
+    if (body.action === "mark_human_takeover" && state.failures-- > 0) {
+      throw new DOMException("timeout", "AbortError");
+    }
+    return Response.json({ ok: true, marked: true, created: false, reserved: true,
+      appointmentId: body.appointment?.appointmentId, calendarSynced: true });
+  });
+  const deps = {
+    getHumanResumeControlImpl: phone => getHumanResumeControl(phone, { getStoreImpl }),
+    markHumanTakeoverImpl: input => { state.pauses++; return markHumanTakeover(input, { getStoreImpl, now }); },
+    appendConversationTurnImpl: async input => {
+      const result = await appendConversationTurn(input, { getStoreImpl, now });
+      history.push(result);
+      return result;
+    },
+    queueConversationArchiveImpl: async () => ({ status: "queued" }),
+    registerInboundRecoveryImpl: (input, opts) => registerInboundRecovery(input, { getStoreImpl, now, ...opts }),
+    dispatchInboundRecoveryImpl: async () => { state.dispatches++; return { status: "dispatch_failed" }; },
+  };
+  const intake = (overrides = {}, context = {}) => handleYCloudWebhook(request(), context, { ...deps, ...overrides });
+  const claim = async (offset = 0) => (await claimDueInboundRecoveries({ getStoreImpl, now: now + offset })).jobs;
+  const processJob = (job, overrides) => processInboundRecoveryJob(job, {
+    now, processImpl: (req, ctx) => handleYCloudWebhook(req, ctx, deps),
+    getLatestInboundReplyMarkerImpl: () => assert.fail("echo is not a patient message"),
+    completeInboundRecoveryImpl: (j, opts) => completeInboundRecovery(j, { getStoreImpl, now, ...opts }),
+    rescheduleInboundRecoveryImpl: (j, opts) => rescheduleInboundRecovery(j, { getStoreImpl, now, ...opts }),
+    checkpointEchoAppointmentImpl: (j, r) => checkpointEchoAppointment(j, r, { getStoreImpl }),
+    ...overrides,
+  });
+  return { intake, claim, processJob, calls, other, state, history, getStoreImpl, now, payload };
+}
+
+test("concurrent signed echoes pause the bot, record one turn and survive a failed dispatch without sending", async t => {
+  const f = echoFixture(t);
+  const responses = await Promise.all([f.intake(), f.intake()]);
+  assert.deepEqual(responses.map(r => r.status), [202, 202]);
+  assert.equal(f.state.dispatches, 1);
+  assert.deepEqual(f.calls, []);
+  assert.equal(f.history.at(-1).historyAfter.length, 1);
+  const control = await getHumanResumeControl(incoming.phone, { getStoreImpl: f.getStoreImpl });
+  assert.equal(humanControlActiveToday(control, f.now), true);
+  assert.equal(humanControlActiveToday(control, Date.parse("2026-10-15T02:59Z")), true);
+  assert.equal(humanControlActiveToday(control, Date.parse("2026-10-15T03:00Z")), false);
+  assert.equal(humanControlActiveToday({ ...control, status: "bruna_resumed" }, f.now), false);
+  const jobs = (await Promise.all([f.claim(), f.claim()])).flat();
+  assert.equal(jobs.length, 1);
+  assert.equal(jobs[0].humanEcho.appointment, null);
+  assert.equal((await f.processJob(jobs[0])).status, "completed");
+  assert.equal(f.state.pauses, 2);
+  assert.equal(f.history.length, 2);
+  assert.equal((await f.intake()).status, 200);
+  assert.equal(f.calls.filter(c => c.action === "mark_human_takeover").length, 1);
+  assert.equal(f.calls.filter(c => ["append_lead", "reserve_appointment_slot"].includes(c.action)).length, 0);
+  assert.deepEqual(await f.claim(), []);
+  assert.deepEqual(f.other, []);
+});
+
+test("no positive acknowledgement without pause, memory, archive and conditional storage", async t => {
+  const f = echoFixture(t);
+  for (const key of ["markHumanTakeoverImpl", "appendConversationTurnImpl",
+    "queueConversationArchiveImpl", "registerInboundRecoveryImpl"]) {
+    const response = await f.intake({ [key]: async () => ({ status: "failed" }) });
+    assert.equal(response.status, 503, key);
+  }
+  assert.equal(f.state.dispatches, 0);
+  assert.deepEqual(await f.claim(), []);
+  assert.deepEqual(f.calls, []);
+});
+
+const receiptText = "Comprovante de Agendamento:\nNome: Paciente Sintetica\nData: 21/10/2026\nHorário: 10:00\nMédico: Dra. Amanda\nEndereço: Rua Pais Leme, 215";
+test("receipt is reserved once before takeover and checkpointed across a Sheets timeout", async t => {
+  const f = echoFixture(t, receiptText);
+  f.state.failures = 1;
+  assert.equal((await f.intake()).status, 202);
+  assert.deepEqual(f.calls, []);
+  const [first] = await f.claim();
+  assert.equal(first.humanEcho.structured, true);
+  assert.equal((await f.processJob(first)).status, "rescheduled");
+  assert.deepEqual(f.calls.map(c => c.action), ["reserve_appointment_slot", "mark_human_takeover"]);
+  assert.equal(f.calls[0].appointment.appointmentId, "manual-wamid.synthetic-echo");
+  assert.equal((await f.intake()).status, 202);
+  assert.deepEqual(await f.claim(59999), []);
+  const [second] = await f.claim(60000);
+  assert.equal(second.humanEcho.result.status, "completed");
+  assert.equal(await checkpointEchoAppointment(first, { status: "stale" }, { getStoreImpl: f.getStoreImpl }), false);
+  assert.equal((await f.processJob(second)).status, "completed");
+  assert.equal(f.calls.filter(c => c.action === "reserve_appointment_slot").length, 1);
+  assert.equal(f.calls.filter(c => c.action === "mark_human_takeover").length, 2);
+  assert.deepEqual(f.other, []);
+});
+
+test("remote context survives the queue and cannot become an in-person reservation", async t => {
+  const f = echoFixture(t, receiptText);
+  await f.intake({ appendConversationTurnImpl: async turn => ({ status: "completed",
+    historyAfter: [{ role: "user", text: "Preciso de teleconsulta." }, turn] }) });
+  const [job] = await f.claim();
+  assert.equal((await f.processJob(job)).status, "completed");
+  assert.equal(f.calls.some(c => c.action === "reserve_appointment_slot"), false);
+  assert.deepEqual(f.other, []);
+});
+
+test("an older echo still reaches history but cannot roll back a more recent human interaction", async t => {
+  const f = echoFixture(t);
+  await f.intake();
+  const [job] = await f.claim();
+  await markHumanTakeover({ phone: incoming.phone, eventId: "later-human", at: new Date(f.now).toISOString() },
+    { getStoreImpl: f.getStoreImpl, now: f.now });
+  assert.equal((await f.processJob(job)).status, "completed");
+  assert.equal(f.calls.filter(c => c.action === "mark_human_takeover").length, 1);
+  assert.equal(f.calls.some(c => c.action === "touch_appointment"), false);
+  const control = await getHumanResumeControl(incoming.phone, { getStoreImpl: f.getStoreImpl });
+  assert.equal(control.generation, "later-human");
+  assert.deepEqual(f.other, []);
+});
+
+test("failed or expired team echoes trigger internal review only, with no patient reply suggestion", async t => {
+  const f = echoFixture(t);
+  await f.intake();
+  const [job] = await f.claim();
+  const alerts = [];
+  const capture = async input => { alerts.push(input); return { status: "completed" }; };
+  const result = await f.processJob(job, { now: f.now + 86400000,
+    sendReviewAlertEmailCopyImpl: capture, sendYCloudReviewAlertImpl: capture });
+  assert.equal(result.status, "alerted");
+  assert.equal(alerts.length, 2);
+  assert.equal(alerts[0].patientPhone, incoming.phone);
+  assert.equal(alerts[0].from, f.payload.whatsappMessage.from);
+  assert.match(alerts[0].messageText, /Não reenviar/);
+  assert.equal(ensureReviewAlertSuggestion(alerts[1]), alerts[0].messageText);
+  assert.doesNotMatch(alerts[0].messageText, /Olá|Sugestão/);
+  assert.deepEqual(f.calls, []);
+});
 
 for (const [envelope, overrides] of [
   ["canonical", {}],

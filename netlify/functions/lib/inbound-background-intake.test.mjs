@@ -416,8 +416,8 @@ test('an ignored transcribed voice retains audio provenance for subsequent turns
   assert.equal(memory.source,'patient');assert.equal(body.appointmentReplySyncStatus,'not_detected');
 });
 
-test('human context is retained before a failed secondary Sheets write', async t => {
-  setup(t);const order=[];
+test('direct mode retains human context before a failed secondary Sheets write', async t => {
+  setup(t, { WHATSAPP_INBOUND_BACKGROUND_ENABLED: "false" });const order=[];
   t.mock.method(globalThis,'fetch',async()=>{order.push('sheets');return Response.json({ok:false,error:'synthetic_unavailable'},{status:503});});
   const echo={id:'synthetic-human-context',type:'whatsapp.smb.message.echoes',createTime:payload.createTime,
     whatsappMessage:{id:'synthetic-human-message',type:'text',from:'+5511900000001',to:'+5511900000000',sendTime:payload.createTime,text:{body:'Pode deixar, já enviei o endereço.'}}};
@@ -426,6 +426,68 @@ test('human context is retained before a failed secondary Sheets write', async t
     appendConversationTurnImpl:async turn=>{order.push('memory');assert.equal(turn.source,'human');assert.equal(turn.text,echo.whatsappMessage.text.body);return {status:'completed',historyAfter:[turn]};},
   }));
   assert.equal(response.status,502);assert.deepEqual(order.slice(0,3),['pause','memory','sheets']);
+});
+
+test("patient arriving before the echo reaches Sheets stays with the team", async t => {
+  setup(t);
+  const destinations = [];
+  t.mock.method(globalThis, "fetch", async url => {
+    destinations.push(String(url));
+    return Response.json({ ok: true, inserted: true, routed: true, professional: "amanda",
+      routeStatus: "resolved", opportunityId: "synthetic", humanTakeoverToday: false,
+      patientRelationship: { found: false } });
+  });
+  const response = await handleYCloudWebhook(request(), { livInboundBackground: true }, dependencies({
+    getHumanResumeControlImpl: async () => ({ status: "human_active", generation: "team-1",
+      lastHumanAt: new Date().toISOString() }),
+  }));
+  const result = await response.json();
+  assert.equal(result.humanTakeoverToday, true);
+  assert.equal(result.aiActiveQueued, false);
+  assert.equal(result.automation.route, "human_takeover_active");
+  assert.ok(destinations.every(url => url === "https://sheets.test/webhook"));
+});
+
+test("echo acknowledges before dispatch and survives a 28 second Sheets write in the worker", async t => {
+  setup(t);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let job, dispatch, started;
+  const startedPromise = new Promise(resolve => { started = resolve; });
+  const order = [];
+  const echo = { id: "synthetic-human", type: "whatsapp.smb.message.echoes", createTime: payload.createTime,
+    whatsappMessage: { id: "synthetic-message", type: "text", from: "+5511900000001", to: "+5511900000000",
+      sendTime: payload.createTime, text: { body: "Já enviei o endereço." } } };
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(String(url), "https://sheets.test/webhook");
+    if (JSON.parse(options.body).action === "mark_human_takeover") {
+      order.push("sheets");
+      started();
+      await new Promise((resolve, reject) => {
+        options.signal.addEventListener("abort", () => reject(new DOMException("timeout", "AbortError")));
+        setTimeout(resolve, 28000);
+      });
+    }
+    return Response.json({ ok: true, marked: true });
+  });
+  const intake = await handleYCloudWebhook(request(echo), { waitUntil: p => { dispatch = p; } }, dependencies({
+    markHumanTakeoverImpl: async () => { order.push("pause"); return { status: "completed" }; },
+    appendConversationTurnImpl: async turn => { order.push("memory"); return { status: "completed", historyAfter: [turn] }; },
+    registerInboundRecoveryImpl: async input => { order.push("store"); job = input; return { status: "completed" }; },
+    dispatchInboundRecoveryImpl: () => new Promise(resolve => setTimeout(resolve, 100)),
+  }));
+  assert.equal(intake.status, 202);
+  assert.deepEqual(order, ["pause", "memory", "store"]);
+  t.mock.timers.tick(100);
+  await dispatch;
+  const pending = processInboundRecoveryJob({ ...job, attempts: 1 }, {
+    now: Date.parse(payload.createTime),
+    completeInboundRecoveryImpl: async () => ({ status: "completed" }),
+    rescheduleInboundRecoveryImpl: async () => assert.fail("28 seconds fits the worker budget"),
+  });
+  await startedPromise;
+  t.mock.timers.tick(28000);
+  assert.equal((await pending).status, "completed");
+  assert.deepEqual(order, ["pause", "memory", "store", "sheets"]);
 });
 
 test('failed human memory remains retryable before secondary writes', async t => {

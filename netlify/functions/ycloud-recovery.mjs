@@ -4,6 +4,7 @@ import { dispatchInboundRecovery } from "./lib/inbound-recovery-dispatch.mjs";
 export { dispatchInboundRecovery } from "./lib/inbound-recovery-dispatch.mjs";
 import {
   claimDueInboundRecoveries,
+  checkpointEchoAppointment,
   completeInboundRecovery,
   rescheduleInboundRecovery,
 } from "./lib/inbound-recovery.mjs";
@@ -29,6 +30,7 @@ export function inboundRecoveryReplayBlockReason(job, now = Date.now()) {
   if (Number(job.attempts) > MAX_RECOVERY_ATTEMPTS) return "attempt_limit_exceeded";
   const payload = parsePayload(job.rawBody);
   const sentAt = Date.parse(payload?.whatsappInboundMessage?.sendTime ||
+    payload?.whatsappMessage?.sendTime ||
     payload?.createTime || job.createdAt || "");
   if (!Number.isFinite(sentAt)) return "inbound_time_unknown";
   if (sentAt > now + 60_000) return "inbound_time_in_future";
@@ -45,6 +47,17 @@ function parsePayload(rawBody) {
 
 function recoveryAlert(job, reason) {
   const payload = parsePayload(job.rawBody);
+  if (job.humanEcho) {
+    return {
+      from: String(payload?.whatsappMessage?.from || ""),
+      eventId: `${job.eventId}-echo-review`,
+      patientPhone: job.phone,
+      patientName: "",
+      messageText: "Conferência interna da LEADS. A equipe já enviou a mensagem no WhatsApp. " +
+        "Verificar o registro do atendimento humano e a agenda antes de qualquer ação. " +
+        "SEM SUGESTÃO PRONTA. Não reenviar a mensagem.",
+    };
+  }
   const message = payload?.whatsappInboundMessage || {};
   const patientName = String(message.customerProfile?.name || "").trim();
   const greeting = patientName
@@ -77,6 +90,7 @@ export async function processInboundRecoveryJob(
   job,
   {
     processImpl = processYCloudWebhook,
+    checkpointEchoAppointmentImpl = checkpointEchoAppointment,
     getLatestInboundReplyMarkerImpl = getLatestInboundReplyMarker,
     completeInboundRecoveryImpl = completeInboundRecovery,
     rescheduleInboundRecoveryImpl = rescheduleInboundRecovery,
@@ -85,11 +99,11 @@ export async function processInboundRecoveryJob(
     now = Date.now(),
   } = {},
 ) {
-  const latest = await getLatestInboundReplyMarkerImpl({
+  const latest = job.humanEcho ? null : await getLatestInboundReplyMarkerImpl({
     phone: job.phone,
   });
   if (
-    job.primaryIntake !== true &&
+    !job.humanEcho && job.primaryIntake !== true &&
     latest.status === "completed" &&
     latest.found &&
     latest.eventId !== String(job.eventId)
@@ -120,7 +134,11 @@ export async function processInboundRecoveryJob(
         },
         body: job.rawBody,
       }),
-      { livInboundBackground: true },
+      { livInboundBackground: true, ...(job.humanEcho ? {
+        livHumanEcho: job.humanEcho,
+        livHumanEchoKey: job.eventId,
+        checkpointAppointment: result => checkpointEchoAppointmentImpl(job, result),
+      } : {}) },
     );
     try {
       body = response ? await response.clone().json() : null;
@@ -135,13 +153,13 @@ export async function processInboundRecoveryJob(
   const completed = Boolean(
     response?.ok &&
     body &&
-    body?.leadRecorded !== false &&
+    (job.humanEcho ? body.humanTakeoverRecorded === true : body.leadRecorded !== false) &&
     body?.automaticWorkFinished === true &&
     !["failed", "deferred"].includes(activeStatus),
   );
   if (completed) {
     const completion = await completeInboundRecoveryImpl(job, {
-      outcome: body?.humanTakeoverToday
+      outcome: job.humanEcho ? "human_echo_recorded" : body?.humanTakeoverToday
         ? "human_takeover"
         : "processed",
     });
@@ -176,7 +194,7 @@ export async function processInboundRecoveryJob(
   });
   if (email?.status === "completed") {
     const completion = await completeInboundRecoveryImpl(job, {
-      outcome: "human_alerted_by_email_after_lead_failure",
+      outcome: job.humanEcho ? "human_echo_review" : "human_alerted_by_email_after_lead_failure",
     });
     return {
       status: completion?.status === "completed"

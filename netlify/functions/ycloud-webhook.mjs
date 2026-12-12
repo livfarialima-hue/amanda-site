@@ -223,6 +223,7 @@ import {
 import {
   completeInboundRecovery,
   registerInboundRecovery,
+  humanEchoKey,
   settleDeferredInboundRecovery,
   shouldAwaitActiveReplyBeforeAcknowledgement,
   shouldCompleteInboundRecovery,
@@ -1164,13 +1165,17 @@ export async function deliverLead(
   });
 }
 
-async function recordHumanTakeover(takeover) {
+async function recordHumanTakeover(takeover, background = false) {
   const result = await deliverSheetsAction(
     "mark_human_takeover",
     { takeover },
+    background ? { timeoutMs: 45_000 } : undefined,
   );
 
   if (!result.ok) return result;
+  if (background && result.responseData?.marked !== true) {
+    return deliveryResult(false, result.httpStatus, "unconfirmed_response");
+  }
 
   return deliveryResult(true, result.httpStatus, "none", {
     marked: result.responseData?.marked === true,
@@ -4083,6 +4088,14 @@ async function sendCurrentInboundReply({
   return result;
 }
 
+export function humanControlActiveToday(control, now = new Date()) {
+  if (!["human_active", "waiting_human"].includes(control?.status)) return false;
+  const at = Date.parse(control.lastHumanAt);
+  if (!Number.isFinite(at)) return false;
+  const day = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" });
+  return day.format(at) === day.format(now);
+}
+
 export async function handleYCloudWebhook(
   request,
   context,
@@ -4096,6 +4109,7 @@ export async function handleYCloudWebhook(
     dispatchInboundRecoveryImpl = dispatchInboundRecovery,
     transcribeYCloudAudioImpl = transcribeYCloudAudio,
     markHumanTakeoverImpl = markHumanTakeover,
+    getHumanResumeControlImpl = getHumanResumeControl,
     queueConversationArchiveImpl = queueConversationArchive,
   } = {},
 ) {
@@ -4140,6 +4154,7 @@ export async function handleYCloudWebhook(
           : "off",
       processingMode: backgroundEnabled
         ? "durable_background_intake" : "direct_with_background_completion",
+      humanTextEchoMode: backgroundEnabled ? "durable_after_pause" : "direct",
       contactPreferencesGuard: "active",
       internalPhoneExclusionConfigured:
         hasConfiguredInternalTeamPhones(),
@@ -4208,15 +4223,26 @@ export async function handleYCloudWebhook(
     return json({ ok: false, error: "invalid_json" }, 400);
   }
 
+  // Only an authenticated, in-process job can skip the already committed
+  // intake. Bind its frozen appointment decision to the signed message.
+  const replayEcho = context?.livInboundBackground === true && context.livHumanEcho;
+  if (replayEcho) {
+    const echo = payload.whatsappMessage || {};
+    if (payload.type !== "whatsapp.smb.message.echoes" || echo.type !== "text" ||
+        context.livHumanEchoKey !== humanEchoKey(normalizePhone(echo.to), String(echo.wamid || echo.id || payload.id))) {
+      return json({ received: false, error: "echo_identity_mismatch" }, 409);
+    }
+  }
   let archiveHumanControl = null;
-  if (archiveEnabled(process.env) && payload.type === "whatsapp.smb.message.echoes") {
+  if (!replayEcho && archiveEnabled(process.env) && payload.type === "whatsapp.smb.message.echoes") {
     const echo = payload.whatsappMessage || {}, phone = normalizePhone(echo.to);
     if (phone && !isInternalTeamPhone(phone) && !isWhatsAppBusinessAutomaticGreeting(echo)) {
       archiveHumanControl = await markHumanTakeoverImpl({ phone, eventId: String(payload.id || echo.id || echo.wamid || ""),
         at: String(echo.sendTime || echo.createTime || payload.createTime || "") });
     }
   }
-  const archiveCapture = await queueConversationArchiveImpl(archiveRecordFromEnvelope(payload));
+  const archiveCapture = replayEcho ? { status: "already_queued" }
+    : await queueConversationArchiveImpl(archiveRecordFromEnvelope(payload));
   if (archiveCapture.status === "failed") return json({ received: false, error: archiveCapture.errorCode }, 503);
 
   if (payload.type === "whatsapp.message.updated") {
@@ -4358,7 +4384,7 @@ export async function handleYCloudWebhook(
       });
     }
 
-    await rememberBusinessNumber(echo.from);
+    if (!replayEcho) await rememberBusinessNumber(echo.from);
 
     if (!eventId || !messageId) {
       return json({ received: false, error: "missing_event_id" }, 400);
@@ -4441,18 +4467,15 @@ export async function handleYCloudWebhook(
       });
     }
 
-    const standaloneAppointment = humanAudio ? null : detectManualAppointment({
+    const standaloneAppointment = humanAudio || replayEcho ? null : detectManualAppointment({
       currentText: echoText,
       recentConversation: [],
       at: echoAt,
     });
-    let structuredAppointment =
-      standaloneAppointment?.source ===
-      "WhatsApp - comprovante estruturado de agendamento"
-        ? standaloneAppointment
-        : null;
-    let appointmentSyncStatus = "not_detected";
-    let manualAppointmentResult = null;
+    const structuredReceipt = replayEcho ? replayEcho.structured :
+      standaloneAppointment?.source === "WhatsApp - comprovante estruturado de agendamento";
+    let manualAppointmentResult = replayEcho?.result || null;
+    let appointmentSyncStatus = manualAppointmentResult?.status || "not_detected";
 
     const syncManualAppointment = async (manualAppointment) => {
       manualAppointmentResult =
@@ -4468,6 +4491,9 @@ export async function handleYCloudWebhook(
           detection: manualAppointment,
         });
       appointmentSyncStatus = manualAppointmentResult.status;
+      if (replayEcho && !await context.checkpointAppointment(manualAppointmentResult)) {
+        throw new Error("echo_appointment_checkpoint_failed");
+      }
 
       writeOperationalLog({
         source: "appointment_confirmation_sync",
@@ -4477,18 +4503,23 @@ export async function handleYCloudWebhook(
         fields: {
           status: appointmentSyncStatus,
           confidence: manualAppointment.confidence,
-          structuredReceipt:
-            manualAppointment === structuredAppointment,
+          structuredReceipt,
         },
       });
     };
 
+    if (replayEcho) humanResumeControl = { status: "already_recorded" };
     if (!humanResumeControl) {
       humanResumeControl = await markHumanTakeoverImpl({ phone: patientPhone, eventId: String(eventId), at: echoAt });
     }
+    const enqueueEcho = backgroundIntake && echo.type === "text" && Boolean(echoText.trim());
+    if (enqueueEcho && humanResumeControl.status !== "completed" &&
+        humanResumeControl.reason !== "newer_human_activity") {
+      return json({ received: false, error: "human_control_pending" }, 503);
+    }
     // Preserve the team's turn before slow secondary persistence. Otherwise a
     // Sheets timeout can hide an already-sent answer from the next patient turn.
-    const memoryResult = await appendConversationTurnImpl({
+    const memoryResult = replayEcho ? { status: "already_recorded" } : await appendConversationTurnImpl({
       phone: patientPhone,
       role: "assistant",
       text: echoText.startsWith("[Transcrição incerta de áudio]") ? "[Áudio da equipe com conteúdo não confirmado.]" : echoText,
@@ -4497,21 +4528,47 @@ export async function handleYCloudWebhook(
       source: "human",
       messageType: echo.type,
     });
-    if (memoryResult.status === "failed") return json({ received: false, error: "human_memory_pending" }, 503);
-    // Even a self-contained receipt must not overwrite a remote conversation
-    // with an implicit in-person modality. Keep the same early sync ordering.
-    if (structuredAppointment) {
-      structuredAppointment = detectManualAppointment({
-        currentText: echoText,
-        recentConversation: memoryResult.historyAfter,
-        at: echoAt,
-      });
+    if (memoryResult.status === "failed" || (enqueueEcho && !["completed", "duplicate"].includes(memoryResult.status))) {
+      return json({ received: false, error: "human_memory_pending" }, 503);
+    }
+    // Never re-interpret an old confirmation using a later conversation.
+    // Preserve the original modality check, including structured receipts.
+    const manualAppointment = replayEcho ? replayEcho.appointment : humanAudio ? null : detectManualAppointment({
+      currentText: echoText,
+      recentConversation: memoryResult.historyAfter?.filter(turn =>
+        !(Date.parse(turn.at) > Date.parse(echoAt))),
+      at: echoAt,
+    });
+    if (enqueueEcho) {
+      const registration = await registerInboundRecoveryImpl({
+        eventId: humanEchoKey(patientPhone, String(messageId)), phone: patientPhone,
+        rawBody, signature: request.headers.get("YCloud-Signature"),
+        contentType: request.headers.get("content-type"), origin: new URL(request.url).origin,
+        primaryIntake: true, humanEcho: { appointment: manualAppointment || null, structured: structuredReceipt },
+      }, { recoveryDelayMs: 0 });
+      const duplicate = registration.status === "duplicate" &&
+        ["already_pending", "already_completed"].includes(registration.reason);
+      if (!duplicate && registration.status !== "completed") {
+        return json({ received: false, error: "human_echo_storage_pending" }, 503);
+      }
+      // The five-minute scheduler also drains this queue if dispatch fails.
+      if (!duplicate) {
+        const dispatch = dispatchInboundRecoveryImpl();
+        if (typeof context?.waitUntil === "function") context.waitUntil(dispatch);
+        else await dispatch;
+      }
+      const done = duplicate && registration.reason === "already_completed";
+      writeOperationalLog({ source: "ycloud_human_takeover", category: "human_takeover",
+        reason: duplicate ? registration.reason : "human_echo_queued", sourceId: eventId,
+        fields: { eventType: payload.type, recoveryStatus: done ? "completed" : "pending" } });
+      return json({ received: true, processingMode: "durable_human_echo", duplicate,
+        recoveryStatus: done ? "completed" : "pending", aiActiveQueued: false }, done ? 200 : 202);
     }
     // A mensagem estruturada é a confirmação final da equipe. A reserva
     // canônica precisa acontecer antes da persistência secundária da tomada
     // humana, que pode sofrer timeout sem invalidar o comprovante já enviado.
-    if (structuredAppointment) {
-      await syncManualAppointment(structuredAppointment);
+    if (structuredReceipt && manualAppointment && !manualAppointmentResult) {
+      await syncManualAppointment(manualAppointment);
     }
 
     const takeoverDelivery = await recordHumanTakeover({
@@ -4522,7 +4579,7 @@ export async function handleYCloudWebhook(
       text: echoText,
       messageType: String(echo.type || ""),
       relatedMessageId: String(echo.context?.id || echo.reaction?.message_id || ""),
-    });
+    }, Boolean(replayEcho));
 
     writeOperationalLog({
       source: "ycloud_human_takeover",
@@ -4564,19 +4621,15 @@ export async function handleYCloudWebhook(
       : deliveryResult(true, null, "none", {
           responseData: { captured: false, correction: false },
         });
-    const manualAppointment =
-      structuredAppointment ||
-      (humanAudio ? null : detectManualAppointment({
-        currentText: echoText,
-        recentConversation: memoryResult.historyAfter,
-        at: echoAt,
-      }));
-
     if (manualAppointment && !manualAppointmentResult) {
       await syncManualAppointment(manualAppointment);
     }
 
-    const humanInteractionSync = await deliverSheetsAction(
+    // A delayed retry must not move "Última interação humana" backwards
+    // and accidentally re-enable an automatic post-consultation message.
+    const latestHuman = replayEcho ? await getHumanResumeControlImpl(patientPhone) : null;
+    const superseded = Date.parse(latestHuman?.lastHumanAt) > Date.parse(echoAt);
+    const humanInteractionSync = superseded ? { ok: false, errorCode: "newer_human_activity" } : await deliverSheetsAction(
       "touch_appointment",
       {
         appointment: {
@@ -4604,6 +4657,7 @@ export async function handleYCloudWebhook(
     return json({
       received: true,
       humanTakeoverRecorded: true,
+      automaticWorkFinished: true,
       takeoverCreated: takeoverDelivery.created === true,
       conversationMemory: memoryResult.status,
       humanLearningStatus: humanLearning.ok
@@ -5590,11 +5644,11 @@ export async function handleYCloudWebhook(
   const reactivationHandoffPending =
     hasPendingReactivationHandoff(conversationHistory);
   const humanResumeControl =
-    delivery.humanTakeoverToday
-      ? await getHumanResumeControl(phone)
+    delivery.humanTakeoverToday || backgroundEnabled
+      ? await getHumanResumeControlImpl(phone)
       : null;
   const humanTakeoverActive =
-    delivery.humanTakeoverToday &&
+    (delivery.humanTakeoverToday || humanControlActiveToday(humanResumeControl)) &&
     humanResumeControl?.status !== "bruna_resumed";
 
   let baseAutomationPlan = humanTakeoverActive
