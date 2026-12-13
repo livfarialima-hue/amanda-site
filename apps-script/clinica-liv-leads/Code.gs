@@ -311,11 +311,17 @@ function doPost(e, internalOptions) {
       body.action !== "get_conversation_context" &&
       body.action !== "archive_conversations" &&
       body.action !== "get_conversation_archive_status" &&
+      body.action !== "validate_followup_send" &&
       body.action !== "validate_care_send" &&
       body.action !== "apply_audited_lead_classifications" &&
       body.action !== "run_synthetic_health_check"
     ) {
       return json_({ ok: false, error: "unsupported_action" });
+    }
+
+    if (body.action === "validate_followup_send") {
+      if (!lock.tryLock(1500)) return json_({ok:false,error:"busy_retry"});
+      return json_(conferirRetomadaAntesDoEnvio_(body.followup || {}));
     }
 
     if (body.action === "validate_care_send") {

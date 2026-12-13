@@ -3667,6 +3667,7 @@ test("automatic follow-up refreshes the Central once after all durable writes", 
   });
   let outboundPayload;
   context.enviarRetomadaAutomatica_ = (payload) => {
+    assert.equal(held,false);
     outboundPayload = payload;
     events.push("send");
     return { ok: true, sent: true };
@@ -3684,14 +3685,20 @@ test("automatic follow-up refreshes the Central once after all durable writes", 
     return { ok: true };
   };
 
+  let held=true;
+  const lock={releaseLock(){held=false;events.push("release")},tryLock(){held=true;events.push("acquire");return true}};
   const result = context.processarRetomadasAutomaticasInterno_(
     now,
     "test-secret",
-    {},
+    {}, [], lock,
   );
 
   assert.equal(result.ok, true);
   assert.equal(result.sent, 1);
+  assert.equal(result.reler,true);
+  assert.ok(events.indexOf("release") > events.indexOf("status:Enviando"));
+  assert.ok(events.indexOf("acquire") > events.indexOf("send"));
+  assert.ok(events.indexOf("status:Enviada") > events.indexOf("acquire"));
   assert.equal(outboundPayload.humanApproved, false);
   assert.equal(outboundPayload.automaticTemplate, false);
   assert.equal(outboundPayload.deliveryMode, "text");
@@ -3719,12 +3726,26 @@ test("automatic follow-up refreshes the Central once after all durable writes", 
   context.processarRetomadasAutomaticasInterno_(
     now,
     "test-secret",
-    {},
+    {}, [], lock,
   );
   assert.equal(
     events.filter((event) => event === "central-refresh").length,
     1,
   );
+
+  for(const mutation of ["move","cancel","busy"]){
+    row[0]="plan";row[10]="Programada";row[13]="";
+    context.enviarRetomadaAutomatica_=()=>{
+      assert.equal(held,false);
+      if(mutation==="move")row[0]="another";
+      if(mutation==="cancel")row[10]="Cancelada";
+      if(mutation==="busy")lock.tryLock=()=>false;
+      return {ok:true,sent:true};
+    };
+    assert.throws(()=>context.processarRetomadasAutomaticasInterno_(now,"test-secret",{},[],lock),/reconcile_required/);
+    assert.equal(row[10],mutation==="cancel"?"Cancelada":"Enviando");
+    assert.equal(events.filter(v=>v==="message-history").length,1);
+  }
 });
 
 test("processor sends the automatic-template marker only for a post-activation plan", () => {
@@ -4256,4 +4277,139 @@ test("shadow source failure happens after cancellation and unlock, never retries
   assert.equal(outcome.sent,0);
   assert.equal(outcome.cancelled,1);
   assert.deepEqual(calls,["Cancelada — human_review_required","unlock","unavailable"]);
+});
+
+test("automatic send is bound to the fresh LEADS, CRM, Calendar and exact reviewed context", async t => {
+  const {handleScheduledFollowup} = await import("../../netlify/functions/scheduled-followup.mjs");
+  const {createHash} = await import("node:crypto");
+  const now = new Date("2026-12-10T16:30:00-03:00");
+  class Clock extends Date { constructor(...args) { super(...(args.length ? args : [+now])); } }
+  const phone = "+5511999990001";
+  const input = "Olá! Quero saber sobre lifting cervical com a Dra. Amanda. Ref. TESTE-CERVICAL";
+  const output = "Olá! Eu sou a Bruna, concierge da Clínica LIV. Posso te orientar sobre cervicoplastia (lifting cervical). O que você gostaria de entender primeiro?";
+  const body = "Olá! Queria retomar nossa conversa sobre cervicoplastia (lifting cervical). Ficou alguma dúvida que eu possa esclarecer para você? Se preferir, também posso explicar como funciona a avaliação com a Dra. Amanda, para você entender esse próximo passo com calma.";
+  const event = (title, description="", updated=new Clock(+now-86400000)) => ({
+    getId:()=>"event@google.com", getTitle:()=>title, getDescription:()=>description, getLastUpdated:()=>updated,
+  });
+  const cases = {
+    clear:()=>{},
+    otherLinked: x=>{x.events.push(event("Consulta","Reserva operacional vinculada"));x.consultations.push({1:"+5511999990002",53:"two",54:"event",64:"unrelated"})},
+    takeover:x=>x.human.push({2:phone}),
+    commitment:x=>x.commitments.push({11:"op-1",7:"Pendente"}),
+    appointment:x=>x.consultations.push({1:phone}),
+    opportunity:x=>x.consultations.push({64:"op-1"}),
+    choice:x=>x.choices.push({2:phone}),
+    otherProfessional:x=>x.daniel.push({1:phone}),
+    ambiguous:x=>x.leads.push(x.lead.slice()),
+    switched:x=>x.lead[41]="daniel",
+    suspension:x=>x.lead[28]=true,
+    optOut:x=>x.lead[25]=true,
+    botOff:x=>x.lead[26]=true,
+    scheduled:x=>x.lead[29]=new Clock(),
+    reassigned:x=>x.crm[9]="human_team",
+    version:x=>x.crm[22]=x.lead[42]=5,
+    crmClosed:x=>x.crm[6]="closed",
+    changedEvent:x=>x.crm[21]="other",
+    stale:x=>x.plan[12]=new Clock(+now-91000),
+    cancelled:x=>x.plan[10]="Cancelada",
+    repeated:x=>x.queue.push(x.plan.slice()),
+    changedText:x=>x.plan[8]=body+" Outra frase.",
+    changedReply:x=>x.messages[1][5]=output+"!",
+    changedLead:x=>x.lead[16]="novo contexto",
+    latest:x=>x.messages.push({...x.messages[0],2:new Clock(),3:"new"}),
+    wrongAuthor:x=>x.messages[1][10]="equipe_humana",
+    eventMismatch:x=>x.messages[1][4]="other:bruna",
+    calendar:x=>x.events.push(event("Consulta","(11) 99999-0001")),
+    nameOnly:x=>x.events.push(event("Consulta — Luísa")),
+    unbound:x=>x.events.push(event("Consulta","Reserva operacional vinculada")),
+    newReservation:x=>x.events.push(event("Sala reservada","",new Clock())),
+    calendarDown:x=>x.offline=true,
+    missingTable:x=>x.missing=true,
+    disabled:x=>x.disabled=true,
+    wrongRevision:x=>x.revision[0]="wrong",
+    expired:x=>x.expired=true,
+    sourceTimeout:x=>x.timeout=true,
+    latePatient:x=>x.newPatient=true,
+    lateTeam:x=>x.team=true,
+    frozenReceipt:x=>x.frozen=true,
+  };
+  for (const [kind,mutate] of Object.entries(cases)) await t.test(kind,async()=>{
+    const at = new Clock(+now-7*3600000);
+    const lead = Array(56).fill("");
+    Object.assign(lead,{2:phone,4:"Novo",25:false,26:false,28:false,40:"op-1",41:"amanda",42:4,43:"evt",
+      44:"open",48:"new_lead",49:"bruna",50:"patient",51:"resolved",55:"Luísa"});
+    const crm=["op-1",phone,"","amanda","Google Ads - Conversões",2,"open","Novo","new_lead","bruna","patient"];
+    Object.assign(crm,{21:"evt",22:4});
+    const plan=["plan",at,phone,"out",1,"","Novo","",body,"Automático","Enviando",new Clock(),new Clock(),"","","","",false];
+    const messages = [
+      [phone,"IN",at,"in","evt",input,2,"op-1","amanda","Google Ads - Conversões","paciente","","text"],
+      [phone,"OUT",new Clock(+at+60000),"out","evt:bruna",output,2,"op-1","amanda","Google Ads - Conversões","bruna","","text"],
+    ];
+    const revision=["op-1","4","evt"];
+    const payload={planId:"plan",body,patientPhone:phone,sourceRevision:revision,followupStage:1,
+      contextAnchorMessageId:"out",leadContext:{status:"Novo"},
+      recentConversation:messages.map(m=>({direction:m[1],at:m[2].toISOString(),messageId:m[3],text:m[5]}))};
+    const x={lead,crm,plan,messages,revision,leads:[lead],queue:[plan],events:[],human:[],choices:[],consultations:[],commitments:[],daniel:[]};
+    const rows={
+      "_WHATSAPP_RETOMADAS":x.queue,"Google Ads - Conversões":x.leads,"_CRM_OPORTUNIDADES":[crm],
+      "Leads Dr. Daniel":x.daniel,"_WHATSAPP_MENSAGENS":messages,"_WHATSAPP_COMPROMISSOS":x.commitments,
+      "_AGENDAMENTOS_PENDENTES":x.choices,"_WHATSAPP_ATENDIMENTO_HUMANO":x.human,"Consultas":x.consultations,
+    };
+    const headers={
+      "_WHATSAPP_RETOMADAS":{0:"Chave diária",2:"Telefone",3:"Message ID",10:"Status do envio",17:"Template automático seguro"},
+      "Google Ads - Conversões":{2:"Telefone (E.164)",4:"Situação do lead",16:"Observação administrativa",17:"Planejamento Individual",
+        25:"Nunca retomar",26:"Nunca responder com robô",28:"Suspender retomada automática",29:"Data da consulta",
+        30:"Horário da consulta",40:"Opportunity ID",41:"Profissional responsável",42:"Versão da oportunidade",43:"Último Event ID",
+        44:"Status operacional",48:"Relacionamento",49:"Responsável atual",50:"Aguardando ação de",51:"Status de roteamento",55:"Nome"},
+      "Leads Dr. Daniel":{1:"Telefone (E.164)"},
+      "_CRM_OPORTUNIDADES":{0:"Opportunity ID",1:"Telefone (E.164)",3:"Profissional",5:"Linha visível",6:"Estado",7:"Fase",
+        9:"Responsável atual",10:"Aguardando ação de",21:"Último Event ID",22:"Versão",25:"Encerrado em"},
+      "_WHATSAPP_MENSAGENS":{0:"Telefone",1:"Direção",2:"Data e hora",3:"Message ID",4:"Event ID",5:"Texto",
+        7:"Opportunity ID",8:"Profissional",10:"Origem",12:"Tipo de mensagem"},
+      "_WHATSAPP_COMPROMISSOS":{1:"Telefone",7:"Status",11:"Opportunity ID"},
+      "_AGENDAMENTOS_PENDENTES":{1:"Opportunity ID",2:"Telefone"},
+      "_WHATSAPP_ATENDIMENTO_HUMANO":{2:"Telefone",3:"Data e hora"},
+      "Consultas":{1:"Telefone (E.164)",53:"ID da agenda Google",54:"ID do evento Google",64:"Opportunity ID"},
+    };
+    const scope=vm.createContext({Date:Clock,CONFIG:{spreadsheetId:"mock"},
+      Utilities:{...context.Utilities,DigestAlgorithm:{SHA_256:"sha256"},Charset:{UTF_8:"utf8"},
+        computeDigest:(algo,text)=>createHash(algo).update(text).digest(),base64EncodeWebSafe:b=>b.toString("base64url")},
+      PropertiesService:{getScriptProperties:()=>({getProperty:()=>x.disabled?"false":"true"})},
+      SpreadsheetApp:{openById:()=>({getSheetByName:name=>x.missing?null:{
+        getLastRow:()=>rows[name].length+1,getRange:()=>({getValues:()=>[headers[name],...rows[name]]}),
+      }})},
+      CalendarApp:{getCalendarById:id=>id==="two"&&x.offline?null:{getEvents:()=>id==="two"?x.events:[]}},
+      CONSULTAS_SYNC_CONFIG:{roomCalendars:{a:"one",b:"two"}},
+    });
+    vm.runInContext(contactPreferencesSource,scope);
+    vm.runInContext(source,scope);
+    let checked=0,sends=0,state="",reason="";
+    mutate(x);
+    const req=()=>new Request("https://test.invalid",{method:"POST",headers:{"x-liv-secret":"test"},body:JSON.stringify(payload)});
+    const opts={
+      env:{GOOGLE_SHEETS_WEBHOOK_SECRET:"test",WHATSAPP_AUTOMATION_MODE:"active",WHATSAPP_SCHEDULED_FOLLOWUPS_ENABLED:"true",YCLOUD_API_KEY:"test"},
+      clock:()=>now,getBusinessNumberImpl:async()=>"+5511000000000",appendConversationTurnImpl:async()=>({}),
+      getStoreImpl:()=>({setJSON:async(k,v,o)=>{if(o.onlyIfNew&&state)return {modified:false};state=v.status;return {modified:true}}}),
+      readMarker:async()=>({found:true,status:"completed",eventId:checked&&x.newPatient?"new":"evt",markedAt:at.toISOString()}),
+      noHuman:async()=>!x.team,
+      checkSheets:async(action,{followup})=>{
+        checked++;
+        if(action!=="validate_followup_send"||x.timeout)return {status:"failed"};
+        const data=scope.conferirRetomadaAntesDoEnvio_(followup);
+        reason=data.error;
+        if(x.expired)data.checkedAt=new Date(+now-6000).toISOString();
+        if(x.frozen)data.signature="wrong";
+        return {status:"completed",data};
+      },
+      sendYCloudPatientTextImpl:async()=>{sends++;return {status:"completed",providerMessageKey:"hash"}},
+    };
+    const result=await handleScheduledFollowup(req(),opts);
+    const expected=["clear","otherLinked"].includes(kind);
+    assert.equal(checked,1,kind);
+    assert.equal(result.status===200,expected,kind+" "+reason);
+    assert.equal(state,expected?"accepted":"blocked");
+    assert.equal((await handleScheduledFollowup(req(),opts)).status,409);
+    assert.equal(sends,Number(expected));
+    assert.equal(checked,1);
+  });
 });

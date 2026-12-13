@@ -1,3 +1,4 @@
+import { callClassificationSheets } from "./lib/sheets-classification-client.mjs";
 import { getStore } from "@netlify/blobs";
 import { getLatestInboundReplyMarker } from "./lib/reply-debounce.mjs";
 import { confirmNoHumanControl } from "./lib/human-resume-queue.mjs";
@@ -442,6 +443,7 @@ export async function handleScheduledFollowup(
     now = clock(),
     getStoreImpl = getStore,
     readMarker = getLatestInboundReplyMarker,
+    checkSheets = callClassificationSheets,
     noHuman = confirmNoHumanControl,
     getBusinessNumberImpl = getBusinessNumber,
     appendConversationTurnImpl = appendConversationTurn,
@@ -496,11 +498,12 @@ export async function handleScheduledFollowup(
     );
   }
 
-  let payload;
+  let payload, sourceRevision;
 
   try {
     const raw = await request.json();
     payload = normalizePayload(raw);
+    sourceRevision = raw?.sourceRevision;
     if ("statusOnly" in (raw || {}) && typeof raw.statusOnly !== "boolean")
       return json({ ok: false, sent: false, error: "invalid_status_flag" }, 400);
   } catch {
@@ -727,12 +730,39 @@ export async function handleScheduledFollowup(
       payload.deliveryMode === "template"
         ? sendYCloudPatientFollowupTemplateImpl
         : sendYCloudPatientTextImpl;
+    let checkedAt = null;
+    if (!payload.humanApproved) {
+      // Bind the exact reviewed text and chat to the current opportunity and
+      // inbound webhook. The sheet recomputes the digest from its own rows.
+      const revisionOK = Array.isArray(sourceRevision) && sourceRevision.length === 3 &&
+        sourceRevision.every(v => typeof v === "string" && v.length > 0 && v.length <= 300);
+      if (!revisionOK) {
+        await save("blocked");
+        return blocked();
+      }
+      const fields = [payload.planId, payload.patientPhone, payload.body, payload.deliveryMode,
+        payload.automaticTemplate, payload.followupStage, payload.contextAnchorMessageId,
+        payload.recentConversation.map(m => [m.direction,m.at,m.messageId,m.text]),
+        payload.leadContext.status, payload.leadContext.summary, payload.leadContext.nextAction,
+        ...sourceRevision, before.eventId];
+      const signature = createHash("sha256").update(JSON.stringify(fields)).digest("base64url");
+      const verdict = await checkSheets("validate_followup_send",
+        {followup: {planId: payload.planId, signature}}, {env, fetchImpl, timeoutMs: 12000});
+      const data = verdict?.data;
+      checkedAt = Date.parse(data?.checkedAt);
+      if (verdict?.status !== "completed" || data?.ok !== true || data.allowed !== true ||
+          data.signature !== signature || !Number.isFinite(checkedAt)) {
+        await save("blocked");
+        return json({ok:false,sent:false,error:"followup_sources_not_confirmed"},409);
+      }
+    }
     if (!await save("attempting")) return blocked();
     const [latest, clear] = await Promise.all([
       marker(), noHuman(payload.patientPhone, { getStoreImpl }),
     ]);
     const current = clock();
-    if (!clear || !valid(latest) || latest.eventId !== before.eventId ||
+    if ((checkedAt !== null && (current - checkedAt > 5000 || current - checkedAt < -1000)) ||
+        !clear || !valid(latest) || latest.eventId !== before.eventId ||
         !last.messageId || last.messageId !== payload.contextAnchorMessageId ||
         !isScheduledFollowupWindow(current) ||
         (payload.deliveryMode === "text" && !hasOpenCustomerServiceWindow(payload, current))) {

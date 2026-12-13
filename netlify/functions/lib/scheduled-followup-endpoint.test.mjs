@@ -35,6 +35,7 @@ const PAYLOAD = {
 
 const SIMPLE_INTEREST_PAYLOAD = {
   planId: "simple-interest-plan",
+  sourceRevision: ["opp", "3", "ev"],
   patientPhone: "+5511999990002",
   body:
     "Olá! Queria retomar nossa conversa sobre cervicoplastia (lifting cervical). Ficou alguma dúvida que eu possa esclarecer para você? Se preferir, também posso explicar como funciona a avaliação com a Dra. Amanda, para você entender esse próximo passo com calma.",
@@ -937,7 +938,11 @@ function fixture() {
 }
 
 function handleScheduledFollowup(req, options) {
-  return endpoint(req, { ...fixture(), clock: () => options.now || new Date(), ...options });
+  return endpoint(req, { ...fixture(), clock: () => options.now || new Date(),
+    checkSheets: async (_, {followup}) => ({status:"completed",data:{
+      ok:true,allowed:true,signature:followup.signature,checkedAt:options.now.toISOString(),
+    }}), ...options });
+
 }
 
 function scenario(extra = {}) {
