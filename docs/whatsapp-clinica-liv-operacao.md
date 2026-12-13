@@ -1,5 +1,9 @@
 # WhatsApp Clínica LIV — rotina operacional
 
+## Filas da Amanda e revisão de mensagens · v190 · 13/12/2026
+
+Na Central LIV, use “Revisar filas e mensagens da Amanda”. O painel separa os compromissos, a revisão interna, a espera e o cuidado. Recuperação é um filtro adicional. Aprovar um rascunho nessa tela não envia nem agenda. Para envios diretos no WhatsApp, conferir o texto manualmente. Etapa 1 publicada no Apps Script. Conferidos os 30 arquivos, os 80 testes da cópia, o filtro de recuperação, três verificações de texto e os dois recibos no painel real. Etapa 2 da Bruna ainda local em 04a50fc1. A equipe Free Legacy registrou 286 de 300 minutos usados, abaixo da reserva de 15 minutos disponíveis. Não houve push, build ou alteração na Netlify nesta etapa. O PR 2 gera prévias até para commits de registro. Revalidar saldo e agrupar a próxima publicação. A equipe deve conferir o conteúdo antes de repetir o contato. Se a leitura atingir o limite de 100 arquivos, conferir também o histórico no WhatsApp.
+
 ## Recibos da Amanda na Central · v189 · 13/12/2026
 
 A Central confere a cópia de preparo com o registro de aceitação pelo provedor e exclui avisos automáticos de madrugada da análise de respostas. Preparo e aceitação não comprovam entrega. Os 73 testes da versão recuperada passaram. Em 13/12, o menu em produção mostrou “Possível resposta com recibo” nos dois atendimentos de 27 e 28/11, sem leitura parcial, mensagens ou alterações de cadastro. A equipe deve conferir o conteúdo antes de repetir o contato. Se a leitura atingir o limite de 100 arquivos, conferir também o histórico no WhatsApp.

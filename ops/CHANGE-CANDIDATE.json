@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "LIV-CENTRAL-REVISAO-AMANDA-1312",
   "title": "Conferir pendências, interesse em horários e qualidade de respostas da Amanda",
-  "status": "tested_local",
+  "status": "committed",
   "baseCommit": "a111e520f793b7e54e773127f07894bdd45fc55a",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,12 +12,16 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
       "apps-script/clinica-liv-leads/CentralAtendimento.gs",
       "apps-script/clinica-liv-leads/CentralAtendimento.test.mjs",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
       "netlify/functions/lib/outbound-reply-gate.mjs",
       "netlify/functions/lib/outbound-reply-gate.test.mjs",
       "ops/CHANGE-CANDIDATE.json"
@@ -220,7 +224,7 @@
     "simulation": "Somente dados fictícios em testes com transportes simulados."
   },
   "externalChecksPending": [
-    "Revalidar dados e permissões antes de publicar. Testar painel em leitura e acompanhar próximos contatos espontâneos após autorização."
+    "Netlify aguarda saldo. Não enviar a branch sem verificar a reserva."
   ],
   "rollback": {
     "local": "Descartar apenas o candidato em worktree isolado.",
@@ -229,5 +233,22 @@
   "monitoring": {
     "owner": "Equipe LIV",
     "window": "Após aprovação, revisar contatos espontâneos, promessas e bloqueios em 24h, 48h e 7 dias."
+  },
+  "centralRelease": {
+    "approvedCommit": "04a50fc19daa040064a5e65b4fdeadb831f0dd6f",
+    "integrationCommit": "04a50fc19daa040064a5e65b4fdeadb831f0dd6f",
+    "netlifyDeployId": "6b1eeed9e812111e942b88dd",
+    "appsScriptVersion": 190,
+    "appsScriptChanged": true,
+    "verifiedAt": "2026-12-13T20:12:54.607Z",
+    "drivePlanSha256": "a1fd991692e92e744e558ff37b3fa4c39453cbbdaa6ba2d929bd00487628d8ee",
+    "testsPassed": 3016,
+    "appsScriptTestsPassed": 80,
+    "appsScriptHealth": true,
+    "receiptMenuTests": {
+      "executed": 2,
+      "expectedResults": 2,
+      "manualReview": 0
+    }
   }
 }
