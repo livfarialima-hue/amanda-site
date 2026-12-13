@@ -1,5 +1,19 @@
 # Apps Script da Clínica LIV
 
+## Conferência no envio automático · 13/12/2026
+
+Commit 0a9e2730, Apps Script v180 no mesmo endereço, Netlify 6b1e0b0dc2b7020a1112c2bf. As primeiras retomadas comerciais automáticas da Dra. Amanda agora exigem confirmação após a revisão do texto. A análise das três novas situações continua em sombra. Nenhuma autorização de envio foi criada a partir de cancelamentos, da sombra ou de material exclusivo da equipe.
+
+A fila grava Enviando antes de liberar a trava. A consulta autenticada validate_followup_send relê os dados e devolve apenas a confirmação, a assinatura e o horário quando tudo confere. A assinatura vincula texto, histórico, identificação da mensagem recebida, oportunidade, versão e contexto do lead. A equipe e a entrada mais recente são verificadas de novo no Netlify. A confirmação perde validade após cinco segundos. A operação não revoga mensagens já despachadas.
+
+A via automática exige uma única oportunidade aberta da Amanda, situação Novo, relacionamento new_lead, sob responsabilidade da Bruna e aguardando o paciente. Ela bloqueia telefone compartilhado com a aba do Dr. Daniel, divergência de versão, bloqueios de contato, intervenção humana, compromisso não resolvido, seleção de horário ou consulta vinculada. Os calendários de ambas as salas são lidos dos sete dias anteriores até 180 dias à frente. Fora disso prevalecem os vínculos das planilhas. Nome coincidente em evento sem vínculo ou reserva sem telefone alterada desde a entrada pode impedir a retomada mesmo que seja de outra pessoa. Conferir manualmente. Nunca associar automaticamente pelo nome.
+
+Se o Netlify registrar followup_sources_not_confirmed ou a fila indicar Falha — revisar, conferir as fontes e o recibo. Se a trava não voltar, a linha mudar ou o envio ficar incerto, reconciliar antes de qualquer ação. Não duplicar o disparo. As aprovações humanas explícitas continuam na via própria. Lembretes e cuidados não usam essa checagem.
+
+Passaram 2.799 testes locais, incluindo 40 cenários integrados com transporte simulado. Duas aprovações e 38 vetos. Verificação da implantação e dos 30 arquivos concluída sem envio a pacientes. Falta observar o primeiro caso automático natural e conferir o resultado na fila e no YCloud. Antes de ampliar a elegibilidade, validar o primeiro caso natural em sombra e implementar os limites e a pausa do piloto.
+
+Reversão coordenada após suspender as retomadas comerciais. Restaurar v179 e Netlify 6b1e05fd7cb8e66a7553cd1e. Preservar recibos e filas. Apenas Código.js e Retomadas.js foram alterados no projeto remoto.
+
 ## Retomadas simples em sombra · 12/12/2026
 
 Apps Script v179, commit 30c15c8d, verificado às 20h50 de São Paulo. A sombra analisa primeiras retomadas automáticas canceladas por revisão ou atendimento humano. Distingue faixa geral de lifting facial ou cervical e avaliação de otoplastia em adultos. Não envia mensagens nem altera a fila. Os 30 arquivos foram conferidos, somente Retomadas.gs mudou. O evento bruna_followup_shadow registra contagens sem conversa ou identificadores. A observação ocorre após liberar a trava. Passaram 2.745 testes, incluindo 96 de retomadas. HTTP 200. Para reverter, restaurar o fonte e a implantação v178 após conferir alterações posteriores.

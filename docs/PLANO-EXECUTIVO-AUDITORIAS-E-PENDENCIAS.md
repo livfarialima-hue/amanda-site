@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Conferência no envio automático · 13/12/2026
+
+Commit 0a9e2730, Apps Script v180 no mesmo endereço, Netlify 6b1e0b0dc2b7020a1112c2bf. As primeiras retomadas comerciais automáticas da Dra. Amanda agora exigem confirmação após a revisão do texto. A análise das três novas situações continua em sombra. Nenhuma autorização de envio foi criada a partir de cancelamentos, da sombra ou de material exclusivo da equipe.
+
+Passaram 2.799 testes locais, incluindo 40 cenários integrados com transporte simulado. Duas aprovações e 38 vetos. Verificação da implantação e dos 30 arquivos concluída sem envio a pacientes. Falta observar o primeiro caso automático natural e conferir o resultado na fila e no YCloud. Antes de ampliar a elegibilidade, validar o primeiro caso natural em sombra e implementar os limites e a pausa do piloto.
+
 ## Proteção das retomadas comerciais · 12/12/2026
 
 Commit 20c88685, implantação Netlify 6b1e05fd7cb8e66a7553cd1e. A reserva é única por telefone, última mensagem recebida e etapa, mesmo que o texto, a data ou a aprovação mudem. Se houver entrada nova ou intervenção humana detectada antes do despacho, a retomada fica bloqueada. A consulta de status é somente leitura. Aceite do provedor não comprova entrega.

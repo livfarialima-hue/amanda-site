@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "RETOMADA-CONFERENCIA-FINAL",
   "title": "Revalidar a oportunidade e a agenda no despacho automático",
-  "status": "committed",
+  "status": "published_verified",
   "baseCommit": "14a3d076ff0d10717a0ae8d35d43673efbb579f5",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,7 +12,7 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
@@ -21,7 +21,11 @@
       "apps-script/clinica-liv-leads/Retomadas.test.mjs",
       "netlify/functions/scheduled-followup.mjs",
       "netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
-      "ops/CHANGE-CANDIDATE.json"
+      "ops/CHANGE-CANDIDATE.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json"
     ],
     "contracts": [
       "change-governance",
@@ -230,9 +234,7 @@
     ],
     "comparison": "Teste conjunto Netlify e Apps Script com fontes simuladas, divergências de CRM, intervenção humana, reservas, alterações da fila e respostas incertas. 2799/2799 testes. 40 casos integrados, dois liberados e 38 vetados. POST local rejeitou credencial inválida e trava ocupada. Sem mensagem real."
   },
-  "externalChecksPending": [
-    "Verificar produção, implantação canônica e sincronização do plano."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o pacote de conferência.",
     "production": "Pausar retomadas comerciais, voltar Apps Script para v179 e Netlify para 6b1e05fd7cb8e66a7553cd1e. Conferir recibos antes de retomar."
@@ -240,5 +242,18 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Próximos planos automáticos. Conferir duração, recusas e recibos sem repetir tentativas. As três novas situações seguem em sombra."
+  },
+  "release": {
+    "approvedCommit": "0a9e27306defff2321444947bb13d9fcd0db883c",
+    "netlifyDeployId": "6b1e0b0dc2b7020a1112c2bf",
+    "appsScriptVersion": 180,
+    "previousAppsScriptVersion": 179,
+    "verifiedAt": "2026-12-13T03:09:28.167242+00:00",
+    "drivePlanSha256": "74783ec269af6e3fbc487bcfd7389bd8251aea7b37bc6e69b86e21b3ceb421be",
+    "testsPassed": 2799,
+    "verifiedFiles": 30,
+    "healthHttp": 200,
+    "transferFileSha256": "9b892ad63127f500da58e0ee950631d03536e674451306c6b0346b0c929b3a0c",
+    "naturalEvidence": "Sem mensagem de teste. Conferir primeiro uso natural da nova checagem."
   }
 }
