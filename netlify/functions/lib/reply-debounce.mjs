@@ -140,6 +140,7 @@ export async function getLatestInboundReplyMarker(
     return {
       status: "completed",
       found: Boolean(latest?.eventId),
+      eventAt: latest?.eventAt ? String(latest.eventAt) : null,
       eventId: latest?.eventId ? String(latest.eventId) : null,
       markedAt: latest?.markedAt ? String(latest.markedAt) : null,
     };

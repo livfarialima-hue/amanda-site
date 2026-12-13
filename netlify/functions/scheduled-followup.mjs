@@ -1,6 +1,9 @@
+import { getStore } from "@netlify/blobs";
+import { getLatestInboundReplyMarker } from "./lib/reply-debounce.mjs";
+import { confirmNoHumanControl } from "./lib/human-resume-queue.mjs";
 import { handleScheduledCare } from "./lib/scheduled-care.mjs";
 import { isPatientDecisionPause } from "./lib/conversation-action-controller.mjs";
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { getBusinessNumber } from "./lib/business-number-registry.mjs";
 import { appendConversationTurn } from "./lib/conversation-memory.mjs";
 import {
@@ -435,7 +438,11 @@ export async function handleScheduledFollowup(
   {
     env = process.env,
     fetchImpl = fetch,
-    now = new Date(),
+    clock = () => new Date(),
+    now = clock(),
+    getStoreImpl = getStore,
+    readMarker = getLatestInboundReplyMarker,
+    noHuman = confirmNoHumanControl,
     getBusinessNumberImpl = getBusinessNumber,
     appendConversationTurnImpl = appendConversationTurn,
     reviewScheduledFollowupContextImpl =
@@ -492,24 +499,27 @@ export async function handleScheduledFollowup(
   let payload;
 
   try {
-    payload = normalizePayload(await request.json());
+    const raw = await request.json();
+    payload = normalizePayload(raw);
+    if ("statusOnly" in (raw || {}) && typeof raw.statusOnly !== "boolean")
+      return json({ ok: false, sent: false, error: "invalid_status_flag" }, 400);
   } catch {
     return json({ ok: false, error: "invalid_json" }, 400);
   }
 
   if (payload.purpose === "patient_care") return handleScheduledCare(payload, { env, fetchImpl, now });
 
-  if (!payload.planId || !payload.patientPhone || !payload.body) {
+  if (!payload.statusOnly && (!payload.planId || !payload.patientPhone || !payload.body)) {
     return json({ ok: false, error: "invalid_payload" }, 400);
   }
 
-  if (isPatientDecisionPause("", payload.recentConversation)) {
+  if (!payload.statusOnly && isPatientDecisionPause("", payload.recentConversation)) {
     return json({ ok: false, sent: false, error: "semantic_context_review_required",
       semanticReason: "conversation_changed", ignoreReason: "patient_decision_pause" }, 409);
   }
 
   if (
-    latestInboundIsCommercialSolicitation(
+    !payload.statusOnly && latestInboundIsCommercialSolicitation(
       payload.recentConversation,
     )
   ) {
@@ -523,6 +533,27 @@ export async function handleScheduledFollowup(
       },
       409,
     );
+  }
+
+  const inbound = payload.recentConversation.findLast(turn => turn.direction === "IN");
+  const phone = payload.patientPhone.replace(/[^0-9]/g, "");
+  if (!inbound?.messageId || !phone || !payload.followupStage)
+    return json({ ok: false, sent: false, error: "missing_followup_identity" }, 400);
+
+  // Shared across plan dates, manual approvals, copy edits and delivery modes.
+  const key = createHash("sha256").update(JSON.stringify([
+    phone, inbound.messageId, payload.followupStage,
+  ])).digest("hex");
+  let receipts;
+  try {
+    receipts = getStoreImpl({ name: "liv-marketing-followup-receipts", consistency: "strong" });
+    if (payload.statusOnly) {
+      const record = await receipts.get(key, { type: "json" });
+      return json({ ok: true, status: record?.status || "absent", sent: record?.status === "accepted",
+        providerMessageKey: record?.providerMessageKey || "" });
+    }
+  } catch {
+    return json({ ok: false, sent: false, error: "receipt_unavailable" }, 503);
   }
 
   const customerServiceWindowOpen = hasOpenCustomerServiceWindow(
@@ -624,99 +655,138 @@ export async function handleScheduledFollowup(
     );
   }
 
-  const reusedFirstFollowupReview =
-    canReuseFirstFollowupSemanticReview(payload);
-  const contextReview = simpleUnansweredInterest
-    ? {
-        status: "completed",
-        allowed: true,
-        reasonCode: "simple_unanswered_procedure_interest",
-      }
-    : reusedFirstFollowupReview
-    ? {
-        status: "completed",
-        allowed: true,
-        reasonCode: "unchanged_since_first_followup",
-      }
-    : await reviewScheduledFollowupContextImpl(
-        payload,
+  const last = payload.recentConversation.at(-1);
+  const blocked = () => json({ ok: false, sent: false, error: "followup_context_changed" }, 409);
+  const marker = () => readMarker({ phone: "+" + phone }, { getStoreImpl });
+  const before = await marker();
+  const valid = m => m?.status === "completed" && m.found && m.eventId &&
+    (last.direction === "IN"
+      ? payload.humanApproved && Date.parse(m.eventAt) === Date.parse(inbound.at)
+      : Date.parse(m.markedAt) <= Date.parse(last.at));
+  if (!valid(before)) return blocked();
+  const save = async (status, extra = {}, options = {}) =>
+    (await receipts.setJSON(key, { status, at: clock().toISOString(), ...extra }, options)).modified;
+  try {
+    if (!await save("reserved", {}, { onlyIfNew: true }))
+      return json({ ok: false, sent: false, error: "followup_already_reserved" }, 409);
+  } catch {
+    return json({ ok: false, sent: false, error: "receipt_unavailable" }, 503);
+  }
+  // Only the atomic claim winner writes further states. No timeout unlocks the key.
+  let dispatchStarted = false;
+  try {
+    const reusedFirstFollowupReview =
+      canReuseFirstFollowupSemanticReview(payload);
+    const contextReview = simpleUnansweredInterest
+      ? {
+          status: "completed",
+          allowed: true,
+          reasonCode: "simple_unanswered_procedure_interest",
+        }
+      : reusedFirstFollowupReview
+      ? {
+          status: "completed",
+          allowed: true,
+          reasonCode: "unchanged_since_first_followup",
+        }
+      : await reviewScheduledFollowupContextImpl(
+          payload,
+          { env, fetchImpl },
+        );
+
+    if (contextReview?.status !== "completed") {
+      await save("blocked");
+      return json(
+        {
+          ok: false,
+          sent: false,
+          error: "semantic_context_review_unavailable",
+          semanticReason:
+            contextReview?.errorCode || "review_failed",
+        },
+        503,
+      );
+    }
+
+    if (contextReview.allowed !== true) {
+      await save("blocked");
+      return json(
+        {
+          ok: false,
+          sent: false,
+          error: "semantic_context_review_required",
+          semanticReason:
+            contextReview.reasonCode || "context_not_aligned",
+        },
+        409,
+      );
+    }
+
+    const eventId = `scheduled-followup-${payload.planId}`;
+    const sendImpl =
+      payload.deliveryMode === "template"
+        ? sendYCloudPatientFollowupTemplateImpl
+        : sendYCloudPatientTextImpl;
+    if (!await save("attempting")) return blocked();
+    const [latest, clear] = await Promise.all([
+      marker(), noHuman(payload.patientPhone, { getStoreImpl }),
+    ]);
+    const current = clock();
+    if (!clear || !valid(latest) || latest.eventId !== before.eventId ||
+        !last.messageId || last.messageId !== payload.contextAnchorMessageId ||
+        !isScheduledFollowupWindow(current) ||
+        (payload.deliveryMode === "text" && !hasOpenCustomerServiceWindow(payload, current))) {
+      await save("blocked");
+      return blocked();
+    }
+    dispatchStarted = true;
+    let result;
+    try {
+      result = await sendImpl(
+        { from, to: payload.patientPhone, eventId, body: payload.body },
         { env, fetchImpl },
       );
+    } catch {
+      // A transport exception does not establish whether YCloud accepted the message.
+      result = null;
+    }
+    if (result?.status !== "completed" || !result.providerMessageKey ||
+        ["failed", "rejected"].includes(result.providerStatus)) {
+      await save("uncertain");
+      return json({ ok: false, sent: false, uncertain: true, error: "followup_uncertain" }, 502);
+    }
+    if (!await save("accepted", { providerMessageKey: result.providerMessageKey }))
+      throw new Error("receipt_write_failed");
 
-  if (contextReview?.status !== "completed") {
-    return json(
-      {
-        ok: false,
-        sent: false,
-        error: "semantic_context_review_unavailable",
-        semanticReason:
-          contextReview?.errorCode || "review_failed",
-      },
-      503,
-    );
+    try {
+      await appendConversationTurnImpl({
+        phone: payload.patientPhone,
+        role: "assistant",
+        text:
+          payload.deliveryMode === "template"
+            ? renderYCloudFollowupTemplateText(payload.body)
+            : payload.body,
+        eventId,
+        source: "bruna",
+        at: current.toISOString(),
+      });
+    } catch {
+      return json({ ok: true, sent: true, memoryPending: true });
+    }
+
+    return json({
+      ok: true,
+      sent: true,
+      semanticReview: simpleUnansweredInterest
+        ? "deterministic_simple_unanswered_interest"
+        : reusedFirstFollowupReview
+          ? "reused_after_no_intervening_turn"
+          : "completed",
+    });
+  } catch {
+    return json({ ok: false, sent: false, uncertain: dispatchStarted,
+      error: dispatchStarted ? "followup_uncertain" : "followup_check_failed" }, 503);
   }
-
-  if (contextReview.allowed !== true) {
-    return json(
-      {
-        ok: false,
-        sent: false,
-        error: "semantic_context_review_required",
-        semanticReason:
-          contextReview.reasonCode || "context_not_aligned",
-      },
-      409,
-    );
-  }
-
-  const eventId = `scheduled-followup-${payload.planId}`;
-  const sendImpl =
-    payload.deliveryMode === "template"
-      ? sendYCloudPatientFollowupTemplateImpl
-      : sendYCloudPatientTextImpl;
-  const result = await sendImpl(
-    {
-      from,
-      to: payload.patientPhone,
-      eventId,
-      body: payload.body,
-    },
-    { env, fetchImpl },
-  );
-
-  if (result.status !== "completed") {
-    return json(
-      {
-        ok: false,
-        sent: false,
-        error: result.errorCode,
-        downstreamStatus: result.httpStatus,
-      },
-      502,
-    );
-  }
-
-  await appendConversationTurnImpl({
-    phone: payload.patientPhone,
-    role: "assistant",
-    text:
-      payload.deliveryMode === "template"
-        ? renderYCloudFollowupTemplateText(payload.body)
-        : payload.body,
-    eventId,
-    source: "bruna",
-    at: now.toISOString(),
-  });
-
-  return json({
-    ok: true,
-    sent: true,
-    semanticReview: simpleUnansweredInterest
-      ? "deterministic_simple_unanswered_interest"
-      : reusedFirstFollowupReview
-        ? "reused_after_no_intervening_turn"
-        : "completed",
-  });
 }
 
 export default (request) => handleScheduledFollowup(request);

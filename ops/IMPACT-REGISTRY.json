@@ -910,7 +910,8 @@
         "netlify/functions/lib/whatsapp-automation.test.mjs",
         "netlify/functions/scheduled-followup.mjs",
         "netlify/functions/ycloud-webhook.mjs",
-        "scripts/sombra-retomada-check.mjs"
+        "scripts/sombra-retomada-check.mjs",
+        "scripts/recibo-retomada-check.mjs"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/BusinessMilestones.test.mjs",

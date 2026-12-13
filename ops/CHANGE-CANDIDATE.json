@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "RETOMADAS-SOMBRA-SINTETICA",
-  "title": "Revisão semântica sem transporte na branch de testes",
+  "changeId": "RETOMADA-TESTE-RECIBO",
+  "title": "Concorrência em armazenamento isolado de diagnóstico",
   "status": "tested_local",
-  "baseCommit": "288b58addc8507b5bfe82531f6c34982109abfff",
+  "baseCommit": "649a322e32e8118f2dcaca72d7d2f69ddafbf558",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -16,15 +16,24 @@
   },
   "scope": {
     "files": [
-      "scripts/sombra-retomada-check.mjs",
+      "scripts/recibo-retomada-check.mjs",
       "ops/IMPACT-REGISTRY.json",
       "ops/CHANGE-CANDIDATE.json",
-      "netlify.toml"
+      "netlify.toml",
+      "netlify/functions/scheduled-followup.mjs",
+      "netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
+      "netlify/functions/lib/reply-debounce.mjs"
     ],
     "contracts": [
       "change-governance",
       "patient-journey-funnel-followups",
-      "bruna-model-runtime"
+      "bruna-model-runtime",
+      "bruna-conversation-safety",
+      "appointment-reminders",
+      "professional-routing",
+      "patient-lifecycle-governance",
+      "followup-message-copy",
+      "durable-storage-conditional-writes"
     ]
   },
   "impact": {
@@ -51,7 +60,46 @@
       "netlify/functions/lib/lead-classifier.mjs",
       "netlify/functions/lib/scheduled-followup-context-review.mjs",
       "netlify.toml",
-      "scripts/check-bruna-model-live.mjs"
+      "scripts/check-bruna-model-live.mjs",
+      "apps-script/clinica-liv-leads/Retomadas.gs",
+      "netlify/functions/lib/conversation-action-controller.mjs",
+      "netlify/functions/lib/whatsapp-automation.mjs",
+      "netlify/functions/lib/patient-replies.mjs",
+      "netlify/functions/lib/surgical-price-review.mjs",
+      "netlify/functions/lib/appointment-suggestions.mjs",
+      "netlify/functions/lib/appointment-confirmation.mjs",
+      "netlify/functions/lib/extreme-night-policy.mjs",
+      "netlify/functions/lib/knowledge-learning.mjs",
+      "netlify/functions/lib/consultation-question-bundle.mjs",
+      "netlify/functions/lib/lifting-information.mjs",
+      "netlify/functions/lib/professional-fact-review.mjs",
+      "netlify/functions/appointment-review.mjs",
+      "netlify/functions/lib/inbound-message-kind.mjs",
+      "netlify/functions/lib/extract-inbound-text.mjs",
+      "netlify/functions/lib/bruna-conversion-experience.mjs",
+      "netlify/functions/lib/outbound-reply-gate.mjs",
+      "netlify/functions/lib/knowledge-wording.mjs",
+      "netlify/functions/lib/semantic-reply-policy.mjs",
+      "netlify/functions/lib/bruna-policy/procedure-answers.json",
+      "netlify/functions/lib/procedure-answers.mjs",
+      "netlify/functions/lib/procedure-answers.test.mjs",
+      "apps-script/clinica-liv-leads/AgendaCuidados.gs",
+      "netlify/functions/appointment-reminder.mjs",
+      "apps-script/clinica-liv-leads/CuidadosProgramados.gs",
+      "netlify/functions/lib/external-professional-context.mjs",
+      "netlify/functions/lib/appointment-review-store.mjs",
+      "netlify/functions/lib/business-number-registry.mjs",
+      "netlify/functions/lib/attribution-journey-store.mjs",
+      "netlify/functions/lib/human-resume-queue.mjs",
+      "netlify/functions/lib/conversation-memory.mjs",
+      "netlify/functions/lib/conversation-ledger.mjs",
+      "netlify/functions/lib/inbound-recovery.mjs",
+      "netlify/functions/lib/patient-reply-throttle.mjs",
+      "netlify/functions/lib/review-alert-throttle.mjs",
+      "netlify/functions/lib/reply-debounce.mjs",
+      "netlify/functions/lib/scheduled-care.mjs",
+      "netlify/functions/ycloud-recovery.mjs",
+      "netlify/functions/ycloud-recovery-background.mjs"
     ],
     "preservedInvariants": [
       "Somente conversas sintéticas, sem transporte WhatsApp, sem publicar site ou funções.",
@@ -59,14 +107,39 @@
     ],
     "liveReadOnlyPreflight": [
       {
+        "contract": "appointment-reminders",
+        "system": "WhatsApp, LEADS e Apps Script",
+        "reference": "12/12/2026, v179. LEADS com 266 linhas, 56 horários de envio distintos por contato, base e etapa, nenhum plano programado."
+      },
+      {
         "contract": "patient-journey-funnel-followups",
-        "system": "Netlify",
-        "reference": "Ramo bruna-fase4a-modular com interrupção anterior ao deploy. Mesma revisão e configuração da produção."
+        "system": "WhatsApp, LEADS e Apps Script",
+        "reference": "12/12/2026, v179. LEADS com 266 linhas, 56 horários de envio distintos por contato, base e etapa, nenhum plano programado."
+      },
+      {
+        "contract": "professional-routing",
+        "system": "WhatsApp, LEADS e Apps Script",
+        "reference": "12/12/2026, v179. LEADS com 266 linhas, 56 horários de envio distintos por contato, base e etapa, nenhum plano programado."
+      },
+      {
+        "contract": "patient-lifecycle-governance",
+        "system": "WhatsApp, LEADS e Apps Script",
+        "reference": "12/12/2026, v179. LEADS com 266 linhas, 56 horários de envio distintos por contato, base e etapa, nenhum plano programado."
+      },
+      {
+        "contract": "followup-message-copy",
+        "system": "WhatsApp, LEADS e Apps Script",
+        "reference": "12/12/2026, v179. LEADS com 266 linhas, 56 horários de envio distintos por contato, base e etapa, nenhum plano programado."
+      },
+      {
+        "contract": "durable-storage-conditional-writes",
+        "system": "Netlify Functions e LEADS",
+        "reference": "12/12/2026. Projeto canônico consultado, deploy 6b1dc869927583475fd519a0 ready. LEADS sem planos programados. Sem acesso direto ao Blobs pelo conector. Validar escrita condicional em homologação antes de ativar."
       },
       {
         "contract": "bruna-model-runtime",
         "system": "Netlify",
-        "reference": "Ramo bruna-fase4a-modular com interrupção anterior ao deploy. Mesma revisão e configuração da produção."
+        "reference": "Branch 649a322e com parada antes da publicação. Produção 6b1dc869927583475fd519a0 pronta. Teste usa revisão simulada, sem chamada ao modelo."
       }
     ]
   },
@@ -93,9 +166,44 @@
       "node --test netlify/functions/lib/bruna-sol61.integration.test.mjs",
       "node --test scripts/check-bruna-model-live.test.mjs",
       "node --test netlify/functions/lib/bruna-runtime.test.mjs",
-      "node scripts/sombra-retomada-check.mjs --dry"
+      "node scripts/recibo-retomada-check.mjs --dry",
+      "node --test netlify/functions/lib/appointment-review-webhook.test.mjs netlify/functions/lib/automation-identity-guard.test.mjs netlify/functions/lib/pediatric-handoff-webhook.test.mjs",
+      "node --test netlify/functions/lib/bruna-aprendizado-clinico.integration.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
+      "node --test netlify/functions/lib/bruna-autonomia.integration.test.mjs apps-script/clinica-liv-leads/KnowledgeBase.test.mjs",
+      "node --test netlify/functions/lib/bruna-coerencia-logica.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-conversa-natural.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-dois-assuntos.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-nome-pessoal.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-pausa-decisao.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-perguntas-simples.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-ponte-consulta.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/surgical-price-review.test.mjs netlify/functions/lib/price-journey.integration.test.mjs netlify/functions/lib/whatsapp-automation.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs",
+      "node --test netlify/functions/lib/bruna-preco-fotos.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-procedimento-preco-recuperacao.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-reacoes.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-teleconsulta.integration.test.mjs",
+      "node --test netlify/functions/lib/human-resume-policy.test.mjs netlify/functions/lib/human-resume-queue.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs",
+      "node --test netlify/functions/lib/interaction-continuity.test.mjs",
+      "node --test netlify/functions/lib/knowledge-learning.test.mjs",
+      "node --test netlify/functions/lib/overnight-webhook.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs",
+      "node --test netlify/functions/lib/protected-facts.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs",
+      "node --test netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
+      "node --test netlify/functions/lib/procedure-answers.test.mjs",
+      "node --test netlify/functions/lib/professional-fact-review.test.mjs",
+      "node --test apps-script/clinica-liv-leads/LembretesConsultas.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs netlify/functions/lib/ycloud-appointment-reminder.test.mjs netlify/functions/lib/appointment-reminder-endpoint.test.mjs",
+      "node --test netlify/functions/lib/professional-registry.test.mjs netlify/functions/lib/external-professional-context.test.mjs netlify/functions/lib/appointment-confirmation.test.mjs netlify/functions/lib/human-review-envelope.test.mjs apps-script/clinica-liv-leads/OperationalEvents.test.mjs apps-script/clinica-liv-leads/AgendaCuidados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
+      "node --test apps-script/clinica-liv-leads/Retomadas.test.mjs",
+      "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
+      "node --test netlify/functions/lib/netlify-blobs-contract.test.mjs netlify/functions/lib/inbound-recovery.test.mjs netlify/functions/lib/ycloud-recovery.test.mjs",
+      "node --test netlify/functions/lib/business-number-registry.test.mjs netlify/functions/lib/attribution-journey-store.test.mjs netlify/functions/lib/external-professional-context.test.mjs netlify/functions/lib/human-resume-queue.test.mjs netlify/functions/lib/conversation-memory.test.mjs netlify/functions/lib/conversation-ledger.test.mjs netlify/functions/lib/inbound-recovery.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/patient-reply-throttle.test.mjs netlify/functions/lib/review-alert-throttle.test.mjs netlify/functions/lib/reply-debounce.test.mjs netlify/functions/lib/scheduled-care.test.mjs",
+      "node --test netlify/functions/lib/inbound-recovery-runtime.test.mjs",
+      "node --test netlify/functions/lib/inbound-background-intake.test.mjs netlify/functions/lib/sheets-action-timeout.test.mjs",
+      "node --test netlify/functions/lib/inbound-reply-context.test.mjs netlify/functions/lib/reply-debounce.test.mjs netlify/functions/lib/inbound-background-intake.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/ignored-inbound-supersedes-reply.test.mjs",
+      "node --test netlify/functions/lib/netlify-blobs-contract.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs netlify/functions/lib/reply-debounce.test.mjs netlify/functions/lib/scheduled-care.test.mjs netlify/functions/lib/bruna-pausa-decisao.integration.test.mjs"
     ],
-    "comparison": "Oito casos sintéticos. Teste local sem rede e comparação de versão do adaptador."
+    "comparison": "Cinco cenários de concorrência, 10 chamadas cada. Armazenamento de deploy. Sem WhatsApp ou dados reais."
   },
   "externalChecksPending": [
     "Conferir saída do build diagnóstico."
