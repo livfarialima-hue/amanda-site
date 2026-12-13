@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "LIV-AMANDA-INICIO-PERFIL-1312",
   "title": "Página inicial e perfil da Dra. Amanda com acesso por interesse e continuidade até a consulta",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "5089c4f4dc335db81192c125dafdf5215e9943c3",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,7 +12,7 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
@@ -164,8 +164,7 @@
     "simulation": "Doze combinações de rota, motivo e presença de referência com integrações e modelo simulados. Horários pedem preferência. Dúvidas com código recebem pergunta de continuidade. Sem código, a triagem simulada acionou revisão. Orçamento sem procedimento definido foi encaminhado à equipe. Não comprova entrega nem resposta da Bruna em produção."
   },
   "externalChecksPending": [
-    "Publicação condicionada à autorização separada de Daniel, nova conferência da base e da cota e validação após publicação.",
-    "Se houver publicação, acompanhar o primeiro contato espontâneo sem código, a triagem de dúvidas e a revisão de pedidos de orçamento sem procedimento definido."
+    "Acompanhar o primeiro contato espontâneo e revisar atribuição e conversas em 24 h, 48 h e sete dias."
   ],
   "rollback": {
     "local": "Descartar a integração local preservando a cópia de trabalho principal.",
@@ -174,5 +173,18 @@
   "monitoring": {
     "owner": "Daniel e equipe LIV",
     "window": "Após eventual publicação, conferir as duas rotas e o primeiro contato espontâneo. Revisar atribuição e conversas por área em 24 h, 48 h e sete dias."
+  },
+  "release": {
+    "approvedCommit": "ee48ac0b68ce15cb7f2318b74ad0020cdeb99434",
+    "integrationCommit": "ee48ac0b68ce15cb7f2318b74ad0020cdeb99434",
+    "netlifyDeployId": "6b1ec46763c207ae16ce2c51",
+    "appsScriptVersion": 184,
+    "appsScriptChanged": false,
+    "verifiedAt": "2026-12-13T16:19:38.514Z",
+    "drivePlanSha256": "a7c11051bd197ce6ce8aa272f49e67cf4580f4a73f0b3136ea4ab5f06f1636cb",
+    "testsPassed": 2942,
+    "verifiedFiles": 21,
+    "publicPages": 7,
+    "assetsVerified": 14
   }
 }

@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Página inicial e perfil da Dra. Amanda · 13/12/2026
+
+Commit aprovado e publicado ee48ac0b. Netlify 6b1ec46763c207ae16ce2c51. A entrada apresenta face, mamas e corpo. O perfil mantém a ênfase em cirurgia facial. A conferência pública dos sete HTML e de 14 recursos coincidiu com o pacote local após normalizar as quebras de linha. O código da Bruna e o Apps Script permaneceram inalterados.
+
+Acompanhar o primeiro contato espontâneo e revisar em 24 h, 48 h e sete dias a origem e o motivo dos contatos. Conferir especialmente as dúvidas sem referência e os pedidos de orçamento sem procedimento definido encaminhados à equipe. As simulações locais não comprovam entrega ou conversão real.
+
 ## Sete páginas de face e atendimento da Bruna · 13/12/2026
 
 Pacote aprovado 3e5e10a5, integração b3797ec7, Netlify 6b1e26ca92c0f358d6897cac e Apps Script v184. A página inicial, o perfil da Dra. Amanda, a avaliação facial, a blefaroplastia, o lifting facial e os dois guias de preço foram conferidos no domínio público. Os sete documentos, os estilos, o script de face e a atribuição coincidiram com a montagem local após normalizar as quebras de linha. A conferência completa dos 21 recursos das páginas, incluindo imagens e fontes, passou sem divergências.
