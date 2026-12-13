@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "LIV-FACE-SITE-BRUNA-1312",
   "title": "Passagem das sete páginas de face à Bruna com contexto, custos e preferências preservados",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "35dcfb9be38ea716beacda01d0fa45ca4b9f51b6",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,7 +12,7 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
@@ -56,7 +56,11 @@
       "netlify/functions/lib/whatsapp-automation.mjs",
       "netlify/functions/ycloud-webhook.mjs",
       "netlify/functions/lib/patient-replies.mjs",
-      "netlify/functions/lib/surgical-price-review.mjs"
+      "netlify/functions/lib/surgical-price-review.mjs",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json",
+      "docs/whatsapp-clinica-liv-operacao.md"
     ],
     "contracts": [
       "site-editorial-copy",
@@ -363,17 +367,36 @@
       "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
       "node --test netlify/functions/lib/extreme-night-policy.test.mjs netlify/functions/lib/extreme-night-webhook.test.mjs"
     ],
-    "comparison": "Base 3515b29b. Passaram 2.929 testes gerais e 43 verificações complementares. Build de 201 arquivos e 54 URLs, sem artefatos internos. Sete páginas conferidas em quatro larguras com controle de consentimento. As 14 capturas iniciais de referência coincidiram com as telas geradas. Em 339 combinações, as mensagens e origens das chamadas foram preservadas. Das 327 simulações com modelo e integrações substituídos, mudaram 28 respostas a dúvidas, 4 sobre hospital e 13 sobre preço da consulta junto de preferência. Outros 282 registros idênticos. Aguardam autorização de publicação e verificação de operação real. Integração sobre 35dcfb9b. O conteúdo funcional das sete páginas e da Bruna corresponde a 3e5e10a5."
+    "comparison": "Base 3515b29b. Passaram 2.929 testes gerais e 43 verificações complementares. Build de 201 arquivos e 54 URLs, sem artefatos internos. Sete páginas conferidas em quatro larguras com controle de consentimento. As 14 capturas iniciais de referência coincidiram com as telas geradas. Em 339 combinações, as mensagens e origens das chamadas foram preservadas. Das 327 simulações com modelo e integrações substituídos, mudaram 28 respostas a dúvidas, 4 sobre hospital e 13 sobre preço da consulta junto de preferência. Outros 282 registros idênticos. Foram aprovados e publicados. Acompanhar a primeira conversa natural. Integração sobre 35dcfb9b. O conteúdo funcional das sete páginas e da Bruna corresponde a 3e5e10a5."
   },
   "externalChecksPending": [
-    "Nenhuma publicação autorizada. Validar novamente o estado oficial, o limite da equipe, permissões e deploys canônicos no preflight de liberação. Confirmar recebimento e desfechos depois de eventual publicação."
+    "Conferência do primeiro contato espontâneo e acompanhamento em 24 h, 48 h e sete dias."
   ],
   "rollback": {
-    "local": "Preservar 3515b29b e as duas propostas isoladas. Descartar o candidato em caso de bloqueio.",
-    "production": "Restaurar último artefato Netlify e Apps Script verificados em caso de falha após autorização. Não recriar envios ou alterar os dados vivos."
+    "local": "Preservar a base 35dcfb9be38ea716beacda01d0fa45ca4b9f51b6 e o histórico das duas entregas.",
+    "production": "Reverter exclusivamente a mudança de face, preservando a entrega de retomadas da v184. Não recriar envios nem alterar dados vivos."
   },
   "monitoring": {
     "owner": "Daniel e equipe LIV",
-    "window": "Após eventual liberação, conferir a primeira ocorrência natural, 24 h e sete dias. Suspender diante de troca de profissional, perda de pergunta, promessa indevida ou duplicidade."
+    "window": "Primeiro contato natural, 24 h, 48 h e sete dias. Suspender diante de troca de profissional, perda de pergunta, promessa indevida ou duplicidade."
+  },
+  "release": {
+    "approvedCommit": "3e5e10a59b111abede96f8644472b32ace634285",
+    "integrationCommit": "b3797ec78b4616fc6d1514e4312b4b46a1983389",
+    "netlifyDeployId": "6b1e26ca92c0f358d6897cac",
+    "appsScriptVersion": 184,
+    "faceAppsScriptVersion": 183,
+    "previousAppsScriptVersion": 182,
+    "verifiedAt": "2026-12-13T05:07:05.582Z",
+    "drivePlanSha256": "ad999113f2cfe6195c60ee0fcdada7f83f9126b6ee682412deabeab6cb23b156",
+    "testsPassed": 2941,
+    "directedTestsPassed": 276,
+    "verifiedFiles": 30,
+    "transferFileSha256": "9b892ad63127f500da58e0ee950631d03536e674451306c6b0346b0c929b3a0c",
+    "healthHttp": 200,
+    "publicPages": 7,
+    "assetsVerified": 21,
+    "appsScriptDigest": "be8e2263e3b819f7ab5c9809388c6c716dfd3745fdeac5ade7ff7cfd88022c49",
+    "naturalEvidence": "Verificação técnica sem contato com pacientes. Desfechos pendentes."
   }
 }

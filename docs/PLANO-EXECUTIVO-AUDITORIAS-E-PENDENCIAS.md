@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Sete páginas de face e atendimento da Bruna · 13/12/2026
+
+Pacote aprovado 3e5e10a5, integração b3797ec7, Netlify 6b1e26ca92c0f358d6897cac e Apps Script v184. A página inicial, o perfil da Dra. Amanda, a avaliação facial, a blefaroplastia, o lifting facial e os dois guias de preço foram conferidos no domínio público. Os sete documentos, os estilos, o script de face e a atribuição coincidiram com a montagem local após normalizar as quebras de linha. A conferência completa dos 21 recursos das páginas, incluindo imagens e fontes, passou sem divergências.
+
+A Bruna conserva a pergunta de origem e a preferência de horário ao responder sobre consulta, hospital e acompanhamento. A versão 183 reconhece a página da médica e três posições de contato. A v184 preserva esses registros e a revisão obrigatória e a dupla conferência do piloto de retomadas, implementadas em 35dcfb9b e publicadas inicialmente no Netlify 6b1e25481d7621d1c495692d. Os 30 arquivos ativos conferem com o pacote integrado. O piloto segue desligado. Não houve alteração de campanhas nem disparo de teste.
+
+Passaram 2.941 testes na integração e 276 verificações dirigidas. Saúde HTTP 200 com atendimento ativo e entrada durável. Conferir a primeira conversa natural, depois em 24 e 48 horas e em sete dias, cruzando WhatsApp, LEADS e CRM sem duplicar contatos. Verificar dúvida inicial, resposta, preferência, agendamento e comparecimento separadamente. Interromper e revisar diante de troca de profissional, perda da pergunta, promessa indevida ou duplicação. Para desfazer, reverter apenas o pacote de face sobre a base anterior, preservar as alterações de retomadas e os registros existentes e repetir as verificações antes de publicar.
+
 ## Recibos do piloto de retomadas · 13/12/2026
 
 Apps Script v182, commit 109f5d35, Netlify 6b1e1a9fb166886ad5428484. As três novas situações seguem em sombra. Não foram criados planos de piloto nem ativado o envio. Antes de liberar a primeira vaga, revisar o primeiro candidato natural em sombra, conferir LEADS, CRM e agenda e validar a criação do plano com os limites ativos. As 43 respostas exclusivas da equipe continuam reservadas.
