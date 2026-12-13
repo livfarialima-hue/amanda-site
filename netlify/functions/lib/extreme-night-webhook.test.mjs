@@ -128,7 +128,8 @@ test("between midnight and 6am the webhook sends one short receipt and prepares 
     assert.equal(ycloudBodies[0].to, "+5511900000000");
     assert.match(ycloudBodies[0].text.body, /papada/i);
     assert.match(ycloudBodies[0].text.body, /já é madrugada/i);
-    assert.match(ycloudBodies[0].text.body, /pela manhã/i);
+    assert.match(ycloudBodies[0].text.body, /podemos continuar por aqui no horário de atendimento/i);
+    assert.doesNotMatch(ycloudBodies[0].text.body, /retomaremos|pela manhã/i);
     assert.doesNotMatch(ycloudBodies[0].text.body, /https?:\/\//i);
     assert.doesNotMatch(ycloudBodies[0].text.body, /\?$/);
 

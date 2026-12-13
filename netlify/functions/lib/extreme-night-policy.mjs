@@ -5,8 +5,9 @@ import { isConsultationCostInquiry, isPriceAmountInquiry, latestConsultationModa
 const DEFAULT_TIME_ZONE = "America/Sao_Paulo";
 const DEFAULT_START_HOUR = 0;
 const DEFAULT_END_HOUR = 6;
+// The queue can contain receipts emitted before this change.
 const EXTREME_NIGHT_ACK_PATTERN =
-  /como j[áa] [ée] madrugada[\s\S]*retom(?:amos|ar|aremos)[\s\S]*pela manh[ãa]/i;
+  /como j[áa] [ée] madrugada[\s\S]*(?:(?:retom(?:amos|ar|aremos)|seguimos)[\s\S]*pela manh[ãa]|podemos continuar por aqui no horário de atendimento)/i;
 
 const PROCEDURE_LABELS = Object.freeze({
   lifting_cervical: "lifting cervical",
@@ -206,11 +207,11 @@ export function buildExtremeNightAcknowledgement({
   const topic = topicDescription({ procedure, currentText, messageType });
 
   if (String(messageType || "").toLowerCase() === "image") {
-    return `${opening} Obrigada por compartilhar sua foto e confiar na equipe. Deixei sua mensagem sinalizada para acompanharmos com atenção. Como já é madrugada, seguimos por aqui pela manhã.`;
+    return `${opening} Obrigada por compartilhar sua foto e confiar na equipe. Como já é madrugada, podemos continuar por aqui no horário de atendimento.`;
   }
 
   return topic
-    ? `${opening} Anotei sua mensagem sobre ${topic}. Como já é madrugada, retomaremos por aqui pela manhã.`
+    ? `${opening} Anotei sua mensagem sobre ${topic}. Como já é madrugada, podemos continuar por aqui no horário de atendimento.`
     : "";
 }
 
@@ -223,7 +224,7 @@ export function buildMorningProcedureInterestOpening({
   const label = procedureLabel(procedure, text);
   const opening = greeting(patientName, "Bom dia");
 
-  if (!label) return "";
+  if (!label || /\b(?:daniel|cardiolog)/i.test(text)) return "";
 
   const asksEvaluation =
     EVALUATION_INFORMATION_PATTERN.test(text) &&
@@ -231,10 +232,10 @@ export function buildMorningProcedureInterestOpening({
 
   if (asksEvaluation) {
     if (procedure === "ninfoplastia" || /ninfoplastia|labioplastia/i.test(text)) {
-      return `${opening} Como combinamos, retomando sua mensagem sobre ${label}: a avaliação é feita de forma individual e reservada. A Dra. Amanda conversa sobre o que você busca, avalia a região com cuidado e explica as possibilidades, os limites e a recuperação, sem exigir uma decisão nesse momento.`;
+      return `${opening} Retomando sua mensagem sobre ${label}: a avaliação é feita de forma individual e reservada. A Dra. Amanda conversa sobre o que você busca, avalia a região com cuidado e explica as possibilidades, os limites e a recuperação, sem exigir uma decisão nesse momento.`;
     }
 
-    return `${opening} Como combinamos, retomando sua mensagem sobre ${label}: na avaliação, a Dra. Amanda conversa sobre o que você busca, examina a região com cuidado e explica as possibilidades, os limites e a recuperação. Você não precisa decidir nada nesse momento.`;
+    return `${opening} Retomando sua mensagem sobre ${label}: na avaliação, a Dra. Amanda conversa sobre o que você busca, examina a região com cuidado e explica as possibilidades, os limites e a recuperação. Você não precisa decidir nada nesse momento.`;
   }
 
   if (
@@ -245,10 +246,10 @@ export function buildMorningProcedureInterestOpening({
   }
 
   if (procedure === "ninfoplastia" || /ninfoplastia|labioplastia/i.test(text)) {
-    return `${opening} Como combinamos, retomando sua mensagem sobre ${label}: essa conversa e a avaliação são tratadas de forma individual e reservada. Quer que eu te explique como funciona a avaliação com a Dra. Amanda?`;
+    return `${opening} Retomando sua mensagem sobre ${label}: essa conversa e a avaliação são tratadas de forma individual e reservada. Quer que eu te explique como funciona a avaliação com a Dra. Amanda?`;
   }
 
-  return `${opening} Como combinamos, retomando sua mensagem sobre ${label}: a avaliação com a Dra. Amanda é o primeiro passo para entender o que você busca e quais possibilidades fazem sentido para o seu caso. Quer que eu te explique como ela funciona?`;
+  return `${opening} Retomando sua mensagem sobre ${label}: a avaliação com a Dra. Amanda é o primeiro passo para entender o que você busca e quais possibilidades fazem sentido para o seu caso. Quer que eu te explique como ela funciona?`;
 }
 
 export function buildMorningResumeOpening({
@@ -265,6 +266,7 @@ export function buildMorningResumeOpening({
     .map((turn) => String(turn?.text || ""))
     .join(" ");
   const combined = `${historyText} ${currentText || ""}`;
+  if (/\b(?:daniel|cardiolog)/i.test(combined)) return "";
   const topic = topicDescription({
     procedure,
     currentText: combined,
@@ -280,24 +282,23 @@ export function buildMorningResumeOpening({
 
   const modality = latestConsultationModality(currentText, recentConversation);
   if (modality === 'remote') {
-    if (/\b(?:daniel|cardiolog)/i.test(combined)) return '';
     const price = isConsultationCostInquiry(currentText) ||
       (isPriceAmountInquiry(currentText) && !/cirurgia|lifting|or[cç]amento/i.test(currentText));
-    return `${opening} Como combinamos, retomando pela manhã: ${AMANDA_REMOTE_CONSULTATION_REPLY}${price ? ' ' + AMANDA_REMOTE_CONSULTATION_PRICE_REPLY : ''}`;
+    return `${opening} Retomando pela manhã: ${AMANDA_REMOTE_CONSULTATION_REPLY}${price ? ' ' + AMANDA_REMOTE_CONSULTATION_PRICE_REPLY : ''}`;
   }
   if (!modality && /online|on-line|teleconsulta|videoconsulta|videochamada|a dist[aâ]ncia/i.test(currentText)) return '';
 
   if (asksConsultationPrice) {
-    return `${opening} Como combinamos, retomando pela manhã: a consulta presencial com a Dra. Amanda custa R$ 500, pode ser paga por Pix, débito ou parcelamento e tem emissão de nota fiscal.`;
+    return `${opening} Retomando pela manhã: a consulta presencial com a Dra. Amanda custa R$ 500, pode ser paga por Pix, débito ou parcelamento e tem emissão de nota fiscal.`;
   }
   if (/valor|preco|orcamento/.test(text) && label) {
-    return `${opening} Como combinamos, retomando sua dúvida sobre o valor de ${label}: cada cirurgia é planejada individualmente, e a Dra. Amanda confirma o valor exato após a avaliação.`;
+    return `${opening} Retomando sua dúvida sobre o valor de ${label}: cada cirurgia é planejada individualmente, e a Dra. Amanda confirma o valor exato após a avaliação.`;
   }
   if (/valor|preco|orcamento/.test(text)) {
-    return `${opening} Como combinamos, retomando sua dúvida sobre valores: você está pesquisando qual cirurgia?`;
+    return `${opening} Retomando sua dúvida sobre valores: você está pesquisando qual cirurgia?`;
   }
   if (/recuper|pos operator|afast|trabalho|inchaco/.test(text) && label) {
-    return `${opening} Como combinamos, retomando sua dúvida sobre a recuperação de ${label}: o tempo varia conforme o planejamento individual, e a orientação aplicável ao seu caso é definida na avaliação.`;
+    return `${opening} Retomando sua dúvida sobre a recuperação de ${label}: o tempo varia conforme o planejamento individual, e a orientação aplicável ao seu caso é definida na avaliação.`;
   }
   return buildMorningProcedureInterestOpening({
     patientName,
@@ -354,8 +355,11 @@ export function buildExtremeNightEmailAlert({
   messageType = "text",
   recentConversation = [],
   acknowledgementSent = false,
+  scheduleStatus = "",
+  explicitPause = false,
+  reviewOnly = false,
 } = {}) {
-  const suggestedReply =
+  const suggestedReply = reviewOnly ? "" :
     String(messageType || "").toLowerCase() === "image"
       ? buildContextualHumanSuggestion({
           patientName,
@@ -373,9 +377,12 @@ export function buildExtremeNightEmailAlert({
     "RETOMAR PELA MANHÃ — mensagem recebida entre 0h e 6h",
     `Mensagem mais recente: ${String(messageText || "Mensagem sem texto.").trim()}`,
     acknowledgementSent
-      ? "A paciente já recebeu uma confirmação curta de recebimento. Não enviar outra mensagem durante a madrugada."
-      : "Nenhuma mensagem foi enviada porque a paciente pediu para continuar pela manhã.",
-    "Ação humana: revisar o contexto completo e retomar após o início do atendimento.",
+      ? "Confirmação de recebimento aceita para envio. Não enviar outra mensagem durante a madrugada."
+      : explicitPause ? "Nenhuma mensagem foi enviada porque a paciente pediu para continuar depois." : "Sem confirmação de envio do aviso de recebimento.",
+    scheduleStatus === "scheduled"
+      ? "Retomada programada. Conferir o resultado na conversa antes de intervir."
+      : "Revisão manual prioritária. Sem confirmação de retomada programada.",
+    "Equipe LIV — conferir a última mensagem e quem assumiu. Se seguir pendente, responder no horário de atendimento e registrar a resolução.",
     suggestedReply
       ? "Sugestão contextual para copiar após revisar:"
       : "SEM SUGESTÃO PRONTA: o contexto não permitiu identificar com segurança a informação pendente.",

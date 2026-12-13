@@ -1,0 +1,123 @@
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+export const routes = {
+  inicio: "/",
+  amanda: "/dra-amanda-schroeder/",
+  avaliacao: "/avaliacao-facial/",
+  blefaroplastia: "/blefaroplastia/",
+  "lifting-facial": "/lifting-facial/",
+  "preco-blefaroplastia": "/conteudos/quanto-custa-blefaroplastia-sao-paulo/",
+  "preco-lifting": "/conteudos/quanto-custa-lifting-facial-sao-paulo/",
+};
+const sharedScripts = [
+  "tracking-config",
+  "tracking-loader",
+  "conversion-tracking",
+];
+
+function headFor(current) {
+  const head = current.split("</head>")[0];
+  if (!head.includes('rel="canonical"')) throw Error("Página sem URL canônica");
+  return (
+    head
+      .replace(
+        /<link\b[^>]*(?:fonts\.googleapis|fonts\.gstatic|stylesheet|preload)[^>]*>/gi,
+        "",
+      )
+      .replace(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+        (_, text) => {
+          const data = JSON.parse(text);
+          // Não atribuir à redação nova perguntas e revisão médica de uma edição anterior.
+          data["@graph"] = data["@graph"].filter(
+            (item) => item["@type"] !== "FAQPage",
+          );
+          for (const item of data["@graph"]) {
+            delete item.lastReviewed;
+            delete item.reviewedBy;
+            delete item.dateModified;
+          }
+          return (
+            '<script type="application/ld+json">\n' +
+            JSON.stringify(data, null, 2) +
+            "\n</script>"
+          );
+        },
+      )
+      .trimEnd() +
+    '\n  <link rel="stylesheet" href="/campanhas/face/face.css">\n</head>\n'
+  );
+}
+
+export function render(name, root = siteRoot) {
+  const read = (file) => readFileSync(path.join(root, "scripts/face", file), "utf8");
+  const relative = routes[name].slice(1) + "index.html";
+  const current = readFileSync(path.join(root, relative), "utf8");
+  const scripts = sharedScripts.map((asset) => {
+    const tag = current.match(
+      new RegExp(
+        '<script[^>]+src="[^"]*/' + asset + '\\.js[^"]*"[^>]*></script>',
+      ),
+    );
+    if (!tag || !tag[0].includes("defer"))
+      throw Error("Integração ausente em " + relative + " / " + asset);
+    return asset === "conversion-tracking"
+      ? tag[0].replace(/\.js\?v=[^"]+/, ".js?v=20261212-face")
+      : tag[0];
+  });
+  const body = read(name + ".inc")
+    .replace("<!-- cardiology -->", read("cardiologia.inc"))
+    .replace("<!-- footer -->", read("rodape.inc"))
+    .replace(
+      "</body>",
+      [
+        '<script defer src="/campanhas/face/face.js"></script>',
+        ...scripts,
+        "</body>",
+      ].join("\n"),
+    );
+  return headFor(current) + body + "</html>\n";
+}
+
+// Explicit public files only. Templates, source code and local reviews stay private.
+const assets = [
+  "face.css",
+  "face.js",
+  "assets/daniel-added-acc.jpg",
+  "assets/dm-sans-latin-wght-normal.woff2",
+  "assets/dm-sans-OFL.txt",
+  "assets/newsreader-latin-standard-italic.woff2",
+  "assets/newsreader-latin-standard-normal.woff2",
+  "assets/newsreader-OFL.txt",
+];
+
+export function planSiteOutput(root, files) {
+  const output = new Map(files.map((file) => [file, { source: file }]));
+  // Generic technical fixtures can model other sites. Fail closed on this site.
+  if (path.resolve(root) !== siteRoot && !existsSync(path.join(root, "scripts/face"))) return output;
+  for (const [name, route] of Object.entries(routes)) {
+    const file = route.slice(1) + "index.html";
+    if (!output.has(file)) throw Error("Rota ausente do pacote: " + route);
+    output.set(file, { name });
+  }
+  for (const asset of assets) {
+    const file = "campanhas/face/" + asset;
+    const source = "scripts/face/" + asset;
+    if (output.has(file) || !lstatSync(path.join(root, source)).isFile())
+      throw Error("Recurso de face inválido: " + file);
+    output.set(file, { source });
+  }
+  return output;
+}
+
+export function writeSiteOutput(root, output, entries) {
+  for (const [file, entry] of entries) {
+    const dest = path.join(output, file);
+    mkdirSync(path.dirname(dest), { recursive: true });
+    if (entry.name) writeFileSync(dest, render(entry.name, root), "utf8");
+    else copyFileSync(path.join(root, entry.source), dest);
+  }
+}

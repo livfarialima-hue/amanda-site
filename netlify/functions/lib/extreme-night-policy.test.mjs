@@ -45,7 +45,9 @@ test("a cervical price inquiry receives one short contextual night receipt", () 
   assert.match(reply, /^Olá, Lia!/);
   assert.match(reply, /valores de lifting cervical/i);
   assert.match(reply, /já é madrugada/i);
-  assert.match(reply, /pela manhã/i);
+  assert.match(reply, /podemos continuar por aqui no horário de atendimento/i);
+  assert.doesNotMatch(reply, /retomaremos|pela manhã/i);
+  assert.equal(isExtremeNightAcknowledgement("Como já é madrugada, retomaremos por aqui pela manhã."),true);
   assert.equal(Array.from(reply).length < 260, true);
   assert.equal(isExtremeNightAcknowledgement(reply), true);
   assert.equal(
@@ -63,8 +65,9 @@ test("a nighttime photo receives a short and human acknowledgement", () => {
   });
 
   assert.match(reply, /Obrigada por compartilhar sua foto e confiar na equipe/i);
-  assert.match(reply, /mensagem sinalizada/i);
-  assert.match(reply, /pela manhã/i);
+  assert.match(reply, /podemos continuar por aqui no horário de atendimento/i);
+  assert.doesNotMatch(reply, /sinalizada|pela manhã/i);
+  assert.equal(isExtremeNightAcknowledgement(reply), true);
   assert.doesNotMatch(reply, /momento pessoal|sem concluir diagnóstico/i);
 });
 
@@ -154,6 +157,7 @@ test("an explicit request to continue tomorrow produces a contextual morning dra
       { role: "patient", text: "Qual valor da consulta?" },
     ],
     acknowledgementSent: false,
+    explicitPause: true,
   });
 
   assert.match(alert, /Nenhuma mensagem foi enviada/);
@@ -202,4 +206,20 @@ test("a receipt from another night does not suppress the current night", () => {
     ),
     false,
   );
+});
+
+test("email separates manual checks, scheduled follow-up and unconfirmed receipts", () => {
+  const skipped = buildExtremeNightEmailAlert({ messageText:"Tem sábado?", reviewOnly:true });
+  assert.match(skipped,/Revisão manual prioritária/);
+  assert.match(skipped,/Sem confirmação de envio/);
+  assert.doesNotMatch(skipped,/paciente pediu|Sugestão contextual para copiar/);
+  const scheduled = buildExtremeNightEmailAlert({scheduleStatus:"scheduled", acknowledgementSent:true});
+  assert.match(scheduled,/Retomada programada/);
+  assert.doesNotMatch(scheduled,/paciente já recebeu|Revisão manual prioritária/);
+});
+
+test("no morning consultation fee or generic procedure answer for a mixed cardiology question", () => {
+  const input = { procedure: "lifting_facial", currentText: "Gostaria de saber se a consulta com o Dr. Daniel está incluída no valor do lifting facial." };
+  assert.equal(buildMorningResumeOpening(input), "");
+  assert.equal(buildMorningProcedureInterestOpening(input), "");
 });

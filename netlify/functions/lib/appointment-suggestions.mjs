@@ -91,7 +91,7 @@ function periodForMinutes(minutes) {
 }
 
 export function extractAppointmentPreferences(value) {
-  const text = normalize(value);
+  const text = normalize(value).replace(/\bsegunda\s+opiniao\b/g, " ");
   const days = WEEKDAYS.filter((weekday) =>
     weekday.names.some((name) => includesWord(text, name)),
   ).map((weekday) => weekday.value);
@@ -121,6 +121,63 @@ export function hasAppointmentPreference(value) {
   );
 }
 
+// The initial marketing question is never a preference. Accept only a
+// bounded, affirmative day/period/time added by the person. In particular,
+// a symptom, refusal or free-form question cannot be echoed as availability.
+export function facePreferenceForReview(addition) {
+  const text = normalize(addition);
+  if (!text || text.length > 220) return null;
+  const fee = /\b(?:qual (?:e )?o (?:preco|valor|custo)|quanto (?:custa|e|fica)) (?:d[ae] |a )?(?:primeira )?(?:consulta|avaliacao)\s*[?.!]*$/;
+  const preference = text.replace(fee, "").trim().replace(/\?$/, "");
+  // Never turn a limit ("after 17h") into an available slot at 17h.
+  // Keep the entire original message in the manual queue.
+  const request = preference.replace(/[.!?]+$/, "").trim();
+  const bound = request.match(/^(?:(?:eu )?(?:so (?:consigo|posso|tenho disponibilidade)|prefiro|posso) )?(depois das|apos as|antes das|a partir das|ate as) ([01]?\d|2[0-3])(?:h([0-5]\d)?|:([0-5]\d)| horas?)$/);
+  if (bound) {
+    const minutes = bound[3] || bound[4] || "";
+    return { manual: true, feeQuestion: fee.test(text),
+      detail: "sua preferência (" + bound[1] + " " + bound[2] + "h" + minutes + ")" };
+  }
+  if (/^(?:tem|ha|atendem|voces atendem|tem horarios?|ha horarios?) (?:aos? |no |de )?sabados?$/.test(request)) {
+    return { manual: true, feeQuestion: fee.test(text), detail: "se há atendimento aos sábados" };
+  }
+  if (/^(?:(?:qual (?:e )?|e )?o )?(?:primeiro|ultimo) horario(?: (?:disponivel|da semana|do dia|de atendimento)){0,2}$/.test(request)) {
+    return { manual: true, feeQuestion: fee.test(text), detail: "qual é o " + (request.includes("ultimo") ? "último" : "primeiro") + " horário" };
+  }
+  if (!hasAppointmentPreference(preference)) return null;
+  const remaining = preference
+    .replace(/\b(?:[01]?\d|2[0-3])(?::[0-5]\d|h(?:[0-5]\d)?|\s+horas?)\b/g, " ")
+    .replace(/\b(?:domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:[- ]feira)?\b/g, " ")
+    .replace(/\b(?:manha|tarde|noite|matutino|vespertino|noturno)\b/g, " ")
+    .replace(/\b(?:eu|prefiro|preferencia|minha|de|na|no|pela|a|as|da|do|das|ou|e|periodo|por|favor|pode ser|tenho disponibilidade|seria|melhor|para mim|obrigada|obrigado)\b/g, " ")
+    .replace(/[\s.,!;]+/g, "");
+  if (remaining) return null;
+  return { preference, feeQuestion: fee.test(text) };
+}
+
+export function buildFacePreferenceReceipt({ patientName, preference, feeQuestion, detail, feeReply = "" }) {
+  const { days, periods, hours } = extractAppointmentPreferences(preference);
+  const day = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  const period = { morning: "de manhã", afternoon: "à tarde", evening: "à noite" };
+  const simple = days.length <= 1 && periods.length <= 1 && !hours.length;
+  const when = simple && days.length ? [day[days[0]], period[periods[0]]].filter(Boolean).join(" ") : "";
+  const name = usableProfileFirstName(patientName);
+  const intro = name ? "Olá, " + name + "! " : "Olá! ";
+  if (feeQuestion && feeReply) {
+    const handoff = detail
+      ? "Pedi à equipe que confira " + detail + " na agenda da Dra. Amanda."
+      : (when ? "Anotei sua preferência para " + when + ". " : "Anotei sua preferência de horário. ") +
+        "Pedi à equipe que confira a agenda.";
+    return intro + feeReply + " " + handoff;
+  }
+  if (detail) return intro + "Pedi à equipe que confira " + detail +
+    " para a consulta com a Dra. Amanda." +
+    (feeQuestion ? " Encaminhei também sua pergunta sobre o valor da consulta." : "");
+  if (feeQuestion) return intro + "Encaminhei sua preferência de horário e sua pergunta sobre o valor da consulta para a equipe. O retorno será por aqui.";
+  return intro + (when ? "Anotei sua preferência para " + when + ". " : "Anotei sua preferência de horário. ") +
+    "A equipe vai conferir a agenda da Dra. Amanda e te responder por aqui.";
+}
+
 export function hasAppointmentPreferenceInConversation(
   value,
   recentConversation = [],
@@ -135,6 +192,8 @@ export function hasAppointmentPreferenceInConversation(
 
 export function buildAppointmentPreferenceCollectionReply({
   patientName,
+  confirmPriorPreference = false,
+  feeReply = "",
   introduceBruna = false,
 } = {}) {
   const firstName = usableProfileFirstName(patientName);
@@ -143,6 +202,14 @@ export function buildAppointmentPreferenceCollectionReply({
     ? ` ${BRUNA_INTRODUCTION}`
     : "";
 
+  if (feeReply) {
+    return greeting + introduction + " " + feeReply + (confirmPriorPreference
+      ? " Se mudou sua preferência de horário, pode me avisar por aqui."
+      : " Para conferir a agenda, me diga quais dias e qual período, manhã ou tarde, funcionam melhor para você.");
+  }
+  if (confirmPriorPreference) {
+    return greeting + introduction + " Para a consulta com a Dra. Amanda, a preferência de horário que você indicou continua valendo?";
+  }
   return `${greeting}${introduction} Claro, posso te ajudar com o agendamento. Quais dias da semana e qual período — manhã ou tarde — costumam funcionar melhor para você?`;
 }
 

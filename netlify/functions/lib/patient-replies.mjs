@@ -230,6 +230,20 @@ const EVALUATION_OPENING_QUESTIONS = Object.freeze({
   cirurgias_combinadas: "Quais procedimentos você tem em mente?",
 });
 
+// These replies describe the consultation and the team's role. They cannot
+// decide whether an individual patient needs surgery or can safely defer it.
+export function buildFaceQuestionReply({ question, patientName, introduceBruna }) {
+  const answers = {
+    continuity: "A própria Dra. Amanda faz a avaliação, realiza a cirurgia no hospital e acompanha você nos retornos. Depois da alta, você também tem um canal de contato com a equipe da LIV.",
+    second_opinion: "A Dra. Amanda atende para segunda opinião. Você pode levar a proposta que recebeu. Na consulta, ela avalia seu caso e explica as opções e os limites de cada uma.",
+    can_wait: "Essa decisão depende da avaliação do seu caso. Na consulta, a Dra. Amanda conversa com você sobre o que deseja mudar, o que faz questão de preservar e se faz sentido esperar.",
+    undecided: "Tudo bem estar em dúvida. Na consulta, a Dra. Amanda ouve o que incomoda e explica as opções, inclusive esperar. Você não precisa decidir pela cirurgia nesse momento.",
+  };
+  if (!Object.hasOwn(answers, question)) return "";
+  const intro = introduceBruna ? greeting(patientName) + " " + BRUNA_INTRODUCTION + " " : "";
+  return intro + answers[question];
+}
+
 export function buildMarketingPrefilledOpeningReply({
   patientName,
   procedure,

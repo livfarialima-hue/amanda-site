@@ -9,6 +9,9 @@ const roots = [
 ];
 
 const standaloneTests = [
+  "scripts/face/build.test.mjs",
+  "campanhas/site-whatsapp-attribution.test.mjs",
+  "campanhas/conversion-tracking.test.mjs",
   "campanhas/site-communication.test.mjs",
   "campanhas/cost-guides.test.mjs",
   "campanhas/google-ads-communication.test.mjs",

@@ -1,0 +1,660 @@
+import test from "node:test";
+import { buildConversationInstructions } from "./conversation-guidelines.mjs";
+import { planAutomation } from "./whatsapp-automation.mjs";
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { handleYCloudWebhook } from "../ycloud-webhook.mjs";
+import {
+  faceConversationText,
+  faceTeamQuestion,
+  faceHospitalQuestion,
+  isFaceTimesOpening,
+} from "./marketing-prefill.mjs";
+import {
+  extractAppointmentPreferences,
+  facePreferenceForReview,
+  isAppointmentPreferenceReply,
+} from "./appointment-suggestions.mjs";
+import { enforcePrefillOnlyClassificationGuard } from "./lead-classifier.mjs";
+
+const base =
+  "Olá! Quais são os horários disponíveis para uma consulta com a Dra. Amanda sobre ";
+const guide = "lifting-facial-preco";
+const ref = "G26LIFT-820414650683-" + guide;
+const templateId = "procedure_evaluation_v1";
+const slots = base + "minilifting?";
+let seq = 0;
+
+async function turn(
+  t,
+  message,
+  {
+    reference = ref,
+    name = "Ana",
+    turns = [],
+    takeover = false,
+    resolved = true,
+    omitCodes = false,
+    suffix = "",
+    calendar = false,
+    commitment = true,
+    alertFailure = false,
+    shadow = false,
+    veto = false,
+    genericPage = false,
+  } = {},
+) {
+  const settings = {
+    YCLOUD_WEBHOOK_SECRET: "local-test",
+    YCLOUD_API_KEY: "local-test",
+    GOOGLE_SHEETS_WEBHOOK_URL: "https://example.invalid/sheet",
+    GOOGLE_SHEETS_WEBHOOK_SECRET: "local-test",
+    WHATSAPP_AUTOMATION_MODE: shadow ? "shadow" : "active",
+    WHATSAPP_APPOINTMENT_REVIEW_ENABLED: String(calendar),
+    OPENAI_API_KEY: "local-test",
+    WHATSAPP_ALERT_NUMBER: "+5511900099999",
+    YCLOUD_ALERT_TEMPLATE_NAME: "synthetic_review",
+    YCLOUD_ALERT_TEMPLATE_LANGUAGE: "pt_BR",
+    WHATSAPP_INBOUND_BACKGROUND_ENABLED: "true",
+    WHATSAPP_HUMAN_REPLY_GUARD_MS: "0",
+    WHATSAPP_REPLY_DEBOUNCE_DETERMINISTIC_MS: "0",
+    WHATSAPP_REPLY_DEBOUNCE_AI_MS: "0",
+    BRUNA_CONVERSION_EXPERIENCE_V1: "1",
+  };
+  const saved = { ...process.env };
+  Object.assign(process.env, settings);
+  t.after(() => {
+    for (const key of Object.keys(settings))
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+  });
+  const id = "face-test-" + ++seq,
+    phone = "+5511900000" + String(seq).padStart(3, "0"),
+    at = "2026-12-10T16:00:00.000Z";
+  const payload = {
+    id,
+    type: "whatsapp.inbound_message.received",
+    createTime: at,
+    whatsappInboundMessage: {
+      id: id + "-msg",
+      from: phone,
+      to: "+5511900000001",
+      sendTime: at,
+      type: "text",
+      customerProfile: { name },
+      text: {
+        body: message + (omitCodes ? "" :
+          "\n\nRef. " + reference + "\nJID: J1_QeJsH3mEZ0ml57cvVUP1bA") + suffix,
+      },
+    },
+  };
+  const raw = JSON.stringify(payload),
+    stamp = "1721908800",
+    signature = createHmac("sha256", settings.YCLOUD_WEBHOOK_SECRET)
+      .update(stamp + "." + raw)
+      .digest("hex");
+  const req = new Request("http://localhost/api/ycloud/webhook", {
+    method: "POST",
+    headers: {
+      "YCloud-Signature": "t=" + stamp + ",s=" + signature,
+      "Content-Type": "application/json",
+    },
+    body: raw,
+  });
+  const sent = [],
+    tasks = [],
+    calls = [],
+    unknown = [];
+  t.mock.method(console, "log", () => {});
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    const data = JSON.parse(opts.body);
+    if (url === settings.GOOGLE_SHEETS_WEBHOOK_URL) {
+      calls.push(data);
+      if (data.action === "record_patient_commitment")
+        return Response.json({ ok: true, created: commitment });
+      if (data.action === "send_review_alert_email" && alertFailure)
+        return Response.json({ ok: false }, { status: 403 });
+      return Response.json({
+        ok: true,
+        inserted: true,
+        updated: true,
+        duplicate: false,
+        humanTakeoverToday: takeover,
+        patientRelationship: { found: false },
+        opportunityId: id,
+        professional: "amanda",
+        routeStatus: "resolved",
+        routed: true,
+        turns,
+      });
+    }
+    if (String(url).includes("ycloud.com/v2/whatsapp/messages")) {
+      if (data.to === phone) sent.push(data.text?.body);
+      else if (alertFailure) return Response.json({ ok: false }, { status: 403 });
+      return Response.json({ status: "accepted" });
+    }
+    if (String(url).includes("/v1/responses")) {
+      const ph = JSON.parse(data.input).policyHints || {};
+      return Response.json({
+        model: "synthetic",
+        output_text: JSON.stringify({
+          route: veto ? "human_review" : "standard_reply",
+          confidence: "high",
+          automaticAllowed: !veto,
+          urgent: false,
+          professional: "amanda",
+          procedure: ph.deterministicReplyProcedure || ph.procedure || "",
+          replyCode: ph.deterministicReplyCode || "",
+          suggestedReply: ph.deterministicReplyPreview || "",
+          reviewReason: "",
+          conversationState: {
+            activeTopic: "informações",
+            patientAct: "question",
+            refersToEventId: "",
+            lastClinicQuestion: "",
+            lastClinicOffer: "",
+            unresolvedQuestions: [],
+            factsAlreadyProvided: [],
+            owner: "bruna",
+            nextExpectedAction: "responder",
+            ambiguity: "",
+            contextConfidence: "high",
+          },
+        }),
+      });
+    }
+    unknown.push(url);
+    throw Error("offline");
+  });
+  const response = await handleYCloudWebhook(
+    req,
+    { waitUntil: (task) => tasks.push(task), livInboundBackground: true },
+    {
+      registerInboundRecoveryImpl: async () => ({ status: "completed" }),
+      queueConversationArchiveImpl: async () => ({ ok: true }),
+      resolveAttributionImpl: async () =>
+        genericPage ? { version: 1, first_touch: { channel: "unknown", page_path: "/" },
+          cta: { template_id: templateId, location: "hero", page_path: "/" } } : resolved
+          ? {
+              version: 1,
+              first_touch: {
+                channel: "google_ads",
+                campaign_code: "G26LIFT",
+                creative_code: "820414650683",
+                page_path: "/lifting-facial/",
+              },
+              cta: {
+                template_id: templateId,
+                location: "hero",
+                page_path: "/conteudos/quanto-custa-lifting-facial-sao-paulo/",
+              },
+            }
+          : null,
+    },
+  );
+  const result = await response.json();
+  await Promise.all(tasks);
+  assert.equal(response.status, 200);
+  assert.deepEqual(unknown, []);
+  return {
+    result,
+    sent,
+    calls,
+    lead: calls.find((c) => c.action === "append_lead")?.lead,
+  };
+}
+test("a request for times in a price guide stays a preference question without booking or qualification", async (t) => {
+  const { result, sent, lead, calls } = await turn(t, slots);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /período|manhã|tarde/i);
+  assert.doesNotMatch(sent[0], /R\$|faixa de|confirmad|reservad/i);
+  assert.equal(result.automation.marketingPrefill, true);
+  assert.equal(result.appointmentReviewQueued, false);
+  assert.equal(
+    calls.some((c) =>
+      /reserve|available.*slot|create_appointment/.test(c.action),
+    ),
+    false,
+  );
+  assert.equal(lead.templateId, templateId);
+  assert.ok(lead.reference.includes("G26LIFT"));
+  assert.equal(lead.text, slots);
+  assert.ok(
+    isAppointmentPreferenceReply("Terça de manhã", [
+      { role: "assistant", source: "bruna", text: sent[0] },
+    ]),
+  );
+  const guarded = enforcePrefillOnlyClassificationGuard({
+    currentStatus: "Novo",
+    messages: [{ direction: "IN", marketingPrefill: true, text: slots }],
+    classification: { recommendedStatus: "Qualificado" },
+  });
+  assert.equal(guarded.recommendedStatus, "Novo");
+});
+
+test("technical lines are kept separate even if the person adds a new question", () => {
+  const extra = "Posso levar uma acompanhante?";
+  assert.equal(
+    faceConversationText(
+      slots +
+        "\r\n\r\nRef. SITE-lifting-facial-preco\r\nGCLID: abcdef1234567\r\n" +
+        extra,
+    ),
+    slots + "\r\n\r\n" + extra,
+  );
+  assert.equal(
+    faceConversationText("Qual é o preço do lifting?"),
+    "Qual é o preço do lifting?",
+  );
+  assert.equal(
+    faceConversationText("Ref. da minha consulta"),
+    "Ref. da minha consulta",
+  );
+  assert.equal(
+    faceConversationText("Oi!\nRef. SITE-otoplastia"),
+    "Oi!\nRef. SITE-otoplastia",
+  );
+  assert.equal(isFaceTimesOpening(slots + " Ainda não quero agendar."), false);
+  assert.equal(isFaceTimesOpening("Gostaria de entender a avaliação."), false);
+});
+test("a second opinion is not a request for Monday", async (t) => {
+  const msg =
+    "Olá! Gostaria de marcar uma consulta de segunda opinião com a Dra. Amanda sobre cirurgia da face. Quais horários estão disponíveis?";
+  assert.deepEqual(extractAppointmentPreferences(msg).days, []);
+  assert.deepEqual(
+    extractAppointmentPreferences(msg + " Segunda à tarde.").days,
+    [1],
+  );
+  const { sent, result } = await turn(t, msg, {
+    reference: "SITE-avaliacao-facial",
+    name: "",
+  });
+  assert.equal(result.appointmentReviewQueued, false);
+  assert.match(sent[0], /dias.*período/);
+});
+test("a recent preference is confirmed instead of restarting discovery", async (t) => {
+  const { sent } = await turn(t, slots, {
+    turns: [
+      { role: "user", source: "patient", text: "Prefiro sexta de manhã" },
+    ],
+  });
+  assert.match(sent[0], /continua valendo/);
+  assert.doesNotMatch(sent[0], /quais dias|R\$/i);
+});
+test("a question on the lifting price guide asks for clarification instead of quoting", async (t) => {
+  const { sent, lead } = await turn(
+    t,
+    "Olá! Gostaria de tirar uma dúvida com a equipe sobre o lifting facial com a Dra. Amanda.",
+  );
+  assert.match(sent[0], /dúvida|entender/);
+  assert.doesNotMatch(sent[0], /R\$|manhã|tarde/);
+  assert.equal(lead.reference, "G26LIFT-820414650683-lifting-facial");
+  assert.equal(lead.attribution.ctaPage, "/conteudos/quanto-custa-lifting-facial-sao-paulo/");
+  assert.equal(lead.attribution.resolved, true);
+});
+test("explicit consultation fee replaces the surgery topic without changing attribution", async (t) => {
+  const { sent, lead, result } = await turn(t, "Qual o valor da consulta?");
+  assert.equal(lead.reference, "G26LIFT-820414650683-lifting-facial");
+  assert.equal(lead.attribution.ctaPage, "/conteudos/quanto-custa-lifting-facial-sao-paulo/");
+  assert.equal(result.automation.reason, "consultation_information_request");
+  assert.match(sent[0], /R\$\s*500/);
+  assert.doesNotMatch(sent[0], /\bmil\b/);
+});
+test("an explicit mini lifting reference is still a price request", async (t) => {
+  const { sent, result } = await turn(
+    t,
+    "Olá! Gostaria de uma referência de valor para o minilifting. O que costuma estar incluído?",
+  );
+  assert.equal(result.automation.reason, "lifting_price_range_direct");
+  assert.match(sent[0], /minilifting.*R\$/i);
+  assert.doesNotMatch(sent[0], /Quais dias/);
+});
+for (const region of ["superiores", "inferiores"])
+  test("isolated eyelids stay with the team: " + region, async (t) => {
+    const { result, sent, calls } = await turn(
+      t,
+      "Quanto custa a blefaroplastia apenas nas pálpebras " + region + "?",
+      { reference: "G26BLEF-blefaroplastia-preco" },
+    );
+    assert.equal(result.automation.reason, "surgical_price_review");
+    assert.doesNotMatch(sent.join(" "), /R\$/);
+    assert.ok(calls.some((c) => c.alert));
+  });
+test("a combined quote cannot inherit the isolated lifting range", async (t) => {
+  const { sent, calls } = await turn(
+    t,
+    "Olá! Quero entender o orçamento para face e pescoço. Como muda o valor se o lifting facial incluir também o lifting cervical?",
+  );
+  assert.doesNotMatch(sent.join(" "), /R\$/);
+  assert.ok(calls.some((c) => c.alert));
+});
+test("when attribution cannot resolve, the code cannot trigger a price answer", async (t) => {
+  const { result, sent, lead } = await turn(t, slots, { resolved: false });
+  assert.equal(lead.reference, ref);
+  assert.equal(lead.attribution.resolved, false);
+  assert.equal(result.appointmentReviewQueued, false);
+  assert.match(sent[0], /dias.*período/);
+  assert.doesNotMatch(result.automation.reason, /price/);
+  assert.doesNotMatch(sent.join(" "), /R\$/);
+});
+test("a human takeover blocks even a valid times request", async (t) => {
+  const { sent, result } = await turn(t, slots, { takeover: true });
+  assert.equal(result.automation.reason, "manual_reply_today");
+  assert.deepEqual(sent, []);
+});
+test("an added urgent message is retained and escalated", async (t) => {
+  const { sent, result, lead } = await turn(
+    t,
+    slots + "\nEstou com falta de ar.",
+  );
+  assert.equal(result.automation.reason, "possible_urgent_symptoms");
+  assert.match(lead.text, /falta de ar/);
+  assert.doesNotMatch(sent.join(" "), /agendamento|R\$/);
+});
+
+test("an intact question without codes asks only for a preference and never invents attribution", async (t) => {
+  const { result, sent, calls, lead } = await turn(t, slots, { omitCodes: true, resolved: false, calendar: true });
+  assert.equal(lead.templateId || "", "");
+  assert.equal(result.automation.marketingPrefill, false);
+  assert.match(sent[0], /dias.*período/);
+  assert.equal(sent.length, 1);
+  assert.equal(result.appointmentReviewQueued, false);
+  assert.ok(!calls.some(c => /commitment|available_slots|reserve/.test(c.action)));
+});
+for (const calendar of [false, true]) {
+  for (const after of [false, true]) {
+    test("review explicit preference once, calendar=" + calendar + ", after token=" + after, async (t) => {
+      const extra = "\nPrefiro sexta de manhã.";
+      const { result, sent, calls, lead } = await turn(t, slots + (after ? "" : extra),
+        { suffix: after ? extra : "", calendar });
+      assert.equal(lead.templateId, templateId);
+      assert.match(lead.text, /sexta de manhã/);
+      assert.ok(lead.reference.includes("G26LIFT"));
+      assert.equal(result.conversationAction.action, "wait_team");
+      assert.equal(result.appointmentReviewQueued, calendar);
+      assert.equal(result.reviewAlertQueued, !calendar);
+      const commitments = calls.filter(c => c.action === "record_patient_commitment");
+      assert.equal(commitments.length, 1);
+      assert.equal(commitments[0].commitment.kind, "scheduling");
+      assert.equal(calls.filter(c => c.action === "send_review_alert_email").length, 1);
+      assert.equal(calls.filter(c => c.action === "get_available_slots").length, Number(calendar));
+      assert.ok(!calls.some(c => /reserve|create_appointment|confirm_appointment/.test(c.action)));
+      assert.equal(sent.length, 1);
+      assert.match(sent[0], /sexta de manhã/);
+      assert.doesNotMatch(sent[0], /confirmad|reservad|dúvida|Quais dias|R\$|JID|G26/i);
+    });
+  }
+}
+test("preference and consultation fee are acknowledged after a single human handoff", async (t) => {
+  const { result, calls, sent } = await turn(t, slots + "\nPrefiro sexta de manhã. Qual o valor da consulta?", { calendar: true });
+  assert.equal(result.reviewAlertQueued, true);
+  assert.equal(result.appointmentReviewQueued, false);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /consulta presencial.*R\$\s*500.*preferência.*sexta de manhã/);
+  assert.doesNotMatch(sent[0], /mil\b|confirmad|reservad/);
+  assert.equal(calls.filter(c => c.action === "record_patient_commitment").length, 1);
+  assert.ok(calls.some(c => c.alert && JSON.stringify(c.alert).includes("sexta de manhã")));
+});
+for (const options of [{commitment:false}, {alertFailure:true}, {calendar:true,alertFailure:true}, {takeover:true}, {shadow:true}]) {
+  test("no acknowledgement without both receipts and permission " + JSON.stringify(options), async t => {
+    const { sent, calls } = await turn(t, slots + "\nPrefiro sexta de manhã.", options);
+    assert.deepEqual(sent, []);
+    if (options.takeover || options.shadow) assert.ok(!calls.some(c => c.action === "record_patient_commitment"));
+  });
+}
+test("preference parsing excludes unsolicited topics, ambiguity, symptoms and refusal", () => {
+  for (const extra of ["", "segunda opinião", "Não quero marcar na sexta.", "Falta de ar de manhã", "E na sexta, qual o preço da cirurgia?", "Hoje de manhã fui operada", "Qual o valor da consulta?", "Não posso sexta", "sexta 22:75", "boa tarde"])
+    assert.equal(facePreferenceForReview(extra), null, extra);
+  for (const extra of ["Prefiro sexta de manhã.", "À tarde", "Terça-feira às 14h", "segunda ou sexta", "às 15:30"])
+    assert.ok(facePreferenceForReview(extra), extra);
+});
+
+for (const extra of ["", "\nSexta de manhã?"]) {
+  test("Amanda's general page without a campaign or procedure, added preference=" + !!extra, async (t) => {
+    const message = "Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda.";
+    const { result, sent, lead } = await turn(t, message + extra,
+      { genericPage: true, reference: "SITE-home", calendar: true });
+    assert.equal(lead.attribution.initialChannel, "unknown");
+    assert.equal(sent.length, 1);
+    assert.equal(result.appointmentReviewQueued, Boolean(extra));
+    assert.match(sent[0], extra ? /sexta de manhã/ : /dias.*período/);
+    assert.doesNotMatch(sent[0], /dúvida|R\$|reservad/i);
+  });
+}
+
+const faceQuote = "Olá! Gostaria de uma referência de valor para o lifting facial. O que está incluído?";
+const packageQuestion = "A consulta com o Dr. Daniel Added está incluída no valor da cirurgia?";
+const tasksFor = calls => calls.filter(c => c.action === "record_patient_commitment");
+const alertsFor = calls => calls.filter(c => c.action === "send_review_alert_email");
+const noBooking = calls => assert.ok(!calls.some(c => /available_slots|reserve|create_appointment|confirm_appointment/.test(c.action)));
+
+for (const [opening, question, omitCodes] of [
+  [slots, packageQuestion, false],
+  [faceQuote, packageQuestion, true],
+  [faceQuote, "O cardiologista é cobrado à parte?", false],
+]) {
+  test("surgical cardiology remains with Amanda, codes=" + !omitCodes + ", " + question, async t => {
+    const { sent, result, calls, lead } = await turn(t, opening,
+      { suffix: "\n" + question, omitCodes, resolved: !omitCodes, calendar: true });
+    assert.equal(lead.professional, "amanda");
+    assert.equal(result.automation.reason, "surgical_cardiology_package");
+    assert.equal(result.conversationAction.action, "wait_team");
+    assert.deepEqual(sent, []);
+    assert.equal(tasksFor(calls).length, 1);
+    assert.equal(alertsFor(calls).length, 1);
+    const body = alertsFor(calls)[0].alert.messageText;
+    assert.ok(body.includes(question));
+    assert.match(body, /quando indicada.*Dr\. Daniel Added.*sem custo adicional/i);
+    assert.match(body, /consulta inicial.*Amanda.*à parte/i);
+    noBooking(calls);
+  });
+}
+
+test("an explicit independent cardiology booking overrides a copied price opener", async t => {
+  const { lead, result, sent } = await turn(t, faceQuote,
+    { suffix: "\nQuero consulta de cardiologia com o Dr. Daniel." });
+  assert.equal(lead.professional, "daniel");
+  assert.equal(result.automation.reason, "cardiology_or_dr_daniel");
+  assert.match(sent.join(" "), /cardiologia.*Daniel/i);
+  assert.doesNotMatch(sent.join(" "), /R\$|sem custo adicional/);
+});
+test("urgent symptoms still outrank a package question", async t => {
+  const { result, sent } = await turn(t, slots, { suffix: "\n" + packageQuestion + " Estou com falta de ar." });
+  assert.equal(result.automation.reason, "possible_urgent_symptoms");
+  assert.doesNotMatch(sent.join(" "), /R\$|sem custo adicional/);
+});
+
+for (const message of [faceQuote, "Olá! Gostaria de uma referência de valor para a blefaroplastia. O que está incluído?"]) {
+  test("explicit consultation and authorized surgery price in one reply: " + message, async t => {
+    const { sent, calls } = await turn(t, message, { suffix: "\nQual o valor da consulta?",
+      reference: message.includes("blefaroplastia") ? "G26BLEF-blefaroplastia-preco" : ref });
+    assert.equal(sent.length, 1);
+    assert.match(sent[0], /consulta.*R\$\s*500/i);
+    assert.match(sent[0], /\bmil\b/i);
+    assert.match(sent[0], /referência/i);
+    noBooking(calls);
+  });
+}
+for (const [message, extra] of [
+  [faceQuote, "Quero operar só a pálpebra superior."],
+  ["Olá! Quero entender o orçamento para face e pescoço. Como muda o valor se o lifting facial incluir também o lifting cervical?", "Qual o valor da consulta?"],
+]) {
+  test("never reuse an isolated price after a combination or correction: " + extra, async t => {
+    const { sent, calls } = await turn(t, message, { suffix: "\n" + extra });
+    assert.doesNotMatch(sent.join(" "), /R\$|\bmil\b/i);
+    assert.equal(alertsFor(calls).length, 1);
+    assert.equal(tasksFor(calls).length, 1);
+    noBooking(calls);
+  });
+}
+
+for (const [extra, pattern] of [
+  ["Só consigo depois das 17h.", /depois das 17h/],
+  ["A partir das 16:30.", /a partir das 16h30/],
+  ["Tem sábado?", /aos sábados/],
+  ["Qual é o último horário?", /último horário/],
+]) {
+  test("a scheduling limit goes to one human review: " + extra, async t => {
+    const { sent, calls, result } = await turn(t, slots, { suffix: "\n" + extra, calendar: true });
+    assert.equal(sent.length, 1);
+    assert.match(sent[0], pattern);
+    assert.doesNotMatch(sent[0], /confirmad|reservad|qual período|R\$|às 17h/i);
+    assert.equal(result.appointmentReviewQueued, false);
+    assert.equal(tasksFor(calls).length, 1);
+    assert.equal(alertsFor(calls).length, 1);
+    assert.ok(alertsFor(calls)[0].alert.messageText.includes(extra));
+    noBooking(calls);
+  });
+}
+for (const option of [{ alertFailure: true }, { commitment: false }]) {
+  test("no false handoff for a time limit " + JSON.stringify(option), async t => {
+    const { sent } = await turn(t, slots, { ...option, calendar: true, suffix: "\nSó consigo depois das 17h." });
+    assert.deepEqual(sent, []);
+  });
+}
+test("a fee question added to a request for times gets just the fee and a preference question", async t => {
+  const { sent, calls } = await turn(t, slots, { suffix: "\nQuanto custa a consulta?", calendar: true });
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /R\$\s*500.*dias.*período/);
+  assert.doesNotMatch(sent[0], /\bmil\b|reservad|confirmad/);
+  noBooking(calls);
+});
+
+test("an explicit recent surgical message supplies context, a campaign alone does not", () => {
+  const question = { text: "O cardiologista é cobrado à parte?", reference: ref };
+  const recentConversation = [{ role: "user", text: faceQuote }];
+  assert.equal(planAutomation({ ...question, recentConversation }).reason, "surgical_cardiology_package");
+  assert.notEqual(planAutomation(question).reason, "surgical_cardiology_package");
+  assert.equal(planAutomation({ text: faceQuote + " Quanto custa uma consulta com o Dr. Daniel?" }).professional, "daniel");
+});
+
+test("cardiology instructions are specific to the current context", () => {
+  const surgical = buildConversationInstructions({currentText: packageQuestion});
+  assert.match(surgical, /mantenha Amanda e preserve/);
+  assert.doesNotMatch(surgical, /Para Dr. Daniel ou cardiologia, use daniel_greeting_and_alert/);
+  const direct = buildConversationInstructions({currentText: "Quero agendar com o Dr. Daniel."});
+  assert.match(direct, /Para Dr. Daniel ou cardiologia, use daniel_greeting_and_alert/);
+});
+test("unspecified cardiology inclusion without a procedure calls for human clarification", async t => {
+  const { result, sent, calls, lead } = await turn(t, "O cardiologista é cobrado à parte?");
+  assert.equal(result.automation.reason, "unclear_cardiology_cost");
+  assert.equal(alertsFor(calls).length, 1);
+  assert.deepEqual(sent, []);
+  assert.notEqual(lead.professional, "daniel");
+});
+
+for (const topic of ["a blefaroplastia", "o lifting facial"]) {
+  test("a generic question without codes keeps a specific invitation about " + topic, async t => {
+    const { sent, lead } = await turn(t,
+      "Olá! Gostaria de tirar uma dúvida com a equipe sobre " + topic + " com a Dra. Amanda.",
+      { omitCodes: true, resolved: false });
+    assert.equal(lead.templateId || "", "");
+    assert.equal(sent.length, 1);
+    assert.ok(sent[0].includes("sua dúvida sobre " + topic));
+    assert.doesNotMatch(sent[0], /R\$|horários|agendar/i);
+  });
+}
+
+const teamButtons = [
+  "o atendimento", "a primeira consulta", "a avaliação facial", "a avaliação para lifting facial",
+  "a avaliação para blefaroplastia", "a blefaroplastia", "o lifting facial",
+].map(subject => "Olá! Gostaria de tirar uma dúvida com a equipe sobre " + subject + " com a Dra. Amanda.");
+
+const personalAdditions = [
+  ["Quem faz a cirurgia e quem me acompanha depois?", "continuity", /própria Dra\. Amanda.*cirurgia.*retornos/i],
+  ["Já passei por outro cirurgião. Quero uma segunda opinião.", "second_opinion", /segunda opinião.*proposta/i],
+  ["Preciso operar ou posso esperar?", "can_wait", /avaliação.*esperar/i],
+  ["Ainda não sei se quero operar.", "undecided", /não precisa decidir/i],
+];
+test("all seven literal team openings separate the patient's own question", () => {
+  for (const opening of teamButtons) {
+    assert.equal(faceTeamQuestion(opening), "");
+    for (const [extra, topic] of personalAdditions) {
+      assert.equal(faceTeamQuestion(opening + "\n\n" + extra), topic);
+      for (const rest of [" Não quero mais.", " Estou com dor.", " E o preço?", " E o Daniel?"])
+        assert.equal(faceTeamQuestion(opening + "\n" + extra + rest), "");
+    }
+  }
+  assert.equal(faceTeamQuestion("Quem faz a cirurgia e quem me acompanha depois?"), "");
+});
+
+for (const [i, [extra, topic, expected]] of personalAdditions.entries()) {
+  test("answer the stated question, without asking for it again: " + topic, async t => {
+    const { sent, calls, lead } = await turn(t, teamButtons[i], { suffix: "\n" + extra, calendar: true });
+    assert.equal(sent.length, 1);
+    assert.ok(lead.text.includes(extra));
+    assert.match(sent[0], expected);
+    assert.doesNotMatch(sent[0], /principal dúvida|entender primeiro|agendar|R\$|você deve operar|você pode esperar/i);
+    noBooking(calls);
+  });
+}
+test("the symptom in a longer message keeps priority over an educational opening", async t => {
+  const { result, sent } = await turn(t, teamButtons[4], {
+    suffix: "\nPreciso operar ou posso esperar? Estou com falta de ar.",
+  });
+  assert.equal(result.automation.reason, "possible_urgent_symptoms");
+  assert.doesNotMatch(sent.join(" "), /faz sentido esperar|não precisa decidir/);
+});
+test("team opening does not override human takeover", async t => {
+  const { sent } = await turn(t, teamButtons[0], { suffix: "\n" + personalAdditions[0][0], takeover: true });
+  assert.deepEqual(sent, []);
+});
+test("a semantic veto cannot release the consultation fee with a scheduling receipt", async t => {
+  const { sent, calls } = await turn(t, slots, {
+    suffix: "\nPrefiro sexta de manhã. Qual o valor da consulta?", calendar: true, veto: true,
+  });
+  assert.doesNotMatch(sent.join(" "), /R\$/);
+  noBooking(calls);
+});
+for (const options of [{ alertFailure: true }, { commitment: false }, { takeover: true }, { shadow: true }]) {
+  test("no fee or handoff without both receipts and authorization: " + JSON.stringify(options), async t => {
+    const { sent, calls } = await turn(t, slots, {
+      ...options, suffix: "\nPrefiro sexta de manhã. Qual o valor da consulta?", calendar: true,
+    });
+    assert.deepEqual(sent, []);
+    noBooking(calls);
+  });
+}
+test("an earlier remote consultation cannot inherit the first in-person fee", async t => {
+  const { sent } = await turn(t, slots, {
+    turns: [{ role: "user", text: "A consulta seria online porque moro fora do país." }],
+    suffix: "\nPrefiro sexta de manhã. Qual o valor da consulta?",
+  });
+  assert.doesNotMatch(sent.join(" "), /R\$\s*500|presencial/);
+});
+
+const hospitalSuffix = "\nE o hospital já está incluído?";
+for (const [opening, amount] of [
+  [faceQuote, /lifting facial.*26 mil/],
+  ["Olá! Gostaria de uma referência de valores para lifting facial só do rosto.", /lifting facial.*26 mil/],
+  ["Olá! Gostaria de uma referência de valor para o minilifting. O que costuma estar incluído?", /minilifting.*18 mil/],
+  ["Olá! Quero entender o que pode mudar o custo do lifting facial. Estou em dúvida sobre a extensão da cirurgia.", null],
+]) {
+  test("answer the hospital component first: " + opening, async t => {
+    const { sent, calls } = await turn(t, opening, { suffix: hospitalSuffix });
+    assert.equal(sent.length, 1);
+    assert.match(sent[0], /referência global considera as despesas hospitalares/i);
+    assert.doesNotMatch(sent[0], /parcel|pagamento|desconto|garantid|tudo incluído/i);
+    if (amount) {
+      assert.match(sent[0], amount);
+      assert.match(sent[0], /não é um orçamento fechado/);
+    } else assert.doesNotMatch(sent[0], /R\$/);
+    noBooking(calls);
+  });
+}
+for (const opening of [
+  "Olá! Quero entender o orçamento para face e pescoço. Como muda o valor se o lifting facial incluir também o lifting cervical?",
+  "Olá! Minha dúvida é sobre o custo da blefaroplastia só das pálpebras superiores. Como posso me planejar?",
+]) test("hospital does not turn an unsupported scope into a quote: " + opening, async t => {
+  const { sent, calls } = await turn(t, opening, { suffix: hospitalSuffix });
+  assert.doesNotMatch(sent.join(" "), /R\$|já está incluído|desconto/);
+  assert.equal(tasksFor(calls).length, 1);
+  assert.equal(alertsFor(calls).length, 1);
+  noBooking(calls);
+});
+test("the hospital scope helper cannot authorize an individual quote or a second question", () => {
+  assert.equal(faceHospitalQuestion(faceQuote + hospitalSuffix), "reference");
+  for(const other of [hospitalSuffix + " Estou com outra proposta.", " Esse valor inclui meus exames?", " O hospital está incluído no meu orçamento?", hospitalSuffix + " Posso parcelar?"]) {
+    assert.equal(faceHospitalQuestion(faceQuote + other), "");
+  }
+});

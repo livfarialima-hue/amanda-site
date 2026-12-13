@@ -69,6 +69,13 @@
   }
 
   function marketingPrefillMessage(link) {
+    // Opt-in on the seven face pages only. Never replay the previously
+    // decorated URL, append free-form fields or put copy in the journey.
+    var request = String(link.dataset.requestText || '');
+    if (link.dataset.siteContact === 'face' &&
+        /^(agenda|opiniao|equipe|preco)$/.test(link.dataset.chat) &&
+        /^Olá! [^\r\n]{1,200}$/.test(request) &&
+        !/(?:https?:|JID\s*:|Ref\.|GCLID\s*:)/i.test(request)) return request;
     var procedure = String(link.dataset.procedure || '').trim().toLowerCase();
     var intent = String(link.dataset.prefillIntent || '').trim().toLowerCase();
     if (intent === 'price_range_reference') {
@@ -908,6 +915,7 @@
     initializeWhatsAppTracking();
   }
 
+  document.addEventListener('amanda:face-contact-change', updateAllWhatsAppLinks);
   document.addEventListener('amanda:consent-granted', updateAllWhatsAppLinks);
   document.addEventListener('amanda:consent-denied', updateAllWhatsAppLinks);
   document.addEventListener('click', handleTrackedNavigationClick, true);

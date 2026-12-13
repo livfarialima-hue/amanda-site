@@ -46,3 +46,85 @@ export function isLikelyMarketingPrefilledMessage({ templateId } = {}) {
 export function hasCampaignReferenceCode(value) {
   return CAMPAIGN_REFERENCE_CODE_PATTERN.test(String(value || ""));
 }
+
+// Only the site emits these machine lines. The full message remains available
+// to attribution. Never discard another line, e.g. a question after the code.
+const FACE_REFERENCE = /(?:^|\r?\n)Ref\.[ \t]+[A-Za-z0-9_-]{1,220}-(?:home|avaliacao-facial|blefaroplastia(?:-preco)?|lifting-facial(?:-preco)?)(?=[ \t]*(?:\r?\n|$))/i;
+
+export function faceConversationText(value) {
+  const raw = String(value || "");
+  if (!FACE_REFERENCE.test(raw)) return raw;
+  const spoken = raw.replace(FACE_REFERENCE, "")
+    .replace(/(?:^|\r?\n)(?:GCLID|GBRAID|WBRAID|FBCLID):[ \t]+[A-Za-z0-9_.-]+[ \t]*(?=\r?\n|$)/gi, "")
+    .trim();
+  return spoken || raw;
+}
+
+// Exact text can request a preference even without attribution. It cannot
+// assert an origin, qualify the lead or authorize an appointment.
+const SLOT_REQUESTS = new Set([
+  "Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda.",
+  "Olá! Gostaria de saber quais horários estão disponíveis para uma avaliação facial com a Dra. Amanda.",
+  "Olá! Gostaria de marcar uma consulta de segunda opinião com a Dra. Amanda sobre cirurgia da face. Quais horários estão disponíveis?",
+  ...["lifting facial","blefaroplastia"].map(area =>
+    "Olá! Quais são os horários disponíveis para uma consulta de " + area + " com a Dra. Amanda?"),
+  ...["lifting facial","minilifting","lifting de face e pescoço","blefaroplastia",
+    "blefaroplastia das pálpebras superiores","blefaroplastia das pálpebras inferiores",
+    "blefaroplastia das pálpebras superiores e inferiores"].map(area =>
+    "Olá! Quais são os horários disponíveis para uma consulta com a Dra. Amanda sobre " + area + "?"),
+]);
+
+// Extract only the patient's contribution. A known button never supplies an
+// indication, a quote, a request for surgery or an independent booking.
+const FACE_TEAM_OPENING = /^ola! gostaria de tirar uma duvida com a equipe sobre (?:o atendimento|a primeira consulta|a avaliacao facial|a avaliacao para (?:lifting facial|blefaroplastia)|a blefaroplastia|o lifting facial) com a dra\. amanda\.(?:\s+|$)/;
+
+export function faceTeamQuestion(text) {
+  const message = foldMarketingText(text);
+  if (!FACE_TEAM_OPENING.test(message)) return "";
+  const added = message.replace(FACE_TEAM_OPENING, "").replace(/[.!?]+$/, "").trim();
+  if (!added) return "";
+  if (/^quem (?:faz|realiza) a cirurgia e quem (?:me )?acompanha (?:depois|no pos[- ]operatorio)$/.test(added)) return "continuity";
+  if (/^(?:ja passei por (?:outro cirurgiao|outr[oa] medic[oa])[.,] )?(?:quero|gostaria de) (?:uma )?segunda opiniao$/.test(added)) return "second_opinion";
+  if (/^preciso operar ou (?:posso|da para) esperar$/.test(added)) return "can_wait";
+  if (/^(?:eu )?(?:ainda )?nao sei se (?:eu )?quero (?:me )?operar$/.test(added)) return "undecided";
+  return "";
+}
+
+// Only the single, additional general hospital question can accompany
+// the reference. Individual proposals and other clauses need their own review.
+export function faceHospitalQuestion(text) {
+  const message = foldMarketingText(text);
+  const suffix = / (?:e )?o hospital (?:ja )?(?:esta |fica |vem )?inclu(?:ido|so)[?.!]*$/;
+  if (!suffix.test(message)) return "";
+  const opening = message.replace(suffix, "");
+  if ([
+    "ola! gostaria de uma referencia de valor para o lifting facial. o que esta incluido?",
+    "ola! gostaria de uma referencia de valor para o minilifting. o que costuma estar incluido?",
+    "ola! gostaria de uma referencia de valores para lifting facial so do rosto.",
+  ].includes(opening)) return "reference";
+  if (opening === "ola! quero entender o que pode mudar o custo do lifting facial. estou em duvida sobre a extensao da cirurgia.") return "scope";
+  return "";
+}
+
+// This literal request has no patient question yet. No assumption about origin.
+export function faceQuestionTopic(text) {
+  const match = /^Olá! Gostaria de tirar uma dúvida com a equipe sobre (a blefaroplastia|o lifting facial) com a Dra\. Amanda\.$/.exec(String(text || "").trim());
+  return match?.[1] || "";
+}
+
+export function isFaceTimesOpening(text) {
+  return SLOT_REQUESTS.has(String(text || "").trim());
+}
+
+// Only the patient's own addition can supply a preference. Do not match
+// fragments, campaign codes or a question copied inside another message.
+export function faceTimesRequest(text) {
+  const value = String(text || "").trim();
+  if (isFaceTimesOpening(value)) return { addition: "" };
+  for (const phrase of SLOT_REQUESTS) {
+    if (!value.startsWith(phrase)) continue;
+    const extra = value.slice(phrase.length);
+    if (/^\s/.test(extra)) return { addition: extra.trim() };
+  }
+  return null;
+}

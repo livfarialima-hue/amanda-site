@@ -10,6 +10,9 @@ import {
   hasConsultationExplanationInConversation,
 } from "./patient-replies.mjs";
 
+import { faceHospitalQuestion } from "./marketing-prefill.mjs";
+
+const HOSPITAL_REFERENCE = "A referência global considera as despesas hospitalares. O hospital escolhido pode mudar o total. No orçamento individual, a equipe discrimina o que está incluído e o que é cobrado à parte.";
 const CONSULTATION_PRICE = 500;
 const PRICE_GUIDES = Object.freeze({
   facial: Object.freeze({
@@ -449,6 +452,13 @@ export function buildSurgicalInitialPriceReply({
   const location = LOCATION_REQUEST_PATTERN.test(String(currentText || ""))
     ? CLINIC_LOCATION_REPLY
     : "";
+  if (procedure === "lifting_facial" && faceHospitalQuestion(currentText)) {
+    return [
+      directPriceGreeting(patientName, recentConversation, introduceBruna),
+      HOSPITAL_REFERENCE,
+      "A extensão do lifting, as regiões tratadas e a necessidade de outros procedimentos também influenciam o valor. A Dra. Amanda define o plano com você na avaliação.",
+    ].filter(Boolean).join("\n\n");
+  }
   const asksAboutTerms = INITIAL_PRICE_TERMS_PATTERN.test(
     String(currentText || ""),
   );
@@ -525,6 +535,8 @@ export function buildSurgicalPriceSuggestedReply({
           : 'Para você ter uma noção de valores, a otoplastia tem uma referência entre R$ 8 mil e R$ 14 mil.';
     return [
       includeGreeting ? directPriceGreeting(patientName, recentConversation, introduceBruna) : '',
+      procedure === "lifting_facial" && faceHospitalQuestion(currentText)
+        ? "A referência global considera as despesas hospitalares." : "",
       range,
       SURGICAL_PRICE_DISCLOSURE,
       approvedBlefaroplastia ? 'Na avaliação, a Dra. Amanda ouve o que te incomoda e examina as pálpebras para definir o que faz sentido para você. Você também pode esclarecer como será o acompanhamento pós-operatório.' : '',
