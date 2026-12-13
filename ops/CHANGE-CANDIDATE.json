@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "LIV-CENTRAL-PREPARO-1312",
   "title": "Conciliar preparos com o aceite do provedor e excluir avisos de madrugada na conferência da Central",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "14901fda66d1ee0f6f51c7df38f9b9fc2d2a1229",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,12 +12,16 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
       "apps-script/clinica-liv-leads/CentralAtendimento.gs",
       "apps-script/clinica-liv-leads/CentralAtendimento.test.mjs",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
       "ops/CHANGE-CANDIDATE.json"
     ],
     "contracts": [
@@ -87,7 +91,7 @@
     "simulation": "Testes sintéticos e reprodução em memória das duas consultas com os arquivos do backup, sem envio ou gravação externa."
   },
   "externalChecksPending": [
-    "Somente após aprovação, repetir as duas conferências no menu da Central. Em leitura parcial, verificar o histórico manualmente."
+    "Limite anterior de 100 arquivos continua valendo. Verificar manualmente quando parcial."
   ],
   "rollback": {
     "local": "Descartar apenas o candidato em worktree isolado.",
@@ -96,5 +100,22 @@
   "monitoring": {
     "owner": "Equipe LIV",
     "window": "Após autorização, comparar as duas conferências e verificar se um preparo sem aceite permanece em revisão."
+  },
+  "release": {
+    "approvedCommit": "2da1bc1b037094291d26661e391879ae09200d8d",
+    "integrationCommit": "2da1bc1b037094291d26661e391879ae09200d8d",
+    "netlifyDeployId": "6b1eeed9e812111e942b88dd",
+    "appsScriptVersion": 189,
+    "appsScriptChanged": true,
+    "verifiedAt": "2026-12-13T19:41:59.061Z",
+    "drivePlanSha256": "202916b6963e3cb3fbf9985b8deb937cf7ad299a808ff01d80f4555c88d01337",
+    "testsPassed": 73,
+    "appsScriptTestsPassed": 73,
+    "appsScriptHealth": true,
+    "receiptMenuTests": {
+      "executed": 2,
+      "expectedResults": 2,
+      "manualReview": 0
+    }
   }
 }

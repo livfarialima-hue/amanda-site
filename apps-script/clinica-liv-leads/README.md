@@ -1,5 +1,9 @@
 # Apps Script da Clínica LIV
 
+## Recibos da Amanda na Central · v189 · 13/12/2026
+
+A Central confere a cópia de preparo com o registro de aceitação pelo provedor e exclui avisos automáticos de madrugada da análise de respostas. Preparo e aceitação não comprovam entrega. Os 73 testes da versão recuperada passaram. Em 13/12, o menu em produção mostrou “Possível resposta com recibo” nos dois atendimentos de 27 e 28/11, sem leitura parcial, mensagens ou alterações de cadastro. A equipe deve conferir o conteúdo antes de repetir o contato. Se a leitura atingir o limite de 100 arquivos, conferir também o histórico no WhatsApp.
+
 ## Recibos da Amanda na Central · v188 · 13/12/2026
 
 A conferência da resposta desconsidera a cópia da última mensagem recebida quando telefone, ID da mensagem, oportunidade e profissional coincidem e os horários diferem em até 1 ms. Os 69 testes automatizados passaram no código recuperado do Google. Nos dois testes em produção de 13/12, com atendimentos de 27 e 28/11, a leitura foi completa e o alerta de vínculo ou contexto persistiu. A causa segue em investigação. Nenhuma mensagem, reserva ou atualização cadastral foi realizada nos testes. A equipe deve conferir o conteúdo antes de repetir o contato. Se a leitura atingir o limite de 100 arquivos, conferir também o histórico no WhatsApp.
