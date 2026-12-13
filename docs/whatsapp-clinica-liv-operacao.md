@@ -1,5 +1,9 @@
 # WhatsApp Clínica LIV — rotina operacional
 
+## Recibos da Amanda na Central · v188 · 13/12/2026
+
+A conferência da resposta desconsidera a cópia da última mensagem recebida quando telefone, ID da mensagem, oportunidade e profissional coincidem e os horários diferem em até 1 ms. Os 69 testes automatizados passaram no código recuperado do Google. Nos dois testes em produção de 13/12, com atendimentos de 27 e 28/11, a leitura foi completa e o alerta de vínculo ou contexto persistiu. A causa segue em investigação. Nenhuma mensagem, reserva ou atualização cadastral foi realizada nos testes. A equipe deve conferir o conteúdo antes de repetir o contato. Se a leitura atingir o limite de 100 arquivos, conferir também o histórico no WhatsApp.
+
 ## Menu Central LIV e preferências de atendimento · 13/12/2026
 
 Apps Script v187, no mesmo endereço. Conferidos os 30 arquivos, a saúde do serviço e 68 testes da versão recuperada. Na planilha LEADS, o menu Central LIV permite conferir uma linha de “Resposta agora” e comparar a agenda da Amanda com Consultas e CRM. Os dois comandos são de leitura e exigem decisão humana. O teste da agenda apresentou 25 sinais, incluindo 14 eventos sem consulta ativa vinculada, que podem incluir bloqueios ou outros profissionais.

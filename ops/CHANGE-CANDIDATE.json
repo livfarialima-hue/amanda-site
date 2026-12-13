@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "LIV-CENTRAL-1MS-1312",
   "title": "Tolerar arredondamento de 1 ms em recibos com identidade exata na Central",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "a3ff2e07afd06577350ab49d42d8026fca2e4684",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,12 +12,16 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
       "apps-script/clinica-liv-leads/CentralAtendimento.gs",
       "apps-script/clinica-liv-leads/CentralAtendimento.test.mjs",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
       "ops/CHANGE-CANDIDATE.json"
     ],
     "contracts": [
@@ -87,7 +91,8 @@
     "simulation": "Testes da Central sem gravação ou disparo."
   },
   "externalChecksPending": [
-    "Verificar o menu nas duas oportunidades já observadas, sem envios."
+    "Os dois testes reais mantiveram o alerta de vínculo ou contexto. Investigar antes de considerar o problema resolvido.",
+    "Limite anterior de 100 arquivos continua valendo. Verificar manualmente quando parcial."
   ],
   "rollback": {
     "local": "Descartar apenas o candidato em worktree isolado.",
@@ -96,5 +101,22 @@
   "monitoring": {
     "owner": "Equipe LIV",
     "window": "Revisar coorte e divergências após aprovação."
+  },
+  "release": {
+    "approvedCommit": "e9e754121d00c47949b7085ec73215023bd12780",
+    "integrationCommit": "e9e754121d00c47949b7085ec73215023bd12780",
+    "netlifyDeployId": "6b1eeed9e812111e942b88dd",
+    "appsScriptVersion": 188,
+    "appsScriptChanged": true,
+    "verifiedAt": "2026-12-13T19:29:01.547Z",
+    "drivePlanSha256": "5c81a890a7e24d121ad4b354b7305a510c5ce74cc553a9224b1090ec16cecd02",
+    "testsPassed": 69,
+    "appsScriptTestsPassed": 69,
+    "appsScriptHealth": true,
+    "receiptMenuTests": {
+      "executed": 2,
+      "expectedResults": 0,
+      "manualReview": 2
+    }
   }
 }
