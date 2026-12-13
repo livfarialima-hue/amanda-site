@@ -120,6 +120,15 @@ export function hashYCloudIdentifier(value, namespace = "message") {
     .digest("hex")}`;
 }
 
+// A REST acceptance can precede assignment of the WhatsApp id. Keep the
+// two namespaces distinct and never forward the original ids to the ledger.
+function receiptKeys(id, wamid) {
+  return {
+    ycloudIdKey: hashYCloudIdentifier(id, "ycloud-message"),
+    whatsappIdKey: hashYCloudIdentifier(wamid, "ycloud-message"),
+  };
+}
+
 export async function readYCloudAcceptance(
   response,
   { externalId = "" } = {},
@@ -149,6 +158,9 @@ export async function readYCloudAcceptance(
       providerIdentity,
       "ycloud-message",
     );
+    if (externalId.startsWith("liv-reply-scheduled-followup-pilot-")) {
+      Object.assign(accepted, receiptKeys(message.id || parsed?.id, message.wamid));
+    }
     accepted.providerStatus = cleanTechnicalValue(
       message.status || parsed?.status || "accepted",
       40,
@@ -214,6 +226,8 @@ export function normalizeYCloudMessageUpdated(payload) {
     ok: true,
     messageStatus: {
       providerMessageKey,
+      ...(!externalId || externalId.startsWith("liv-reply-scheduled-followup-pilot-")
+        ? receiptKeys(message.id, message.wamid) : {}),
       externalId,
       status,
       messageType: cleanTechnicalValue(message.type, 40).toLowerCase(),

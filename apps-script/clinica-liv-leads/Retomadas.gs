@@ -4309,6 +4309,121 @@ function observarCancelamentosRetomada_(planos, agora) {
 }
 
 
+// Cota real separada da sombra. O chamador já possui a trava do script.
+// Não criar estado na chegada de um webhook nem liberar caso pendente por idade.
+const PILOTO_RECIBOS_RETOMADA = "RETOMADAS_RECIBOS_PILOTO_V1";
+
+function gravarRecibosPiloto_(props, estado) {
+  const proximo = JSON.stringify(estado);
+  props.setProperty(PILOTO_RECIBOS_RETOMADA, proximo);
+  if (props.getProperty(PILOTO_RECIBOS_RETOMADA) !== proximo) throw Error("pilot_write_uncertain");
+}
+
+function reservarPilotoRetomada_(props, plano, telefone, ancora, oportunidade, agora) {
+  if (props.getProperty("RETOMADAS_PILOTO_ATIVO") !== "true") return false;
+  const segredo = props.getProperty(RETOMADAS_CONFIG.propriedadeSegredo);
+  const raw = props.getProperty(PILOTO_RECIBOS_RETOMADA);
+  if (!segredo || !raw) return false;
+  const hmac = Utilities.computeHmacSha256Signature(
+    JSON.stringify(["pilot-v1",telefone,ancora,oportunidade]),segredo);
+  const chave = Utilities.base64EncodeWebSafe(hmac).replace(/=+$/g,"");
+  if (plano !== "pilot-v1-"+chave) return false;
+  const estado = JSON.parse(raw);
+  if (estado.origem !== "ycloud" || !estado.casos.every(c =>
+      c.status === "ok" && c.aceite === true && ["delivered","read"].includes(c.entrega) &&
+      (chaveHashCustoWhatsApp_(c.id) || chaveHashCustoWhatsApp_(c.wamid)))) return false;
+  if (transicaoPilotoRetomada_(estado,{tipo:"reservar",chave},agora) !== "reserved") return false;
+  gravarRecibosPiloto_(props,estado);
+  return true;
+}
+
+// Só uma identidade externa exata ou um identificador do provedor já vinculado
+// pode alterar a cota. Uma falha tardia prevalece mesmo depois de leitura.
+function aplicarReciboPiloto_(props, recibo, tipo, agora) {
+  const prefixo = "liv-reply-scheduled-followup-pilot-v1-";
+  const externo = String(recibo.externalId || "");
+  const doPiloto = externo.startsWith(prefixo);
+  const raw = props.getProperty(PILOTO_RECIBOS_RETOMADA);
+  if (!raw) return "ignored";
+  const estado = JSON.parse(raw);
+  if (estado.origem !== "ycloud" || !Array.isArray(estado.casos)) throw Error("invalid_pilot_ledger");
+  if (estado.pausa) return "paused";
+  const id = chaveHashCustoWhatsApp_(recibo.ycloudIdKey);
+  const wamid = chaveHashCustoWhatsApp_(recibo.whatsappIdKey);
+  const conhecidos = estado.casos.filter(c => (id && c.id === id) || (wamid && c.wamid === wamid));
+  const pelaChave = doPiloto && estado.casos.find(c => prefixo+c.chave === externo);
+  if (!doPiloto && !conhecidos.length) {
+    const ultimo = estado.casos[estado.casos.length-1];
+    if (externo || tipo !== "status" || ultimo?.status !== "pendente" || (ultimo.id && ultimo.wamid) ||
+        (!id && !wamid) || !["sent","delivered","read","failed"].includes(recibo.status)) return "ignored";
+    // Sem referência e antes do aceite, não atribuir a mensagem por proximidade.
+    // Manter somente hashes até poder conferir os dois identificadores.
+    const fila = estado.antecipados || [];
+    if (fila.some(x=>x.id===id && x.wamid===wamid && x.status===recibo.status)) return "pending";
+    if (fila.length >= 8) return pausar("uncertain");
+    estado.antecipados = fila.concat({id,wamid,status:recibo.status});
+    gravarRecibosPiloto_(props,estado);
+    return "pending";
+  }
+  function pausar(motivo) {
+    transicaoPilotoRetomada_(estado,{tipo:"falha",motivo},agora);
+    gravarRecibosPiloto_(props,estado);
+    return "paused";
+  }
+  const caso = pelaChave || conhecidos[0];
+  if (!caso || (externo && !pelaChave) || conhecidos.some(c => c !== caso) ||
+      (caso.id && id && caso.id !== id) || (caso.wamid && wamid && caso.wamid !== wamid))
+    return pausar("duplicate");
+  if (tipo === "erro" || recibo.status === "failed") return pausar(tipo === "erro" ? "uncertain" : "failed");
+  if ((!id && !wamid) || (wamid || id) !== recibo.providerMessageKey ||
+      ((caso.id || caso.wamid) && !conhecidos.length)) return pausar("uncertain");
+  if (id) caso.id = id;
+  if (wamid) caso.wamid = wamid;
+  if (tipo === "aceite") {
+    caso.aceite = true;
+  } else if (tipo === "status" && ["sent","delivered","read"].includes(recibo.status)) {
+    if (!caso.entrega || WHATSAPP_MESSAGE_STATUS_RANK[recibo.status] > WHATSAPP_MESSAGE_STATUS_RANK[caso.entrega])
+      caso.entrega = recibo.status;
+  } else return pausar("uncertain");
+  if (estado.antecipados && caso.status === "pendente") {
+    // Aprender o segundo identificador somente através de uma correspondência exata.
+    const fila = estado.antecipados.slice();
+    let i;
+    while ((i=fila.findIndex(x=>(x.id && x.id===caso.id) || (x.wamid && x.wamid===caso.wamid))) >= 0) {
+      const [x] = fila.splice(i,1);
+      if ((caso.id && x.id && caso.id!==x.id) || (caso.wamid && x.wamid && caso.wamid!==x.wamid))
+        return pausar("duplicate");
+      if (x.status === "failed") return pausar("failed");
+      if (x.id) caso.id = x.id;
+      if (x.wamid) caso.wamid = x.wamid;
+      if (!caso.entrega || WHATSAPP_MESSAGE_STATUS_RANK[x.status] > WHATSAPP_MESSAGE_STATUS_RANK[caso.entrega])
+        caso.entrega = x.status;
+    }
+    if (fila.length && !(caso.id && caso.wamid)) estado.antecipados = fila;
+    else delete estado.antecipados;
+  }
+  if (caso.status === "pendente" && caso.aceite === true && ["delivered","read"].includes(caso.entrega)) {
+    if (estado.antecipados?.some(x=>x.status==="failed" &&
+        ((!caso.wamid && !x.id) || (!caso.id && !x.wamid)))) return pausar("uncertain");
+    delete estado.antecipados;
+    transicaoPilotoRetomada_(estado,{tipo:"concluir",chave:caso.chave,confirmado:true},agora);
+  }
+  if (JSON.stringify(estado) !== raw) gravarRecibosPiloto_(props,estado);
+  return caso.status;
+}
+
+function registrarResultadoPiloto_(props, pedido, resultado) {
+  const externo = "liv-reply-scheduled-followup-"+pedido.planId;
+  const recibo = resultado.pilotReceipt;
+  if (!resultado.ok || !resultado.sent || resultado.uncertain || !recibo || recibo.externalId !== externo) {
+    // Uma negativa de cota não é tentativa. Só interromper se a reserva existe.
+    const estado = JSON.parse(props.getProperty(PILOTO_RECIBOS_RETOMADA) || "null");
+    if (!estado?.casos?.some(c=>"pilot-v1-"+c.chave === pedido.planId && c.status === "pendente")) return;
+    return aplicarReciboPiloto_(props,{externalId:externo},"erro",new Date());
+  }
+  return aplicarReciboPiloto_(props,recibo,"aceite",new Date());
+}
+
 // Chamado somente pelo webhook autenticado. Nenhuma criação ou reparo de abas.
 function conferirRetomadaAntesDoEnvio_(pedido) {
   try {
@@ -4408,7 +4523,11 @@ function conferirRetomadaAntesDoEnvio_(pedido) {
     const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(campos), Utilities.Charset.UTF_8);
     const assinatura = Utilities.base64EncodeWebSafe(digest).replace(/=+$/g,"");
     if (assinatura !== pedido.signature) return bloqueio("snapshot_changed");
-    return {ok:true,allowed:true,signature:assinatura,checkedAt:new Date().toISOString()};
+    const piloto = String(p[0]).startsWith("pilot-");
+    if (piloto && (p[17] || !reservarPilotoRetomada_(propriedades,p[0],telefone,p[3],id,new Date())))
+      return bloqueio("pilot_unavailable");
+    return {ok:true,allowed:true,signature:assinatura,checkedAt:new Date().toISOString(),
+      ...(piloto ? {pilotReserved:true} : {})};
   } catch (_) {
     return {ok:false,error:"followup_sources_unavailable"};
   }
@@ -4653,7 +4772,9 @@ function processarRetomadasAutomaticasInterno_(
       resultado = enviarRetomadaAutomatica_(pedido, segredo, propriedades);
     }
 
+    const piloto = pedido.planId.startsWith("pilot-");
     if (!resultado.ok || !resultado.sent) {
+      if (piloto) registrarResultadoPiloto_(propriedades,pedido,resultado);
       const erroEnvio = resultado.error || "send_failed";
       const falhaTerminal = falhaRetomadaTerminal_(erroEnvio);
       planilhaControle
@@ -4692,6 +4813,10 @@ function processarRetomadasAutomaticasInterno_(
       validacao.sugestao,
       agora,
     );
+    if (piloto) {
+      SpreadsheetApp.flush();
+      registrarResultadoPiloto_(propriedades,pedido,resultado);
+    }
     enviados += 1;
   }
 
@@ -4985,6 +5110,7 @@ function enviarRetomadaAutomatica_(payload, segredo, propriedades) {
       corpo.ok === true,
     sent: corpo.sent === true,
     uncertain: corpo.uncertain === true,
+    ...(corpo.pilotReceipt ? {pilotReceipt:corpo.pilotReceipt} : {}),
     effectiveBody: corpo.effectiveBody || "",
     error: [
       corpo.error ||

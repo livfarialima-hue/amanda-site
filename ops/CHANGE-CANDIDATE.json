@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "RETOMADA-COTA-SOMBRA",
-  "title": "Simular limites e pausa do piloto sem enviar",
-  "status": "published_verified",
-  "baseCommit": "dbcc8e54f8b1f2e59b7f711416a150ef0959800f",
+  "changeId": "RETOMADA-RECIBOS-YCLOUD",
+  "title": "Conciliar os recibos de entrega do piloto sem liberar novos disparos",
+  "status": "committed",
+  "baseCommit": "b65425d8053a65e846d5280fdc7d979d11f996fb",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -12,17 +12,17 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": true
+    "externalWritesPerformed": false
   },
   "scope": {
     "files": [
       "apps-script/clinica-liv-leads/Retomadas.gs",
-      "apps-script/clinica-liv-leads/Retomadas.test.mjs",
-      "ops/CHANGE-CANDIDATE.json",
-      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
-      "docs/whatsapp-clinica-liv-operacao.md",
-      "apps-script/clinica-liv-leads/README.md",
-      "apps-script/clinica-liv-leads/production-target.json"
+      "apps-script/clinica-liv-leads/WhatsAppCosts.gs",
+      "apps-script/clinica-liv-leads/WhatsAppCosts.test.mjs",
+      "netlify/functions/scheduled-followup.mjs",
+      "netlify/functions/lib/ycloud-message-observability.mjs",
+      "netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
+      "ops/CHANGE-CANDIDATE.json"
     ],
     "contracts": [
       "change-governance",
@@ -30,9 +30,7 @@
       "appointment-reminders",
       "patient-journey-funnel-followups",
       "google-ads-acquisition-conversion",
-      "professional-routing",
       "ycloud-delivery-cost-observability",
-      "patient-lifecycle-governance",
       "patient-care-milestones",
       "website-conversation-continuity",
       "reply-continuity",
@@ -103,7 +101,6 @@
       "lipo-de-papada/index.html",
       "otoplastia-adulto/index.html",
       "otoplastia-infantil/index.html",
-      "netlify/functions/lib/external-professional-context.mjs",
       "netlify/functions/lib/ycloud-patient-message.mjs",
       "netlify/functions/lib/ycloud-appointment-reminder.mjs",
       "netlify/functions/lib/ycloud-post-consult.mjs",
@@ -113,59 +110,49 @@
       "netlify/functions/lib/scheduled-followup-context-review.mjs"
     ],
     "preservedInvariants": [
-      "Cota isolada da sombra após cancelamento, sem envio, reativação ou mudança de elegibilidade.",
-      "Sem dados de conversa ou identificadores nos logs. Nenhum efeito sobre lembretes, agenda e atendimento."
+      "Separar cota real, sombra e custos. Nunca reenviar nem liberar sem entrega e aceite da mesma mensagem.",
+      "Manter reserva do piloto desativada por padrão, sem geração de novos planos, sem alteração em lembretes e agendamentos."
     ],
     "liveReadOnlyPreflight": [
       {
         "contract": "appointment-reminders",
-        "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
+        "system": "LEADS, Netlify, Apps Script",
+        "reference": "13/12. LEADS sem fila ativa, 56 retomadas históricas com um recibo cada, 32 read, 23 delivered, 1 sent. Sem plano do piloto. Netlify 6b1e0b0dc2b7020a1112c2bf. Apps Script v181."
       },
       {
         "contract": "patient-journey-funnel-followups",
-        "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
+        "system": "LEADS, Netlify, Apps Script",
+        "reference": "13/12. LEADS sem fila ativa, 56 retomadas históricas com um recibo cada, 32 read, 23 delivered, 1 sent. Sem plano do piloto. Netlify 6b1e0b0dc2b7020a1112c2bf. Apps Script v181."
       },
       {
         "contract": "google-ads-acquisition-conversion",
-        "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
-      },
-      {
-        "contract": "professional-routing",
-        "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
+        "system": "LEADS, Netlify, Apps Script",
+        "reference": "13/12. LEADS sem fila ativa, 56 retomadas históricas com um recibo cada, 32 read, 23 delivered, 1 sent. Sem plano do piloto. Netlify 6b1e0b0dc2b7020a1112c2bf. Apps Script v181."
       },
       {
         "contract": "ycloud-delivery-cost-observability",
-        "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
-      },
-      {
-        "contract": "patient-lifecycle-governance",
-        "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
+        "system": "LEADS, Netlify, Apps Script",
+        "reference": "13/12. LEADS sem fila ativa, 56 retomadas históricas com um recibo cada, 32 read, 23 delivered, 1 sent. Sem plano do piloto. Netlify 6b1e0b0dc2b7020a1112c2bf. Apps Script v181."
       },
       {
         "contract": "patient-care-milestones",
-        "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
+        "system": "LEADS, Netlify, Apps Script",
+        "reference": "13/12. LEADS sem fila ativa, 56 retomadas históricas com um recibo cada, 32 read, 23 delivered, 1 sent. Sem plano do piloto. Netlify 6b1e0b0dc2b7020a1112c2bf. Apps Script v181."
       },
       {
         "contract": "website-conversation-continuity",
-        "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
+        "system": "LEADS, Netlify, Apps Script",
+        "reference": "13/12. LEADS sem fila ativa, 56 retomadas históricas com um recibo cada, 32 read, 23 delivered, 1 sent. Sem plano do piloto. Netlify 6b1e0b0dc2b7020a1112c2bf. Apps Script v181."
       },
       {
         "contract": "reply-continuity",
-        "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
+        "system": "LEADS, Netlify, Apps Script",
+        "reference": "13/12. LEADS sem fila ativa, 56 retomadas históricas com um recibo cada, 32 read, 23 delivered, 1 sent. Sem plano do piloto. Netlify 6b1e0b0dc2b7020a1112c2bf. Apps Script v181."
       },
       {
         "contract": "followup-message-copy",
-        "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
+        "system": "LEADS, Netlify, Apps Script",
+        "reference": "13/12. LEADS sem fila ativa, 56 retomadas históricas com um recibo cada, 32 read, 23 delivered, 1 sent. Sem plano do piloto. Netlify 6b1e0b0dc2b7020a1112c2bf. Apps Script v181."
       }
     ]
   },
@@ -219,7 +206,6 @@
       "node --test campanhas/google-ads-settings.test.mjs",
       "node --test campanhas/google-ads-lift-max-conversions-20260913.test.mjs",
       "node --test campanhas/google-ads-ad-strength-20260913.test.mjs",
-      "node --test netlify/functions/lib/professional-registry.test.mjs netlify/functions/lib/external-professional-context.test.mjs netlify/functions/lib/appointment-confirmation.test.mjs netlify/functions/lib/human-review-envelope.test.mjs apps-script/clinica-liv-leads/OperationalEvents.test.mjs apps-script/clinica-liv-leads/AgendaCuidados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
       "node --test apps-script/clinica-liv-leads/WhatsAppCosts.test.mjs netlify/functions/lib/ycloud-message-observability.test.mjs netlify/functions/lib/webhook-intake-observability.test.mjs netlify/functions/lib/ycloud-patient-message.test.mjs netlify/functions/lib/ycloud-appointment-reminder.test.mjs netlify/functions/lib/ycloud-post-consult.test.mjs",
       "node --test apps-script/clinica-liv-leads/CuidadosProgramados.test.mjs netlify/functions/lib/scheduled-care.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs",
       "node --test netlify/functions/lib/site-continuity.test.mjs netlify/functions/lib/site-content.test.mjs",
@@ -229,29 +215,17 @@
       "node --test apps-script/clinica-liv-leads/Retomadas.test.mjs",
       "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs"
     ],
-    "comparison": "Simulação com trava, repetição, virada de dia, falhas e limites de três e dez casos. Passaram 2802 testes, 140 de retomadas. Nenhum disparo real."
+    "comparison": "Validação com transporte sintético e rotinas reais de normalização e recibo. Conferir duplicidade, atraso, inversão, falha tardia e identidade incerta. 2821 testes locais passaram, 212 dirigidos. Sem envio ao paciente."
   },
-  "externalChecksPending": [],
+  "externalChecksPending": [
+    "Conferir Netlify, Apps Script e sincronização do plano."
+  ],
   "rollback": {
-    "local": "Reverter a simulação.",
-    "production": "Restaurar a implantação v180. Não reutilizar a cota da sombra para envio."
+    "local": "Reverter o pacote de recibos.",
+    "production": "Manter o piloto desligado. Retornar Apps Script para v181 e Netlify para 6b1e0b0dc2b7020a1112c2bf. Preservar todos os registros."
   },
   "monitoring": {
     "owner": "Daniel",
-    "window": "Primeiros três candidatos de sombra e revisão do terceiro. Sem avanço automático."
-  },
-  "release": {
-    "approvedCommit": "3fd3c9afdda2983d3c5f6232f77efd067a4e6c67",
-    "netlifyDeployId": "6b1e0b0dc2b7020a1112c2bf",
-    "netlifySource": "Sem alteração no Netlify.",
-    "appsScriptVersion": 181,
-    "previousAppsScriptVersion": 180,
-    "verifiedAt": "2026-12-13T03:48:25.185626+00:00",
-    "drivePlanSha256": "ae7f8c0aaac67ec55bafa66ac284ce6afa41079fc21a6cec1611ed41b9049af5",
-    "testsPassed": 2802,
-    "verifiedFiles": 30,
-    "healthHttp": 200,
-    "transferFileSha256": "9b892ad63127f500da58e0ee950631d03536e674451306c6b0346b0c929b3a0c",
-    "naturalEvidence": "Aguardar candidato real. Somente simulação, sem transporte."
+    "window": "Registrar o primeiro candidato de sombra e revisar antes da liberação de envios. Confirmar falhas tardias sem repetir."
   }
 }

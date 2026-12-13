@@ -1035,3 +1035,35 @@ test("manual inbound anchor requires the actual webhook event time", async () =>
     assert.equal(sends,eventAt===inbound.at?1:0);
   }
 });
+
+test("pilot requires an explicit reservation and returns only hashed receipt ids",async()=>{
+  const {sendYCloudPatientText}=await import("./ycloud-patient-message.mjs");
+  const planId="pilot-v1-"+"a".repeat(43);
+  const payload={...SIMPLE_INTEREST_PAYLOAD,planId};
+  for(const mode of ["reserved","missing","manual","wrongExternal","empty","ordinary"]){
+    let sends=0;
+    const opts=scenario({
+      clock:()=>new Date("2026-09-01T10:30:00-03:00"),
+      checkSheets:async(action,{followup})=>({status:"completed",data:{ok:true,allowed:true,
+        pilotReserved:mode!=="missing",checkedAt:"2026-09-01T10:30:00-03:00",signature:followup.signature}}),
+      sendYCloudPatientTextImpl:sendYCloudPatientText,
+      fetchImpl:async(url,options)=>{
+        const sent=JSON.parse(options.body); sends++;
+        return new Response(JSON.stringify(mode==="empty"?{}:{
+          id:"secret-provider-id",wamid:"secret-whatsapp-id",status:"accepted",
+          externalId:mode==="wrongExternal"?"other":sent.externalId,
+        }));
+      },
+    });
+    const body=mode==="ordinary"?SIMPLE_INTEREST_PAYLOAD:{...payload,humanApproved:mode==="manual"};
+    const result=await (await endpoint(request(body),opts)).json();
+    assert.equal(sends,["missing","manual"].includes(mode)?0:1,mode);
+    assert.equal(result.sent,["reserved","ordinary"].includes(mode),mode);
+    if(mode==="reserved"){
+      assert.equal(result.pilotReceipt.externalId,"liv-reply-scheduled-followup-"+planId);
+      assert.match(result.pilotReceipt.ycloudIdKey,/^sha256:[a-f0-9]{64}$/);
+      assert.equal(result.pilotReceipt.whatsappIdKey,result.pilotReceipt.providerMessageKey);
+      assert.doesNotMatch(JSON.stringify(result),/secret-provider|secret-whatsapp/);
+    }else assert.equal(result.pilotReceipt,undefined);
+  }
+});

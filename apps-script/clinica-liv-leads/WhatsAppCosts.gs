@@ -359,6 +359,13 @@ function resolverContextoCustoWhatsApp_(spreadsheet, externalId) {
 function registrarStatusMensagemYCloud_(input, spreadsheetOverride) {
   const normalized = normalizarStatusMensagemYCloud_(input || {});
   if (!normalized.ok) return normalized;
+  // Antes da consolidação de custos, que pode ocultar uma falha tardia.
+  if (typeof aplicarReciboPiloto_ === "function" &&
+      (!normalized.externalId || normalized.externalId.startsWith("liv-reply-scheduled-followup-pilot-"))) {
+    aplicarReciboPiloto_(PropertiesService.getScriptProperties(), {
+      ...normalized, ycloudIdKey:input.ycloudIdKey, whatsappIdKey:input.whatsappIdKey,
+    }, "status", new Date());
+  }
   const spreadsheet = spreadsheetOverride || SpreadsheetApp.openById(
     CONFIG.spreadsheetId,
   );

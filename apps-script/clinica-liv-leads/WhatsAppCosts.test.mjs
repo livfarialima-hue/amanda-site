@@ -315,3 +315,128 @@ test('positional cost writer rejects displaced headers without changing data', (
   assert.throws(()=>garantirPlanilhaTecnicaCustoWhatsApp_({getSheetByName:()=>sheet},'synthetic',['A','B']),/whatsapp_cost_schema_mismatch/);
   assert.equal(writes,0);
 });
+
+test("pilot receipts bind acceptance to delivery across YCloud updates before cost consolidation",async t=>{
+  const {createHmac}=await import("node:crypto");
+  const {normalizeYCloudMessageUpdated,readYCloudAcceptance}=await import("../../netlify/functions/lib/ycloud-message-observability.mjs");
+  const followups=readFileSync(new URL("./Retomadas.gs",import.meta.url),"utf8");
+  const phone="+5511000000000", anchor="out-1", opportunity="test-opp";
+  const secret="synthetic-only", key="RETOMADAS_RECIBOS_PILOTO_V1";
+  const token=idx=>createHmac("sha256",secret).update(JSON.stringify(["pilot-v1",phone,anchor+idx,opportunity])).digest("base64url");
+  const plan=idx=>"pilot-v1-"+token(idx);
+  const externalId="liv-reply-scheduled-followup-"+plan(1);
+  const id="raw-provider-id",wamid="raw-whatsapp-id";
+  const accepted=await readYCloudAcceptance(new Response(JSON.stringify({id,status:"accepted"})),{externalId});
+  function fixture(){
+    const values=new Map([[key,JSON.stringify({origem:"ycloud",v:1,fase:1,pausa:"",casos:[]})],
+      ["RETOMADAS_PILOTO_ATIVO","true"],["LEADS_INGEST_SECRET",secret],["RETOMADAS_COTA_SOMBRA_V1","untouched"]]);
+    const props={getProperty:k=>values.get(k)??null,setProperty:(k,v)=>{assert.equal(k,key);values.set(k,v)}};
+    const scope=vm.createContext({Date,PropertiesService:{getScriptProperties:()=>props},CONFIG:{},
+      Utilities:{computeHmacSha256Signature:(v,k)=>createHmac("sha256",k).update(v).digest(),
+        base64EncodeWebSafe:b=>b.toString("base64url"),formatDate:d=>d.toISOString().slice(0,10)}});
+    vm.runInContext(source+"\n"+followups,scope);
+    let row=null;
+    const sheet={appendRow:v=>{row=v},getRange:()=>({getValues:()=>[row],setValues:v=>{row=v[0]}})};
+    Object.assign(scope,{garantirPlanilhaTecnicaCustoWhatsApp_:()=>sheet,
+      encontrarLinhaPorChaveCustoWhatsApp_:()=>row?2:0,resolverContextoCustoWhatsApp_:()=>({})});
+    const reserve=(idx=1)=>scope.reservarPilotoRetomada_(props,plan(idx),phone,anchor+idx,opportunity,
+      new Date("2026-01-0"+idx+"T12:00:00Z"));
+    const ack=(result={ok:true,sent:true,pilotReceipt:accepted})=>scope.registrarResultadoPiloto_(props,{planId:plan(1)},result);
+    function update(status,changes={}){
+      const event=normalizeYCloudMessageUpdated({type:"whatsapp.message.updated",whatsappMessage:{
+        id,wamid,externalId,status,type:"text",...changes}});
+      assert.equal(event.ok,true);
+      assert.equal(scope.registrarStatusMensagemYCloud_(event.messageStatus,{}).ok,true);
+      return row[2];
+    }
+    const state=()=>JSON.parse(values.get(key));
+    return {reserve,ack,update,state,values};
+  }
+  await t.test("inactive or absent ledger cannot open, even with a correctly signed plan",()=>{
+    const a=fixture();
+    a.values.delete("RETOMADAS_PILOTO_ATIVO");assert.equal(a.reserve(),false);
+    a.values.set("RETOMADAS_PILOTO_ATIVO","true");a.values.delete(key);
+    assert.equal(a.reserve(),false);a.update("delivered");assert.equal(a.values.has(key),false);
+  });
+  for(const order of [["ack","sent","delivered"],["delivered","ack"],["read","sent","ack"],["ack","read","delivered"]]){
+    await t.test(order.join("-"),()=>{
+      const x=fixture();
+      assert.equal(x.reserve(),true);
+      for(const step of order){
+        if(step==="ack")x.ack();else x.update(step);
+        const c=x.state().casos[0];
+        if(c.status!=="ok")assert.equal(x.reserve(2),false);
+      }
+      assert.equal(x.state().casos[0].status,"ok");
+      x.update("read");x.update("sent");x.update("read");x.ack();
+      assert.equal(x.state().casos[0].entrega,"read");
+      assert.equal(x.state().casos.length,1);
+      assert.equal(x.reserve(2),true);
+      assert.equal(x.update("failed"),"read");
+      assert.equal(x.state().pausa,"failed");
+      x.update("delivered");x.update("failed");
+      assert.equal(x.reserve(3),false);
+      assert.equal(x.values.get("RETOMADAS_COTA_SOMBRA_V1"),"untouched");
+      for(const raw of [phone,opportunity,anchor,id,wamid,secret])assert.equal(x.values.get(key).includes(raw),false);
+    });
+  }
+  await t.test("missing external reference only matches a known provider identity",()=>{
+    const a=fixture();a.reserve();a.ack();
+    a.update("read",{externalId:"",id:"other",wamid:"unknown"});
+    assert.equal(a.state().casos[0].status,"pendente");
+    a.update("delivered",{externalId:""});
+    assert.equal(a.state().casos[0].status,"ok");
+    a.update("failed",{externalId:"",id:undefined});
+    assert.equal(a.state().pausa,"failed");
+  });
+  await t.test("anonymous early failure remains blocking across an id bridge and a late read",()=>{
+    const a=fixture();a.reserve();
+    a.update("failed",{externalId:"",id:undefined});
+    a.update("failed",{externalId:"",id:undefined});
+    assert.equal(a.state().antecipados.length,1);
+    a.ack();
+    assert.equal(a.state().casos[0].status,"pendente");
+    a.update("read");
+    assert.equal(a.state().pausa,"failed");
+    assert.equal(a.reserve(2),false);
+  });
+  await t.test("unmatched wamid after acceptance is checked when both keys arrive",()=>{
+    const a=fixture();a.reserve();a.ack();
+    a.update("failed",{externalId:"",id:undefined});
+    a.update("delivered");
+    assert.equal(a.state().pausa,"failed");
+  });
+  await t.test("unrelated early failure is not attributed to a confirmed delivery",()=>{
+    const a=fixture();a.reserve();
+    a.update("failed",{externalId:"",id:"unrelated",wamid:"another"});
+    a.update("delivered",{externalId:""});
+    assert.equal(a.state().casos[0].status,"pendente");
+    a.ack();
+    assert.equal(a.state().casos[0].status,"ok");
+    assert.equal(a.state().antecipados,undefined);
+  });
+  await t.test("unmatched early events stay bounded and overflow cannot release another slot",()=>{
+    const a=fixture();a.reserve();
+    for(let i=0;i<9;i++)a.update("sent",{externalId:"",id:"unknown-"+i,wamid:undefined});
+    assert.equal(a.state().antecipados.length,8);
+    assert.equal(a.state().pausa,"uncertain");
+  });
+  for(const scenario of ["lateIdMismatch","twoWamids","wrongPlan","earlyFailure","timeout","identityMissing","unrelated"]){
+    await t.test(scenario,()=>{
+      const a=fixture();a.reserve();
+      if(scenario==="earlyFailure")a.update("failed");
+      if(scenario==="timeout")a.ack({ok:false,uncertain:true});
+      if(scenario==="identityMissing")a.ack({ok:true,sent:true});
+      a.ack();
+      if(scenario==="lateIdMismatch")a.update("delivered",{id:"another"});
+      if(scenario==="twoWamids"){a.update("delivered");a.update("read",{wamid:"another"});}
+      if(scenario==="wrongPlan")a.update("read",{externalId:"liv-reply-scheduled-followup-"+plan(2)});
+      if(scenario==="unrelated"){
+        a.update("failed",{externalId:"liv-appointment-test",id:"other",wamid:"another"});
+        assert.equal(a.state().pausa,"");assert.equal(a.state().casos[0].status,"pendente");return;
+      }
+      a.update("read");assert.ok(a.state().pausa);
+      assert.equal(a.reserve(2),false);
+    });
+  }
+});

@@ -516,6 +516,12 @@ export async function handleScheduledFollowup(
     return json({ ok: false, error: "invalid_payload" }, 400);
   }
 
+  const pilot = payload.planId.startsWith("pilot-");
+  if (pilot && (!/^pilot-v1-[\w-]{43}$/.test(payload.planId) || payload.humanApproved ||
+      payload.followupStage !== 1 || payload.deliveryMode !== "text" || payload.automaticTemplate)) {
+    return json({ ok:false, sent:false, error:"invalid_pilot_plan" },409);
+  }
+
   if (!payload.statusOnly && isPatientDecisionPause("", payload.recentConversation)) {
     return json({ ok: false, sent: false, error: "semantic_context_review_required",
       semanticReason: "conversation_changed", ignoreReason: "patient_decision_pause" }, 409);
@@ -751,7 +757,8 @@ export async function handleScheduledFollowup(
       const data = verdict?.data;
       checkedAt = Date.parse(data?.checkedAt);
       if (verdict?.status !== "completed" || data?.ok !== true || data.allowed !== true ||
-          data.signature !== signature || !Number.isFinite(checkedAt)) {
+          data.signature !== signature || !Number.isFinite(checkedAt) ||
+          (pilot && data.pilotReserved !== true)) {
         await save("blocked");
         return json({ok:false,sent:false,error:"followup_sources_not_confirmed"},409);
       }
@@ -781,6 +788,8 @@ export async function handleScheduledFollowup(
       result = null;
     }
     if (result?.status !== "completed" || !result.providerMessageKey ||
+        (pilot && (result.externalId !== "liv-reply-" + eventId ||
+          (result.whatsappIdKey || result.ycloudIdKey) !== result.providerMessageKey)) ||
         ["failed", "rejected"].includes(result.providerStatus)) {
       await save("uncertain");
       return json({ ok: false, sent: false, uncertain: true, error: "followup_uncertain" }, 502);
@@ -788,6 +797,10 @@ export async function handleScheduledFollowup(
     if (!await save("accepted", { providerMessageKey: result.providerMessageKey }))
       throw new Error("receipt_write_failed");
 
+    const pilotFields = pilot ? {pilotReceipt:{
+      externalId: result.externalId, providerMessageKey: result.providerMessageKey,
+      ycloudIdKey: result.ycloudIdKey, whatsappIdKey: result.whatsappIdKey,
+    }} : {};
     try {
       await appendConversationTurnImpl({
         phone: payload.patientPhone,
@@ -801,12 +814,13 @@ export async function handleScheduledFollowup(
         at: current.toISOString(),
       });
     } catch {
-      return json({ ok: true, sent: true, memoryPending: true });
+      return json({ ok: true, sent: true, memoryPending: true, ...pilotFields });
     }
 
     return json({
       ok: true,
       sent: true,
+      ...pilotFields,
       semanticReview: simpleUnansweredInterest
         ? "deterministic_simple_unanswered_interest"
         : reusedFirstFollowupReview
