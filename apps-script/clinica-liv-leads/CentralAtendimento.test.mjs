@@ -2300,7 +2300,7 @@ test("menus de revisão falham fechados e não gravam em nenhum sistema", () => 
   const sheetData={
     '_CRM_OPORTUNIDADES':[['Opportunity ID','Telefone (E.164)','Profissional','Fase','Atualizado em'],['op',phone,'amanda','Novo',new Date()]],
     'Central de Atendimento':[['Telefone','Chave operacional','Próxima ação','Fila','Última interação'],[phone,'crm:op:5','Conferir horário','Resposta agora',new Date()]],
-    '_WHATSAPP_MENSAGENS':[['Telefone','Direção','Data e hora','Texto','Opportunity ID','Profissional'],[phone,'IN',new Date(Date.now()-10000),'Horário?','op','amanda']],
+    '_WHATSAPP_MENSAGENS':[['Telefone','Direção','Data e hora','Texto','Message ID','Opportunity ID','Profissional'],[phone,'IN',new Date(Date.now()-10000),'Horário?','original','op','amanda']],
     'Consultas':[['Profissional','Status','Data realizada','Data agendada','Horário agendado','Opportunity ID','Telefone (E.164)','ID do evento Google','ID da agenda Google']]
   };
   const ss={getId:()=>ssId,getActiveRange:()=>({getSheet:()=>({getName:()=>'Central de Atendimento'}),getNumRows:()=>1,getRow:()=>2}),
@@ -2326,4 +2326,19 @@ test("menus de revisão falham fechados e não gravam em nenhum sistema", () => 
   ctx.revisarRespostaAmandaCentral();
   assert.match(alerts[2],/Leitura incompleta/);
   assert.ok(alerts.every(s=>!s.includes(phone)));
+});
+
+test('arredondamento do Sheets só ignora cópia da última entrada com ID exato até 1 ms', () => {
+  const ctx=loadContext(), phone='+5511000000000', start=Date.parse('2026-12-01T10:00:00Z');
+  const crm=[{'Telefone (E.164)':phone,'Opportunity ID':'op',Profissional:'amanda'}];
+  const item={Telefone:phone,'Chave operacional':'crm:op:7','Próxima ação':'Verificar horário'};
+  const row={Telefone:phone,'Data e hora':new Date(start),'Message ID':'original','Opportunity ID':'op',Profissional:'amanda','Direção':'IN'};
+  const out={phone,at:new Date(start+30000),direction:'OUT',text:'Até 18:30',deliveryState:'read'};
+  const check=(ms,id,change={})=>ctx.conferirRespostaAmanda_(item,crm,[{...row,...change}],
+    [{phone,at:new Date(start+ms),direction:'IN',messageId:id},out]);
+  for(const ms of [-1,0,1]) assert.match(check(ms,'original'),/com recibo/);
+  for(const id of ['outra','',undefined]) assert.match(check(1,id),/vínculo/);
+  assert.match(check(2,'original'),/vínculo/);
+  assert.match(check(1,'original',{'Opportunity ID':'outra'}),/vínculo/);
+  assert.match(check(1,'original',{Profissional:'daniel'}),/vínculo/);
 });

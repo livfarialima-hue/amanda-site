@@ -4509,10 +4509,15 @@ function conferirRespostaAmanda_(item, crm, ledger, archive) {
     .map(r => dataCentralValida_(r["Data e hora"])).filter(Boolean);
   if (!inbound.length) return review;
   const start = Math.max(...inbound.map(Number));
+  const repeated = r => r.direction === "IN" && r.messageId && rows.some(row =>
+    row["Direção"] === "IN" && row["Message ID"] === r.messageId &&
+    row["Opportunity ID"] === id && row.Profissional === "amanda" &&
+    +dataCentralValida_(row["Data e hora"]) === start &&
+    Math.abs(+dataCentralValida_(r.at) - start) <= 1);
   const evidence = rows.map(r => ({
     at: dataCentralValida_(r["Data e hora"]), direction: r["Direção"], text: r.Texto,
     conflict: r["Opportunity ID"] !== id || r.Profissional !== "amanda"
-  })).concat(archive.filter(r => normalizarTelefoneCentral_(r.phone) === phone)
+  })).concat(archive.filter(r => normalizarTelefoneCentral_(r.phone) === phone && !repeated(r))
     .map(r => ({...r, at: dataCentralValida_(r.at), fromBackup: true})));
   if (evidence.some(r => !r.at || (+r.at >= start && (r.conflict || (+r.at > start && r.direction === "IN" && r.messageType !== "reaction"))))) return review;
   const action = normalizarTextoCentral_(item["Próxima ação"]);
@@ -4609,7 +4614,7 @@ function revisarRespostaAmandaCentral() {
     const item = linhasAuditoriaAmanda_(ss, name, ["Telefone", "Chave operacional", "Próxima ação", "Fila", "Última interação"])[selected.getRow() - 2];
     if (!item || item.Fila !== "Resposta agora") return "Selecione uma pendência de Resposta agora.";
     const ledger = linhasAuditoriaAmanda_(ss, CENTRAL_ATENDIMENTO_CONFIG.messagesSheetName,
-      ["Telefone", "Direção", "Data e hora", "Texto", "Opportunity ID", "Profissional"]);
+      ["Telefone", "Direção", "Data e hora", "Texto", "Message ID", "Opportunity ID", "Profissional"]);
     const date = dataCentralValida_(item["Última interação"]);
     if (!date) return "Conferir data da interação.";
     // Limit the manual lookup. A gap must never be interpreted as silence.
