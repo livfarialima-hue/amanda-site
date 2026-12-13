@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "BRUNA-APRESENTACAO-CONTEXTUAL",
-  "title": "Apresentação contextual da Amanda e integração clínica da LIV",
+  "changeId": "RETOMADAS-SOMBRA-SINTETICA",
+  "title": "Revisão semântica sem transporte na branch de testes",
   "status": "tested_local",
-  "baseCommit": "9e7ef83a5d7e866ae5aa876f390b376f1e24fd6f",
+  "baseCommit": "288b58addc8507b5bfe82531f6c34982109abfff",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -11,53 +11,20 @@
   },
   "risk": {
     "level": "low",
-    "externalWritesPerformed": false,
-    "patientEffects": false
+    "patientEffects": false,
+    "externalWritesPerformed": false
   },
   "scope": {
     "files": [
-      "netlify/functions/lib/appointment-review-webhook.test.mjs",
-      "netlify/functions/lib/approved-price-timeout.mjs",
-      "netlify/functions/lib/bruna-conversation-evals.test.mjs",
-      "netlify/functions/lib/bruna-conversion-experience.mjs",
-      "netlify/functions/lib/bruna-policy/conversation-evals.jsonl",
-      "netlify/functions/lib/bruna-policy/rules.jsonl",
-      "netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs",
-      "netlify/functions/lib/bruna-preco-direto.integration.test.mjs",
-      "netlify/functions/lib/bruna-teleconsulta.integration.test.mjs",
-      "netlify/functions/lib/consultation-question-bundle.mjs",
-      "netlify/functions/lib/conversation-action-controller.mjs",
-      "netlify/functions/lib/conversation-guidelines.mjs",
-      "netlify/functions/lib/conversation-guidelines.test.mjs",
-      "netlify/functions/lib/knowledge-learning.test.mjs",
-      "netlify/functions/lib/missing-text-webhook.test.mjs",
-      "netlify/functions/lib/openai-shadow.mjs",
-      "netlify/functions/lib/openai-shadow.test.mjs",
-      "netlify/functions/lib/outbound-reply-gate.mjs",
-      "netlify/functions/lib/outbound-reply-gate.test.mjs",
-      "netlify/functions/lib/patient-facing-identity.mjs",
-      "netlify/functions/lib/patient-replies.test.mjs",
-      "netlify/functions/lib/patient-turn-context.mjs",
-      "netlify/functions/lib/pediatric-handoff-webhook.test.mjs",
-      "netlify/functions/lib/price-holding-webhook.test.mjs",
-      "netlify/functions/lib/procedure-answers.mjs",
-      "netlify/functions/lib/procedure-answers.test.mjs",
-      "netlify/functions/lib/professional-fact-review.mjs",
-      "netlify/functions/lib/professional-fact-review.test.mjs",
-      "netlify/functions/lib/surgical-price-policy.mjs",
-      "netlify/functions/lib/surgical-price-policy.test.mjs",
-      "netlify/functions/lib/surgical-price-review.test.mjs",
-      "netlify/functions/lib/ycloud-review-alert.test.mjs",
-      "ops/CHANGE-CANDIDATE.json",
+      "scripts/sombra-retomada-check.mjs",
       "ops/IMPACT-REGISTRY.json",
-      "scripts/check-bruna-model-live.mjs"
+      "ops/CHANGE-CANDIDATE.json",
+      "netlify.toml"
     ],
     "contracts": [
       "change-governance",
-      "bruna-conversation-safety",
-      "bruna-conversion-experience",
-      "bruna-global-price-reference",
-      "patient-journey-funnel-followups"
+      "patient-journey-funnel-followups",
+      "bruna-model-runtime"
     ]
   },
   "impact": {
@@ -65,135 +32,80 @@
       "AGENTS.md",
       "docs/GOVERNANCA-OPERACIONAL-LOCAL-E-DRIVE.md",
       "docs/ARQUITETURA-JORNADA-PACIENTE.md",
-      "apps-script/clinica-liv-leads/Code.gs",
-      "apps-script/clinica-liv-leads/LeadClassification.gs",
-      "apps-script/clinica-liv-leads/PainelDecisoesDiarias.gs",
-      "apps-script/clinica-liv-leads/Retomadas.gs",
-      "netlify/functions/human-resume.mjs",
-      "netlify/functions/lib/conversation-action-controller.mjs",
-      "netlify/functions/lib/lead-classifier.mjs",
-      "netlify/functions/lib/whatsapp-automation.mjs",
-      "netlify/functions/ycloud-webhook.mjs",
-      "netlify/functions/lib/patient-replies.mjs",
-      "netlify/functions/lib/surgical-price-review.mjs",
-      "netlify/functions/lib/appointment-suggestions.mjs",
-      "netlify/functions/lib/appointment-confirmation.mjs",
-      "netlify/functions/lib/extreme-night-policy.mjs",
-      "netlify/functions/lib/knowledge-learning.mjs",
-      "netlify/functions/lib/consultation-question-bundle.mjs",
-      "netlify/functions/lib/lifting-information.mjs",
-      "netlify/functions/lib/openai-shadow.mjs",
-      "netlify/functions/lib/professional-fact-review.mjs",
-      "netlify/functions/appointment-review.mjs",
-      "netlify/functions/lib/inbound-message-kind.mjs",
-      "netlify/functions/lib/extract-inbound-text.mjs",
-      "netlify/functions/lib/bruna-conversion-experience.mjs",
-      "netlify/functions/lib/outbound-reply-gate.mjs",
-      "netlify/functions/lib/knowledge-wording.mjs",
-      "netlify/functions/lib/semantic-reply-policy.mjs",
-      "netlify/functions/scheduled-followup.mjs",
-      "netlify/functions/lib/bruna-policy/procedure-answers.json",
-      "netlify/functions/lib/procedure-answers.mjs",
-      "netlify/functions/lib/procedure-answers.test.mjs",
-      "netlify/functions/lib/conversation-guidelines.mjs",
-      "netlify/functions/lib/human-resume-processor.mjs",
-      "scripts/check-bruna-model-live.mjs",
-      "netlify/functions/lib/approved-price-timeout.mjs",
       "apps-script/clinica-liv-leads/CentralAtendimento.gs",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
       "apps-script/clinica-liv-leads/KnowledgeBase.gs",
       "apps-script/clinica-liv-leads/MetaAdsFunnelReview.gs",
+      "apps-script/clinica-liv-leads/PainelDecisoesDiarias.gs",
       "netlify/functions/classify-leads-background.mjs",
       "netlify/functions/classify-leads.mjs",
       "netlify/functions/human-resume-background.mjs",
+      "netlify/functions/human-resume.mjs",
       "netlify/functions/lib/human-resume-dispatch.mjs",
-      "apps-script/clinica-liv-leads/LembretesConsultas.gs"
+      "netlify/functions/scheduled-followup.mjs",
+      "netlify/functions/ycloud-webhook.mjs",
+      "apps-script/clinica-liv-leads/Code.gs",
+      "apps-script/clinica-liv-leads/LeadClassification.gs",
+      "apps-script/clinica-liv-leads/LembretesConsultas.gs",
+      "netlify/functions/lib/openai-shadow.mjs",
+      "netlify/functions/lib/lead-classifier.mjs",
+      "netlify/functions/lib/scheduled-followup-context-review.mjs",
+      "netlify.toml",
+      "scripts/check-bruna-model-live.mjs"
     ],
     "preservedInvariants": [
-      "Fontes e textos aprovados, 43 respostas da equipe, posse humana, limites de CTA, redação e verificador em sombra."
+      "Somente conversas sintéticas, sem transporte WhatsApp, sem publicar site ou funções.",
+      "Análise limitada ao contexto de branch."
     ],
     "liveReadOnlyPreflight": [
       {
-        "contract": "bruna-conversion-experience",
-        "system": "Netlify",
-        "reference": "Conferir o webhook canônico e os modos antes de publicar."
-      },
-      {
-        "contract": "bruna-global-price-reference",
-        "system": "Netlify",
-        "reference": "GET https://draamandaschroeder.com.br/api/ycloud/webhook em 11/12/2026: ok, modular, writerStage e claimVerifierStage em shadow."
-      },
-      {
         "contract": "patient-journey-funnel-followups",
         "system": "Netlify",
-        "reference": "GET https://draamandaschroeder.com.br/api/ycloud/webhook em 11/12/2026: ok, modular, writerStage e claimVerifierStage em shadow."
+        "reference": "Ramo bruna-fase4a-modular com interrupção anterior ao deploy. Mesma revisão e configuração da produção."
+      },
+      {
+        "contract": "bruna-model-runtime",
+        "system": "Netlify",
+        "reference": "Ramo bruna-fase4a-modular com interrupção anterior ao deploy. Mesma revisão e configuração da produção."
       }
     ]
   },
   "verification": {
     "status": "passed_local",
-    "comparison": "2642 testes locais aprovados. Apresentação curta, consulta online, composição da faixa, timeout, explicação da papada e continuidade do pedido de horários. Ensaio hospedado da árvore 703b1e22 no Netlify (6b1bf9282074a254825e73d7): 5/5 cenários sintéticos com gpt-6.1-sol, entre 7874 e 10960 ms. A verificação da apresentação foi atualizada para o texto revisado. Build interrompido antes da publicação.",
     "commands": [
       "git diff --check",
       "npm.cmd run architecture:check",
       "npm.cmd run change:check",
       "npm.cmd test",
-      "node --test netlify/functions/lib/appointment-review-webhook.test.mjs netlify/functions/lib/automation-identity-guard.test.mjs netlify/functions/lib/pediatric-handoff-webhook.test.mjs",
-      "node --test netlify/functions/lib/bruna-aprendizado-clinico.integration.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
-      "node --test netlify/functions/lib/bruna-autonomia.integration.test.mjs apps-script/clinica-liv-leads/KnowledgeBase.test.mjs",
-      "node --test netlify/functions/lib/bruna-coerencia-logica.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-conversa-natural.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-dois-assuntos.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-marketing-care.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-nome-pessoal.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-pausa-decisao.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-perguntas-simples.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-ponte-consulta.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/surgical-price-review.test.mjs netlify/functions/lib/price-journey.integration.test.mjs netlify/functions/lib/whatsapp-automation.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs",
-      "node --test netlify/functions/lib/bruna-preco-fotos.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-procedimento-contextual.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-procedimento-preco-recuperacao.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-reacoes.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-teleconsulta.integration.test.mjs",
-      "node --test netlify/functions/lib/human-resume-policy.test.mjs netlify/functions/lib/human-resume-queue.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs",
-      "node --test netlify/functions/lib/interaction-continuity.test.mjs",
-      "node --test netlify/functions/lib/knowledge-learning.test.mjs",
-      "node --test netlify/functions/lib/overnight-webhook.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs",
-      "node --test netlify/functions/lib/protected-facts.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs",
-      "node --test netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
-      "node --test netlify/functions/lib/procedure-answers.test.mjs",
-      "node --test netlify/functions/lib/professional-fact-review.test.mjs",
-      "node --test netlify/functions/lib/bruna-conversion-experience.test.mjs netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/conversation-action-controller.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs netlify/functions/lib/openai-shadow.test.mjs netlify/functions/lib/bruna-conversation-evals.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
-      "node --test netlify/functions/lib/lifting-information.test.mjs netlify/functions/lib/interaction-continuity.test.mjs",
-      "node --test netlify/functions/lib/bruna-acolhimento.integration.test.mjs",
-      "node --test netlify/functions/lib/bruna-perguntas-conjuntas.integration.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs",
-      "node --test netlify/functions/lib/appointment-suggestions.test.mjs",
-      "node --test netlify/functions/lib/surgical-price-policy.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-preco-acolhedor.integration.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs",
-      "node --test scripts/check-bruna-model-live.test.mjs",
       "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs netlify/functions/lib/commercial-contact.test.mjs netlify/functions/lib/procedure-context.test.mjs",
       "node --test apps-script/clinica-liv-leads/Code.schema.test.mjs apps-script/clinica-liv-leads/DataQualityRepair.test.mjs apps-script/clinica-liv-leads/BusinessMilestones.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs",
       "node --test apps-script/clinica-liv-leads/ConsultasSync.calendar.test.mjs",
       "node --test apps-script/clinica-liv-leads/ConsultasSync.test.mjs apps-script/clinica-liv-leads/OpportunityStore.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs",
       "node --test apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs apps-script/clinica-liv-leads/Code.schema.test.mjs netlify/functions/lib/profile-name.test.mjs netlify/functions/lib/conversation-ledger.test.mjs netlify/functions/lib/lead-classifier.test.mjs netlify/functions/lib/classify-leads.test.mjs",
+      "node --test netlify/functions/lib/bruna-marketing-care.integration.test.mjs",
+      "node --test netlify/functions/lib/bruna-procedimento-contextual.integration.test.mjs",
       "node --test netlify/functions/lib/human-resume-runtime.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-ledger.test.mjs",
       "node --test netlify/functions/lib/patient-relationship.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/human-resume-processor.test.mjs",
       "node --test netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
       "npm.cmd run ops:check",
       "npm.cmd run site:build",
-      "npm.cmd run site:check"
-    ]
+      "npm.cmd run site:check",
+      "node --test netlify/functions/lib/bruna-sol61.integration.test.mjs",
+      "node --test scripts/check-bruna-model-live.test.mjs",
+      "node --test netlify/functions/lib/bruna-runtime.test.mjs",
+      "node scripts/sombra-retomada-check.mjs --dry"
+    ],
+    "comparison": "Oito casos sintéticos. Teste local sem rede e comparação de versão do adaptador."
   },
   "externalChecksPending": [
-    "Revisar exemplos antes da publicação."
+    "Conferir saída do build diagnóstico."
   ],
   "rollback": {
-    "local": "Reverter o commit candidato.",
-    "production": "Versão funcional anterior: 8ddaaae2."
+    "local": "Reverter o teste.",
+    "production": "Sem mudança na produção."
   },
   "monitoring": {
     "owner": "Daniel",
-    "window": "Primeiros atendimentos elegíveis e amostra semanal."
+    "window": "Apenas durante o ensaio de branch."
   }
 }
