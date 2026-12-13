@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "LIV-CENTRAL-1MS-1312",
-  "title": "Tolerar arredondamento de 1 ms em recibos com identidade exata na Central",
-  "status": "published_verified",
-  "baseCommit": "a3ff2e07afd06577350ab49d42d8026fca2e4684",
+  "changeId": "LIV-CENTRAL-PREPARO-1312",
+  "title": "Conciliar preparos com o aceite do provedor e excluir avisos de madrugada na conferência da Central",
+  "status": "tested_local",
+  "baseCommit": "14901fda66d1ee0f6f51c7df38f9b9fc2d2a1229",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -12,16 +12,12 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": true
+    "externalWritesPerformed": false
   },
   "scope": {
     "files": [
       "apps-script/clinica-liv-leads/CentralAtendimento.gs",
       "apps-script/clinica-liv-leads/CentralAtendimento.test.mjs",
-      "apps-script/clinica-liv-leads/README.md",
-      "apps-script/clinica-liv-leads/production-target.json",
-      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
-      "docs/whatsapp-clinica-liv-operacao.md",
       "ops/CHANGE-CANDIDATE.json"
     ],
     "contracts": [
@@ -57,12 +53,12 @@
       {
         "contract": "change-governance",
         "system": "Central LIV, Apps Script e LEADS",
-        "reference": "13/12/2026. v187. Alvos confirmados. Em dois casos, o mesmo Message ID apresentou diferença de arredondamento no horário da entrada."
+        "reference": "13/12/2026. Central v188 recuperada e comparada. Nos dois casos de 27 e 28/11, dois preparos sem horário por conversa e quatro aceitações correspondentes ao todo. CRM e LEADS conferidos em leitura."
       },
       {
         "contract": "patient-journey-funnel-followups",
         "system": "Central LIV, Apps Script e LEADS",
-        "reference": "13/12/2026. v187. Alvos confirmados. Em dois casos, o mesmo Message ID apresentou diferença de arredondamento no horário da entrada."
+        "reference": "13/12/2026. Central v188 recuperada e comparada. Nos dois casos de 27 e 28/11, dois preparos sem horário por conversa e quatro aceitações correspondentes ao todo. CRM e LEADS conferidos em leitura."
       }
     ]
   },
@@ -87,36 +83,18 @@
       "npm.cmd run site:build",
       "npm.cmd run site:check"
     ],
-    "comparison": "Mesma entrada em duas fontes com diferença de 1 ms. Preservar alerta quando a identidade diverge ou o intervalo é maior.",
-    "simulation": "Testes da Central sem gravação ou disparo."
+    "comparison": "Reproduzir o alerta da v188 e comparar com o candidato local. Preservar divergências de data, identidade, entradas novas e falhas. Preparo e aceitação não comprovam entrega. Sem recibos da resposta da manhã, um aviso de madrugada não comprova resposta.",
+    "simulation": "Testes sintéticos e reprodução em memória das duas consultas com os arquivos do backup, sem envio ou gravação externa."
   },
   "externalChecksPending": [
-    "Os dois testes reais mantiveram o alerta de vínculo ou contexto. Investigar antes de considerar o problema resolvido.",
-    "Limite anterior de 100 arquivos continua valendo. Verificar manualmente quando parcial."
+    "Somente após aprovação, repetir as duas conferências no menu da Central. Em leitura parcial, verificar o histórico manualmente."
   ],
   "rollback": {
     "local": "Descartar apenas o candidato em worktree isolado.",
-    "production": "Restaurar apenas o trecho do menu na v187, verificando alterações posteriores antes de qualquer reversão."
+    "production": "Se publicado, restaurar o trecho do menu da v188 após verificar alterações posteriores."
   },
   "monitoring": {
     "owner": "Equipe LIV",
-    "window": "Revisar coorte e divergências após aprovação."
-  },
-  "release": {
-    "approvedCommit": "e9e754121d00c47949b7085ec73215023bd12780",
-    "integrationCommit": "e9e754121d00c47949b7085ec73215023bd12780",
-    "netlifyDeployId": "6b1eeed9e812111e942b88dd",
-    "appsScriptVersion": 188,
-    "appsScriptChanged": true,
-    "verifiedAt": "2026-12-13T19:29:01.547Z",
-    "drivePlanSha256": "5c81a890a7e24d121ad4b354b7305a510c5ce74cc553a9224b1090ec16cecd02",
-    "testsPassed": 69,
-    "appsScriptTestsPassed": 69,
-    "appsScriptHealth": true,
-    "receiptMenuTests": {
-      "executed": 2,
-      "expectedResults": 0,
-      "manualReview": 2
-    }
+    "window": "Após autorização, comparar as duas conferências e verificar se um preparo sem aceite permanece em revisão."
   }
 }

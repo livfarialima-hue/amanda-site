@@ -4514,16 +4514,38 @@ function conferirRespostaAmanda_(item, crm, ledger, archive) {
     row["Opportunity ID"] === id && row.Profissional === "amanda" &&
     +dataCentralValida_(row["Data e hora"]) === start &&
     Math.abs(+dataCentralValida_(r.at) - start) <= 1);
+  // The archive writes a pre-send snapshot without a timestamp. Only its
+  // matching provider acceptance can account for it. Neither proves delivery.
+  const history = archive.filter(r => normalizarTelefoneCentral_(r.phone) === phone);
+  const prepared = history.filter(r => r.deliveryState === "prepared_not_sent");
+  const reconciled = draft => {
+    if (draft.direction !== "OUT" || draft.author !== "bruna" || draft.at !== "" ||
+        draft.messageId !== "" || draft.providerMessageId !== "" ||
+        !draft.eventId || draft.externalId !== draft.eventId || !draft.text ||
+        draft.textTruncated !== false || !draft.source || !draft.messageType) return false;
+    const accepted = history.filter(r => r.eventId === draft.eventId &&
+      r.deliveryState === "accepted_not_delivered");
+    if (accepted.length !== 1) return false;
+    const record = accepted[0];
+    return record.direction === "OUT" && record.author === draft.author &&
+      record.externalId === draft.externalId && record.source === draft.source &&
+      record.messageType === draft.messageType && record.text === draft.text &&
+      record.textTruncated === false && record.messageId && record.providerMessageId &&
+      !!dataCentralValida_(record.at);
+  };
+  if (!prepared.every(reconciled)) return "Conferir vínculo do preparo com o envio antes de agir.";
   const evidence = rows.map(r => ({
     at: dataCentralValida_(r["Data e hora"]), direction: r["Direção"], text: r.Texto,
     conflict: r["Opportunity ID"] !== id || r.Profissional !== "amanda"
-  })).concat(archive.filter(r => normalizarTelefoneCentral_(r.phone) === phone && !repeated(r))
+  })).concat(history.filter(r => r.deliveryState !== "prepared_not_sent" && !repeated(r))
     .map(r => ({...r, at: dataCentralValida_(r.at), fromBackup: true})));
   if (evidence.some(r => !r.at || (+r.at >= start && (r.conflict || (+r.at > start && r.direction === "IN" && r.messageType !== "reaction"))))) return review;
   const action = normalizarTextoCentral_(item["Próxima ação"]);
   const related = body => {
     const text = normalizarTextoCentral_(body);
     if (/vou (?:checar|conferir|confirmar|verificar)|equipe foi avisada|retornaremos|um instante/.test(text)) return false;
+    // Keep the historical and current night acknowledgements out of reply evidence.
+    if (/como ja e madrugada.*(?:(?:retom(?:amos|ar|aremos)|seguimos).*pela manha|podemos continuar por aqui no horario de atendimento)/.test(text)) return false;
     if (/rede credenciada|convenio|hospital/.test(action)) return /credenciad|cobertura|hospital/.test(text);
     if (/valor|preco/.test(action)) {
       if (/consulta/.test(action)) return /consulta|avaliacao/.test(text) && /r\$ ?500\b/.test(text);

@@ -2342,3 +2342,77 @@ test('arredondamento do Sheets só ignora cópia da última entrada com ID exato
   assert.match(check(1,'original',{'Opportunity ID':'outra'}),/vínculo/);
   assert.match(check(1,'original',{Profissional:'daniel'}),/vínculo/);
 });
+
+function fixturePreparoAmanda() {
+  const ctx = loadContext();
+  const phone = "+5511000000000", id = "op-teste", start = Date.parse("2026-12-01T04:00:00Z");
+  const crm = [{ "Telefone (E.164)": phone, "Opportunity ID": id, Profissional: "amanda" }];
+  const item = { Telefone: phone, "Chave operacional": "crm:" + id + ":5", "Próxima ação": "Verificar valor da cirurgia" };
+  const incoming = { Telefone: Number(phone), "Direção": "IN", "Message ID": "entrada",
+    "Data e hora": new Date(start - 1), "Opportunity ID": id, Profissional: "amanda" };
+  const copy = { phone, direction: "IN", messageId: "entrada", at: new Date(start).toISOString() };
+  const draft = { schemaVersion: 2, phone, eventId: "envio", externalId: "envio", direction: "OUT",
+    messageId: "", providerMessageId: "", author: "bruna", source: "bruna_transport", at: "",
+    text: "A cirurgia custa R$ 8 mil.", messageType: "text", textTruncated: false, deliveryState: "prepared_not_sent" };
+  const accepted = { ...draft, at: "2026-12-01T11:00:00Z", messageId: "m1", providerMessageId: "m1",
+    deliveryState: "accepted_not_delivered" };
+  const receipt = { ...accepted, author: "clinic_unspecified", eventId: "status", messageId: "wamid.1",
+    at: "2026-12-01T11:00:01Z", deliveryState: "delivered" };
+  const check = (events, change = {}) => ctx.conferirRespostaAmanda_({ ...item, ...change }, crm, [incoming], [copy, ...events]);
+  return { draft, accepted, receipt, check, copy };
+}
+
+test("preparos conciliados não bloqueiam recibos reais em nenhuma ordem, inclusive com cópia de 1 ms", () => {
+  const { draft, accepted, receipt, check, copy } = fixturePreparoAmanda();
+  const first = { ...draft, eventId: "inicial", externalId: "inicial", text: "Um instante" };
+  const ack = { ...accepted, eventId: "inicial", externalId: "inicial", text: first.text, messageId: "m2", providerMessageId: "m2" };
+  const reaction = { ...copy, messageId: "reacao", messageType: "reaction", at: "2026-12-01T11:02:00Z" };
+  const events = [first, ack, draft, accepted, receipt, reaction];
+  assert.match(check(events), /com recibo/);
+  assert.match(check(events.reverse()), /com recibo/);
+  assert.match(check([draft, accepted, { ...receipt, deliveryState: "read" }]), /com recibo/);
+  assert.match(check([draft, accepted]), /sem entrega comprovada/);
+  assert.match(check([draft, accepted, { ...receipt, deliveryState: "failed" }, receipt]), /Falha/);
+  assert.match(check([draft, accepted, receipt, { ...reaction, messageType: "text" }]), /vínculo/);
+});
+
+test("preparo isolado, ambíguo ou divergente pede revisão mesmo com outro recibo", () => {
+  const { draft, accepted, receipt, check } = fixturePreparoAmanda();
+  assert.match(check([draft]), /preparo/i);
+  assert.match(check([draft, receipt]), /preparo/i);
+  assert.match(check([draft, accepted, accepted, receipt]), /preparo/i);
+  for (const change of [
+    { phone: "+5511000000001" }, { eventId: "outro" }, { externalId: "outro" }, { text: "Diferente" },
+    { messageType: "template" }, { author: "human" }, { source: "outra" }, { direction: "IN" },
+    { textTruncated: true }, { at: "" }, { at: "inválido" }, { deliveryState: "provider_rejected" },
+    { messageId: "" }, { providerMessageId: "" },
+  ]) assert.match(check([draft, { ...accepted, ...change }, receipt]), /preparo/i);
+  for (const change of [{ at: accepted.at }, { messageId: "m" }, { providerMessageId: "m" },
+    { textTruncated: true }, { eventId: "" }, { externalId: "" }, { author: "human" }, { direction: "IN" }]) {
+    assert.match(check([{ ...draft, ...change }, accepted, receipt]), /preparo/i);
+  }
+});
+
+test("outras datas ausentes, nova entrada e preparo de terceiro continuam separados", () => {
+  const { draft, accepted, receipt, check } = fixturePreparoAmanda();
+  assert.match(check([{ ...draft, phone: "+5511000000001" }, receipt]), /com recibo/);
+  assert.match(check([draft, accepted, receipt, { ...receipt, at: "" }]), /vínculo/);
+  assert.match(check([draft, accepted, receipt, { ...receipt, direction: "IN", at: "" }]), /vínculo/);
+  assert.match(check([draft, accepted, { ...receipt, textTruncated: true }]), /sem entrega comprovada/);
+  assert.match(check([draft, accepted, receipt], { "Próxima ação": "Verificar horário" }), /Sem resposta/);
+});
+
+test("aviso da madrugada não cumpre a promessa de explicar a avaliação pela manhã", () => {
+  const { check, draft, accepted, receipt } = fixturePreparoAmanda();
+  const item = { "Próxima ação": "Retomar pela manhã e explicar como funciona a avaliação." };
+  const ack = text => ({ ...receipt, text: "Anotei sua mensagem sobre avaliação. Como já é madrugada, " + text });
+  const night = ack("retomaremos por aqui pela manhã.");
+  for (const message of [night, ack("podemos continuar por aqui no horário de atendimento."),
+    ack("deixei seu atendimento organizado para retomarmos por aqui pela manhã.")]) {
+    assert.match(check([message], item), /Sem resposta/);
+  }
+  const text = "Na avaliação, a médica explica as opções e responde suas dúvidas.";
+  const morning = [{ ...draft, text }, { ...accepted, text }];
+  assert.match(check([night, ...morning], item), /sem entrega comprovada/);
+  assert.match(check([night, ...morning, { ...receipt, text }], item), /com recibo/);
+});
