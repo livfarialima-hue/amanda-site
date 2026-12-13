@@ -29,6 +29,12 @@ for(const mode of ["accept","timeout","team","inbound","empty"]) {
     }
     return stores.get(name);
   }
+  if(!dry) {
+    const store=getStoreImpl({name:"probe"});
+    const write=await store.setJSON("probe",{ready:true},{onlyIfNew:true});
+    assert.equal(write.modified,true);
+    assert.equal((await store.get("probe",{type:"json"}))?.ready,true);
+  }
   const inbound=(eventId,time)=>mark({phone,eventId,eventAt:new Date(time).toISOString()},{getStoreImpl,now:time});
   assert.equal((await inbound("start",at)).status,"completed");
   let reviews=0,sends=0;

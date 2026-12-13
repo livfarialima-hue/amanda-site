@@ -911,7 +911,9 @@
         "netlify/functions/scheduled-followup.mjs",
         "netlify/functions/ycloud-webhook.mjs",
         "scripts/sombra-retomada-check.mjs",
-        "scripts/recibo-retomada-check.mjs"
+        "scripts/recibo-retomada-check.mjs",
+        "netlify/plugins/recibo-check/index.mjs",
+        "netlify/plugins/recibo-check/manifest.yml"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/BusinessMilestones.test.mjs",

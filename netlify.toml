@@ -7,7 +7,10 @@
 
 # Diagnostic only. Stop before Netlify can publish any site or functions.
 [context.bruna-fase4a-modular]
-  command = "node scripts/recibo-retomada-check.mjs && exit 1"
+  command = "exit 1"
+
+[[context.bruna-fase4a-modular.plugins]]
+  package = "./netlify/plugins/recibo-check"
 
 [[context.production.plugins]]
   package = "./netlify/plugins/indexnow"

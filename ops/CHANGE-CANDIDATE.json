@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "RETOMADA-TESTE-RECIBO",
-  "title": "Concorrência em armazenamento isolado de diagnóstico",
+  "changeId": "RETOMADA-PLUGIN-RECIBO",
+  "title": "Diagnóstico de recibo em plugin de compilação",
   "status": "tested_local",
-  "baseCommit": "649a322e32e8118f2dcaca72d7d2f69ddafbf558",
+  "baseCommit": "3359fd2f7f6aadaf0a48c208d36a0a55caa78493",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -20,9 +20,8 @@
       "ops/IMPACT-REGISTRY.json",
       "ops/CHANGE-CANDIDATE.json",
       "netlify.toml",
-      "netlify/functions/scheduled-followup.mjs",
-      "netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
-      "netlify/functions/lib/reply-debounce.mjs"
+      "netlify/plugins/recibo-check/index.mjs",
+      "netlify/plugins/recibo-check/manifest.yml"
     ],
     "contracts": [
       "change-governance",
@@ -109,7 +108,7 @@
       {
         "contract": "appointment-reminders",
         "system": "WhatsApp, LEADS e Apps Script",
-        "reference": "12/12/2026, v179. LEADS com 266 linhas, 56 horários de envio distintos por contato, base e etapa, nenhum plano programado."
+        "reference": "12/12/2026, v179. LEADS com 266 linhas, 56 horários de envio distintos por contato, base e etapa, nenhum plano programado. Ensaio 3359fd2f sem marcador no comando de build."
       },
       {
         "contract": "patient-journey-funnel-followups",
