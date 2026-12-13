@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Proteção das retomadas comerciais · 12/12/2026
+
+Commit 20c88685, implantação Netlify 6b1e05fd7cb8e66a7553cd1e. A reserva é única por telefone, última mensagem recebida e etapa, mesmo que o texto, a data ou a aprovação mudem. Se houver entrada nova ou intervenção humana detectada antes do despacho, a retomada fica bloqueada. A consulta de status é somente leitura. Aceite do provedor não comprova entrega.
+
+No armazenamento isolado do Netlify, cinco lotes de dez chamadas concorrentes passaram com transporte simulado. Houve uma tentativa nos casos de aceite, timeout e resposta vazia. A intervenção humana e a nova entrada do paciente impediram o envio. Não houve mensagem de teste para pacientes.
+
+Aguardar o primeiro candidato natural na sombra da v179. Em 12/12 às 23h43, a última linha da fila era de 11/12. Nenhum plano programado ou em envio. As três novas retomadas permanecem sem envio. Antes da liberação, conferir novamente o CRM e a agenda após a revisão, aplicar o limite diário e testar a suspensão do piloto.
+
 ## Retomadas simples em sombra · 12/12/2026
 
 Apps Script v179, commit 30c15c8d, verificado às 20h50 de São Paulo. A sombra analisa primeiras retomadas automáticas canceladas por revisão ou atendimento humano. Distingue faixa geral de lifting facial ou cervical e avaliação de otoplastia em adultos. Não envia mensagens nem altera a fila. Reprodução em memória de sete cancelamentos desde novembro. Quatro candidatos, dois atendimentos humanos e um contexto complexo. Reavaliar o primeiro caso espontâneo e a adequação dos textos antes de autorizar envio.

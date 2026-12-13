@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "RETOMADA-RECIBO-COMERCIAL",
   "title": "Proteger o transporte comercial contra concorrência e resultado incerto",
-  "status": "committed",
+  "status": "published_verified",
   "baseCommit": "4b96173b5956cdc3b74c76219470224785466f43",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,14 +12,16 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
       "ops/CHANGE-CANDIDATE.json",
       "netlify/functions/scheduled-followup.mjs",
       "netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
-      "netlify/functions/lib/reply-debounce.mjs"
+      "netlify/functions/lib/reply-debounce.mjs",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md"
     ],
     "contracts": [
       "change-governance",
@@ -190,9 +192,7 @@
     ],
     "comparison": "2758 testes passaram. 116 testes dirigidos. Cinco cenários com 100 requisições cada. Ensaio adicional com SDK Blobs instalado e HTTP simulado, 100 chamadas por cenário. Aceite e timeout com uma tentativa cada. Entrada nova e intervenção humana com zero tentativas. Aprovação manual sobre entrada exige horário original. Sem prova de entrega real."
   },
-  "externalChecksPending": [
-    "Homologar reserva persistente e marcadores de entrada com o piloto desligado."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o candidato de recibos comerciais.",
     "production": "Suspender retomadas comerciais antes de restaurar deploy anterior. Conferir recibos sem repetir tentativas."
@@ -200,5 +200,16 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Antes da liberação conferir sombra, âncoras e recibos. Suspender piloto em caso incerto."
+  },
+  "release": {
+    "approvedCommit": "20c88685e75b9fc020ef8dc0c162ecc7c774f445",
+    "netlifyDeployId": "6b1e05fd7cb8e66a7553cd1e",
+    "appsScriptVersion": 179,
+    "verifiedAt": "2026-12-13T02:48:13.865814+00:00",
+    "drivePlanSha256": "902843d1dd1e5b0706bca34124d4a46c8fd9a438c15dc9c53fbe069fc3f74cf0",
+    "testsPassed": 2758,
+    "hostedCheck": "6b1e05c8bcbb24e92691db02 RECEIPT_CHECK_OK deploy-store",
+    "naturalEvidence": "Sem entrada nova na fila até 23h43. Sem teste de envio real.",
+    "publicProbe": "HTTP 401 unauthorized em GET sem segredo"
   }
 }

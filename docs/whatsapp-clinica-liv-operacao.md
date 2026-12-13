@@ -1,5 +1,13 @@
 # WhatsApp Clínica LIV — rotina operacional
 
+## Proteção das retomadas comerciais · 12/12/2026
+
+Commit 20c88685, implantação Netlify 6b1e05fd7cb8e66a7553cd1e. A reserva é única por telefone, última mensagem recebida e etapa, mesmo que o texto, a data ou a aprovação mudem. Se houver entrada nova ou intervenção humana detectada antes do despacho, a retomada fica bloqueada. A consulta de status é somente leitura. Aceite do provedor não comprova entrega.
+
+No armazenamento isolado do Netlify, cinco lotes de dez chamadas concorrentes passaram com transporte simulado. Houve uma tentativa nos casos de aceite, timeout e resposta vazia. A intervenção humana e a nova entrada do paciente impediram o envio. Não houve mensagem de teste para pacientes.
+
+Em caso de estado incerto, reserva pendente ou perda de confirmação, não repetir o envio. Conferir primeiro o histórico do YCloud e a LEADS. Se existir aceite, reconciliar o registro sem novo disparo. Se faltar evidência, encaminhar à equipe. A proteção não cancela mensagens que já chegaram ao provedor. Não reabrir planos antigos. O piloto da v179 permanece em sombra.
+
 ## Retomadas simples em sombra · 12/12/2026
 
 Apps Script v179, commit 30c15c8d, verificado às 20h50 de São Paulo. A sombra analisa primeiras retomadas automáticas canceladas por revisão ou atendimento humano. Distingue faixa geral de lifting facial ou cervical e avaliação de otoplastia em adultos. Não envia mensagens nem altera a fila. A equipe mantém a decisão. Não reabrir planos cancelados. Uma classificação em sombra não autoriza envio, proposta de preço ou reserva.
