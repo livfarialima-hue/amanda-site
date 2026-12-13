@@ -20,7 +20,7 @@
       "ops/IMPACT-REGISTRY.json",
       "ops/CHANGE-CANDIDATE.json",
       "netlify.toml",
-      "netlify/plugins/recibo-check/index.mjs",
+      "netlify/plugins/recibo-check/index.js",
       "netlify/plugins/recibo-check/manifest.yml"
     ],
     "contracts": [
