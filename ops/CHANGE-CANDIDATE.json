@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "RETOMADA-SIMPLES-SOMBRA",
-  "title": "Classificar cancelamentos de retomadas simples em sombra",
-  "status": "published_verified",
-  "baseCommit": "808318a06f4a47003d1164e635b990afd81ba72d",
+  "changeId": "RETOMADA-RECIBO-COMERCIAL",
+  "title": "Proteger o transporte comercial contra concorrência e resultado incerto",
+  "status": "committed",
+  "baseCommit": "4b96173b5956cdc3b74c76219470224785466f43",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -12,17 +12,14 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": true
+    "externalWritesPerformed": false
   },
   "scope": {
     "files": [
       "ops/CHANGE-CANDIDATE.json",
-      "apps-script/clinica-liv-leads/Retomadas.gs",
-      "apps-script/clinica-liv-leads/Retomadas.test.mjs",
-      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
-      "docs/whatsapp-clinica-liv-operacao.md",
-      "apps-script/clinica-liv-leads/README.md",
-      "apps-script/clinica-liv-leads/production-target.json"
+      "netlify/functions/scheduled-followup.mjs",
+      "netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
+      "netlify/functions/lib/reply-debounce.mjs"
     ],
     "contracts": [
       "change-governance",
@@ -31,7 +28,8 @@
       "patient-journey-funnel-followups",
       "professional-routing",
       "patient-lifecycle-governance",
-      "followup-message-copy"
+      "followup-message-copy",
+      "durable-storage-conditional-writes"
     ]
   },
   "impact": {
@@ -82,37 +80,55 @@
       "netlify/functions/lib/human-resume-dispatch.mjs",
       "apps-script/clinica-liv-leads/LembretesConsultas.gs",
       "netlify/functions/lib/external-professional-context.mjs",
-      "netlify/functions/lib/scheduled-followup-context-review.mjs"
+      "netlify/functions/lib/scheduled-followup-context-review.mjs",
+      "netlify/functions/lib/appointment-review-store.mjs",
+      "netlify/functions/lib/business-number-registry.mjs",
+      "netlify/functions/lib/attribution-journey-store.mjs",
+      "netlify/functions/lib/human-resume-queue.mjs",
+      "netlify/functions/lib/conversation-memory.mjs",
+      "netlify/functions/lib/conversation-ledger.mjs",
+      "netlify/functions/lib/inbound-recovery.mjs",
+      "netlify/functions/lib/patient-reply-throttle.mjs",
+      "netlify/functions/lib/review-alert-throttle.mjs",
+      "netlify/functions/lib/reply-debounce.mjs",
+      "netlify/functions/lib/scheduled-care.mjs",
+      "netlify/functions/ycloud-recovery.mjs",
+      "netlify/functions/ycloud-recovery-background.mjs"
     ],
     "preservedInvariants": [
-      "Análise somente após cancelamento, sem envio e sem identificadores nos logs.",
-      "Não alterar seleção, agendamento, aprovação, transporte, modelo automático, bloqueios, etapas posteriores ou histórico."
+      "Sem reenvio após tentativa incerta ou alteração de texto e plano.",
+      "Manter vetos, revisão, atendimento humano, cuidados e lembretes. Sem ativação de novos casos."
     ],
     "liveReadOnlyPreflight": [
       {
         "contract": "appointment-reminders",
         "system": "WhatsApp, LEADS e Apps Script",
-        "reference": "12/12/2026, v178. Sete cancelamentos desde novembro, cinco por revisão e dois por tomada humana. Não reativar planos."
+        "reference": "12/12/2026, v179. LEADS com 266 linhas, 56 horários de envio distintos por contato, base e etapa, nenhum plano programado."
       },
       {
         "contract": "patient-journey-funnel-followups",
         "system": "WhatsApp, LEADS e Apps Script",
-        "reference": "12/12/2026, v178. Sete cancelamentos desde novembro, cinco por revisão e dois por tomada humana. Não reativar planos."
+        "reference": "12/12/2026, v179. LEADS com 266 linhas, 56 horários de envio distintos por contato, base e etapa, nenhum plano programado."
       },
       {
         "contract": "professional-routing",
         "system": "WhatsApp, LEADS e Apps Script",
-        "reference": "12/12/2026, v178. Sete cancelamentos desde novembro, cinco por revisão e dois por tomada humana. Não reativar planos."
+        "reference": "12/12/2026, v179. LEADS com 266 linhas, 56 horários de envio distintos por contato, base e etapa, nenhum plano programado."
       },
       {
         "contract": "patient-lifecycle-governance",
         "system": "WhatsApp, LEADS e Apps Script",
-        "reference": "12/12/2026, v178. Sete cancelamentos desde novembro, cinco por revisão e dois por tomada humana. Não reativar planos."
+        "reference": "12/12/2026, v179. LEADS com 266 linhas, 56 horários de envio distintos por contato, base e etapa, nenhum plano programado."
       },
       {
         "contract": "followup-message-copy",
         "system": "WhatsApp, LEADS e Apps Script",
-        "reference": "12/12/2026, v178. Sete cancelamentos desde novembro, cinco por revisão e dois por tomada humana. Não reativar planos."
+        "reference": "12/12/2026, v179. LEADS com 266 linhas, 56 horários de envio distintos por contato, base e etapa, nenhum plano programado."
+      },
+      {
+        "contract": "durable-storage-conditional-writes",
+        "system": "Netlify Functions e LEADS",
+        "reference": "12/12/2026. Projeto canônico consultado, deploy 6b1dc869927583475fd519a0 ready. LEADS sem planos programados. Sem acesso direto ao Blobs pelo conector. Validar escrita condicional em homologação antes de ativar."
       }
     ]
   },
@@ -164,31 +180,25 @@
       "npm.cmd run ops:check",
       "node --test netlify/functions/lib/professional-registry.test.mjs netlify/functions/lib/external-professional-context.test.mjs netlify/functions/lib/appointment-confirmation.test.mjs netlify/functions/lib/human-review-envelope.test.mjs apps-script/clinica-liv-leads/OperationalEvents.test.mjs apps-script/clinica-liv-leads/AgendaCuidados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
       "node --test apps-script/clinica-liv-leads/Retomadas.test.mjs",
-      "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs"
+      "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs",
+      "node --test netlify/functions/lib/netlify-blobs-contract.test.mjs netlify/functions/lib/inbound-recovery.test.mjs netlify/functions/lib/ycloud-recovery.test.mjs",
+      "node --test netlify/functions/lib/business-number-registry.test.mjs netlify/functions/lib/attribution-journey-store.test.mjs netlify/functions/lib/external-professional-context.test.mjs netlify/functions/lib/human-resume-queue.test.mjs netlify/functions/lib/conversation-memory.test.mjs netlify/functions/lib/conversation-ledger.test.mjs netlify/functions/lib/inbound-recovery.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/patient-reply-throttle.test.mjs netlify/functions/lib/review-alert-throttle.test.mjs netlify/functions/lib/reply-debounce.test.mjs netlify/functions/lib/scheduled-care.test.mjs",
+      "node --test netlify/functions/lib/inbound-recovery-runtime.test.mjs",
+      "node --test netlify/functions/lib/inbound-background-intake.test.mjs netlify/functions/lib/sheets-action-timeout.test.mjs",
+      "node --test netlify/functions/lib/inbound-reply-context.test.mjs netlify/functions/lib/reply-debounce.test.mjs netlify/functions/lib/inbound-background-intake.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/ignored-inbound-supersedes-reply.test.mjs",
+      "node --test netlify/functions/lib/netlify-blobs-contract.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs netlify/functions/lib/reply-debounce.test.mjs netlify/functions/lib/scheduled-care.test.mjs netlify/functions/lib/bruna-pausa-decisao.integration.test.mjs"
     ],
-    "comparison": "2745 testes, 96 de retomada, 22 de revisão e endpoint. Nos sete históricos, quatro candidatos, dois humanos e um contexto complexo. 112 vetos testados. Falha simulada após destravar, sem envio."
+    "comparison": "2758 testes passaram. 116 testes dirigidos. Cinco cenários com 100 requisições cada. Ensaio adicional com SDK Blobs instalado e HTTP simulado, 100 chamadas por cenário. Aceite e timeout com uma tentativa cada. Entrada nova e intervenção humana com zero tentativas. Aprovação manual sobre entrada exige horário original. Sem prova de entrega real."
   },
-  "externalChecksPending": [],
+  "externalChecksPending": [
+    "Homologar reserva persistente e marcadores de entrada com o piloto desligado."
+  ],
   "rollback": {
-    "local": "Reverter a sombra e seus testes.",
-    "production": "Restaurar Retomadas da v178 e manter a implantação anterior."
+    "local": "Reverter o candidato de recibos comerciais.",
+    "production": "Suspender retomadas comerciais antes de restaurar deploy anterior. Conferir recibos sem repetir tentativas."
   },
   "monitoring": {
     "owner": "Daniel",
-    "window": "Próximas retomadas em sombra até a revisão de 18/12."
-  },
-  "release": {
-    "approvedCommit": "30c15c8de6711702a7b963965b706900e9df9883",
-    "netlifyDeployId": "6b1dc869927583475fd519a0",
-    "netlifySource": "Recibo anterior. Netlify fora da publicação.",
-    "appsScriptVersion": 179,
-    "verifiedAt": "2026-12-12T23:50:06.083Z",
-    "drivePlanSha256": "5c5af56e6e4235f01acee05db631b43d673ae4134cf92b2ed2b0d0f0d0ad74e8",
-    "previousAppsScriptVersion": 178,
-    "verifiedFiles": 30,
-    "transferFileSha256": "9b892ad63127f500da58e0ee950631d03536e674451306c6b0346b0c929b3a0c",
-    "healthHttp": 200,
-    "testsPassed": 2745,
-    "naturalEvidence": "Simulação de sete históricos com código recuperado da v179. Aguardar primeiro cancelamento novo elegível."
+    "window": "Antes da liberação conferir sombra, âncoras e recibos. Suspender piloto em caso incerto."
   }
 }

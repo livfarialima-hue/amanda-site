@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   canReuseFirstFollowupSemanticReview,
   getScheduledFollowupHealth,
-  handleScheduledFollowup,
+  handleScheduledFollowup as endpoint,
   isAutomaticTemplateFollowupEligible,
   isSimpleUnansweredProcedureInterestFollowup,
   isScheduledFollowupWindow,
@@ -225,7 +225,7 @@ test("automatic template follow-up sends without human approval only after 24 ho
       },
       sendYCloudPatientFollowupTemplateImpl: async (message) => {
         templateSends.push(message);
-        return { status: "completed", httpStatus: 200 };
+        return { status: "completed", providerMessageKey: "hashed", httpStatus: 200 };
       },
       appendConversationTurnImpl: async (turn) => {
         turns.push(turn);
@@ -322,7 +322,7 @@ test("scheduled follow-up sends and records the Bruna turn", async () => {
       sent.push(payload);
       return {
         status: "completed",
-        httpStatus: 200,
+        providerMessageKey: "hashed", httpStatus: 200,
         errorCode: "none",
       };
     },
@@ -362,7 +362,7 @@ test("missing sender or YCloud key blocks before paid semantic review", async ()
       },
       sendYCloudPatientTextImpl: async () => {
         sends += 1;
-        return { status: "completed" };
+        return { status: "completed", providerMessageKey: "hashed" };
       },
       appendConversationTurnImpl: async () => { recordedTurns += 1; },
     });
@@ -460,7 +460,7 @@ test("simple unanswered procedure interest has a deterministic low-risk path", a
       getBusinessNumberImpl: async () => "+5511961957144",
       sendYCloudPatientTextImpl: async () => {
         sends += 1;
-        return { status: "completed" };
+        return { status: "completed", providerMessageKey: "hashed" };
       },
       appendConversationTurnImpl: async () => ({
         status: "completed",
@@ -523,7 +523,7 @@ test("scheduled follow-up cancels before semantic review when the latest inbound
       },
       sendYCloudPatientTextImpl: async () => {
         sends += 1;
-        return { status: "completed" };
+        return { status: "completed", providerMessageKey: "hashed" };
       },
     },
   );
@@ -578,7 +578,7 @@ test("an old conversation approved by the team uses the configured WhatsApp temp
       templateSends.push(message);
       return {
         status: "completed",
-        httpStatus: 200,
+        providerMessageKey: "hashed", httpStatus: 200,
         errorCode: "none",
       };
     },
@@ -693,7 +693,7 @@ test("approved second follow-up reuses the first review when nobody spoke later"
       sends += 1;
       return {
         status: "completed",
-        httpStatus: 200,
+        providerMessageKey: "hashed", httpStatus: 200,
         errorCode: "none",
       };
     },
@@ -775,7 +775,7 @@ test("patient pause stops follow-up locally; other activity requires a fresh rev
       },
       sendYCloudPatientTextImpl: async () => {
         sends += 1;
-        return { status: "completed" };
+        return { status: "completed", providerMessageKey: "hashed" };
       },
     });
 
@@ -918,4 +918,115 @@ test("the global automation switch blocks a scheduled follow-up", async () => {
     automationMode: "off",
   });
   assert.equal(sends, 0);
+});
+
+function fixture() {
+  const data = new Map();
+  return {
+    getStoreImpl: () => ({
+      get: async key => data.get(key),
+      async setJSON(key, value, options) {
+        if (options.onlyIfNew && data.has(key)) return { modified: false };
+        data.set(key, value);
+        return { modified: true };
+      },
+    }),
+    readMarker: async () => ({ status: "completed", found: true, eventId: "event", markedAt: "2026-07-30T11:00:00-03:00" }),
+    noHuman: async () => true,
+  };
+}
+
+function handleScheduledFollowup(req, options) {
+  return endpoint(req, { ...fixture(), clock: () => options.now || new Date(), ...options });
+}
+
+function scenario(extra = {}) {
+  return {
+    ...fixture(), env: AUTOMATIC_TEMPLATE_ENV,
+    clock: () => new Date("2026-08-03T10:30:00-03:00"),
+    getBusinessNumberImpl: async () => "+5511999990001",
+    appendConversationTurnImpl: async () => ({}),
+    reviewScheduledFollowupContextImpl: async () => ({status:"completed", allowed:true}),
+    ...extra,
+  };
+}
+
+for (const mode of ["accepted","network","timeout","empty","lostReceipt"]) {
+  test("marketing receipt protects concurrent requests and retries: " + mode, async () => {
+    let sends = 0, reviews = 0;
+    const opts = scenario({
+      reviewScheduledFollowupContextImpl: async () => {
+        reviews++;
+        return {status:"completed", allowed:true};
+      },
+      sendYCloudPatientTextImpl: async () => {
+        sends++;
+        if (mode === "network") throw new Error("offline");
+        if (mode === "timeout") return { status:"failed" };
+        return {status:"completed", providerMessageKey:mode === "empty" ? "" : "hash"};
+      },
+    });
+    if (mode === "lostReceipt") {
+      const store = opts.getStoreImpl(), write = store.setJSON;
+      opts.getStoreImpl = () => ({...store, setJSON: async (k,v,o) => {
+        if (v.status === "accepted") throw new Error("offline");
+        return write(k,v,o);
+      }});
+    }
+    const status = async () => (await endpoint(request({...PAYLOAD,statusOnly:true}),opts)).json();
+    assert.equal((await status()).status,"absent");
+    assert.equal(sends,0);
+    const responses = await Promise.all(Array.from({length:100},()=>endpoint(request(),opts)));
+    assert.equal(responses.filter(r=>r.status===409).length,99);
+    assert.equal((await endpoint(request({...PAYLOAD,planId:"changed",body:"changed"}),opts)).status,409);
+    assert.equal((await status()).status,mode==="accepted"?"accepted":mode==="lostReceipt"?"attempting":"uncertain");
+    assert.equal(sends,1);
+    assert.equal(reviews,1);
+  });
+}
+
+for (const mode of ["team","inbound","missing","offline","window","anchor","malformed"]) {
+  test("no marketing send on " + mode, async () => {
+    let sends=0, reviewed=false;
+    const opts=scenario({
+      reviewScheduledFollowupContextImpl:async()=>{
+        reviewed=true;
+        return {status:"completed",allowed:true};
+      },
+      sendYCloudPatientTextImpl:async()=>{sends++},
+      noHuman:async()=>!(reviewed && mode==="team"),
+    });
+    const marker=opts.readMarker;
+    opts.readMarker=async()=>{
+      if (!reviewed) return marker();
+      if (mode==="offline") throw new Error("offline");
+      if (mode==="missing") return {status:"completed",found:false};
+      if (mode==="inbound") return {...await marker(),eventId:"new"};
+      return marker();
+    };
+    if(mode==="window") opts.clock=()=>new Date(reviewed?"2026-08-03T11:01:00-03:00":"2026-08-03T10:30:00-03:00");
+    const response=await endpoint(request({...PAYLOAD,
+      ...(mode==="anchor"?{contextAnchorMessageId:"changed"}:{}),
+      ...(mode==="malformed"?{statusOnly:"true"}:{}),
+    }),opts);
+    assert.ok(response.status>=400);
+    assert.equal(sends,0);
+  });
+}
+
+test("manual inbound anchor requires the actual webhook event time", async () => {
+  const inbound = PAYLOAD.recentConversation[0];
+  const payload = {...PAYLOAD,contextAnchorMessageId:inbound.messageId,recentConversation:[inbound]};
+  for (const eventAt of [null, "2026-08-02T11:00:01-03:00", inbound.at]) {
+    let sends=0;
+    const opts=scenario({
+      readMarker:async()=>({ status:"completed",found:true,eventId:"event",eventAt }),
+      sendYCloudPatientTextImpl:async()=>{
+        sends++;
+        return { status:"completed",providerMessageKey:"hash" };
+      },
+    });
+    await endpoint(request(payload),opts);
+    assert.equal(sends,eventAt===inbound.at?1:0);
+  }
 });
