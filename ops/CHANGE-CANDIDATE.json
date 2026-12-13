@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "RETOMADA-RECIBOS-YCLOUD",
   "title": "Conciliar os recibos de entrega do piloto sem liberar novos disparos",
-  "status": "committed",
+  "status": "published_verified",
   "baseCommit": "b65425d8053a65e846d5280fdc7d979d11f996fb",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,7 +12,7 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
@@ -22,7 +22,11 @@
       "netlify/functions/scheduled-followup.mjs",
       "netlify/functions/lib/ycloud-message-observability.mjs",
       "netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
-      "ops/CHANGE-CANDIDATE.json"
+      "ops/CHANGE-CANDIDATE.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json"
     ],
     "contracts": [
       "change-governance",
@@ -217,9 +221,7 @@
     ],
     "comparison": "Validação com transporte sintético e rotinas reais de normalização e recibo. Conferir duplicidade, atraso, inversão, falha tardia e identidade incerta. 2821 testes locais passaram, 212 dirigidos. Sem envio ao paciente."
   },
-  "externalChecksPending": [
-    "Conferir Netlify, Apps Script e sincronização do plano."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter o pacote de recibos.",
     "production": "Manter o piloto desligado. Retornar Apps Script para v181 e Netlify para 6b1e0b0dc2b7020a1112c2bf. Preservar todos os registros."
@@ -227,5 +229,18 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Registrar o primeiro candidato de sombra e revisar antes da liberação de envios. Confirmar falhas tardias sem repetir."
+  },
+  "release": {
+    "approvedCommit": "109f5d35073d28884bda65dc236f70bc14e69d99",
+    "netlifyDeployId": "6b1e1a9fb166886ad5428484",
+    "appsScriptVersion": 182,
+    "previousAppsScriptVersion": 181,
+    "verifiedAt": "2026-12-13T04:14:46.430913+00:00",
+    "drivePlanSha256": "c2539b88f3ba68205a2ed31c76fc822b0a3aab6730b1be8d021e52225ae10573",
+    "testsPassed": 2821,
+    "verifiedFiles": 30,
+    "healthHttp": 200,
+    "transferFileSha256": "9b892ad63127f500da58e0ee950631d03536e674451306c6b0346b0c929b3a0c",
+    "naturalEvidence": "Sem disparo de piloto. Histórico com 56 recibos localizados."
   }
 }

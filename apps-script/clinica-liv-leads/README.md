@@ -1,5 +1,15 @@
 # Apps Script da Clínica LIV
 
+## Recibos do piloto de retomadas · 13/12/2026
+
+Apps Script v182, commit 109f5d35, Netlify 6b1e1a9fb166886ad5428484. As três novas situações seguem em sombra. Não foram criados planos de piloto nem ativado o envio. Antes de liberar a primeira vaga, revisar o primeiro candidato natural em sombra, conferir LEADS, CRM e agenda e validar a criação do plano com os limites ativos. As 43 respostas exclusivas da equipe continuam reservadas.
+
+A propriedade RETOMADAS_RECIBOS_PILOTO_V1 guarda o controle real separado da simulação. A reserva exige RETOMADAS_PILOTO_ATIVO habilitado, controle inicializado com origem ycloud e plano assinado para a combinação de telefone, mensagem de origem e oportunidade. No envio, conferir novamente as fontes sob trava. Exigir a reserva no Netlify. O aceite ocupa uma vaga e só permite avançar depois de confirmar entrega ou leitura da mesma mensagem. Um recibo repetido não ocupa outra vaga. Um recibo antecipado sem referência só pode ser associado pelos identificadores protegidos do provedor. Falha tardia vinculada prevalece sobre leitura, mesmo que a aba de custos mostre apenas o status mais avançado.
+
+Se faltar confirmação, manter o caso pendente. Se houver falha, conflito ou resultado incerto após a reserva, manter o piloto parado. Conferir fila, histórico e YCloud antes de qualquer decisão. Não zerar o controle, reenviar ou reabrir planos para tentar resolver. Para reverter, manter o piloto desligado e restaurar Apps Script v181 e Netlify 6b1e0b0dc2b7020a1112c2bf, preservando os registros.
+
+Passaram 2.821 testes locais, incluindo 212 dirigidos com transporte simulado. A conferência histórica na LEADS encontrou um registro de custo por retomada enviada, com 32 leituras, 23 entregas e uma mensagem apenas enviada. São 56 registros de fluxos anteriores. Falta validar o ciclo completo com um envio natural do piloto quando a etapa for liberada. Os 30 arquivos da v182 foram comparados com o pacote enviado, com mudanças apenas em Retomadas e WhatsAppCosts.
+
 ## Limites do piloto em sombra · 13/12/2026
 
 Apps Script v181, commit 3fd3c9af. A simulação conta até um candidato por dia em São Paulo e para no terceiro até revisão. A regra da segunda etapa permite até três por dia a partir do dia seguinte ao terceiro caso e encerra no décimo. Não há promoção automática. A cota simulada não consome vagas reais. Nenhum novo envio foi ativado.
