@@ -2242,3 +2242,88 @@ test('fresh nonpatient decision suppresses a clinical queue but a newer request 
     assert.equal(projected.suggestion,'');assert.equal(projected.approvalBrunaEligible,false);
   }
 });
+
+test("revisão de uma resposta distingue falta de evidência, recibo, falha e vínculo incerto", () => {
+  const ctx = loadContext();
+  const phone = '+5511000000000';
+  const crm = [{'Telefone (E.164)':phone,'Opportunity ID':'teste',Profissional:'amanda'}];
+  const item = {Telefone:phone,'Chave operacional':'crm:teste:2','Próxima ação':'Verificar valor da cirurgia'};
+  const incoming = {Telefone:phone,Profissional:'amanda','Opportunity ID':'teste','Direção':'IN','Data e hora':new Date('2026-12-01T12:00:00Z')};
+  const out = {at:'2026-12-01T12:10:00Z',direction:'OUT',text:'A faixa é de R$ 8 mil a R$ 14 mil.',phone};
+  const audit = (backup, source=crm) => ctx.conferirRespostaAmanda_(item,source,[incoming],backup);
+  assert.match(audit([]), /Sem resposta/);
+  const network = {...item, "Próxima ação":"Conferir a rede credenciada"};
+  assert.match(ctx.conferirRespostaAmanda_(network,crm,[incoming],[{...out,text:"Vou checar sua rede credenciada"}]), /Sem resposta/);
+  assert.match(audit([out]), /sem entrega comprovada/);
+  assert.match(audit([{...out,deliveryState:'delivered'}]), /com recibo/);
+  assert.match(audit([{...out,deliveryState:'failed'}]), /Falha/);
+  assert.match(audit([{...out,text:'Vou verificar o valor de R$ 8 mil'}]), /Sem resposta/);
+  assert.match(audit([{...out,at:'2026-11-30T12:00:00Z'}]), /Sem resposta/);
+  assert.match(audit([out],crm.concat(crm)), /vínculo/);
+  assert.match(audit([out,{...out,direction:'IN',at:'2026-12-01T13:00:00Z'}]), /vínculo/);
+  assert.match(audit([{...out,phone:'+5511999999999'}]), /Sem resposta/);
+  assert.match(audit([{...out,textTruncated:true}]), /Sem resposta/);
+});
+
+test("conferência em três fontes destaca órfãos, colisões e divergências sem editar registros", () => {
+  const ctx = loadContext();
+  ctx.combinarDataHorarioLembretesConsultas_ = d => d;
+  const at = new Date('2026-12-21T15:00Z'), start = new Date('2026-12-10T15:00Z'), end = new Date('2026-12-29T15:00Z');
+  const lead = {line:2,Profissional:'amanda','Opportunity ID':'opp','Telefone (E.164)':'+5511000000000',Fase:'Consulta agendada','Atualizado em':at};
+  const visit = {...lead,Profissional:'Dra. Amanda','Data agendada':at,Status:'Confirmada','ID do evento Google':'ev','ID da agenda Google':'sala'};
+  const events = [{id:'ev',at}];
+  const check = (visits, cal=events) => ctx.auditarAgendaAmanda_([Object.freeze(lead)],visits,cal,'sala',start,end).join('|');
+  assert.equal(check([Object.freeze(visit)]),'');
+  const past = {...visit, Status:'Realizada', 'Data agendada':null, 'Data realizada':new Date('2025-11-01')};
+  assert.equal(ctx.auditarAgendaAmanda_([], [past], [], 'sala', start, end).length, 0);
+  assert.match(check([]),/CRM.*sem consulta.*Sala 1/);
+  assert.match(check([{...visit,'Opportunity ID':''}]),/vínculo com CRM/);
+  assert.match(check([visit],[{id:'ev',at:start}]),/horário divergente/);
+  assert.match(check([visit,visit]),/vínculo único/);
+  assert.match(check([visit],[]),/vínculo único/);
+  assert.match(check([{...visit,Status:'Realizada'}]),/comparecimento/);
+  assert.match(check([{...visit,Status:'Cancelada'}]),/sem consulta ativa/);
+});
+test('revisão da Central recusa abas com colunas ausentes ou repetidas', () => {
+  const ctx=loadContext();
+  for(const header of [['Outra'],['Telefone','Telefone']]){
+    const ss={getSheetByName:()=>({getDataRange:()=>({getValues:()=>[header]})})};
+    assert.throws(()=>ctx.linhasAuditoriaAmanda_(ss,'teste',['Telefone']),/ambiguous_schema/);
+  }
+});
+
+test("menus de revisão falham fechados e não gravam em nenhum sistema", () => {
+  const ctx=loadContext(), alerts=[];
+  const ssId=vm.runInContext("CENTRAL_ATENDIMENTO_CONFIG.spreadsheetId",ctx);
+  const ui={alert:(_,s)=>alerts.push(s),ButtonSet:{OK:'ok'}};
+  const phone='+5511000000000';
+  const sheetData={
+    '_CRM_OPORTUNIDADES':[['Opportunity ID','Telefone (E.164)','Profissional','Fase','Atualizado em'],['op',phone,'amanda','Novo',new Date()]],
+    'Central de Atendimento':[['Telefone','Chave operacional','Próxima ação','Fila','Última interação'],[phone,'crm:op:5','Conferir horário','Resposta agora',new Date()]],
+    '_WHATSAPP_MENSAGENS':[['Telefone','Direção','Data e hora','Texto','Opportunity ID','Profissional'],[phone,'IN',new Date(Date.now()-10000),'Horário?','op','amanda']],
+    'Consultas':[['Profissional','Status','Data realizada','Data agendada','Horário agendado','Opportunity ID','Telefone (E.164)','ID do evento Google','ID da agenda Google']]
+  };
+  const ss={getId:()=>ssId,getActiveRange:()=>({getSheet:()=>({getName:()=>'Central de Atendimento'}),getNumRows:()=>1,getRow:()=>2}),
+    getSheetByName:n=>({getDataRange:()=>({getValues:()=>sheetData[n].slice()})})};
+  ctx.SpreadsheetApp={getUi:()=>ui,getActiveSpreadsheet:()=>ss};
+  ctx.CONSULTAS_SYNC_CONFIG={roomCalendars:{'Sala 1':'sala'}};
+  ctx.CalendarApp={getCalendarById:()=>({getEvents:()=>[]})};
+  ctx.DriveApp={Access:{PRIVATE:1}};
+  const hash='a'.repeat(64);
+  ctx.hashArquivoConversas_=()=>hash;
+  ctx.pastaPrivadaArquivoConversas_=()=>({searchFiles:()=>{
+    let more=true;
+    return {hasNext:()=>more,next:()=>{more=false;return {
+      getSharingAccess:()=>1,getName:()=>'conversa_'+hash+'.jsonl',
+      getBlob:()=>({getDataAsString:()=>'{}\n'+JSON.stringify({schemaVersion:2,phone,at:new Date().toISOString(),text:'Até 18:30',deliveryState:'read',direction:'OUT'})})
+    }}};
+  }});
+  ctx.revisarRespostaAmandaCentral();
+  ctx.revisarAgendaAmandaCentral();
+  assert.match(alerts[0],/com recibo/);
+  assert.match(alerts[1],/0 sinais/);
+  ss.getId=()=>'outro';
+  ctx.revisarRespostaAmandaCentral();
+  assert.match(alerts[2],/Leitura incompleta/);
+  assert.ok(alerts.every(s=>!s.includes(phone)));
+});

@@ -205,7 +205,7 @@ export function buildAppointmentPreferenceCollectionReply({
   if (feeReply) {
     return greeting + introduction + " " + feeReply + (confirmPriorPreference
       ? " Se mudou sua preferência de horário, pode me avisar por aqui."
-      : " Para conferir a agenda, me diga quais dias e qual período, manhã ou tarde, funcionam melhor para você.");
+      : " Me diga quais dias e qual período você prefere para eu conferir até duas opções com a equipe.");
   }
   if (confirmPriorPreference) {
     return greeting + introduction + " Para a consulta com a Dra. Amanda, a preferência de horário que você indicou continua valendo?";
@@ -307,6 +307,52 @@ export function selectAppointmentSlots(slots, preferenceText = "") {
     .map(({ slot }) => slot);
 }
 
+// Select only supplied availability. Never infer a closing time or book a slot.
+function compatibleAmandaSlots(slots, preferenceText) {
+  const text = normalize(preferenceText);
+  const late = /\b(?:ultimo horario|horario mais tarde|(?:fim|final) (?:do dia|da tarde))\b/.test(text);
+  const pref = extractAppointmentPreferences(text.replace(/\bboa (?:tarde|noite)\b/g, ""));
+  const after = text.match(/\b(depois das|apos as|a partir das) (\d{1,2})(?:h|:)(\d{2})?\b/);
+  if (/\b(?:nao (?:posso|consigo|quero|prefiro)|menos (?:na|de)|exceto|somente em|so em|antes das|ate (?:as )?\d|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/.test(text)) return [];
+  if (/\b(?:nao (?:quero|preciso|vou|posso|consigo|gostaria)|agora nao|outro mes|daqui a|cancelar|desmarcar|reagendar)\b/.test(text)) return [];
+  const limit = after && Number(after[2]) * 60 + Number(after[3] || 0);
+  if (after && (Number(after[2]) > 23 || Number(after[3] || 0) > 59 || pref.hours.length !== 1)) return [];
+  // A date or a compound restriction needs human interpretation.
+  if (/\b(?:dia \d{1,2}|[0-3]?\d\/\d{1,2}|amanha|semana que vem|proxima semana|depois de|exceto|menos|nao quero|nao da)\b/.test(text) ||
+      (!after && /\b(?:depois das|apos as|a partir das|ate as)\b/.test(text))) return [];
+  const seen = new Set();
+  const matches = (Array.isArray(slots) ? slots : []).filter(slot => {
+    if (!slot?.date || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(slot.time) ||
+        (slot.room && slot.room !== "Sala 1") ||
+        (slot.professional && !/\bamanda\b/i.test(slot.professional))) return false;
+    const date = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(slot.date);
+    if (!date) return false;
+    const iso = date[3] + "-" + date[2] + "-" + date[1];
+    const parsed = new Date(iso);
+    if (!Number.isFinite(+parsed) || parsed.toISOString().slice(0,10) !== iso ||
+        slotWeekday(slot) !== parsed.getUTCDay()) return false;
+    const key = slot.date + " " + slot.time;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    const minutes = slotMinutes(slot);
+    if (pref.days.length && !pref.days.includes(slotWeekday(slot))) return false;
+    if (/durante a semana|dias uteis/.test(text) && [0, 6].includes(slotWeekday(slot))) return false;
+    if (pref.periods.length && !pref.periods.includes(periodForMinutes(minutes))) return false;
+    // For an explicit end-of-day preference never substitute an early slot.
+    if (late && minutes < 16 * 60) return false;
+    if (after) return after[1] === "a partir das" ? minutes >= limit : minutes > limit;
+    return !pref.hours.length || pref.hours.includes(minutes);
+  });
+  const order = slot => slot.date.split("/").reverse().join("") + slot.time;
+  matches.sort((x,y) => order(x).localeCompare(order(y)));
+  if (!late) return matches.slice(0, 2);
+  const byDay = new Map();
+  for (const slot of matches) {
+    if (!byDay.has(slot.date) || slotMinutes(slot) > slotMinutes(byDay.get(slot.date))) byDay.set(slot.date, slot);
+  }
+  return [...byDay.values()].slice(0, 2);
+}
+
 export function buildLiveConsultationOffer(slots, preferenceText = "") {
   const unique = new Map();
   for (const slot of slots || []) {
@@ -314,7 +360,7 @@ export function buildLiveConsultationOffer(slots, preferenceText = "") {
         !/^\d{2}\/\d{2}\/\d{4}$/.test(slot.date) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(slot.time)) continue;
     unique.set(slot.date + " " + slot.time, slot);
   }
-  const options = selectAppointmentSlots([...unique.values()], preferenceText)
+  const options = compatibleAmandaSlots([...unique.values()], preferenceText)
     .map((slot, index) => (index + 1) + ". " + displaySlot(slot));
   if (!options.length) return "";
   const heading = options.length === 1 ? "Horário disponível" : "Horários";
@@ -349,7 +395,9 @@ export function buildAppointmentSuggestion({
   preferenceText = "",
 }) {
   const clinician = displayProfessional(professional);
-  const normalizedSlots = selectAppointmentSlots(slots, preferenceText);
+  const normalizedSlots = professional === "amanda"
+    ? compatibleAmandaSlots(slots, preferenceText)
+    : selectAppointmentSlots(slots, preferenceText);
   const procedureLabel = String(procedure || "").trim();
   const subject = procedureLabel
     ? `a avaliação de ${procedureLabel.replaceAll("_", " ")}`
@@ -369,7 +417,7 @@ export function buildAppointmentSuggestion({
         "AGENDAMENTO — revisão necessária",
         `${patientFirstName || "Paciente"} pediu horários para ${subject} com ${clinician}.`,
         displayPreference(preferenceText),
-        "Não há horários disponíveis cadastrados em Datas Consulta.",
+        slots?.length ? "Revisar a preferência antes de propor horários." : "Não há horários disponíveis cadastrados em Datas Consulta.",
         "Sugestão para copiar ao paciente:",
         fallbackReply,
       ].filter(Boolean).join("\n"),
@@ -384,9 +432,9 @@ export function buildAppointmentSuggestion({
       `AGENDAMENTO — ${clinician}`,
       displayPreference(preferenceText),
       "Sugestão para copiar ao paciente:",
-      `${patientGreeting} ${clinician} consegue avaliar esse ponto e explicar qual abordagem faz mais sentido. Neste momento, há duas opções reais na agenda para ${subject}:`,
+      `${patientGreeting} ${clinician} consegue avaliar esse ponto e explicar qual abordagem faz mais sentido. Neste momento, há ${normalizedSlots.length === 1 ? "uma opção na agenda" : "duas opções reais na agenda"} para ${subject}:`,
       options,
-      "Alguma delas funciona para você? Se não, me diga quais dias ou períodos costumam ser melhores e procuro outras opções.",
+      normalizedSlots.length === 1 ? "Esse horário funciona para você?" : "Alguma delas funciona para você? Se não, me diga quais dias ou períodos costumam ser melhores e procuro outras opções.",
     ].filter(Boolean).join("\n"),
   );
 }

@@ -84,6 +84,13 @@ export function priceChoiceRequest(text, history = []) {
     if (/^(?:os dois|ambos|as duas|ambas)$/.test(picked)) return "Qual o valor da consulta e da cirurgia?";
   }
   if (!barePrice) return "";
+  // A generic invitation about otoplasty leaves the price subject unresolved.
+  const previous = fold(last.text);
+  if (/\botoplastia\b/.test(previous) &&
+      /(?:o que (?:voce )?(?:gostaria de|quer) (?:entender|saber)) primeiro(?: sobre (?:a )?otoplastia)?[?!. ]*$/.test(previous) &&
+      !/\b(?:consulta|avaliacao|pagamento|valor|preco|cirurgia|daniel|retorno|revisao|lobulo|crianca)\b|r\$/.test(previous)) {
+    return PRICE_SUBJECT_QUESTION;
+  }
   // A previous explanation of surgery at the consultation is not a choice.
   const clauses = fold(last.text).replace(/\b(dra?)\./g, "$1").split(/[.!?;\n]+/).filter(part => part.trim());
   const offer = clauses.at(-1) || "";

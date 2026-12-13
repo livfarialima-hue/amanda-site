@@ -1111,7 +1111,8 @@
         "auditorias/google-ads-recursos-visuais-2026-10-15/PLANO.json",
         "auditorias/google-ads-recursos-visuais-2026-10-15/PREFLIGHT.json",
         "auditorias/google-ads-recursos-visuais-2026-10-15/RELATORIO.md",
-        "auditorias/google-ads-recursos-visuais-2026-10-15/REVISAO.json"
+        "auditorias/google-ads-recursos-visuais-2026-10-15/REVISAO.json",
+        "scripts/audit-amanda-cta.cjs"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",

@@ -444,7 +444,11 @@ export function buildConsultationInformationReply({
   const consultationContext = consultationPriceRequested
     ? consultationContextPreviouslyShared
       ? ""
-      : "Na avaliação, a Dra. Amanda entende o que você gostaria de mudar, examina com cuidado e conversa sobre as possibilidades para o seu caso, sem obrigação de decidir pela cirurgia."
+      : conversionExperienceEnabled && ["otoplastia", "blefaroplastia"].includes(procedure)
+        ? "Na avaliação, você conta o que gostaria de mudar " +
+          (procedure === "otoplastia" ? "nas orelhas" : "nas pálpebras") +
+          ". A Dra. Amanda examina a região e explica as opções e os limites de cada uma. Você pode decidir com calma."
+        : "Na avaliação, a Dra. Amanda entende o que você gostaria de mudar, examina com cuidado e conversa sobre as possibilidades para o seu caso, sem obrigação de decidir pela cirurgia."
     : consultationDescription(
         procedure,
         procedureLabel,

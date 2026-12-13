@@ -581,7 +581,7 @@ for (const option of [{ alertFailure: true }, { commitment: false }]) {
 test("a fee question added to a request for times gets just the fee and a preference question", async t => {
   const { sent, calls } = await turn(t, slots, { suffix: "\nQuanto custa a consulta?", calendar: true });
   assert.equal(sent.length, 1);
-  assert.match(sent[0], /R\$\s*500.*dias.*período/);
+  assert.match(sent[0], /R\$\s*500.*dias.*período.*até duas opções/);
   assert.doesNotMatch(sent[0], /\bmil\b|reservad|confirmad/);
   noBooking(calls);
 });

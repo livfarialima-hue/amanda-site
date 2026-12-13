@@ -173,3 +173,48 @@ test("includes the captured preference in the reviewer message", () => {
   assert.match(text, /1\. segunda-feira \(27\/07\/2026\) às 08:00/);
   assert.match(text, /2\. quinta-feira \(30\/07\/2026\) às 10:00/);
 });
+
+import { buildLiveConsultationOffer, buildAppointmentPreferenceCollectionReply } from './appointment-suggestions.mjs';
+import { planAutomation, enrichAutomationPlanFromConversation } from './whatsapp-automation.mjs';
+import { priceChoiceRequest, PRICE_SUBJECT_QUESTION } from './patient-turn-context.mjs';
+
+test('Amanda prioriza a última opção por dia e não preenche com horários incompatíveis', () => {
+  const slot = (date,time) => ({date,time,room:'Sala 1',professional:'amanda'});
+  const a = slot('21/12/2026','17:00'), b = slot('21/12/2026','18:30'), c = slot('22/12/2026','16:30');
+  const slots = [a,b,b,c,slot('23/12/2026','09:00'),{...b,time:'19:00',room:'Sala 2'}];
+  const offer = buildLiveConsultationOffer(slots,'Qual o último horário durante a semana?');
+  assert.match(offer,/18:30.*\n.*16:30/);
+  assert.doesNotMatch(offer,/17:00|09:00|19:00|reservad/);
+  const only = buildLiveConsultationOffer(slots,'Só consigo depois das 17h');
+  assert.match(only,/18:30/);
+  assert.doesNotMatch(only,/17:00|16:30/);
+  assert.equal(buildLiveConsultationOffer(slots,'Depois das 20h'),'');
+  assert.equal(buildLiveConsultationOffer(slots,'dia 23/12'),'');
+  assert.equal(buildLiveConsultationOffer([slot('31/02/2027','17:00')]),'');
+  assert.equal(buildLiveConsultationOffer([slot('26/12/2026','17:00')],'Último horário durante a semana'),'');
+  assert.equal(buildLiveConsultationOffer(slots,'Agora não'),'');
+  assert.equal(buildLiveConsultationOffer(slots,'Só em janeiro'),'');
+  assert.equal(buildLiveConsultationOffer(slots,'Não posso de manhã'),'');
+  assert.match(buildAppointmentSuggestion({professional:'amanda',slots,preferenceText:'segunda às 17h'}), /uma opção na agenda/);
+  assert.doesNotMatch(buildAppointmentSuggestion({professional:'amanda',slots,preferenceText:'sexta de manhã'}), /17:00|18:30/);
+});
+
+test('preço e agenda juntos mantêm preferência anterior sem pedir novamente', () => {
+  const feeReply = 'A consulta custa R$ 500.';
+  assert.match(buildAppointmentPreferenceCollectionReply({feeReply}),/500.*até duas opções/);
+  assert.doesNotMatch(buildAppointmentPreferenceCollectionReply({feeReply,confirmPriorPreference:true}), /quais dias/);
+});
+
+test('otoplastia e valor isolado depois de pergunta aberta exigem esclarecer o objeto', () => {
+  const history = [{role:'user',text:'Tenho interesse em otoplastia com a Dra. Amanda.'},
+    {role:'assistant',source:'bruna',text:'Posso te orientar sobre otoplastia. O que você gostaria de entender primeiro?'}];
+  for (const text of ['Valor.', 'Quanto custa?', 'E o preço?']) {
+    assert.equal(priceChoiceRequest(text,history),PRICE_SUBJECT_QUESTION);
+    const result = enrichAutomationPlanFromConversation(planAutomation({text,messageType:'text'}),history);
+    assert.equal(result.reason,'price_subject_clarification');
+  }
+  for (const text of ['Valor da consulta?', 'Qual o preço da cirurgia?', 'Não quero agendar']) assert.equal(priceChoiceRequest(text,history),'');
+  assert.equal(priceChoiceRequest('Valor?',[]),'');
+  assert.equal(priceChoiceRequest('Valor?',[{role:'assistant',text:'O que gostaria de entender primeiro sobre lifting facial?'}]),'');
+  assert.equal(priceChoiceRequest('Da consulta',[...history,{role:'assistant',text:PRICE_SUBJECT_QUESTION}]),'Qual o valor da consulta?');
+});

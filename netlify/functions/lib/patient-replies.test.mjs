@@ -1119,3 +1119,15 @@ test("human takeover may ask one safe semantic clarification", () => {
     true,
   );
 });
+
+test("preço da consulta contextualiza a região uma só vez sem pressionar ou sugerir cirurgia", () => {
+  for (const [procedure, region] of [['otoplastia','orelhas'], ['blefaroplastia','pálpebras']]) {
+    const input = {procedure,consultationPriceRequested:true,conversionExperienceEnabled:true};
+    const answer = buildConsultationInformationReply(input);
+    assert.ok(answer.indexOf('R$ 500') >= 0 && answer.indexOf('R$ 500') < answer.indexOf(region));
+    assert.match(answer, /nota fiscal/);
+    assert.doesNotMatch(answer, /reservad|confirmad|\?|mil\b/);
+    assert.ok(!buildConsultationInformationReply({...input,consultationContextPreviouslyShared:true}).includes(region));
+    assert.doesNotMatch(buildConsultationInformationReply({...input,consultationNextStep:'answer_only'}), /horário/);
+  }
+});
