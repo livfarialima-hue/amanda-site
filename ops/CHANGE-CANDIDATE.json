@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "RETOMADA-COTA-SOMBRA",
   "title": "Simular limites e pausa do piloto sem enviar",
-  "status": "committed",
+  "status": "published_verified",
   "baseCommit": "dbcc8e54f8b1f2e59b7f711416a150ef0959800f",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,13 +12,17 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
       "apps-script/clinica-liv-leads/Retomadas.gs",
       "apps-script/clinica-liv-leads/Retomadas.test.mjs",
-      "ops/CHANGE-CANDIDATE.json"
+      "ops/CHANGE-CANDIDATE.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json"
     ],
     "contracts": [
       "change-governance",
@@ -227,9 +231,7 @@
     ],
     "comparison": "Simulação com trava, repetição, virada de dia, falhas e limites de três e dez casos. Passaram 2802 testes, 140 de retomadas. Nenhum disparo real."
   },
-  "externalChecksPending": [
-    "Conferir implantação e plano do Drive."
-  ],
+  "externalChecksPending": [],
   "rollback": {
     "local": "Reverter a simulação.",
     "production": "Restaurar a implantação v180. Não reutilizar a cota da sombra para envio."
@@ -237,5 +239,19 @@
   "monitoring": {
     "owner": "Daniel",
     "window": "Primeiros três candidatos de sombra e revisão do terceiro. Sem avanço automático."
+  },
+  "release": {
+    "approvedCommit": "3fd3c9afdda2983d3c5f6232f77efd067a4e6c67",
+    "netlifyDeployId": "6b1e0b0dc2b7020a1112c2bf",
+    "netlifySource": "Sem alteração no Netlify.",
+    "appsScriptVersion": 181,
+    "previousAppsScriptVersion": 180,
+    "verifiedAt": "2026-12-13T03:48:25.185626+00:00",
+    "drivePlanSha256": "ae7f8c0aaac67ec55bafa66ac284ce6afa41079fc21a6cec1611ed41b9049af5",
+    "testsPassed": 2802,
+    "verifiedFiles": 30,
+    "healthHttp": 200,
+    "transferFileSha256": "9b892ad63127f500da58e0ee950631d03536e674451306c6b0346b0c929b3a0c",
+    "naturalEvidence": "Aguardar candidato real. Somente simulação, sem transporte."
   }
 }

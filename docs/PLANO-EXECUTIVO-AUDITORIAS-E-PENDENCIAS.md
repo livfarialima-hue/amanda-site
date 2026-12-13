@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Limites do piloto em sombra · 13/12/2026
+
+Apps Script v181, commit 3fd3c9af. A simulação conta até um candidato por dia em São Paulo e para no terceiro até revisão. A regra da segunda etapa permite até três por dia a partir do dia seguinte ao terceiro caso e encerra no décimo. Não há promoção automática. A cota simulada não consome vagas reais. Nenhum novo envio foi ativado.
+
+A propriedade RETOMADAS_COTA_SOMBRA_V1 registra apenas a fase, o estado da pausa e até dez registros com dia local, assinatura HMAC e estado. O evento bruna_followup_quota_shadow contém somente contagens e estado. Se a reserva ficar pendente ou a gravação falhar, conferir o histórico antes de qualquer intervenção. Não limpar o controle para tentar de novo. Uma repetição da mesma origem não consome outra vaga. Os outros fluxos não dependem dessa cota.
+
+Os testes simularam timeout, entrega incerta, duplicidade, mudança de contexto e tomada humana. O transporte real do piloto continua desconectado. Antes de ativá-lo, validar o primeiro candidato natural, vincular a reserva ao recibo real, tratar falhas posteriores do YCloud e manter controle separado da sombra. Reversão pela v180, sem reabrir planos.
+
 ## Conferência no envio automático · 13/12/2026
 
 Commit 0a9e2730, Apps Script v180 no mesmo endereço, Netlify 6b1e0b0dc2b7020a1112c2bf. As primeiras retomadas comerciais automáticas da Dra. Amanda agora exigem confirmação após a revisão do texto. A análise das três novas situações continua em sombra. Nenhuma autorização de envio foi criada a partir de cancelamentos, da sombra ou de material exclusivo da equipe.
