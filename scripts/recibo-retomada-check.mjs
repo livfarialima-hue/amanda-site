@@ -25,7 +25,7 @@ for(const mode of ["accept","timeout","team","inbound","empty"]) {
         async get(k){return data.get(k)??null},
         async getWithMetadata(k){return data.has(k)?{data:data.get(k),etag:"a"}:null},
         async setJSON(k,v,o={}){if(o.onlyIfNew&&data.has(k))return {modified:false};data.set(k,v);return {modified:true}},
-      }:getDeployStore({name:"lab-"+mode+"-"+name,consistency:"strong"}));
+      }:getDeployStore({name:"lab-"+mode+"-"+stores.size,consistency:"strong"}));
     }
     return stores.get(name);
   }
