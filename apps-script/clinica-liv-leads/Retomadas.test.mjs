@@ -4282,7 +4282,7 @@ test("shadow source failure happens after cancellation and unlock, never retries
 
 test("automatic send is bound to the fresh LEADS, CRM, Calendar and exact reviewed context", async t => {
   const {handleScheduledFollowup} = await import("../../netlify/functions/scheduled-followup.mjs");
-  const {createHash} = await import("node:crypto");
+  const {createHash,createHmac} = await import("node:crypto");
   const now = new Date("2026-12-10T16:30:00-03:00");
   class Clock extends Date { constructor(...args) { super(...(args.length ? args : [+now])); } }
   const phone = "+5511999990001";
@@ -4294,6 +4294,16 @@ test("automatic send is bound to the fresh LEADS, CRM, Calendar and exact review
   });
   const cases = {
     clear:()=>{},
+    pilotFace:()=>{},pilotNeck:()=>{},pilotEars:()=>{},
+    pilotLateTeam:x=>x.human.push({2:phone}),
+    pilotLateReply:x=>x.messages.push({...x.messages[0],2:new Clock(),3:"late"}),
+    pilotLateAppointment:x=>x.consultations.push({1:phone}),
+    pilotLateCalendar:x=>x.events.push(event("Consulta — Luísa")),
+    pilotLateCopy:x=>x.plan[8]+="!",
+    pilotLateVersion:x=>x.crm[22]=5,
+    pilotLateSource:x=>x.op[20]="stale",
+    pilotDisabled:x=>x.props.RETOMADAS_PILOTO_ATIVO="false",
+    pilotRepeated:x=>x.queue.push([...x.plan]),
     otherLinked: x=>{x.events.push(event("Consulta","Reserva operacional vinculada"));x.consultations.push({1:"+5511999990002",53:"two",54:"event",64:"unrelated"})},
     takeover:x=>x.human.push({2:phone}),
     commitment:x=>x.commitments.push({11:"op-1",7:"Pendente"}),
@@ -4385,7 +4395,67 @@ test("automatic send is bound to the fresh LEADS, CRM, Calendar and exact review
     vm.runInContext(contactPreferencesSource,scope);
     vm.runInContext(source,scope);
     let checked=0,sends=0,state="",reason="";
-    mutate(x);
+    const pilot=kind.startsWith("pilot");
+    let reviews=0;
+    if (pilot) {
+      const ears=kind==="pilotEars",neck=kind==="pilotNeck";
+      const question=ears?"Olá! Tenho interesse em otoplastia em adultos com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação.":
+        "Olá! Gostaria de uma faixa geral de valores para "+(neck?"a cervicoplastia (lifting cervical)":"o lifting facial")+" como ponto de partida.";
+      const reply=ears?(await import("../../netlify/functions/lib/patient-replies.mjs")).buildConsultationInformationReply({
+        procedure:"otoplastia",introduceBruna:true,consultationNextStep:"offer_availability",conversionExperienceEnabled:true}):
+        (await import("../../netlify/functions/lib/surgical-price-review.mjs")).buildSurgicalPriceSuggestedReply({
+          procedure:neck?"lifting_cervical":"lifting_facial",currentText:question,directToPatient:true});
+      messages[0][5]=payload.recentConversation[0].text=question;
+      messages[1][5]=payload.recentConversation[1].text=reply;
+      x.op=["e","evt","op-1","automatic_reply_sent","bruna","","completed","","","amanda","","","standard_reply","",
+        ears?"AMANDA-CONSULTA-INFO-01":"LIFTING-PRICE-RANGE-01","low","passed","","","","snapshot"];
+      rows._WHATSAPP_OPERACAO_EVENTOS=[x.op];
+      headers._WHATSAPP_OPERACAO_EVENTOS={1:"Parent Event ID",2:"Opportunity ID",14:"Reply code",15:"Risco",
+        16:"Resultado do gate",20:"Snapshot de conhecimento"};
+      x.props={RETOMADAS_AUTOMATICAS_ATIVAS:"true",RETOMADAS_PILOTO_ATIVO:"true",
+        RETOMADAS_PILOTO_INICIO:new Clock(+at-60000).toISOString(),BRUNA_KB_SNAPSHOT:"snapshot",LEADS_INGEST_SECRET:"test",
+        RETOMADAS_RECIBOS_PILOTO_V1:JSON.stringify({v:1,origem:"ycloud",fase:1,pausa:"",casos:[]})};
+      scope.PropertiesService.getScriptProperties=()=>({getProperty:k=>x.props[k],setProperty:(k,v)=>x.props[k]=v});
+      scope.Utilities.computeHmacSha256Signature=(s,k)=>createHmac("sha256",k).update(s).digest();
+      plan[0]=[scope.formatarDataRetomadas_(at,"yyyy-MM-dd"),phone,"out",1].join("|");
+      plan[10]="Programada";plan[12]="";plan[8]="Ficou alguma dúvida?";
+      const prep={indice:0,telefone:phone,ancora:"out",hora:plan[11],texto:plan[8],revisao:revision};
+      const propose=()=>scope.conferirFontesRetomada_({planId:plan[0]},prep);
+      plan[10]="Cancelada";assert.equal(propose().ok,false);
+      plan[10]="Programada";
+      const proposed=propose();
+      assert.ok(proposed.ok,kind+" "+proposed.error);
+      assert.equal(JSON.parse(x.props.RETOMADAS_RECIBOS_PILOTO_V1).casos.length,0);
+      const original=plan[0];
+      const sheet={getLastRow:()=>2,getRange:(row,col,count,width)=>({
+        getValues:()=>[plan.slice(col-1,col-1+width)],
+        setValues:([v])=>plan.splice(col-1,width,...v),
+        setValue:v=>{plan[col-1]=v},
+      })};
+      const log=[];
+      scope.SpreadsheetApp.flush=()=>{};
+      Object.assign(scope,{
+        garantirEstruturaPreferenciasContato_:()=>{},
+        obterPlanilhaControleRetomadas_:()=>sheet,
+        carregarLeadsRetomadas_:()=>({[phone]:{status:"Novo",revisaoRetomada:revision}}),
+        carregarConversasRetomadas_:()=>({[phone]:messages.map(m=>({direcao:m[1],dataHora:m[2],messageId:m[3],texto:m[5]}))}),
+        carregarAtendimentosHumanosRetomadas_:()=>({}),
+        enviarRetomadaAutomatica_:pedido=>{
+          Object.assign(payload,pedido);
+          log.push("transport");
+          throw Error("stop_at_transport");
+        },
+      });
+      const lock={releaseLock:()=>log.push("unlock"),tryLock:()=>{log.push("lock");return true}};
+      const process=()=>scope.processarRetomadasAutomaticasInterno_(new Clock(),"test",scope.PropertiesService.getScriptProperties(),[],lock);
+      assert.throws(process,/stop_at_transport/);
+      assert.deepEqual(log,["unlock","transport","lock"]);
+      assert.equal(plan[0],proposed.planId);
+      assert.equal(plan[8],proposed.sugestao);
+      assert.equal(plan[10],"Enviando");
+      assert.equal(process().sent,0);
+      assert.ok(scope.obterChavesRetomadasEnviadas_(sheet,original.split("|")[0]).has(original));
+    } else mutate(x);
     const req=()=>new Request("https://test.invalid",{method:"POST",headers:{"x-liv-secret":"test"},body:JSON.stringify(payload)});
     const opts={
       env:{GOOGLE_SHEETS_WEBHOOK_SECRET:"test",WHATSAPP_AUTOMATION_MODE:"active",WHATSAPP_SCHEDULED_FOLLOWUPS_ENABLED:"true",YCLOUD_API_KEY:"test"},
@@ -4402,10 +4472,16 @@ test("automatic send is bound to the fresh LEADS, CRM, Calendar and exact review
         if(x.frozen)data.signature="wrong";
         return {status:"completed",data};
       },
-      sendYCloudPatientTextImpl:async()=>{sends++;return {status:"completed",providerMessageKey:"hash"}},
+      reviewScheduledFollowupContextImpl:async()=>{reviews++;if(pilot)mutate(x);return {status:"completed",allowed:true}},
+      sendYCloudPatientTextImpl:async()=>{sends++;const hash="sha256:"+"a".repeat(64);return {status:"completed",
+        externalId:"liv-reply-scheduled-followup-"+payload.planId,ycloudIdKey:hash,providerMessageKey:hash}},
     };
     const result=await handleScheduledFollowup(req(),opts);
-    const expected=["clear","otherLinked"].includes(kind);
+    const expected=["clear","otherLinked","pilotFace","pilotNeck","pilotEars"].includes(kind);
+    if(pilot){
+      assert.equal(reviews,1);
+      assert.equal(JSON.parse(x.props.RETOMADAS_RECIBOS_PILOTO_V1).casos.length,Number(expected),kind+" "+reason);
+    }
     assert.equal(checked,1,kind);
     assert.equal(result.status===200,expected,kind+" "+reason);
     assert.equal(state,expected?"accepted":"blocked");

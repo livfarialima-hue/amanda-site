@@ -3945,7 +3945,7 @@ function obterChavesRetomadasEnviadas_(planilha, dataLocal) {
   }
 
   const valores = planilha
-    .getRange(2, 1, ultimaLinha - 1, 2)
+    .getRange(2, 1, ultimaLinha - 1, 5)
     .getValues();
 
   valores.forEach(function (linha) {
@@ -3958,6 +3958,8 @@ function obterChavesRetomadasEnviadas_(planilha, dataLocal) {
       formatarDataRetomadas_(data, "yyyy-MM-dd") === dataLocal
     ) {
       resultado.add(chave);
+      if (chave.startsWith("pilot-v1-"))
+        resultado.add([dataLocal,normalizarTelefoneRetomadas_(linha[2]),linha[3],linha[4]].join("|"));
     }
   });
 
@@ -4309,6 +4311,45 @@ function observarCancelamentosRetomada_(planos, agora) {
 }
 
 
+// Só substitui o veto por menção a preço/horário. Nunca autoriza transporte.
+function textoPilotoRetomada_(plano, fontes, lead, agora, snapshot) {
+  const tipo = avaliarSombraRetomada_(plano,fontes,agora);
+  const regras = {
+    candidate_face: [/^(?:SITE|G26LIFT(?:-[0-9]{12})?)-lifting-facial-preco$/,
+      "ad17495a718fac1353f23898c3d57cdbdc8b566cdcce03f34cb5fd4706d94586",
+      "Olá! Ficou alguma dúvida sobre o que pode mudar o valor do lifting facial?"],
+    candidate_neck: [/^(?:SITE|G26CERV(?:-[0-9]{12})?)-lifting-cervical-preco$/,
+      "39dd118507ff32bbb4ea9b6cec62dd94853d5e3ae3f114ce6c16ccdc45b36ecb",
+      "Olá! Ficou alguma dúvida sobre a faixa de valores que te passei para a cervicoplastia isolada?"],
+    candidate_ears: [/^(?:(?:SITE|G26OTO(?:-[0-9]{12})?)-)?OT01$/,
+      "be45ed5067acd43c1a3340360f6b1d8b3aee320e9d5a68c1065211bcbca90751",
+      "Olá! Ficou alguma dúvida sobre a avaliação de otoplastia com a Dra. Amanda?"]
+  };
+  const regra = regras[tipo];
+  if (!regra || !snapshot || lead.status !== "Novo" || lead.proximaAcao ||
+      !["","Contato inicial recebido automaticamente pelo WhatsApp."].includes(lead.resumo)) return "";
+  const msgs = fontes.mensagens.filter(m=>normalizarTelefoneRetomadas_(m[0])===plano.telefone).sort((a,b)=>a[2]-b[2]);
+  const saida = msgs[msgs.length-1], id = saida[7];
+  const evento = fontes.eventos.find(e=>e[2]===id);
+  if (evento[15]!=="low" || evento[20]!==snapshot || lead.revisaoRetomada[0]!==id ||
+      msgs.some(m=>Number(m[6])!==lead.linha)) return "";
+  const pedido = msgs[0][5].trim().replace(/\r\n/g,"\n");
+  const referencia = pedido.match(/\s+Ref\.\s+([\w-]+)$/);
+  if (referencia && (!referencia[0].startsWith("\n\nRef. ") || !regra[0].test(referencia[1]))) return "";
+  let texto = saida[5].trim().replace(/\r\n/g,"\n");
+  const nome = primeiroNomeSeguroRetomada_(lead.nome);
+  const inicio = "Olá, "+nome+"!";
+  if (nome && texto.startsWith(inicio)) texto = "Olá!"+texto.slice(inicio.length);
+  const hash = Array.from(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,texto,Utilities.Charset.UTF_8),
+    n=>("0"+(n&255).toString(16)).slice(-2)).join("");
+  return hash===regra[1] ? regra[2] : "";
+}
+
+function idPilotoRetomada_(segredo,telefone,ancora,id) {
+  const hmac = Utilities.computeHmacSha256Signature(JSON.stringify(["pilot-v1",telefone,ancora,id]),segredo);
+  return "pilot-v1-"+Utilities.base64EncodeWebSafe(hmac).replace(/=+$/g,"");
+}
+
 // Cota real separada da sombra. O chamador já possui a trava do script.
 // Não criar estado na chegada de um webhook nem liberar caso pendente por idade.
 const PILOTO_RECIBOS_RETOMADA = "RETOMADAS_RECIBOS_PILOTO_V1";
@@ -4319,21 +4360,19 @@ function gravarRecibosPiloto_(props, estado) {
   if (props.getProperty(PILOTO_RECIBOS_RETOMADA) !== proximo) throw Error("pilot_write_uncertain");
 }
 
-function reservarPilotoRetomada_(props, plano, telefone, ancora, oportunidade, agora) {
+function reservarPilotoRetomada_(props, plano, telefone, ancora, oportunidade, agora, apenasConferir) {
   if (props.getProperty("RETOMADAS_PILOTO_ATIVO") !== "true") return false;
   const segredo = props.getProperty(RETOMADAS_CONFIG.propriedadeSegredo);
   const raw = props.getProperty(PILOTO_RECIBOS_RETOMADA);
   if (!segredo || !raw) return false;
-  const hmac = Utilities.computeHmacSha256Signature(
-    JSON.stringify(["pilot-v1",telefone,ancora,oportunidade]),segredo);
-  const chave = Utilities.base64EncodeWebSafe(hmac).replace(/=+$/g,"");
-  if (plano !== "pilot-v1-"+chave) return false;
+  if (plano !== idPilotoRetomada_(segredo,telefone,ancora,oportunidade)) return false;
+  const chave = plano.slice("pilot-v1-".length);
   const estado = JSON.parse(raw);
   if (estado.origem !== "ycloud" || !estado.casos.every(c =>
       c.status === "ok" && c.aceite === true && ["delivered","read"].includes(c.entrega) &&
       (chaveHashCustoWhatsApp_(c.id) || chaveHashCustoWhatsApp_(c.wamid)))) return false;
   if (transicaoPilotoRetomada_(estado,{tipo:"reservar",chave},agora) !== "reserved") return false;
-  gravarRecibosPiloto_(props,estado);
+  if (!apenasConferir) gravarRecibosPiloto_(props,estado);
   return true;
 }
 
@@ -4426,6 +4465,11 @@ function registrarResultadoPiloto_(props, pedido, resultado) {
 
 // Chamado somente pelo webhook autenticado. Nenhuma criação ou reparo de abas.
 function conferirRetomadaAntesDoEnvio_(pedido) {
+  return conferirFontesRetomada_(pedido,null);
+}
+
+// A preparação só pode partir do processador interno com a fila travada.
+function conferirFontesRetomada_(pedido, preparar) {
   try {
     const arquivo = SpreadsheetApp.openById(CONFIG.spreadsheetId);
     const propriedades = PropertiesService.getScriptProperties();
@@ -4442,14 +4486,16 @@ function conferirRetomadaAntesDoEnvio_(pedido) {
     const encontrados = planos.filter(p => p[0] === pedido.planId);
     if (!pedido.planId || encontrados.length !== 1) return {ok:false,error:"plan_changed"};
     const p = encontrados[0];
+    const piloto = !!preparar || String(p[0]).startsWith("pilot-");
     const telefone = normalizarTelefonePreferenciaContato_(p[2]);
     const mesmo = v => normalizarTelefonePreferenciaContato_(v) === telefone;
     const agora = new Date();
     const bloqueio = motivo => ({ok:false, error:motivo});
-    if (!telefone || p[9] !== "Automático" || p[10] !== "Enviando" || p[4] !== 1 ||
-        !p[3] || !p[8] || !(p[11] instanceof Date) || !(p[12] instanceof Date) ||
-        !Number.isFinite(+p[11]) || !Number.isFinite(+p[12]) ||
-        agora < p[12] || agora - p[12] > 90000 || p[13] || p[14] || p[15] ||
+    if (!telefone || p[9] !== "Automático" || p[10] !== (preparar ? "Programada" : "Enviando") || p[4] !== 1 ||
+        !p[3] || !p[8] || !(p[11] instanceof Date) || !Number.isFinite(+p[11]) ||
+        (preparar ? (p[12] || planos.indexOf(p)!==preparar.indice || p[3]!==preparar.ancora ||
+          telefone!==preparar.telefone || p[8]!==preparar.texto || +p[11]!==+preparar.hora) :
+          (!(p[12] instanceof Date) || !Number.isFinite(+p[12]) || agora < p[12] || agora - p[12] > 90000)) || p[13] || p[14] || p[15] ||
         typeof p[17] !== "boolean" || !estaNoHorarioRetomadasAutomaticas_(agora) ||
         planos.some(x => x !== p && mesmo(x[2]) && (x[10] === "Enviando" ||
           (x[3] === p[3] && (x[13] || x[12] || x[10] === "Programada"))))) return bloqueio("plan_changed");
@@ -4498,11 +4544,26 @@ function conferirRetomadaAntesDoEnvio_(pedido) {
         agora - saida[2] < config.intervaloMesmoContatoHoras*3600000) return bloqueio("conversation_changed");
     const conversa = mensagens.map(m=>({direcao:m[1],dataHora:m[2],messageId:m[3],texto:m[5]}));
     const lead = {status:l[4],resumo:String(l[16]||"").trim(),proximaAcao:String(l[17]||"").trim()};
-    const revisao = validarRetomadaAutomatica_({
+    let revisao = validarRetomadaAutomatica_({
       telefone, messageIdBase:p[3], etapa:p[4], sugestao:String(p[8]).trim(),
       atrasoMinutos:Math.floor((agora-p[11])/60000), aprovadoPelaEquipe:false,
       templateAutomaticoAutorizado:p[17]
     },lead,conversa,agora);
+    if (piloto) {
+      const inicio = Date.parse(propriedades.getProperty("RETOMADAS_PILOTO_INICIO") || "");
+      if (revisao.reason!=="human_review_required" || p[17] || p[16] ||
+          propriedades.getProperty("RETOMADAS_PILOTO_ATIVO")!=="true" ||
+          !Number.isFinite(inicio) || !(p[1] instanceof Date) || !(+p[1]>=inicio && p[1]<=agora) ||
+          planos.some(x=>x!==p && mesmo(x[2]))) return bloqueio("pilot_ineligible");
+      const eventos = ler("_WHATSAPP_OPERACAO_EVENTOS",{1:"Parent Event ID",2:"Opportunity ID",
+        14:"Reply code",15:"Risco",16:"Resultado do gate",20:"Snapshot de conhecimento"});
+      const texto = textoPilotoRetomada_({telefone,ancora:p[3],etapa:p[4],modo:p[9],modelo:p[17],
+        motivo:revisao.reason,suspenso:false,repetido:false},
+        {mensagens,eventos,crm,compromissos:[],humanos:[],escolhas:[],consultas:[]},
+        {...lead,nome:l[55],linha:numero,revisaoRetomada:[id]},agora,propriedades.getProperty("BRUNA_KB_SNAPSHOT"));
+      if (!texto || (!preparar && p[8]!==texto)) return bloqueio("pilot_context_changed");
+      revisao = {ok:true,sugestao:texto,deliveryMode:"text"};
+    }
     if (!revisao.ok) return bloqueio("policy_changed");
     if (ler(config.planilhaCompromissos,{1:"Telefone",7:"Status",11:"Opportunity ID"})
           .some(x=>(mesmo(x[1]) || x[11] === id) && x[7] !== "Resolvido") ||
@@ -4515,6 +4576,17 @@ function conferirRetomadaAntesDoEnvio_(pedido) {
         conflitoAgendaRetomada_(agora,entrada[2],telefone,id,l[55],consultas))
       return bloqueio("appointment_or_ambiguous");
 
+    if (preparar) {
+      const segredo = propriedades.getProperty(config.propriedadeSegredo);
+      if (!segredo || !propriedades.getProperty(PILOTO_RECIBOS_RETOMADA) ||
+          !Array.isArray(preparar.revisao) || JSON.stringify(preparar.revisao)!==JSON.stringify([id,String(l[42]),String(l[43])]) ||
+          p[0]!==[formatarDataRetomadas_(p[1],"yyyy-MM-dd"),telefone,p[3],1].join("|"))
+        return bloqueio("pilot_unavailable");
+      const planId = idPilotoRetomada_(segredo,telefone,p[3],id);
+      if (!reservarPilotoRetomada_(propriedades,planId,telefone,p[3],id,agora,true))
+        return bloqueio("pilot_unavailable");
+      return {...revisao,planId};
+    }
     // Mesma sequência de campos do endpoint. Nunca devolver conversa, nome ou telefone.
     const campos = [p[0],telefone,revisao.sugestao,revisao.deliveryMode,p[17],p[4],p[3],
       prepararConversaRevisaoSemanticaRetomada_(conversa).map(m=>[m.direction,m.at,m.messageId,m.text]),
@@ -4523,7 +4595,6 @@ function conferirRetomadaAntesDoEnvio_(pedido) {
     const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(campos), Utilities.Charset.UTF_8);
     const assinatura = Utilities.base64EncodeWebSafe(digest).replace(/=+$/g,"");
     if (assinatura !== pedido.signature) return bloqueio("snapshot_changed");
-    const piloto = String(p[0]).startsWith("pilot-");
     if (piloto && (p[17] || !reservarPilotoRetomada_(propriedades,p[0],telefone,p[3],id,new Date())))
       return bloqueio("pilot_unavailable");
     return {ok:true,allowed:true,signature:assinatura,checkedAt:new Date().toISOString(),
@@ -4675,7 +4746,7 @@ function processarRetomadasAutomaticasInterno_(
     const telefone = normalizarTelefoneRetomadas_(linha[2]);
     const lead = leadsPorTelefone[telefone];
     const conversa = conversasPorTelefone[telefone] || [];
-    const validacao = validarRetomadaAutomatica_(
+    let validacao = validarRetomadaAutomatica_(
       {
         telefone: telefone,
         messageIdBase: messageIdBase,
@@ -4693,6 +4764,16 @@ function processarRetomadasAutomaticasInterno_(
       agora,
     );
 
+    if (validacao.reason==="human_review_required" && modo==="Automático" && linha[17]===false &&
+        trava && propriedades.getProperty("RETOMADAS_PILOTO_ATIVO")==="true") {
+      const proposta = conferirFontesRetomada_({planId:linha[0]}, {indice,telefone,ancora:messageIdBase,
+        hora:programadaPara,texto:linha[8],revisao:lead.revisaoRetomada});
+      if (proposta.ok) {
+        validacao = proposta;
+        linha[0] = proposta.planId;
+        linha[8] = proposta.sugestao;
+      }
+    }
     if (!validacao.ok) {
       planilhaControle
         .getRange(numeroLinha, 11, 1, 5)
@@ -4727,6 +4808,12 @@ function processarRetomadasAutomaticasInterno_(
         "",
         "",
       ]]);
+    if (validacao.planId) {
+      // Uma interrupção não pode deixar a linha programada para nova tentativa.
+      SpreadsheetApp.flush();
+      planilhaControle.getRange(numeroLinha,1).setValue(validacao.planId);
+      planilhaControle.getRange(numeroLinha,9).setValue(validacao.sugestao);
+    }
     SpreadsheetApp.flush();
 
     const pedido = {

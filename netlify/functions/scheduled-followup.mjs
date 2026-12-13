@@ -686,13 +686,13 @@ export async function handleScheduledFollowup(
   try {
     const reusedFirstFollowupReview =
       canReuseFirstFollowupSemanticReview(payload);
-    const contextReview = simpleUnansweredInterest
+    const contextReview = !pilot && simpleUnansweredInterest
       ? {
           status: "completed",
           allowed: true,
           reasonCode: "simple_unanswered_procedure_interest",
         }
-      : reusedFirstFollowupReview
+      : !pilot && reusedFirstFollowupReview
       ? {
           status: "completed",
           allowed: true,
@@ -821,9 +821,9 @@ export async function handleScheduledFollowup(
       ok: true,
       sent: true,
       ...pilotFields,
-      semanticReview: simpleUnansweredInterest
+      semanticReview: !pilot && simpleUnansweredInterest
         ? "deterministic_simple_unanswered_interest"
-        : reusedFirstFollowupReview
+        : !pilot && reusedFirstFollowupReview
           ? "reused_after_no_intervening_turn"
           : "completed",
     });
