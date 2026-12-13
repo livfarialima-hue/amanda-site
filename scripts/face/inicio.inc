@@ -1,33 +1,63 @@
 <body class="surgery v4 lab lab0 new inicio" id="inicio">
-  <a class="skip" href="#principal">Pular para o conteúdo</a>
-  <header>
-    <div class="wrap top">
-      <a class="brand" href="/"
-        ><span class="monogram" aria-hidden="true">A<i>S</i></span
+  <a href="#principal" class="skip">Pular para o conteúdo</a>
+  <header id="topo">
+    <div class="wrap bar">
+      <a href="/" class="brand" aria-label="Dra. Amanda Schroeder, início"
+        ><span class="as" aria-hidden="true">A<i>S</i></span
         ><span
           >Dra. Amanda Schroeder<small
             >MÉDICA · CRM-SP 191605<br />Cirurgia Plástica · RQE 110472</small
           ></span
         ></a
       >
-      <nav aria-label="Menu principal" id="menu">
-        <a href="#areas">Cirurgias</a><a href="/avaliacao-facial/">Avaliação facial</a
-        ><a href="#resultados">Face e olhar</a><a href="/dra-amanda-schroeder/">A médica</a
-        ><a href="#consulta">Clínica</a><a class="mob" href="#equipe">Cardiologia na LIV</a
-        ><a class="mob" href="#consulta">Clínica LIV</a
-        ><a
-          class="quickask"
-          data-chat="equipe"
-          data-track="whatsapp"
-          data-procedure="home"
-          data-cta-location="header"
-          data-prefill-intent="consultation"
-          href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20uma%20d%C3%BAvida%20com%20a%20equipe%20sobre%20a%20primeira%20consulta%20com%20a%20Dra.%20Amanda."
-          >Tirar uma dúvida</a
-        >
+      <nav id="menu" aria-label="Navegação principal">
+        <a href="/dra-amanda-schroeder/">Dra. Amanda</a><a href="#face">Face</a><a href="#mamas">Mamas</a
+        ><a href="#corpo">Corpo</a><a href="#clinica">Clínica</a>
+        <div class="only-small">
+          <a class="textlink" href="/procedimentos/"
+            >Todos os procedimentos<svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 19 19 5M5 5h14v14" /></svg></a
+          ><a
+            class="btn outline"
+            data-chat="equipe"
+            data-track="whatsapp"
+            data-procedure="home"
+            data-cta-location="header"
+            data-prefill-intent="consultation"
+            href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20uma%20d%C3%BAvida%20com%20a%20equipe%20sobre%20a%20primeira%20consulta%20com%20a%20Dra.%20Amanda."
+            ><svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 17a10 10 0 1 1 3 3l-5 1.5Z" />
+              <path
+                stroke="none"
+                fill="currentColor"
+                d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7l-1.7-.8c-.5-.2-.8-.1-1.2.4l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
+              /></svg
+            >Tirar uma dúvida</a
+          >
+        </div>
       </nav>
       <a
-        class="btn head"
+        class="btn outline head-ask"
         data-chat="equipe"
         data-track="whatsapp"
         data-procedure="home"
@@ -35,76 +65,91 @@
         data-prefill-intent="consultation"
         href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20uma%20d%C3%BAvida%20com%20a%20equipe%20sobre%20a%20primeira%20consulta%20com%20a%20Dra.%20Amanda."
         ><svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
           width="20"
           height="20"
+          viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
+          stroke-width="1.6"
           stroke-linecap="round"
           stroke-linejoin="round"
-          stroke-width="1.5"
+          aria-hidden="true"
         >
           <path d="M4 17a10 10 0 1 1 3 3l-5 1.5Z" />
           <path
             stroke="none"
             fill="currentColor"
-            d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7-.9-.5-1.4-.8-1.8-.2l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
-          />
-        </svg>
-        Tirar uma dúvida</a
-      ><button aria-controls="menu" aria-label="Abrir menu" aria-expanded="false" class="menutog">
+            d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7l-1.7-.8c-.5-.2-.8-.1-1.2.4l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
+          /></svg
+        >Tirar uma dúvida</a
+      ><button
+        id="menubtn"
+        class="menutog"
+        aria-label="Abrir menu"
+        aria-controls="menu"
+        aria-expanded="false"
+      >
         <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
           width="23"
           height="23"
+          viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
+          stroke-width="1.6"
           stroke-linecap="round"
           stroke-linejoin="round"
-          stroke-width="1.5"
+          aria-hidden="true"
         >
-          <path d="M2 6h20M2 12h20M2 18h20" />
+          <path d="M2 6h20M2 12h20M2 18h20" /></svg
+        ><svg
+          width="23"
+          height="23"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 5l14 14M5 19 19 5" />
         </svg>
       </button>
     </div>
   </header>
-  <main id="principal" tabindex="-1">
-    <span id="conteudo-principal" class="legacy-anchor"></span>
+  <main id="principal">
+    <span class="legacy-anchor" id="conteudo-principal"></span>
     <section class="hero" data-section="hero">
-      <div class="wrap hero-inner">
-        <div class="heada">
-          <span class="eyebrow">Clínica LIV <i></i> São Paulo</span>
-          <h1>Cirurgia plástica <em>com foco em face</em></h1>
-          <p class="intro">Você pode gostar do seu rosto e querer mudar só um detalhe. Na consulta, a Dra. Amanda pergunta também o que você quer preservar.</p>
+      <div class="wrap heroGrid">
+        <div class="intro">
+          <div class="eyebrow">Clínica LIV <i></i> São Paulo</div>
+          <h1>Cirurgia plástica <em>Face, mamas e corpo</em></h1>
+          <p>
+            A Dra. Amanda ouve o que você quer mudar e o que faz questão de preservar. É ela quem avalia,
+            opera e acompanha os retornos.
+          </p>
         </div>
-        <a
-          class="portrait"
-          href="/dra-amanda-schroeder/"
-          aria-label="Conhecer a formação da Dra. Amanda Schroeder"
-        >
-          <div class="photo">
+        <a href="/dra-amanda-schroeder/" class="portrait" aria-label="Conhecer a formação da Dra. Amanda">
+          <div class="frame">
             <img
+              src="/campanhas/assets/amanda-profissional-hero.webp"
+              alt="Dra. Amanda Schroeder, cirurgiã plástica"
               width="1199"
               height="1020"
-              src="/campanhas/assets/amanda-profissional-hero.webp"
-              alt="Dra. Amanda Schroeder no consultório da Clínica LIV"
               fetchpriority="high"
             />
-            <div class="photo-name">
-              <strong>Dra. Amanda Schroeder</strong><span>Cirurgiã plástica com foco em face e pescoço</span><span class="v-training">Residência na Unicamp · Pós&#8209;graduação no Einstein</span>
+            <div class="caption">
+              <strong>Dra. Amanda Schroeder</strong><span>Cirurgiã plástica em Pinheiros, São Paulo</span
+              ><b>Residência na Unicamp · Pós-graduação no Einstein</b>
             </div>
           </div>
-          <div class="mob mini">
-            <strong>Dra. Amanda Schroeder</strong><span class="tag">Cirurgiã plástica</span>
-            <div class="studies">
-              <p><b>Unicamp</b><br />Residência em Cirurgia Plástica</p>
-              <p><b>Einstein</b><br />Pós-graduação em Cosmiatria e Procedimentos</p>
-            </div>
+          <div class="credentials">
+            <strong>Dra. Amanda<br />Schroeder</strong>
+            <div><b>Unicamp</b>Residência em Cirurgia Plástica</div>
+            <div><b>Einstein</b>Pós-graduação em Cosmiatria e Procedimentos</div>
           </div></a
         >
-        <div class="hero-actions">
+        <div class="actionBlock">
           <div class="buttons">
             <a
               class="btn primary"
@@ -115,574 +160,600 @@
               data-prefill-intent="consultation"
               href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20saber%20quais%20hor%C3%A1rios%20est%C3%A3o%20dispon%C3%ADveis%20para%20uma%20consulta%20com%20a%20Dra.%20Amanda."
               ><svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
                 width="20"
                 height="20"
+                viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
+                stroke-width="1.6"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                stroke-width="1.5"
+                aria-hidden="true"
               >
                 <path d="M4 17a10 10 0 1 1 3 3l-5 1.5Z" />
                 <path
                   stroke="none"
                   fill="currentColor"
-                  d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7-.9-.5-1.4-.8-1.8-.2l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
-                />
-              </svg>
-              Pedir horários</a
-            ><a class="line" href="#medica">Quem opera?
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.5"
-              >
-                <path d="M3 12h17m-7-7 7 7-7 7" /></svg
-            ></a>
+                  d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7l-1.7-.8c-.5-.2-.8-.1-1.2.4l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
+                /></svg
+              >Pedir horários</a
+            ><a class="textlink" href="#consulta">Como é a consulta?</a>
           </div>
           <p class="location">
             <svg
-              aria-hidden="true"
+              width="17"
+              height="17"
               viewBox="0 0 24 24"
-              width="16"
-              height="16"
               fill="none"
               stroke="currentColor"
+              stroke-width="1.6"
               stroke-linecap="round"
               stroke-linejoin="round"
-              stroke-width="1.5"
+              aria-hidden="true"
             >
               <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
-              <circle cx="12" cy="10" r="2.8" />
-            </svg>
-            <strong>Consulta particular · R$ 500</strong> <span>Pinheiros, SP</span>
+              <circle cx="12" cy="10" r="2.8" /></svg
+            ><b>Consulta particular · R$ 500</b><span>Pinheiros, SP</span>
           </p>
         </div>
       </div>
     </section>
-
-    <nav class="wrap v-routes" aria-label="Escolha por interesse">
-<a href="/avaliacao-facial/"><small>Ainda tenho dúvidas</small>Avaliação facial</a>
-<a href="/blefaroplastia/"><small>Pálpebras e bolsas</small>Blefaroplastia</a>
-<a href="/lifting-facial/"><small>Mandíbula e pescoço</small>Lifting facial</a>
-<a href="#areas"><small>Mamas, corpo e mais</small>Outras áreas</a></nav>
-<span class="legacy-anchor" id="quem-conduz"></span><span class="legacy-anchor" id="sobre"></span
+    <nav id="areas" class="routes wrap v-routes" aria-label="Escolha por interesse">
+      <a class="row" href="/avaliacao-facial/"
+        ><span><strong>Face e pescoço</strong><small>Pálpebras, papada e contorno do rosto</small></span
+        ><svg
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+      ><a class="row" href="/mama/"
+        ><span><strong>Mamas</strong><small>Queda, volume e desconforto</small></span
+        ><svg
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+      ><a class="row" href="/contorno-corporal/"
+        ><span><strong>Corpo</strong><small>Abdômen, flacidez e gordura localizada</small></span
+        ><svg
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+      ><a class="row" href="/procedimentos/"
+        ><span><strong>Ver todos os procedimentos</strong></span
+        ><svg
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 12h17m-6-6 6 6-6 6" /></svg
+      ></a>
+    </nav>
+    <span class="legacy-anchor" id="quem-conduz"></span><span class="legacy-anchor" id="sobre"></span
     ><span class="legacy-anchor" id="trajetoria-amanda"></span>
-    <section class="space bio" id="medica">
-      <div class="wrap duo">
-        <figure class="profile">
-          <img
-            width="506"
-            height="692"
-            src="/campanhas/assets/amanda-operando.jpg"
-            alt="Dra. Amanda Schroeder no centro cirúrgico"
-            loading="lazy"
-          />
-        </figure>
-        <div>
-          <span class="eyebrow">Conheça a cirurgiã</span>
-          <h2>Dra. Amanda <em>Schroeder</em></h2>
-          <p>
-            É a própria Amanda quem faz a avaliação, realiza a cirurgia e acompanha os retornos. Seu foco é a
-            cirurgia da face e do pescoço.
-          </p>
-          <p>
-            Fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp e é membro da Sociedade
-            Brasileira de Cirurgia Plástica.
-          </p>
-          <div class="subareas">
-            <a class="line" href="/dra-amanda-schroeder/#formacao"
-              >Formação e pesquisa
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.5"
-              >
-                <path d="M3 12h17m-7-7 7 7-7 7" /></svg></a
-            ><button data-film="amanda" class="film">
-              <span
-                ><svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.5"
-                >
-                  <path fill="currentColor" stroke="none" d="M7 4v16l13-8z" /></svg></span
-              >Ouvir a Amanda
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-    <div class="v-safety"><a class="wrap" href="#daniel-added"><span><small>Preparo cirúrgico</small>Cardiologia na LIV</span><span><b>Dr. Daniel Added · USP e InCor</b><br>Quando indicada, a consulta cardiológica pré-operatória está incluída no valor da cirurgia, sem custo adicional.</span><span>Conheça o médico →</span></a></div>
-<section class="space dark" id="resultados">
-      <div class="wrap duo">
-        <div>
-          <span class="eyebrow">Cirurgia da face</span>
-          <h2>O que você gostaria <em>de manter?</em></h2>
-          <p>
-            O desenho dos olhos, o volume das bochechas ou o seu jeito de sorrir podem ser tão importantes
-            para a decisão quanto aquilo que incomoda.
-          </p>
-          <p class="aside">Conheça duas escolhas que a Amanda discute na consulta.</p>
-        </div>
-        <div class="directions">
-          <a class="depart" href="/blefaroplastia/#criterio"
-            ><span><strong>Pálpebras e sobrancelhas</strong>O que mudaria se eu operasse só a pálpebra?</span
-            ><svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              width="22"
-              height="22"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1.5"
-            >
-              <path d="M3 12h17m-7-7 7 7-7 7" /></svg></a
-          ><a class="depart" href="/lifting-facial/#criterio"
-            ><span><strong>Mandíbula e bochechas</strong>Redefinir o contorno exige acrescentar volume?</span
-            ><svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              width="22"
-              height="22"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1.5"
-            >
-              <path d="M3 12h17m-7-7 7 7-7 7" /></svg
-          ></a>
-        </div>
-      </div>
-    </section>
-    <section class="space wrap duo start" id="areas">
+    <section class="space wrap duo bio" id="medica">
+      <figure class="editorial">
+        <img
+          src="/campanhas/assets/amanda-operando.jpg"
+          alt="Dra. Amanda no centro cirúrgico"
+          width="506"
+          height="692"
+          loading="lazy"
+          decoding="async"
+        />
+      </figure>
       <div>
-        <span class="eyebrow">Todos os procedimentos</span>
-        <h2>Face, mamas <em>e corpo</em></h2>
+        <div class="eyebrow">Conheça a cirurgiã</div>
+        <h2>Dra. Amanda <em>Schroeder</em></h2>
         <p>
-          Escolha a região que você quer conhecer melhor. Na avaliação facial, você pode conversar sobre mais
-          de uma dúvida.
+          O que motivou você a marcar a consulta? A Amanda começa ouvindo sua história e procura entender
+          como essa questão afeta sua rotina.
         </p>
-        <div class="subareas" id="demais">
-          <a class="line" href="/mama/" target="_blank" rel="noreferrer noopener"
-            >Mamas
-            <svg
-              aria-hidden="true"
+        <p>
+          Ela cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
+          membro da Sociedade Brasileira de Cirurgia Plástica.
+        </p>
+        <div class="buttons">
+          <a class="textlink" href="/dra-amanda-schroeder/"
+            >Conheça a trajetória<svg
+              width="17"
+              height="17"
               viewBox="0 0 24 24"
-              width="15"
-              height="15"
               fill="none"
               stroke="currentColor"
+              stroke-width="1.6"
               stroke-linecap="round"
               stroke-linejoin="round"
-              stroke-width="1.5"
-            >
-              <path d="M5 19 18 6M6 6h12v12" /></svg></a
-          ><a class="line" href="/contorno-corporal/" target="_blank" rel="noreferrer noopener"
-            >Contorno corporal
-            <svg
               aria-hidden="true"
-              viewBox="0 0 24 24"
-              width="15"
-              height="15"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1.5"
             >
-              <path d="M5 19 18 6M6 6h12v12" /></svg></a
-          ><a class="line" href="/procedimentos/" target="_blank" rel="noreferrer noopener"
-            >Ver todas as áreas
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              width="15"
-              height="15"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1.5"
-            >
-              <path d="M5 19 18 6M6 6h12v12" /></svg
-          ></a>
+              <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+          ><button class="play" data-film="amanda">
+            <span class="playball"
+              ><svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path stroke="none" fill="currentColor" d="M7 4v16l13-8z" /></svg></span
+            >Ouvir a Amanda
+          </button>
         </div>
       </div>
-      <div class="directions">
-        <a class="depart" href="/avaliacao-facial/"
-          ><span><strong>Avaliação facial</strong>Quero entender o que mudou no meu rosto.</span
-          ><svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="1.5"
-          >
-            <path d="M3 12h17m-7-7 7 7-7 7" /></svg></a
-        ><a class="depart" href="/blefaroplastia/"
-          ><span><strong>Blefaroplastia</strong>Pele nas pálpebras ou bolsas abaixo dos olhos.</span
-          ><svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="1.5"
-          >
-            <path d="M3 12h17m-7-7 7 7-7 7" /></svg></a
-        ><a class="depart" href="/lifting-facial/"
-          ><span><strong>Lifting facial</strong>Mudanças no contorno da mandíbula e do pescoço.</span
-          ><svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="1.5"
-          >
-            <path d="M3 12h17m-7-7 7 7-7 7" /></svg
-        ></a>
-        <details>
-          <summary>
-            Outras áreas da face
-            <svg
-              aria-hidden="true"
+    </section>
+    <span class="legacy-anchor" id="resultados"></span>
+    <section id="face" class="forest space">
+      <div class="wrap duo">
+        <div>
+          <div class="eyebrow">Cirurgia da face</div>
+          <h2>O que você gostaria <em>de preservar?</em></h2>
+          <p>
+            Você pode querer mudar o contorno do rosto e gostar do volume das bochechas. Ou se incomodar
+            com as pálpebras e querer manter o desenho dos olhos.
+          </p>
+          <p>Essas escolhas fazem parte da conversa com a Amanda.</p>
+          <a class="textlink" href="/avaliacao-facial/"
+            >Conhecer a avaliação facial<svg
+              width="15"
+              height="15"
               viewBox="0 0 24 24"
-              width="18"
-              height="18"
               fill="none"
               stroke="currentColor"
+              stroke-width="1.6"
               stroke-linecap="round"
               stroke-linejoin="round"
-              stroke-width="1.5"
+              aria-hidden="true"
             >
-              <path d="M4 12h16M12 4v16" />
-            </svg>
-          </summary>
-          <div class="subareas answer">
-            <a class="line" href="/lifting-cervical/" target="_blank" rel="noreferrer noopener"
-              >Pescoço
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
+              <path d="M5 19 19 5M5 5h14v14" /></svg
+          ></a>
+        </div>
+        <div class="paths">
+          <a class="row" href="/blefaroplastia/"
+            ><span
+              ><strong>Blefaroplastia</strong
+              ><small>O que mudaria se eu operasse só as pálpebras?</small></span
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+          ><a class="row" href="/lifting-facial/"
+            ><span
+              ><strong>Lifting facial</strong
+              ><small>Como cuidar do contorno e manter minha expressão?</small></span
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+          ><a class="row" href="/lifting-cervical/"
+            ><span
+              ><strong>Lifting cervical</strong
+              ><small>Quando faz sentido avaliar o pescoço também?</small></span
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12h17m-6-6 6 6-6 6" /></svg
+          ></a>
+          <div class="minilinks">
+            <a class="textlink" href="/lipo-de-papada/"
+              >Papada<svg
                 width="15"
                 height="15"
+                viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
+                stroke-width="1.6"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                stroke-width="1.5"
-              >
-                <path d="M5 19 18 6M6 6h12v12" /></svg></a
-            ><a class="line" href="/lipo-de-papada/" target="_blank" rel="noreferrer noopener"
-              >Papada
-              <svg
                 aria-hidden="true"
-                viewBox="0 0 24 24"
+              >
+                <path d="M5 19 19 5M5 5h14v14" /></svg></a
+            ><a class="textlink" href="/otoplastia/"
+              >Orelhas<svg
                 width="15"
                 height="15"
+                viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
+                stroke-width="1.6"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                stroke-width="1.5"
-              >
-                <path d="M5 19 18 6M6 6h12v12" /></svg></a
-            ><a class="line" href="/otoplastia/" target="_blank" rel="noreferrer noopener"
-              >Orelhas
-              <svg
                 aria-hidden="true"
-                viewBox="0 0 24 24"
+              >
+                <path d="M5 19 19 5M5 5h14v14" /></svg></a
+            ><a class="textlink" href="/lip-lifting/"
+              >Lábios<svg
                 width="15"
                 height="15"
+                viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
+                stroke-width="1.6"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                stroke-width="1.5"
-              >
-                <path d="M5 19 18 6M6 6h12v12" /></svg></a
-            ><a class="line" href="/lip-lifting/" target="_blank" rel="noreferrer noopener"
-              >Lábios
-              <svg
                 aria-hidden="true"
-                viewBox="0 0 24 24"
+              >
+                <path d="M5 19 19 5M5 5h14v14" /></svg></a
+            ><a class="textlink" href="/injetaveis/"
+              >Injetáveis<svg
                 width="15"
                 height="15"
+                viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
+                stroke-width="1.6"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                stroke-width="1.5"
+                aria-hidden="true"
               >
-                <path d="M5 19 18 6M6 6h12v12" /></svg
+                <path d="M5 19 19 5M5 5h14v14" /></svg
             ></a>
           </div>
-        </details>
-      </div>
-    </section>
-<span class="legacy-anchor" id="seguranca-integrada"></span>
-    <section class="space wrap" id="equipe">
-      <div class="duo start">
-        <div>
-          <span class="eyebrow">Segurança e acompanhamento</span>
-          <h2>Quem acompanha <em>a cirurgia?</em></h2>
-        </div>
-        <div>
-          <p>
-            A Dra. Amanda faz a avaliação, opera e acompanha os retornos. Antes de decidir, vocês conversam
-            sobre seu histórico de saúde, os riscos, a escolha do hospital e o que será preciso organizar em
-            casa.
-          </p>
-          <p>
-            O preparo envolve a equipe de anestesia e, conforme a indicação, a cardiologia da LIV. Após a
-            cirurgia, você recebe orientações e um canal para tirar dúvidas com a equipe.
-          </p>
-          <a
-            class="line"
-            href="/conteudos/seguranca-cirurgia-plastica/"
-            target="_blank"
-            rel="noreferrer noopener"
-            >Cuidados antes da cirurgia
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              width="15"
-              height="15"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1.5"
-            >
-              <path d="M5 19 18 6M6 6h12v12" /></svg
-          ></a>
         </div>
       </div>
-      <!-- cardiology -->
-
     </section>
-    <section class="guide-links">
-      <div class="wrap">
-        <h3>Como comparar orçamentos?</h3>
-        <a class="line" href="/conteudos/quanto-custa-blefaroplastia-sao-paulo/"
-          >Valores da blefaroplastia
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="1.5"
-          >
-            <path d="M3 12h17m-7-7 7 7-7 7" /></svg></a
-        ><a class="line" href="/conteudos/quanto-custa-lifting-facial-sao-paulo/"
-          >Valores do lifting
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="1.5"
-          >
-            <path d="M3 12h17m-7-7 7 7-7 7" /></svg
-        ></a>
-      </div>
-    </section>
-    <span class="legacy-anchor" id="clinica-liv"></span><span class="legacy-anchor" id="faq"></span>
-    <section class="space wrap duo" id="consulta">
-      <div>
-        <span class="eyebrow">Pinheiros · São Paulo</span>
-        <h2>Clínica LIV <em>Faria Lima</em></h2>
+    <span class="legacy-anchor" id="demais"></span>
+    <section class="wrap space splitAreas" aria-label="Mamas e corpo">
+      <article id="mamas">
+        <div class="eyebrow">Cirurgias de mama</div>
+        <h2>Forma, volume <em>ou peso?</em></h2>
         <p>
-          A consulta com a Dra. Amanda custa <b>R$ 500</b>. Se houver indicação de cirurgia, a equipe prepara
-          o orçamento e explica quais despesas estão incluídas. Você pode decidir depois.
+          Você gostaria de levantar as mamas, recuperar volume ou aliviar o desconforto? Na consulta, a
+          Amanda explica as opções, as cicatrizes e o que muda na recuperação.
         </p>
-        <p>Rua Pais Leme, 215, conjunto 710<br />Pinheiros, São Paulo · Atendimento particular</p>
-        <a
-          class="btn primary"
-          data-chat="agenda"
-          data-track="whatsapp"
-          data-procedure="home"
-          data-cta-location="final"
-          data-prefill-intent="consultation"
-          href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20saber%20quais%20hor%C3%A1rios%20est%C3%A3o%20dispon%C3%ADveis%20para%20uma%20consulta%20com%20a%20Dra.%20Amanda."
-          ><svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="1.5"
-          >
-            <path d="M4 17a10 10 0 1 1 3 3l-5 1.5Z" />
-            <path
-              stroke="none"
-              fill="currentColor"
-              d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7-.9-.5-1.4-.8-1.8-.2l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
-            />
-          </svg>
-          Pedir horários</a
-        >
-        <div class="social">
-          <a
-            class="line"
-            href="https://maps.app.goo.gl/yDFBmbcn5oDpHSM46"
-            target="_blank"
-            rel="noreferrer noopener"
-            >Como chegar
-            <svg
-              aria-hidden="true"
+        <div class="paths">
+          <a class="row" href="/mastopexia/"
+            ><span
+              ><strong>Mastopexia</strong><small>Preciso de prótese para levantar as mamas?</small></span
+            ><svg
+              width="21"
+              height="21"
               viewBox="0 0 24 24"
-              width="15"
-              height="15"
               fill="none"
               stroke="currentColor"
+              stroke-width="1.6"
               stroke-linecap="round"
               stroke-linejoin="round"
-              stroke-width="1.5"
-            >
-              <path d="M5 19 18 6M6 6h12v12" /></svg></a
-          ><a
-            class="line"
-            href="https://share.google/GGGUczihC6EOlCO4E"
-            target="_blank"
-            rel="noreferrer noopener"
-            >Avaliações no Google
-            <svg
               aria-hidden="true"
+            >
+              <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+          ><a class="row" href="/protese-de-mama/"
+            ><span><strong>Prótese de mama</strong><small>Como escolher o volume?</small></span
+            ><svg
+              width="21"
+              height="21"
               viewBox="0 0 24 24"
-              width="15"
-              height="15"
               fill="none"
               stroke="currentColor"
+              stroke-width="1.6"
               stroke-linecap="round"
               stroke-linejoin="round"
-              stroke-width="1.5"
+              aria-hidden="true"
             >
-              <path d="M5 19 18 6M6 6h12v12" /></svg
+              <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+          ><a class="row" href="/mamoplastia-redutora/"
+            ><span
+              ><strong>Redução de mamas</strong
+              ><small>O peso das mamas atrapalha minha rotina.</small></span
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12h17m-6-6 6 6-6 6" /></svg
           ></a>
         </div>
-      </div>
-      <div>
-        <img
-          width="1400"
-          height="1050"
-          class="clinic"
-          src="/campanhas/assets/clinica-liv-faria-lima.webp"
-          alt="Recepção da Clínica LIV em Pinheiros"
-          loading="lazy"
-        /><button data-film="clinica" class="film">
-          <span
+        <a class="textlink" href="/mama/"
+          >Comparar as cirurgias de mama<svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 19 19 5M5 5h14v14" /></svg
+        ></a>
+      </article>
+      <article id="corpo">
+        <div class="eyebrow">Contorno corporal</div>
+        <h2>O que mudou <em>no seu corpo?</em></h2>
+        <p>
+          Depois de uma gestação ou do emagrecimento, pode ser difícil explicar o que mudou. Você pode
+          começar contando como se sente ao vestir uma roupa ou praticar uma atividade.
+        </p>
+        <div class="paths">
+          <a class="row" href="/abdominoplastia/"
+            ><span><strong>Abdominoplastia</strong><small>O que fazer com a pele que sobrou?</small></span
             ><svg
-              aria-hidden="true"
+              width="21"
+              height="21"
               viewBox="0 0 24 24"
-              width="18"
-              height="18"
               fill="none"
               stroke="currentColor"
+              stroke-width="1.6"
               stroke-linecap="round"
               stroke-linejoin="round"
-              stroke-width="1.5"
+              aria-hidden="true"
             >
-              <path fill="currentColor" stroke="none" d="M7 4v16l13-8z" /></svg></span
-          >Conheça a clínica em vídeo
-        </button>
+              <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+          ><a class="row" href="/lipoaspiracao/"
+            ><span
+              ><strong>Lipoaspiração</strong
+              ><small>A lipo pode mudar o contorno que me incomoda?</small></span
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+          ><a class="row" href="/pos-bariatrica/"
+            ><span><strong>Depois do emagrecimento</strong><small>Por qual região começar?</small></span
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12h17m-6-6 6 6-6 6" /></svg
+          ></a>
+        </div>
+        <a class="textlink" href="/contorno-corporal/"
+          >Conhecer as opções para o corpo<svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 19 19 5M5 5h14v14" /></svg
+        ></a>
+      </article>
+    </section>
+    <div class="nudge">
+      <div class="wrap">
+        <div>
+          <h3>Ainda em dúvida?</h3>
+          <p>Você pode conversar com a equipe sem ter escolhido uma cirurgia.</p>
+        </div>
+        <div class="buttons">
+          <a class="textlink" href="/procedimentos/"
+            >Todos os procedimentos<svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 19 19 5M5 5h14v14" /></svg></a
+          ><a
+            class="btn outline"
+            data-chat="equipe"
+            data-track="whatsapp"
+            data-procedure="home"
+            data-cta-location="content"
+            data-prefill-intent="consultation"
+            href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20uma%20d%C3%BAvida%20com%20a%20equipe%20sobre%20a%20primeira%20consulta%20com%20a%20Dra.%20Amanda."
+            ><svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 17a10 10 0 1 1 3 3l-5 1.5Z" />
+              <path
+                stroke="none"
+                fill="currentColor"
+                d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7l-1.7-.8c-.5-.2-.8-.1-1.2.4l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
+              /></svg
+            >Tirar uma dúvida</a
+          >
+        </div>
+      </div>
+    </div>
+    <span class="legacy-anchor" id="seguranca-integrada"></span><!-- acompanhamento -->
+    <section class="feedback wrap" aria-label="Avaliações públicas">
+      <div class="eyebrow">Experiência de quem consultou</div>
+      <h2>Como é ser atendida <em>pela Amanda?</em></h2>
+      <p>
+        Nas avaliações públicas, pacientes falam sobre a clareza das explicações, o cuidado ao discutir as
+        opções e a atenção nos retornos.
+      </p>
+      <a
+        class="textlink"
+        href="https://share.google/GGGUczihC6EOlCO4E"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Abrir em nova aba"
+        >Ler avaliações no Google<svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 19 19 5M5 5h14v14" /></svg
+      ></a>
+    </section>
+    <span class="legacy-anchor" id="faq"></span><!-- consulta --><span
+      class="legacy-anchor"
+      id="clinica-liv"
+    ></span>
+    <section class="clinic soft space" id="clinica">
+      <div class="wrap duo">
+        <figure class="venue">
+          <img
+            src="/campanhas/assets/clinica-liv-faria-lima.webp"
+            alt="Recepção da Clínica LIV Faria Lima"
+            width="1400"
+            height="1050"
+            loading="lazy"
+            decoding="async"
+          /><button class="film" data-film="clinica">
+            <span class="playball"
+              ><svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path stroke="none" fill="currentColor" d="M7 4v16l13-8z" /></svg></span
+            >Conheça a clínica em vídeo
+          </button>
+        </figure>
+        <div>
+          <div class="eyebrow">Pinheiros · São Paulo</div>
+          <h2>Clínica LIV <em>Faria Lima</em></h2>
+          <p>Rua Pais Leme, 215, conjunto 710<br />Pinheiros, São Paulo · SP</p>
+          <p>Atendimento particular com hora marcada.</p>
+          <div class="buttons">
+            <a
+              class="btn primary"
+              data-chat="agenda"
+              data-track="whatsapp"
+              data-procedure="home"
+              data-cta-location="final_cta"
+              data-prefill-intent="consultation"
+              href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20saber%20quais%20hor%C3%A1rios%20est%C3%A3o%20dispon%C3%ADveis%20para%20uma%20consulta%20com%20a%20Dra.%20Amanda."
+              ><svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 17a10 10 0 1 1 3 3l-5 1.5Z" />
+                <path
+                  stroke="none"
+                  fill="currentColor"
+                  d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7l-1.7-.8c-.5-.2-.8-.1-1.2.4l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
+                /></svg
+              >Pedir horários</a
+            ><a
+              class="textlink"
+              href="https://maps.app.goo.gl/yDFBmbcn5oDpHSM46"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Abrir em nova aba"
+              >Como chegar<svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 19 19 5M5 5h14v14" /></svg
+            ></a>
+          </div>
+        </div>
       </div>
     </section>
   </main>
-  <!-- footer -->
-
-  <aside id="contactbar" class="dock" aria-label="Contato com a equipe" hidden>
-    <div class="wrap">
-      <a
-        class="btn outline"
-        data-chat="equipe"
-        data-track="whatsapp"
-        data-procedure="home"
-        data-cta-location="sticky_question"
-        data-prefill-intent="consultation"
-        href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20uma%20d%C3%BAvida%20com%20a%20equipe%20sobre%20a%20primeira%20consulta%20com%20a%20Dra.%20Amanda."
-        >Tirar uma dúvida</a
-      ><a
-        class="btn primary"
-        data-chat="agenda"
-        data-track="whatsapp"
-        data-procedure="home"
-        data-cta-location="sticky"
-        data-prefill-intent="consultation"
-        href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20saber%20quais%20hor%C3%A1rios%20est%C3%A3o%20dispon%C3%ADveis%20para%20uma%20consulta%20com%20a%20Dra.%20Amanda."
-        >Pedir horários</a
-      >
-    </div>
-  </aside>
-  <dialog id="movie">
-    <button class="close" aria-label="Fechar vídeo">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        width="18"
-        height="18"
-        fill="none"
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="1.5"
-      >
-        <path d="M4 4l16 16M20 4 4 20" />
-      </svg></button
-    ><video
-      poster="/campanhas/assets/amanda-apresentacao-poster.jpg"
-      width="720"
-      height="1224"
-      controls
-      playsinline
-      preload="none"
-      aria-label="A Dra. Amanda explica"
-    ></video>
-  </dialog>
+  <!-- rodape-institucional -->
 </body>

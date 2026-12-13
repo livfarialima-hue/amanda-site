@@ -20,7 +20,7 @@ test("O pacote padrão e a prévia geram as mesmas sete páginas sem incluir mat
   assert.equal(output, path.join(root, "tmp", "face-jornadas"));
   const { files } = planStaticArtifact({ root });
   const entries = planSiteOutput(root, files);
-  assert.equal(entries.size, files.length + 8);
+  assert.equal(entries.size, files.length + 9);
   for (const file of entries.keys())
     assert.doesNotMatch(file, /^(?:scripts|tmp|ops)\/|\.inc$|\.test\.mjs$/);
   for (const [route, html] of Object.entries(pages)) {
@@ -143,4 +143,46 @@ test("the seven openings use the reviewed copy and keep review-only tools privat
   assert.match(pages[routes.amanda], /É ela quem faz a avaliação/);
   assert.match(pages[routes.inicio], /Escolha por interesse/);
   assert.match(pages[routes.avaliacao], /inclusive a de esperar/);
+});
+
+test("Início e perfil oferecem caminhos por região e preservam o motivo do contato", () => {
+  for (const [name, route] of Object.entries(routes)) {
+    const html = pages[route];
+    const institutional = name === "inicio" || name === "amanda";
+    assert.equal(html.includes('/campanhas/face/institucional.css'), institutional);
+    assert.equal(html.includes('/campanhas/face/face.css'), !institutional);
+    if (!institutional) continue;
+
+    const areas = html.match(/<nav id="areas"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+    assert.ok(areas);
+    for (const path of ["/avaliacao-facial/", "/mama/", "/contorno-corporal/", "/procedimentos/"])
+      assert.ok(areas.includes('href="' + path + '"'), route + " → " + path);
+    if (name === "inicio") {
+      assert.match(html, /<h1>Cirurgia plástica\s*<em>Face, mamas e corpo<\/em>/);
+      assert.ok(html.indexOf(areas) < html.indexOf('id="medica"'));
+      assert.ok(html.includes('href="/dra-amanda-schroeder/"'));
+    } else {
+      assert.match(html, /<h1>Dra. Amanda\s*<em>Schroeder<\/em>/);
+      assert.match(html, /face,\s+das mamas e do contorno corporal/);
+      for (const id of ["formacao", "planejamento", "pesquisa"]) assert.ok(ids(html).includes(id));
+    }
+    for (const film of ["amanda", "clinica"])
+      assert.equal(html.split('data-film="' + film + '"').length, 2);
+    assert.match(html, /id="menubtn"\s+class="menutog"/);
+    assert.match(html, /id="contactbar" class="dock" hidden/);
+    assert.doesNotMatch(html, /@@|data-choice=|data-chat="(?:custos|duvida)"|data:image|id="modal"/);
+    const contacts = [...html.matchAll(/<a\s[^>]*data-chat="([^"]+)"[^>]*data-cta-location="([^"]+)"[^>]*href="([^"]+)"[^>]*>/g)];
+    assert.equal(contacts.length, html.match(/data-chat=/g).length);
+    const locations = contacts.map(([, , location]) => location);
+    for (const location of ["header", "hero", "final", "consultation", "price_explanation", "final_cta", "sticky", "sticky_question"])
+      assert.ok(locations.includes(location), location);
+    for (const [, chat, location, url] of contacts) {
+      const message = new URL(url).searchParams.get("text");
+      const agenda = ["hero", "final", "final_cta", "sticky"].includes(location);
+      assert.equal(chat, agenda ? "agenda" : "equipe");
+      assert.match(message, /Dra\. Amanda/);
+      assert.match(message, agenda ? /horários/ : location === "price_explanation" ? /orçamento/ : /dúvida/);
+      assert.doesNotMatch(message, /lifting|blefaroplastia|facial|GCLID|Ref\./i);
+    }
+  }
 });

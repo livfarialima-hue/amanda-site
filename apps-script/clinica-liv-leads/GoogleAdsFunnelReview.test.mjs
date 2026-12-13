@@ -406,9 +406,11 @@ test("aceite de avançar, pedido de agenda e horários concretos são sinais ind
 test("as sete páginas de face separam as escolhas no agregado sem enviar o texto", async () => {
   const { render, routes } = await import("../../scripts/face/render.mjs");
   const resolve = load("resolverDimensoesRotasGoogleAds_");
-  let buttons = 0;
+  const buttonCounts = { inicio: 10, amanda: 9, avaliacao: 7, blefaroplastia: 7,
+    "lifting-facial": 7, "preco-blefaroplastia": 8, "preco-lifting": 8 };
   for (const [page, landingRoute] of Object.entries(routes)) {
     const html = render(page);
+    let buttons = 0;
     const intents = new Map();
     for (const [tag, id] of html.matchAll(/<a\s+[^>]*data-chat="([^"]+)"[^>]*>/g)) {
       const ctaLocation = tag.match(/data-cta-location="([^"]+)"/)[1];
@@ -419,6 +421,12 @@ test("as sete páginas de face separam as escolhas no agregado sem enviar o text
       assert.equal(intents.get(ctaLocation) ?? id, id, page + " " + ctaLocation);
       intents.set(ctaLocation, id);
       buttons++;
+    }
+    assert.equal(buttons, buttonCounts[page], page);
+    if (page === "inicio" || page === "amanda") {
+      assert.equal(intents.get("consultation"), "equipe");
+      assert.equal(intents.get("price_explanation"), "equipe");
+      assert.equal(intents.get("final_cta"), "agenda");
     }
     assert.equal(intents.get("sticky"), "agenda");
     if (page.startsWith("preco-")) {
@@ -432,5 +440,4 @@ test("as sete páginas de face separam as escolhas no agregado sem enviar o text
     }
     if (page === "avaliacao") assert.equal(intents.get("second_opinion"), "opiniao");
   }
-  assert.equal(buttons, 49);
 });

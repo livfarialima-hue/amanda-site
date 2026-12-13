@@ -18,7 +18,7 @@ const sharedScripts = [
   "conversion-tracking",
 ];
 
-function headFor(current) {
+function headFor(current, stylesheet) {
   const head = current.split("</head>")[0];
   if (!head.includes('rel="canonical"')) throw Error("Página sem URL canônica");
   return (
@@ -48,7 +48,7 @@ function headFor(current) {
         },
       )
       .trimEnd() +
-    '\n  <link rel="stylesheet" href="/campanhas/face/face.css">\n</head>\n'
+    '\n  <link rel="stylesheet" href="/campanhas/face/' + stylesheet + '.css">\n</head>\n'
   );
 }
 
@@ -68,9 +68,11 @@ export function render(name, root = siteRoot) {
       ? tag[0].replace(/\.js\?v=[^"]+/, ".js?v=20261212-face")
       : tag[0];
   });
+  const institutional = name === "inicio" || name === "amanda";
   const body = read(name + ".inc")
-    .replace("<!-- cardiology -->", read("cardiologia.inc"))
-    .replace("<!-- footer -->", read("rodape.inc"))
+    .replace(/<!-- (acompanhamento|consulta|rodape-institucional) -->/g, (_, part) => read(part + ".inc"))
+    .replace("<!-- cardiology -->", () => read("cardiologia.inc"))
+    .replace("<!-- footer -->", () => read("rodape.inc"))
     .replace(
       "</body>",
       [
@@ -79,12 +81,13 @@ export function render(name, root = siteRoot) {
         "</body>",
       ].join("\n"),
     );
-  return headFor(current) + body + "</html>\n";
+  return headFor(current, institutional ? "institucional" : "face") + body + "</html>\n";
 }
 
 // Explicit public files only. Templates, source code and local reviews stay private.
 const assets = [
   "face.css",
+  "institucional.css",
   "face.js",
   "assets/daniel-added-acc.jpg",
   "assets/dm-sans-latin-wght-normal.woff2",
