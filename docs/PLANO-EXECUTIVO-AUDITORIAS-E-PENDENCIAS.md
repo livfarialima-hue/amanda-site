@@ -1,5 +1,15 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Conversão da Amanda, primeira etapa publicada · 13/12/2026
+
+O Apps Script v186 passou a reconhecer AG_CERVICOPLASTIA no grupo AG_LIFTING_CERVICAL. Os conflitos reais e as origens desconhecidas continuam separados. Na simulação, 6 das 6 oportunidades tiveram o grupo identificado, ante 4 na versão anterior. O total permaneceu igual. Conferidos os 30 arquivos, os 22 testes da cópia da v186 e a resposta do serviço ativo. Aguardar o próximo ciclo automático dos agregados. Nenhum envio ou recálculo manual.
+
+A Bruna acrescenta “Incluir o pescoço pode mudar o valor.” na primeira resposta a duas aberturas específicas sobre preço de lifting facial, sem histórico. As faixas de preço, a retomada anterior e as regras de agendamento foram preservadas. Netlify 6b1ee53b8e6db6605c8bde4d em produção, commit 398b37e1. O serviço respondeu ativo com assinatura e integração configuradas. Nove testes direcionados passaram em simulação. Sem envio real, reserva ou teste pago de IA.
+
+O link da conta “Resultados de Cirurgias” passou a “Áreas de atuação” e leva a /procedimentos/. Ativo e em análise no Google na conferência. Na campanha S_BR_SP_BLEFAROPLASTIA, “Custos da blefaroplastia” ficou elegível e o segundo link de preço foi pausado. Os dois destinos retornaram HTTP 200. Orçamento de R$ 23 por dia da campanha, lances e anúncios responsivos preservados. As demais propostas ficaram para a segunda rodada.
+
+As 12 páginas e 23 recursos públicos conferem com a versão aprovada. Conferir a revisão do Google e, em 24 h, 48 h e 7 dias, acompanhar conversas espontâneas, continuidade após o preço e agendamentos confirmados, separando cliques de contatos. Não atribuir novos resultados ao histórico dos IDs editados.
+
 ## Mamas, contorno corporal, guias de custos e procedimentos · 13/12/2026
 
 Site 4c968a95 publicado e verificado no domínio da Dra. Amanda. Netlify 6b1ed6f004720fc245b75a21. As 12 páginas geradas e 23 recursos conferidos coincidiram com a versão aprovada. Chrome em 390 e 1366 px, com 288 verificações de contato nas cinco páginas. Testes sem envio ao WhatsApp e sem confirmar a resposta da Bruna ao vivo. A versão 185 do Apps Script reconhece /mama/, /contorno-corporal/ e /procedimentos/ no relatório de conversão. A publicação de 13/12/2026 preservou o endereço da integração. Os 30 arquivos foram conferidos. A consulta de saúde retornou sucesso. Passaram os 201 testes de regressão selecionados e os 21 testes sobre a cópia da versão publicada, incluindo a simulação de três rotas reconhecidas e uma desconhecida. Nenhuma rotina de envio ou atualização da planilha foi acionada manualmente. Conferir a próxima atualização automática dos agregados e a origem dos contatos reais. Uma página sem contatos pode não aparecer no período.

@@ -1,5 +1,17 @@
 # Norte estratégico de aquisição e conversão
 
+## Primeira etapa de conversão da Amanda · 13/12/2026
+
+O link da conta “Resultados de Cirurgias” passou a “Áreas de atuação” e leva a /procedimentos/. Ativo e em análise no Google na conferência. Na campanha S_BR_SP_BLEFAROPLASTIA, “Custos da blefaroplastia” ficou elegível e o segundo link de preço foi pausado. Os dois destinos retornaram HTTP 200. Orçamento de R$ 23 por dia da campanha, lances e anúncios responsivos preservados. As demais propostas ficaram para a segunda rodada.
+
+Conta, ID 420523440538. Antes, “Resultados de Cirurgias”, “Veja casos e suas diferenças” e “Resultados variam em cada caso” levavam a /#resultados. Agora, “Áreas de atuação”, “Face, mamas e contorno corporal” e “Explore os procedimentos” levam a /procedimentos/. O objetivo é alinhar a expectativa ao conteúdo de destino.
+
+Campanha 24023869904. O ID 420451303875 passou de “Preço da Blefaroplastia”, “Como o orçamento é formado” e “Veja etapas e avaliação” para “Custos da blefaroplastia”, “Veja o que muda o orçamento” e “Peça uma referência à equipe”. A associação 420499056213 com “Preço da Blefaroplastia”, “Entenda o que compõe o valor” e “Orçamento após avaliação” ficou pausada. Ambos mantêm /conteudos/quanto-custa-blefaroplastia-sao-paulo/. O objetivo é evitar a duplicidade de texto e esclarecer o próximo passo.
+
+Conferir a revisão do Google e, em 24 h, 48 h e 7 dias, acompanhar conversas espontâneas, continuidade após o preço e agendamentos confirmados, separando cliques de contatos. Não atribuir novos resultados ao histórico dos IDs editados.
+
+Para reverter, restaurar os campos anteriores nos mesmos IDs e reativar a associação pausada.
+
 ## Decisão de 10/11/2026 — referência de blefaroplastia no WhatsApp, publicada
 
 Daniel solicitou extensão da política privada de resposta a preço, com base em resposta humana que descreveu o procedimento superior e inferior em conjunto. Referência global: R$ 10 mil a R$ 18 mil, exclusivamente em resposta a pedido de preço elegível no WhatsApp; publicada no pacote 2026-11-10.3. Não anunciar essa faixa em página, criativo ou anúncio, nem atribuí-la a pálpebra isolada, revisão ou combinação. Orçamento individual após avaliação. Sem mudança de campanha, qualificação ou atribuição.

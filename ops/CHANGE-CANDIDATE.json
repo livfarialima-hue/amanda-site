@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "changeId": "LIV-CONVERSAO-AMANDA-1312",
-  "title": "Reconhecimento da cervicoplastia no relatório e piloto local de continuidade depois do preço do lifting",
-  "status": "tested_local",
+  "title": "Primeira etapa de conversão da Amanda publicada e verificada",
+  "status": "published_verified",
   "baseCommit": "6be80e6725a0ee874a6fe6d87fd4523ee8e710ab",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,12 +12,17 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json",
+      "campanhas/NORTE-ESTRATEGICO-GOOGLE-ADS.md",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
       "netlify/functions/lib/face-contact.integration.test.mjs",
       "netlify/functions/lib/surgical-price-review.mjs",
       "netlify/functions/lib/surgical-price-review.test.mjs",
@@ -29,12 +34,14 @@
       "patient-journey-funnel-followups",
       "google-ads-acquisition-conversion",
       "website-conversation-continuity",
-      "face-local"
+      "face-local",
+      "site-editorial-copy"
     ]
   },
   "impact": {
     "consumers": [
       "AGENTS.md",
+      "abdominoplastia/index.html",
       "apps-script/clinica-liv-leads/CentralAtendimento.gs",
       "apps-script/clinica-liv-leads/Code.gs",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
@@ -46,26 +53,63 @@
       "apps-script/clinica-liv-leads/Retomadas.gs",
       "avaliacao-facial/index.html",
       "blefaroplastia/index.html",
+      "braquioplastia/index.html",
+      "campanhas/article-conversion.js",
       "campanhas/conversion-tracking.js",
       "campanhas/cost-guides.test.mjs",
+      "campanhas/cta-runtime.test.mjs",
+      "campanhas/landing-behavior.js",
       "campanhas/lifting-price-page.test.mjs",
+      "campanhas/procedure-terra-fixes.js",
+      "campanhas/secondary-conversion.js",
+      "campanhas/site-enhancements.js",
       "campanhas/tracking-loader.js",
+      "conteudos/blefaroplastia-quando-faz-sentido/index.html",
+      "conteudos/botox-preenchimento-bioestimulador/index.html",
+      "conteudos/cicatrizes-cirurgia-de-mama/index.html",
+      "conteudos/cirurgia-plastica-apos-emagrecimento/index.html",
+      "conteudos/como-escolher-cirurgiao-plastico/index.html",
+      "conteudos/como-escolher-protese-de-mama/index.html",
+      "conteudos/como-se-preparar-cirurgia-plastica/index.html",
+      "conteudos/consulta-cirurgia-plastica/index.html",
+      "conteudos/cuidados-cicatrizacao-cirurgia/index.html",
       "conteudos/index.html",
+      "conteudos/lifting-facial-ou-injetaveis/index.html",
       "conteudos/lip-lifting-ou-preenchimento-labial/index.html",
+      "conteudos/lipoaspiracao-ou-abdominoplastia/index.html",
+      "conteudos/lipoenxertia-facial/index.html",
+      "conteudos/mastopexia-com-ou-sem-protese/index.html",
+      "conteudos/minilifting-lifting-facial-deep-plane/index.html",
+      "conteudos/naturalidade-envelhecimento/index.html",
+      "conteudos/otomodelacao-ou-otoplastia/index.html",
+      "conteudos/papada-contorno-cervical/index.html",
       "conteudos/quanto-custa-blefaroplastia-sao-paulo/index.html",
       "conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo/index.html",
       "conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo/index.html",
       "conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/index.html",
       "conteudos/quanto-custa-lifting-cervical-sao-paulo/index.html",
       "conteudos/quanto-custa-lifting-facial-sao-paulo/index.html",
+      "conteudos/recuperacao-blefaroplastia/index.html",
+      "conteudos/recuperacao-lifting-cervical/index.html",
+      "conteudos/recuperacao-lifting-facial/index.html",
+      "conteudos/seguranca-cirurgia-plastica/index.html",
+      "contorno-corporal/index.html",
       "docs/ARQUITETURA-JORNADA-PACIENTE.md",
       "docs/GOVERNANCA-OPERACIONAL-LOCAL-E-DRIVE.md",
       "dra-amanda-schroeder/index.html",
       "google-ads-scripts/google-ads-search-review-email.js",
       "index.html",
+      "injetaveis/index.html",
       "lifting-cervical/index.html",
       "lifting-facial/index.html",
+      "lip-lifting/index.html",
       "lipo-de-papada/index.html",
+      "lipoaspiracao/index.html",
+      "mama/index.html",
+      "mama/mama.js",
+      "mamoplastia-redutora/index.html",
+      "mastopexia-com-protese/index.html",
+      "mastopexia/index.html",
       "netlify/functions/appointment-review.mjs",
       "netlify/functions/classify-leads-background.mjs",
       "netlify/functions/classify-leads.mjs",
@@ -99,14 +143,19 @@
       "netlify/functions/lib/whatsapp-automation.mjs",
       "netlify/functions/scheduled-followup.mjs",
       "netlify/functions/ycloud-webhook.mjs",
+      "ninfoplastia/index.html",
       "otoplastia-adulto/index.html",
       "otoplastia-infantil/index.html",
+      "otoplastia/index.html",
+      "pos-bariatrica/index.html",
+      "procedimentos/index.html",
+      "protese-de-mama/index.html",
       "scripts/build-static-site.mjs",
       "scripts/run-tests.mjs",
       "scripts/static-site-artifact.mjs"
     ],
     "preservedInvariants": [
-      "Sem envio, agendamento, precificação nova, classificação automática por clique ou alteração de mídia.",
+      "Testes sem envio, agendamento, preço novo ou classificação automática por clique. Na mídia, somente dois links editados e uma associação duplicada pausada.",
       "Preservar atribuições desconhecidas e conflitantes, histórico, regras de escopo, preferência, recusa, revisão humana e opt-out."
     ],
     "liveReadOnlyPreflight": [
@@ -137,6 +186,11 @@
       },
       {
         "contract": "face-local",
+        "system": "Site, Bruna, Apps Script, relatório e Google Ads",
+        "reference": "13/12/2026. Git 6be80e67. Netlify ativo 6b1ed6f004720fc245b75a21. IDs conferidos, v185 ativa. Agregados de 13/12 com duas rotas cervicais sem grupo reconhecido em 30 dias. Recursos de Ads consultados em leitura. Sem teste com paciente ou inferência paga."
+      },
+      {
+        "contract": "site-editorial-copy",
         "system": "Site, Bruna, Apps Script, relatório e Google Ads",
         "reference": "13/12/2026. Git 6be80e67. Netlify ativo 6b1ed6f004720fc245b75a21. IDs conferidos, v185 ativa. Agregados de 13/12 com duas rotas cervicais sem grupo reconhecido em 30 dias. Recursos de Ads consultados em leitura. Sem teste com paciente ou inferência paga."
       }
@@ -199,20 +253,45 @@
       "node scripts/face/build.mjs",
       "node --test campanhas/site-whatsapp-attribution.test.mjs",
       "node --check scripts/face/face.js",
-      "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs"
+      "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
+      "node --test campanhas/site-communication.test.mjs",
+      "node --test campanhas/cta-runtime.test.mjs"
     ],
     "comparison": "Suíte geral com 2993 testes aprovados. Recorte de 2147 testes nos 81 arquivos exigidos pelos contratos também aprovado. Compilação, verificação do site e arquitetura locais concluídas. Em simulação de 6 oportunidades da campanha cervical, passou de 4 para 6 grupos identificados, mantendo o total. Nenhuma linha real alterada.",
-    "simulation": "No levantamento local, a mensagem antiga de preço integra um piloto de retomadas com verificação literal. Ela permaneceu intacta e seus 53 testes direcionados passaram. Só duas aberturas exatas do lifting facial sem histórico recebem a frase sobre o pescoço. Sem mexer no veto humano, escopo da faixa ou limite de perguntas. As respostas da IA, entrega e agenda foram simuladas. A simulação de aceite demonstrou oferta de horários sem reserva. Nenhum anúncio foi modificado."
+    "simulation": "No levantamento local, a mensagem antiga de preço integra um piloto de retomadas com verificação literal. Ela permaneceu intacta e seus 53 testes direcionados passaram. Só duas aberturas exatas do lifting facial sem histórico recebem a frase sobre o pescoço. Sem mexer no veto humano, escopo da faixa ou limite de perguntas. As respostas da IA, entrega e agenda foram simuladas. A simulação de aceite demonstrou oferta de horários sem reserva. Nenhum anúncio foi modificado na simulação."
   },
   "externalChecksPending": [
-    "Aguardar avaliação de Daniel. Separar liberações do relatório e da Bruna, reconferir identidade dos alvos, divergências e cota antes de publicar. Proposta de anúncios fora do pacote de código."
+    "Checar próximo agregado da v186 e contato espontâneo elegível da Bruna.",
+    "Conferir a revisão do Google e, em 24 h, 48 h e 7 dias, acompanhar conversas espontâneas, continuidade após o preço e agendamentos confirmados, separando cliques de contatos. Não atribuir novos resultados ao histórico dos IDs editados."
   ],
   "rollback": {
-    "local": "Manter o checkout principal intacto.",
-    "production": "Se autorizadas, reverter separadamente a versão do relatório e o trecho de continuidade sem alterar os dados históricos."
+    "local": "Conferir o diff entre 6be80e67 e 398b37e1.",
+    "production": "Versão anterior v185, Netlify 6b1ed6f004720fc245b75a21. Reverter cada componente isoladamente, preservando alterações posteriores. Campos e IDs de Ads no Norte estratégico."
   },
   "monitoring": {
     "owner": "Daniel e equipe LIV",
-    "window": "Após eventual publicação, verificar primeiro ciclo de agregados e contatos espontâneos em 24 h, 48 h e sete dias."
+    "window": "Conferir a revisão do Google e, em 24 h, 48 h e 7 dias, acompanhar conversas espontâneas, continuidade após o preço e agendamentos confirmados, separando cliques de contatos. Não atribuir novos resultados ao histórico dos IDs editados."
+  },
+  "release": {
+    "approvedCommit": "398b37e1703a10ea937e0b2f5ec1ad3ed7e602b0",
+    "integrationCommit": "398b37e1703a10ea937e0b2f5ec1ad3ed7e602b0",
+    "netlifyDeployId": "6b1ee53b8e6db6605c8bde4d",
+    "appsScriptVersion": 186,
+    "appsScriptChanged": true,
+    "verifiedAt": "2026-12-13T18:42:36.618Z",
+    "drivePlanSha256": "931d8c8c42e9485871d6b53ee9eb4e5f71cf0540090af1e5518ea1f903e69b89",
+    "testsPassed": 2993,
+    "verifiedFiles": 35,
+    "publicPages": 12,
+    "assetsVerified": 23,
+    "appsScriptVerifiedAt": "2026-12-13T18:42:36.618Z",
+    "appsScriptTestsPassed": 22,
+    "appsScriptHealth": true,
+    "brunaHealth": true,
+    "googleAds": {
+      "accountLink": "420523440538",
+      "campaignLink": "420451303875",
+      "paused": "420499056213"
+    }
   }
 }

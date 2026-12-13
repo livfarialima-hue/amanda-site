@@ -1,5 +1,9 @@
 # Apps Script da Clínica LIV
 
+## Conversão de cervicoplastia · 13/12/2026
+
+O Apps Script v186 passou a reconhecer AG_CERVICOPLASTIA no grupo AG_LIFTING_CERVICAL. Os conflitos reais e as origens desconhecidas continuam separados. Na simulação, 6 das 6 oportunidades tiveram o grupo identificado, ante 4 na versão anterior. O total permaneceu igual. Conferidos os 30 arquivos, os 22 testes da cópia da v186 e a resposta do serviço ativo. Aguardar o próximo ciclo automático dos agregados. Nenhum envio ou recálculo manual. Para reverter a correção isoladamente, restaurar a implantação v185 se ainda for a versão anterior aplicável.
+
 ## Relatório de conversão da Dra. Amanda · 13/12/2026
 
 A versão 185 do Apps Script reconhece /mama/, /contorno-corporal/ e /procedimentos/ no relatório de conversão. A publicação de 13/12/2026 preservou o endereço da integração. Os 30 arquivos foram conferidos. A consulta de saúde retornou sucesso. Passaram os 201 testes de regressão selecionados e os 21 testes sobre a cópia da versão publicada, incluindo a simulação de três rotas reconhecidas e uma desconhecida. Nenhuma rotina de envio ou atualização da planilha foi acionada manualmente. Conferir a próxima atualização automática dos agregados e a origem dos contatos reais. Uma página sem contatos pode não aparecer no período.

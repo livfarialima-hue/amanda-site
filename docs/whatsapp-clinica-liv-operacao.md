@@ -1,5 +1,11 @@
 # WhatsApp Clínica LIV — rotina operacional
 
+## Continuidade após o preço do lifting facial · 13/12/2026
+
+A Bruna acrescenta “Incluir o pescoço pode mudar o valor.” na primeira resposta a duas aberturas específicas sobre preço de lifting facial, sem histórico. As faixas de preço, a retomada anterior e as regras de agendamento foram preservadas. Netlify 6b1ee53b8e6db6605c8bde4d em produção, commit 398b37e1. O serviço respondeu ativo com assinatura e integração configuradas. Nove testes direcionados passaram em simulação. Sem envio real, reserva ou teste pago de IA.
+
+O Apps Script v186 passou a reconhecer AG_CERVICOPLASTIA no grupo AG_LIFTING_CERVICAL. Os conflitos reais e as origens desconhecidas continuam separados. Na simulação, 6 das 6 oportunidades tiveram o grupo identificado, ante 4 na versão anterior. O total permaneceu igual. Conferidos os 30 arquivos, os 22 testes da cópia da v186 e a resposta do serviço ativo. Aguardar o próximo ciclo automático dos agregados. Nenhum envio ou recálculo manual.
+
 ## Relatório de conversão da Dra. Amanda · 13/12/2026
 
 A versão 185 do Apps Script reconhece /mama/, /contorno-corporal/ e /procedimentos/ no relatório de conversão. A publicação de 13/12/2026 preservou o endereço da integração. Os 30 arquivos foram conferidos. A consulta de saúde retornou sucesso. Passaram os 201 testes de regressão selecionados e os 21 testes sobre a cópia da versão publicada, incluindo a simulação de três rotas reconhecidas e uma desconhecida. Nenhuma rotina de envio ou atualização da planilha foi acionada manualmente. Conferir a próxima atualização automática dos agregados e a origem dos contatos reais. Uma página sem contatos pode não aparecer no período.
