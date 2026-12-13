@@ -4244,6 +4244,7 @@ test("shadow classifies four simple histories and vetoes 112 unsafe variants wit
   scope.observarCancelamentosRetomada_([x.plan],now);
   assert.deepEqual(logs.map(s=>JSON.parse(s)),[
     {event:"bruna_followup_shadow",contagem:{candidate_face:1}},
+    {event:"bruna_followup_quota_shadow",status:"unavailable"},
     {event:"bruna_followup_shadow",error:"unavailable"},
   ]);
 });
@@ -4412,4 +4413,76 @@ test("automatic send is bound to the fresh LEADS, CRM, Calendar and exact review
     assert.equal(sends,Number(expected));
     assert.equal(checked,1);
   });
+});
+
+test("quota uses Sao Paulo dates, manual promotion, one then three per day, ten total",()=>{
+  const s={v:1,fase:1,pausa:"",casos:[]};
+  const key=i=>String(i).padStart(43,"0");
+  const move=(tipo,i,day,extra={})=>context.transicaoPilotoRetomada_(s,
+    {tipo,chave:key(i),...extra},new Date("2026-12-"+day+"T12:00:00-03:00"));
+  const add=(i,d)=>{
+    assert.equal(move("reservar",i,d),"reserved");
+    assert.equal(move("concluir",i,d,{confirmado:true}),"confirmed");
+  };
+  add(1,13);
+  assert.equal(move("reservar",1,14),"replay");
+  assert.equal(context.transicaoPilotoRetomada_(s,{tipo:"reservar",chave:key(2)},new Date("2026-12-14T02:59:59Z")),"daily_limit");
+  add(2,14); add(3,15);
+  assert.equal(move("reservar",4,16),"review_required");
+  assert.equal(move("revisao",3,15,{aprovado:true,ultimaChave:key(2)}),"review_required");
+  assert.equal(move("revisao",3,15,{aprovado:true,ultimaChave:key(3)}),"reviewed");
+  assert.equal(move("reservar",4,15),"daily_limit");
+  add(4,16);add(5,16);add(6,16);
+  assert.equal(move("reservar",7,16),"daily_limit");
+  add(7,17);add(8,17);add(9,17);add(10,18);
+  assert.equal(move("reservar",11,19),"complete");
+  assert.equal(s.casos.length,10);
+});
+
+test("an open reservation or a failure blocks the next day and cannot self-resume",()=>{
+  for(const motivo of ["timeout","uncertain","duplicate","context_changed","team","failed","unknown","lost"]){
+    const s={v:1,fase:1,pausa:"",casos:[]};
+    const run=(tipo,day,extra={})=>context.transicaoPilotoRetomada_(s,
+      {tipo,chave:String(day).padStart(43,"a"),...extra},new Date("2026-12-"+day+"T15:00:00Z"));
+    assert.equal(run("reservar",13),"reserved");
+    assert.equal(run("reservar",14),"pending");
+    assert.equal(run(motivo==="lost"?"concluir":"falha",14,{motivo,confirmado:true}),"paused");
+    assert.equal(run("reservar",15),"paused");
+    assert.equal(run("revisao",16,{aprovado:true}),"paused");
+    assert.equal(s.casos.length,1);
+  }
+});
+
+test("shadow quota serializes overlapping triggers, persists on restart and never stores contact details",async()=>{
+  const {createHmac}=await import("node:crypto");
+  let raw=null,busy=false,writes=0,overlap,failAt=0;
+  const now=new Date("2026-12-13T15:30:00Z");
+  const a={telefone:"5511000011111",ancora:"out-123"},b={telefone:"5511000022222",ancora:"out-234"};
+  const run=items=>{
+    const scope=vm.createContext({Date,Utilities:{...context.Utilities,
+      computeHmacSha256Signature:(text,key)=>createHmac("sha256",key).update(text).digest(),
+      base64EncodeWebSafe:v=>v.toString("base64url")},
+      LockService:{getScriptLock:()=>({tryLock:()=>busy?false:(busy=true),releaseLock:()=>busy=false})},
+      PropertiesService:{getScriptProperties:()=>({
+        getProperty:k=>k==="RETOMADAS_COTA_SOMBRA_V1"?raw:"synthetic",
+        setProperty:(k,v)=>{assert.equal(k,"RETOMADAS_COTA_SOMBRA_V1");overlap=run([b]).status;writes++;if(writes===failAt)throw Error("write_failed");raw=v},
+      })}});
+    vm.runInContext(source,scope);
+    return scope.simularCotaRetomadas_(items,now);
+  };
+  assert.equal(run([a,b]).contagem.daily_limit,1);
+  assert.equal(overlap,"busy");
+  assert.equal(run([a]).contagem.replay,1);
+  assert.equal(run([b]).total,1);
+  assert.equal(writes,2);
+  assert.doesNotMatch(raw,/55110000|out-123|synthetic/);
+  raw=null;
+  failAt=4;
+  assert.equal(run([a]).status,"paused");
+  assert.equal(JSON.parse(raw).pausa,"uncertain");
+  assert.equal(run([b]).contagem.paused,1);
+  raw="{}";
+  assert.throws(()=>run([b]),/invalid_pilot_state/);
+  assert.equal(busy,false);
+  assert.equal(writes,5);
 });

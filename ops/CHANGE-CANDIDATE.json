@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "changeId": "RETOMADA-CONFERENCIA-FINAL",
-  "title": "Revalidar a oportunidade e a agenda no despacho automático",
-  "status": "published_verified",
-  "baseCommit": "14a3d076ff0d10717a0ae8d35d43673efbb579f5",
+  "changeId": "RETOMADA-COTA-SOMBRA",
+  "title": "Simular limites e pausa do piloto sem enviar",
+  "status": "committed",
+  "baseCommit": "dbcc8e54f8b1f2e59b7f711416a150ef0959800f",
   "authorization": {
     "recording": "external_release_preflight",
     "required": true,
@@ -12,20 +12,13 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": true
+    "externalWritesPerformed": false
   },
   "scope": {
     "files": [
-      "apps-script/clinica-liv-leads/Code.gs",
       "apps-script/clinica-liv-leads/Retomadas.gs",
       "apps-script/clinica-liv-leads/Retomadas.test.mjs",
-      "netlify/functions/scheduled-followup.mjs",
-      "netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
-      "ops/CHANGE-CANDIDATE.json",
-      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
-      "docs/whatsapp-clinica-liv-operacao.md",
-      "apps-script/clinica-liv-leads/README.md",
-      "apps-script/clinica-liv-leads/production-target.json"
+      "ops/CHANGE-CANDIDATE.json"
     ],
     "contracts": [
       "change-governance",
@@ -116,59 +109,59 @@
       "netlify/functions/lib/scheduled-followup-context-review.mjs"
     ],
     "preservedInvariants": [
-      "Sem ampliar elegibilidade, sem enviar em sombra, sem tocar em agendamentos ou lembretes.",
-      "Bloquear qualquer dúvida antes do despacho automático. Aprovação da equipe permanece no fluxo existente. Não repetir em erro ou timeout."
+      "Cota isolada da sombra após cancelamento, sem envio, reativação ou mudança de elegibilidade.",
+      "Sem dados de conversa ou identificadores nos logs. Nenhum efeito sobre lembretes, agenda e atendimento."
     ],
     "liveReadOnlyPreflight": [
       {
         "contract": "appointment-reminders",
         "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "12/12/2026. v179 e IDs canônicos verificados. Conferidos os cabeçalhos das abas, vínculo real entre oportunidade e LEADS, agendas Sala 1 e 2, produção 20c88685. Nenhum disparo ou alteração de cadastro."
+        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
       },
       {
         "contract": "patient-journey-funnel-followups",
         "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "12/12/2026. v179 e IDs canônicos verificados. Conferidos os cabeçalhos das abas, vínculo real entre oportunidade e LEADS, agendas Sala 1 e 2, produção 20c88685. Nenhum disparo ou alteração de cadastro."
+        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
       },
       {
         "contract": "google-ads-acquisition-conversion",
         "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "12/12/2026. v179 e IDs canônicos verificados. Conferidos os cabeçalhos das abas, vínculo real entre oportunidade e LEADS, agendas Sala 1 e 2, produção 20c88685. Nenhum disparo ou alteração de cadastro."
+        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
       },
       {
         "contract": "professional-routing",
         "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "12/12/2026. v179 e IDs canônicos verificados. Conferidos os cabeçalhos das abas, vínculo real entre oportunidade e LEADS, agendas Sala 1 e 2, produção 20c88685. Nenhum disparo ou alteração de cadastro."
+        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
       },
       {
         "contract": "ycloud-delivery-cost-observability",
         "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "12/12/2026. v179 e IDs canônicos verificados. Conferidos os cabeçalhos das abas, vínculo real entre oportunidade e LEADS, agendas Sala 1 e 2, produção 20c88685. Nenhum disparo ou alteração de cadastro."
+        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
       },
       {
         "contract": "patient-lifecycle-governance",
         "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "12/12/2026. v179 e IDs canônicos verificados. Conferidos os cabeçalhos das abas, vínculo real entre oportunidade e LEADS, agendas Sala 1 e 2, produção 20c88685. Nenhum disparo ou alteração de cadastro."
+        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
       },
       {
         "contract": "patient-care-milestones",
         "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "12/12/2026. v179 e IDs canônicos verificados. Conferidos os cabeçalhos das abas, vínculo real entre oportunidade e LEADS, agendas Sala 1 e 2, produção 20c88685. Nenhum disparo ou alteração de cadastro."
+        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
       },
       {
         "contract": "website-conversation-continuity",
         "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "12/12/2026. v179 e IDs canônicos verificados. Conferidos os cabeçalhos das abas, vínculo real entre oportunidade e LEADS, agendas Sala 1 e 2, produção 20c88685. Nenhum disparo ou alteração de cadastro."
+        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
       },
       {
         "contract": "reply-continuity",
         "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "12/12/2026. v179 e IDs canônicos verificados. Conferidos os cabeçalhos das abas, vínculo real entre oportunidade e LEADS, agendas Sala 1 e 2, produção 20c88685. Nenhum disparo ou alteração de cadastro."
+        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
       },
       {
         "contract": "followup-message-copy",
         "system": "LEADS, CRM, Calendar, Apps Script e Netlify",
-        "reference": "12/12/2026. v179 e IDs canônicos verificados. Conferidos os cabeçalhos das abas, vínculo real entre oportunidade e LEADS, agendas Sala 1 e 2, produção 20c88685. Nenhum disparo ou alteração de cadastro."
+        "reference": "13/12. LEADS 266 linhas, sem programadas ou enviando, 56 com registro de envio. IDs da v180 conferidos. Nenhuma alteração nos consumidores."
       }
     ]
   },
@@ -232,28 +225,17 @@
       "node --test apps-script/clinica-liv-leads/Retomadas.test.mjs",
       "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/PainelDecisoesDiarias.test.mjs apps-script/clinica-liv-leads/ConversationProcess.integration.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs netlify/functions/lib/scheduled-followup-endpoint.test.mjs netlify/functions/lib/scheduled-followup-context-review.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs"
     ],
-    "comparison": "Teste conjunto Netlify e Apps Script com fontes simuladas, divergências de CRM, intervenção humana, reservas, alterações da fila e respostas incertas. 2799/2799 testes. 40 casos integrados, dois liberados e 38 vetados. POST local rejeitou credencial inválida e trava ocupada. Sem mensagem real."
+    "comparison": "Simulação com trava, repetição, virada de dia, falhas e limites de três e dez casos. Passaram 2802 testes, 140 de retomadas. Nenhum disparo real."
   },
-  "externalChecksPending": [],
+  "externalChecksPending": [
+    "Conferir implantação e plano do Drive."
+  ],
   "rollback": {
-    "local": "Reverter o pacote de conferência.",
-    "production": "Pausar retomadas comerciais, voltar Apps Script para v179 e Netlify para 6b1e05fd7cb8e66a7553cd1e. Conferir recibos antes de retomar."
+    "local": "Reverter a simulação.",
+    "production": "Restaurar a implantação v180. Não reutilizar a cota da sombra para envio."
   },
   "monitoring": {
     "owner": "Daniel",
-    "window": "Próximos planos automáticos. Conferir duração, recusas e recibos sem repetir tentativas. As três novas situações seguem em sombra."
-  },
-  "release": {
-    "approvedCommit": "0a9e27306defff2321444947bb13d9fcd0db883c",
-    "netlifyDeployId": "6b1e0b0dc2b7020a1112c2bf",
-    "appsScriptVersion": 180,
-    "previousAppsScriptVersion": 179,
-    "verifiedAt": "2026-12-13T03:09:28.167242+00:00",
-    "drivePlanSha256": "74783ec269af6e3fbc487bcfd7389bd8251aea7b37bc6e69b86e21b3ceb421be",
-    "testsPassed": 2799,
-    "verifiedFiles": 30,
-    "healthHttp": 200,
-    "transferFileSha256": "9b892ad63127f500da58e0ee950631d03536e674451306c6b0346b0c929b3a0c",
-    "naturalEvidence": "Sem mensagem de teste. Conferir primeiro uso natural da nova checagem."
+    "window": "Primeiros três candidatos de sombra e revisão do terceiro. Sem avanço automático."
   }
 }

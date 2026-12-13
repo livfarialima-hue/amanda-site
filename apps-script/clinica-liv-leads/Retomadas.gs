@@ -4182,6 +4182,95 @@ function avaliarSombraRetomada_(plano, fontes, agora) {
   return "review";
 }
 
+// O registro da sombra jamais é usado como autorização ou cota de envio real.
+// A transição só aceita uma tentativa em aberto. A reserva conta mesmo sem retorno.
+function transicaoPilotoRetomada_(estado, evento, agora) {
+  const dia = formatarDataRetomadas_(agora, "yyyy-MM-dd");
+  const valido = k => typeof k === "string" && /^[\w-]{43}$/.test(k);
+  const s = estado;
+  if (!s || s.v !== 1 || ![1,2].includes(s.fase) || !Array.isArray(s.casos) ||
+      s.casos.length > 10 || (s.fase === 2 && s.casos.length < 3) ||
+      (s.fase === 1 && s.casos.length > 3) || typeof s.pausa !== "string" ||
+      !/^\d{4}-\d\d-\d\d$/.test(dia) ||
+      s.casos.some((c,i) => !valido(c.chave) || !/^\d{4}-\d\d-\d\d$/.test(c.dia) ||
+        (i && c.dia < s.casos[i-1].dia) || c.dia > dia ||
+        !(c.status === "ok" || (i === s.casos.length-1 && c.status === "pendente"))) ||
+      new Set(s.casos.map(c=>c.chave)).size !== s.casos.length) throw Error("invalid_pilot_state");
+  const ultimo = s.casos[s.casos.length-1];
+  if (s.pausa) return "paused";
+  if (evento.tipo === "falha") {
+    s.pausa = ["timeout","uncertain","duplicate","context_changed","team","failed"].includes(evento.motivo)
+      ? evento.motivo : "failed";
+    return "paused";
+  }
+  if (evento.tipo === "concluir") {
+    if (!ultimo || ultimo.status !== "pendente" || evento.chave !== ultimo.chave || evento.confirmado !== true) {
+      s.pausa = "uncertain";
+      return "paused";
+    }
+    ultimo.status = "ok";
+    return "confirmed";
+  }
+  if (ultimo && ultimo.status === "pendente") return "pending";
+  if (evento.tipo === "revisao") {
+    if (s.fase !== 1 || s.casos.length !== 3 || evento.aprovado !== true ||
+        evento.ultimaChave !== ultimo.chave) return "review_required";
+    s.fase = 2;
+    return "reviewed";
+  }
+  if (evento.tipo !== "reservar" || !valido(evento.chave)) throw Error("invalid_pilot_event");
+  if (s.casos.some(c=>c.chave===evento.chave)) return "replay";
+  if (s.casos.length === 10) return "complete";
+  if (s.fase === 1 && s.casos.length === 3) return "review_required";
+  // A mudança de fase não aumenta a cota do dia da terceira tentativa.
+  const limite = s.fase === 1 || s.casos[2].dia === dia ? 1 : 3;
+  if (s.casos.filter(c=>c.dia===dia).length >= limite) return "daily_limit";
+  s.casos.push({chave:evento.chave,dia,status:"pendente"});
+  return "reserved";
+}
+
+function simularCotaRetomadas_(candidatos, agora) {
+  const trava = LockService.getScriptLock();
+  if (!trava.tryLock(1000)) return {status:"busy"};
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const nome = "RETOMADAS_COTA_SOMBRA_V1";
+    const raw = props.getProperty(nome);
+    const estado = raw === null ? {v:1,fase:1,pausa:"",casos:[]} : JSON.parse(raw);
+    const segredo = props.getProperty(RETOMADAS_CONFIG.propriedadeSegredo);
+    if (!segredo) throw Error("missing_secret");
+    function salvar() {
+      const valor = JSON.stringify(estado);
+      props.setProperty(nome,valor);
+      if (props.getProperty(nome) !== valor) throw Error("quota_not_saved");
+    }
+    const contagem = {};
+    for (const plano of candidatos) {
+      const assinatura = Utilities.computeHmacSha256Signature(
+        JSON.stringify(["quota-shadow-v1",plano.telefone,plano.ancora]),segredo);
+      const chave = Utilities.base64EncodeWebSafe(assinatura).replace(/=+$/g,"");
+      const decisao = transicaoPilotoRetomada_(estado,{tipo:"reservar",chave},agora);
+      contagem[decisao] = (contagem[decisao] || 0) + 1;
+      if (decisao === "reserved") {
+        // Uma interrupção entre essas gravações conserva o bloqueio, inclusive no dia seguinte.
+        try {
+          salvar();
+          // Confirma apenas a simulação, sem transporte ou crédito para uma fase real.
+          transicaoPilotoRetomada_(estado,{tipo:"concluir",chave,confirmado:true},agora);
+          salvar();
+        } catch (_) {
+          transicaoPilotoRetomada_(estado,{tipo:"falha",motivo:"uncertain"},agora);
+          salvar();
+          return {status:"paused"};
+        }
+      }
+    }
+    return {status:"shadow",total:estado.casos.length,contagem};
+  } finally {
+    trava.releaseLock();
+  }
+}
+
 function observarCancelamentosRetomada_(planos, agora) {
   if (!planos.length) return;
   try {
@@ -4201,12 +4290,19 @@ function observarCancelamentosRetomada_(planos, agora) {
       escolhas: ler("_AGENDAMENTOS_PENDENTES",3),
       humanos: ler("_WHATSAPP_ATENDIMENTO_HUMANO",3),
     };
-    const contagem = {};
+    const contagem = {}, candidatos = [];
     planos.forEach(plano => {
       const resultado = avaliarSombraRetomada_(plano, fontes, agora);
       contagem[resultado] = (contagem[resultado] || 0) + 1;
+      if (["candidate_face","candidate_neck","candidate_ears"].includes(resultado)) candidatos.push(plano);
     });
     console.log(JSON.stringify({event:"bruna_followup_shadow", contagem}));
+    if (candidatos.length) {
+      let resumo;
+      try { resumo = simularCotaRetomadas_(candidatos, agora); }
+      catch (_) { resumo = {status:"unavailable"}; }
+      console.log(JSON.stringify({event:"bruna_followup_quota_shadow", ...resumo}));
+    }
   } catch (_) {
     console.log(JSON.stringify({event:"bruna_followup_shadow", error:"unavailable"}));
   }
