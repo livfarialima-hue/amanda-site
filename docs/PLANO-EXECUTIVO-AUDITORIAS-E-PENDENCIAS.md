@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Mamas, contorno corporal, guias de custos e procedimentos · 13/12/2026
+
+Site 4c968a95 publicado e verificado no domínio da Dra. Amanda. Netlify 6b1ed6f004720fc245b75a21. As 12 páginas geradas e 23 recursos conferidos coincidiram com a versão aprovada. Chrome em 390 e 1366 px, com 288 verificações de contato nas cinco páginas. Testes sem envio ao WhatsApp e sem confirmar a resposta da Bruna ao vivo. O Apps Script continua na versão 184. A inclusão das rotas /mama/, /contorno-corporal/ e /procedimentos/ no relatório está no Git e aguarda autorização separada para publicação no Google.
+
+Conferir o primeiro contato espontâneo e a atribuição por área em 24 h, 48 h e sete dias. Separar dúvidas, pedidos de horários e orçamentos.
+
 ## Página inicial e perfil da Dra. Amanda · 13/12/2026
 
 Commit aprovado e publicado ee48ac0b. Netlify 6b1ec46763c207ae16ce2c51. A entrada apresenta face, mamas e corpo. O perfil mantém a ênfase em cirurgia facial. A conferência pública dos sete HTML e de 14 recursos coincidiu com o pacote local após normalizar as quebras de linha. O código da Bruna e o Apps Script permaneceram inalterados.

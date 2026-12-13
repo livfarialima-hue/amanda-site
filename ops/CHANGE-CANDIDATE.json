@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "LIV-AMANDA-CINCO-PAGINAS-1312",
   "title": "Mamas, contorno corporal, dois guias de custos e diretório de procedimentos",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "2fa51cc527b851f700c4d3b2c4bd425bbc49e412",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,12 +12,13 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
       "netlify/functions/lib/face-contact.integration.test.mjs",
       "netlify/functions/lib/marketing-prefill.mjs",
       "ops/CHANGE-CANDIDATE.json",
@@ -174,7 +175,8 @@
     "simulation": "32 simulações de contato com e sem referência de origem. Os 10 pedidos de horário solicitaram dia e período e os 8 pedidos de orçamento seguiram para revisão humana. A IA foi simulada. Nenhum envio, reserva, atualização de relatório ou publicação real."
   },
   "externalChecksPending": [
-    "Autorização separada, validação da cota e da versão de produção, validação dos IDs antes de eventual publicação do relatório e verificação das cinco rotas após publicação."
+    "O Apps Script continua na versão 184. A inclusão das rotas /mama/, /contorno-corporal/ e /procedimentos/ no relatório está no Git e aguarda autorização separada para publicação no Google.",
+    "Acompanhar o primeiro contato espontâneo e revisar atribuição e conversas em 24 h, 48 h e sete dias."
   ],
   "rollback": {
     "local": "Manter a branch operacional e descartar a integração do candidato.",
@@ -183,5 +185,18 @@
   "monitoring": {
     "owner": "Daniel e equipe LIV",
     "window": "Após publicação, conferir o primeiro contato espontâneo, a origem e as conversões por tema em 24 h, 48 h e sete dias."
+  },
+  "release": {
+    "approvedCommit": "4c968a957c6792269965520c1a110475b7e34199",
+    "integrationCommit": "4c968a957c6792269965520c1a110475b7e34199",
+    "netlifyDeployId": "6b1ed6f004720fc245b75a21",
+    "appsScriptVersion": 184,
+    "appsScriptChanged": false,
+    "verifiedAt": "2026-12-13T17:39:10.607Z",
+    "drivePlanSha256": "c1fc40cc2b08222e5252f8722fb8fababa4fb8a3e5facba9f80b8f157105c0c7",
+    "testsPassed": 2985,
+    "verifiedFiles": 35,
+    "publicPages": 12,
+    "assetsVerified": 23
   }
 }
