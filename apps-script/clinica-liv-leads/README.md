@@ -1,5 +1,13 @@
 # Apps Script da Clínica LIV
 
+## Conferências em modo de leitura · 13/12/2026
+
+Apps Script v187, no mesmo endereço. Conferidos os 30 arquivos, a saúde do serviço e 68 testes da versão recuperada. Na planilha LEADS, o menu Central LIV permite conferir uma linha de “Resposta agora” e comparar a agenda da Amanda com Consultas e CRM. Os dois comandos são de leitura e exigem decisão humana. O teste da agenda apresentou 25 sinais, incluindo 14 eventos sem consulta ativa vinculada, que podem incluir bloqueios ou outros profissionais.
+
+O comando de resposta consulta até 100 arquivos modificados de uma hora antes até 36 horas depois da interação. Um teste ao vivo atingiu o limite e mostrou leitura parcial. Em dois testes com leitura completa o comando solicitou revisão de vínculo ou contexto em vez de exibir o possível recibo. A diferença de 1 ms entre as fontes reproduziu o comportamento em simulação. Uma correção local exige o mesmo ID de mensagem e o mesmo vínculo para tolerar esse arredondamento. Não publicada. Nunca interpretar ausência de correspondência como prova de silêncio. Conferir o WhatsApp e outros canais antes de repetir um contato.
+
+A versão anterior era v186. O menu depende do código ativo vinculado à planilha. Em caso de reversão, revalidar também o código vinculado antes de restaurar a implantação.
+
 ## Conversão de cervicoplastia · 13/12/2026
 
 O Apps Script v186 passou a reconhecer AG_CERVICOPLASTIA no grupo AG_LIFTING_CERVICAL. Os conflitos reais e as origens desconhecidas continuam separados. Na simulação, 6 das 6 oportunidades tiveram o grupo identificado, ante 4 na versão anterior. O total permaneceu igual. Conferidos os 30 arquivos, os 22 testes da cópia da v186 e a resposta do serviço ativo. Aguardar o próximo ciclo automático dos agregados. Nenhum envio ou recálculo manual. Para reverter a correção isoladamente, restaurar a implantação v185 se ainda for a versão anterior aplicável.

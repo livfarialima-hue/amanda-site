@@ -1,5 +1,15 @@
 # WhatsApp Clínica LIV — rotina operacional
 
+## Menu Central LIV e preferências de atendimento · 13/12/2026
+
+Apps Script v187, no mesmo endereço. Conferidos os 30 arquivos, a saúde do serviço e 68 testes da versão recuperada. Na planilha LEADS, o menu Central LIV permite conferir uma linha de “Resposta agora” e comparar a agenda da Amanda com Consultas e CRM. Os dois comandos são de leitura e exigem decisão humana. O teste da agenda apresentou 25 sinais, incluindo 14 eventos sem consulta ativa vinculada, que podem incluir bloqueios ou outros profissionais.
+
+O comando de resposta consulta até 100 arquivos modificados de uma hora antes até 36 horas depois da interação. Um teste ao vivo atingiu o limite e mostrou leitura parcial. Em dois testes com leitura completa o comando solicitou revisão de vínculo ou contexto em vez de exibir o possível recibo. A diferença de 1 ms entre as fontes reproduziu o comportamento em simulação. Uma correção local exige o mesmo ID de mensagem e o mesmo vínculo para tolerar esse arredondamento. Não publicada. Nunca interpretar ausência de correspondência como prova de silêncio. Conferir o WhatsApp e outros canais antes de repetir um contato.
+
+Bruna 715e8cbf publicada na Netlify em 6b1eeed9e812111e942b88dd. A oferta prioriza até duas opções compatíveis da Amanda e usa 16h como início do fim do dia. Perguntas genéricas sobre preço após abertura de otoplastia recebem esclarecimento. Na resposta de preço da consulta de otoplastia ou blefaroplastia, contextualizar a região apenas quando ainda necessário. Sem alteração de valores, regras de reserva, anúncios ou páginas. Os testes não enviaram WhatsApp, não reservaram horários e não corrigiram cadastros.
+
+Verificar o primeiro atendimento espontâneo elegível e acompanhar oferta compatível, marcações e comparecimento. A segunda rodada de anúncios segue separada. O teste técnico de atribuição ficou local, com 540 verificações simuladas. Não comprova o envio voluntário em aparelhos físicos.
+
 ## Continuidade após o preço do lifting facial · 13/12/2026
 
 A Bruna acrescenta “Incluir o pescoço pode mudar o valor.” na primeira resposta a duas aberturas específicas sobre preço de lifting facial, sem histórico. As faixas de preço, a retomada anterior e as regras de agendamento foram preservadas. Netlify 6b1ee53b8e6db6605c8bde4d em produção, commit 398b37e1. O serviço respondeu ativo com assinatura e integração configuradas. Nove testes direcionados passaram em simulação. Sem envio real, reserva ou teste pago de IA.

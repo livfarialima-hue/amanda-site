@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "LIV-PERDAS-AMANDA-1312",
   "title": "Revisão local da fila, agenda, perguntas de preço e atribuição",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "56c4d99b83d9d72d277e28251cabb71dc877ac17",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,12 +12,16 @@
   "risk": {
     "level": "high",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
       "apps-script/clinica-liv-leads/CentralAtendimento.gs",
       "apps-script/clinica-liv-leads/CentralAtendimento.test.mjs",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/production-target.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
       "netlify/functions/lib/appointment-suggestions.mjs",
       "netlify/functions/lib/appointment-suggestions.test.mjs",
       "netlify/functions/lib/face-contact.integration.test.mjs",
@@ -202,15 +206,32 @@
     "simulation": "Dois menus manuais somente leitura. Simulação em memória com dados da auditoria identificou quatro possíveis respostas com recibo e uma saída sem entrega comprovada, sem gravar registros. Sete exemplos fictícios em três larguras. 540 verificações em Chrome nas duas páginas de blefaroplastia, sem envio externo. IA, disponibilidade, agenda, Drive e integradores simulados. Nenhuma alteração em mídia, operação ou produção."
   },
   "externalChecksPending": [
-    "Daniel avaliar o corte de 16h para fim do dia, a redação da Bruna e os dois menus de conferência. Revalidar alvos e cotas antes de qualquer liberação separada.",
-    "Teste em aparelho real e entrega de mensagens dependem de etapa posterior. Script local usa Chrome e playwright-core via NODE_PATH. Não publicar a ferramenta de teste."
+    "Verificar o primeiro atendimento espontâneo elegível e acompanhar oferta compatível, marcações e comparecimento. A segunda rodada de anúncios segue separada. O teste técnico de atribuição ficou local, com 540 verificações simuladas. Não comprova o envio voluntário em aparelhos físicos.",
+    "Revisar alertas da agenda e conferir manualmente a linha com leitura parcial."
   ],
   "rollback": {
     "local": "Descartar apenas o candidato em worktree isolado.",
-    "production": "Sem publicação. Reverter cada componente separadamente se publicado."
+    "production": "Referências anteriores v186 e Netlify 6b1ee53b8e6db6605c8bde4d. Verificar alterações posteriores antes de reverter cada componente e preservar registros."
   },
   "monitoring": {
     "owner": "Equipe LIV",
     "window": "Revisar coorte e divergências após aprovação."
+  },
+  "release": {
+    "approvedCommit": "715e8cbff35a347a3091d0218e8c063e32199e93",
+    "integrationCommit": "715e8cbff35a347a3091d0218e8c063e32199e93",
+    "netlifyDeployId": "6b1eeed9e812111e942b88dd",
+    "appsScriptVersion": 187,
+    "appsScriptChanged": true,
+    "verifiedAt": "2026-12-13T19:20:21.194Z",
+    "drivePlanSha256": "d7702fc2914d9f45a69aab189d143fc8b6d7d357677ec777737e47140e19c848",
+    "testsPassed": 3001,
+    "verifiedFiles": 35,
+    "publicPages": 12,
+    "assetsVerified": 23,
+    "appsScriptVerifiedAt": "2026-12-13T19:20:21.194Z",
+    "appsScriptTestsPassed": 68,
+    "appsScriptHealth": true,
+    "brunaHealth": true
   }
 }

@@ -1,5 +1,15 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Conferências da Amanda e atendimento da Bruna · 13/12/2026
+
+Apps Script v187, no mesmo endereço. Conferidos os 30 arquivos, a saúde do serviço e 68 testes da versão recuperada. Na planilha LEADS, o menu Central LIV permite conferir uma linha de “Resposta agora” e comparar a agenda da Amanda com Consultas e CRM. Os dois comandos são de leitura e exigem decisão humana. O teste da agenda apresentou 25 sinais, incluindo 14 eventos sem consulta ativa vinculada, que podem incluir bloqueios ou outros profissionais.
+
+O comando de resposta consulta até 100 arquivos modificados de uma hora antes até 36 horas depois da interação. Um teste ao vivo atingiu o limite e mostrou leitura parcial. Em dois testes com leitura completa o comando solicitou revisão de vínculo ou contexto em vez de exibir o possível recibo. A diferença de 1 ms entre as fontes reproduziu o comportamento em simulação. Uma correção local exige o mesmo ID de mensagem e o mesmo vínculo para tolerar esse arredondamento. Não publicada. Nunca interpretar ausência de correspondência como prova de silêncio. Conferir o WhatsApp e outros canais antes de repetir um contato.
+
+Bruna 715e8cbf publicada na Netlify em 6b1eeed9e812111e942b88dd. A oferta prioriza até duas opções compatíveis da Amanda e usa 16h como início do fim do dia. Perguntas genéricas sobre preço após abertura de otoplastia recebem esclarecimento. Na resposta de preço da consulta de otoplastia ou blefaroplastia, contextualizar a região apenas quando ainda necessário. Sem alteração de valores, regras de reserva, anúncios ou páginas. Os testes não enviaram WhatsApp, não reservaram horários e não corrigiram cadastros.
+
+Verificar o primeiro atendimento espontâneo elegível e acompanhar oferta compatível, marcações e comparecimento. A segunda rodada de anúncios segue separada. O teste técnico de atribuição ficou local, com 540 verificações simuladas. Não comprova o envio voluntário em aparelhos físicos.
+
 ## Conversão da Amanda, primeira etapa publicada · 13/12/2026
 
 O Apps Script v186 passou a reconhecer AG_CERVICOPLASTIA no grupo AG_LIFTING_CERVICAL. Os conflitos reais e as origens desconhecidas continuam separados. Na simulação, 6 das 6 oportunidades tiveram o grupo identificado, ante 4 na versão anterior. O total permaneceu igual. Conferidos os 30 arquivos, os 22 testes da cópia da v186 e a resposta do serviço ativo. Aguardar o próximo ciclo automático dos agregados. Nenhum envio ou recálculo manual.
