@@ -2,7 +2,7 @@
 
 ## Mamas, contorno corporal, guias de custos e procedimentos · 13/12/2026
 
-Site 4c968a95 publicado e verificado no domínio da Dra. Amanda. Netlify 6b1ed6f004720fc245b75a21. As 12 páginas geradas e 23 recursos conferidos coincidiram com a versão aprovada. Chrome em 390 e 1366 px, com 288 verificações de contato nas cinco páginas. Testes sem envio ao WhatsApp e sem confirmar a resposta da Bruna ao vivo. O Apps Script continua na versão 184. A inclusão das rotas /mama/, /contorno-corporal/ e /procedimentos/ no relatório está no Git e aguarda autorização separada para publicação no Google.
+Site 4c968a95 publicado e verificado no domínio da Dra. Amanda. Netlify 6b1ed6f004720fc245b75a21. As 12 páginas geradas e 23 recursos conferidos coincidiram com a versão aprovada. Chrome em 390 e 1366 px, com 288 verificações de contato nas cinco páginas. Testes sem envio ao WhatsApp e sem confirmar a resposta da Bruna ao vivo. A versão 185 do Apps Script reconhece /mama/, /contorno-corporal/ e /procedimentos/ no relatório de conversão. A publicação de 13/12/2026 preservou o endereço da integração. Os 30 arquivos foram conferidos. A consulta de saúde retornou sucesso. Passaram os 201 testes de regressão selecionados e os 21 testes sobre a cópia da versão publicada, incluindo a simulação de três rotas reconhecidas e uma desconhecida. Nenhuma rotina de envio ou atualização da planilha foi acionada manualmente. Conferir a próxima atualização automática dos agregados e a origem dos contatos reais. Uma página sem contatos pode não aparecer no período.
 
 Conferir o primeiro contato espontâneo e a atribuição por área em 24 h, 48 h e sete dias. Separar dúvidas, pedidos de horários e orçamentos.
 

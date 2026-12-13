@@ -1,5 +1,9 @@
 # Apps Script da Clínica LIV
 
+## Relatório de conversão da Dra. Amanda · 13/12/2026
+
+A versão 185 do Apps Script reconhece /mama/, /contorno-corporal/ e /procedimentos/ no relatório de conversão. A publicação de 13/12/2026 preservou o endereço da integração. Os 30 arquivos foram conferidos. A consulta de saúde retornou sucesso. Passaram os 201 testes de regressão selecionados e os 21 testes sobre a cópia da versão publicada, incluindo a simulação de três rotas reconhecidas e uma desconhecida. Nenhuma rotina de envio ou atualização da planilha foi acionada manualmente. Conferir a próxima atualização automática dos agregados e a origem dos contatos reais. Uma página sem contatos pode não aparecer no período.
+
 ## Sete páginas de face e atendimento da Bruna · 13/12/2026
 
 Pacote aprovado 3e5e10a5, integração b3797ec7, Netlify 6b1e26ca92c0f358d6897cac e Apps Script v184. A página inicial, o perfil da Dra. Amanda, a avaliação facial, a blefaroplastia, o lifting facial e os dois guias de preço foram conferidos no domínio público. Os sete documentos, os estilos, o script de face e a atribuição coincidiram com a montagem local após normalizar as quebras de linha. A conferência completa dos 21 recursos das páginas, incluindo imagens e fontes, passou sem divergências.
