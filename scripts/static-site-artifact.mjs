@@ -1,5 +1,4 @@
 import {
-  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -8,6 +7,8 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { planSiteOutput, writeSiteOutput } from "./face/render.mjs";
 
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const STATIC_PUBLISH_DIRECTORY = "tmp/netlify-deploy";
@@ -113,19 +114,15 @@ export function buildStaticSite({
 } = {}) {
   const outputRoot = assertSafeOutput(root, outputDirectory);
   const plan = planStaticArtifact({ root });
+  const entries = planSiteOutput(root, plan.files);
   rmSync(outputRoot, { recursive: true, force: true });
   mkdirSync(outputRoot, { recursive: true });
 
-  for (const relative of plan.files) {
-    const source = path.join(root, ...relative.split("/"));
-    const destination = path.join(outputRoot, ...relative.split("/"));
-    mkdirSync(path.dirname(destination), { recursive: true });
-    copyFileSync(source, destination);
-  }
+  writeSiteOutput(root, outputRoot, entries);
 
   return {
     outputDirectory: normalizeRelative(path.relative(root, outputRoot)),
-    files: plan.files,
+    files: [...entries.keys()].sort(),
   };
 }
 

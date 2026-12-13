@@ -451,7 +451,8 @@
         "campanhas/landing-behavior.js",
         "campanhas/procedure-terra-fixes.js",
         "mama/mama.js",
-        "campanhas/cta-runtime.test.mjs"
+        "campanhas/cta-runtime.test.mjs",
+        "scripts/static-site-artifact.mjs"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/site-contrast.test.mjs",
@@ -667,7 +668,9 @@
         "netlify/functions/lib/turn-entity-source.mjs",
         "netlify/functions/lib/ycloud-review-alert.test.mjs",
         "netlify/functions/lib/consultation-payment.mjs",
-        "netlify/functions/lib/consultation-payment.test.mjs"
+        "netlify/functions/lib/consultation-payment.test.mjs",
+        "netlify/functions/lib/extreme-night-policy.test.mjs",
+        "netlify/functions/lib/extreme-night-webhook.test.mjs"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/Code.schema.test.mjs",
@@ -716,7 +719,9 @@
         "netlify/functions/lib/semantic-reply-policy.test.mjs",
         "netlify/functions/lib/surgical-price-review.test.mjs",
         "netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
-        "netlify/functions/lib/procedure-answers.test.mjs"
+        "netlify/functions/lib/procedure-answers.test.mjs",
+        "netlify/functions/lib/extreme-night-policy.test.mjs",
+        "netlify/functions/lib/extreme-night-webhook.test.mjs"
       ],
       "requiredCommands": [
         "git diff --check",
@@ -748,7 +753,8 @@
         "npm.cmd test",
         "node --test netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
         "node --test netlify/functions/lib/procedure-answers.test.mjs",
-        "node --test netlify/functions/lib/professional-fact-review.test.mjs"
+        "node --test netlify/functions/lib/professional-fact-review.test.mjs",
+        "node --test netlify/functions/lib/extreme-night-policy.test.mjs netlify/functions/lib/extreme-night-webhook.test.mjs"
       ],
       "liveSystems": [
         "Apps Script",
@@ -1661,7 +1667,8 @@
     {
       "id": "website-conversation-continuity",
       "ownerFiles": [
-        "netlify/functions/lib/site-content.mjs"
+        "netlify/functions/lib/site-content.mjs",
+        "netlify/functions/lib/marketing-prefill.mjs"
       ],
       "consumerFiles": [
         "netlify/functions/ycloud-webhook.mjs",
@@ -1699,7 +1706,9 @@
         "netlify/functions/lib/site-content.test.mjs",
         "netlify/functions/lib/site-continuity.test.mjs",
         "ops/CHANGE-CANDIDATE.json",
-        "ops/IMPACT-REGISTRY.json"
+        "ops/IMPACT-REGISTRY.json",
+        "netlify/functions/lib/marketing-prefill.mjs",
+        "netlify/functions/lib/face-contact.integration.test.mjs"
       ],
       "requiredTestFiles": [
         "netlify/functions/lib/site-continuity.test.mjs",
@@ -1713,11 +1722,13 @@
         "netlify/functions/lib/semantic-reply-policy.test.mjs",
         "netlify/functions/lib/bruna-conversation-evals.test.mjs",
         "netlify/functions/lib/human-resume-policy.test.mjs",
-        "netlify/functions/lib/inbound-burst-context.test.mjs"
+        "netlify/functions/lib/inbound-burst-context.test.mjs",
+        "netlify/functions/lib/face-contact.integration.test.mjs"
       ],
       "requiredCommands": [
         "node --test netlify/functions/lib/site-continuity.test.mjs netlify/functions/lib/site-content.test.mjs",
-        "node --test netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/conversation-action-controller.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs netlify/functions/lib/openai-shadow.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-conversation-evals.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs netlify/functions/lib/human-resume-policy.test.mjs netlify/functions/lib/inbound-burst-context.test.mjs"
+        "node --test netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/conversation-action-controller.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs netlify/functions/lib/openai-shadow.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/bruna-conversation-evals.test.mjs netlify/functions/lib/bruna-policy/regression-governance.test.mjs netlify/functions/lib/human-resume-policy.test.mjs netlify/functions/lib/inbound-burst-context.test.mjs",
+        "node --test netlify/functions/lib/face-contact.integration.test.mjs"
       ],
       "liveSystems": [
         "Netlify",
@@ -2071,6 +2082,72 @@
       ],
       "requiredCommands": [
         "node --test netlify/functions/lib/claim-shadow.test.mjs netlify/functions/lib/claim-verifier.test.mjs netlify/functions/lib/inbound-recovery-runtime.test.mjs netlify/functions/lib/procedure-answers.test.mjs"
+      ],
+      "requiresReadOnlyPreflight": true
+    },
+    {
+      "id": "face-local",
+      "ownerFiles": [
+        "scripts/face/build.mjs",
+        "netlify/functions/lib/marketing-prefill.mjs",
+        "scripts/face/render.mjs"
+      ],
+      "consumerFiles": [
+        "index.html",
+        "dra-amanda-schroeder/index.html",
+        "avaliacao-facial/index.html",
+        "blefaroplastia/index.html",
+        "lifting-facial/index.html",
+        "conteudos/quanto-custa-blefaroplastia-sao-paulo/index.html",
+        "conteudos/quanto-custa-lifting-facial-sao-paulo/index.html",
+        "campanhas/conversion-tracking.js",
+        "campanhas/tracking-loader.js",
+        "scripts/static-site-artifact.mjs",
+        "netlify/functions/ycloud-webhook.mjs",
+        "netlify/functions/lib/patient-replies.mjs",
+        "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
+        "scripts/build-static-site.mjs",
+        "scripts/run-tests.mjs"
+      ],
+      "coveredPaths": [
+        "scripts/face/build.mjs",
+        "scripts/face/build.test.mjs",
+        "scripts/face/face.css",
+        "scripts/face/face.js",
+        "scripts/face/rodape.inc",
+        "scripts/face/cardiologia.inc",
+        "scripts/face/inicio.inc",
+        "scripts/face/amanda.inc",
+        "scripts/face/avaliacao.inc",
+        "scripts/face/blefaroplastia.inc",
+        "scripts/face/lifting-facial.inc",
+        "scripts/face/preco-blefaroplastia.inc",
+        "scripts/face/preco-lifting.inc",
+        "scripts/face/assets/daniel-added-acc.jpg",
+        "scripts/face/assets/dm-sans-latin-wght-normal.woff2",
+        "scripts/face/assets/dm-sans-OFL.txt",
+        "scripts/face/assets/newsreader-latin-standard-italic.woff2",
+        "scripts/face/assets/newsreader-latin-standard-normal.woff2",
+        "scripts/face/assets/newsreader-OFL.txt",
+        "campanhas/site-whatsapp-attribution.test.mjs",
+        "netlify/functions/lib/marketing-prefill.mjs",
+        "netlify/functions/lib/face-contact.integration.test.mjs",
+        "scripts/face/render.mjs"
+      ],
+      "requiredTestFiles": [
+        "scripts/face/build.test.mjs",
+        "campanhas/site-whatsapp-attribution.test.mjs",
+        "netlify/functions/lib/face-contact.integration.test.mjs",
+        "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs"
+      ],
+      "requiredCommands": [
+        "node --test scripts/face/build.test.mjs",
+        "node scripts/face/build.mjs",
+        "node --test campanhas/site-whatsapp-attribution.test.mjs",
+        "node --check scripts/face/face.js",
+        "node --test netlify/functions/lib/face-contact.integration.test.mjs",
+        "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
+        "npm.cmd run site:build"
       ],
       "requiresReadOnlyPreflight": true
     }

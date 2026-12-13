@@ -402,3 +402,35 @@ test("aceite de avançar, pedido de agenda e horários concretos são sinais ind
   }
   assert.ok(!scenario([["paciente", "Não quero agendar"]]).has("appointment_interest"));
 });
+
+test("as sete páginas de face separam as escolhas no agregado sem enviar o texto", async () => {
+  const { render, routes } = await import("../../scripts/face/render.mjs");
+  const resolve = load("resolverDimensoesRotasGoogleAds_");
+  let buttons = 0;
+  for (const [page, landingRoute] of Object.entries(routes)) {
+    const html = render(page);
+    const intents = new Map();
+    for (const [tag, id] of html.matchAll(/<a\s+[^>]*data-chat="([^"]+)"[^>]*>/g)) {
+      const ctaLocation = tag.match(/data-cta-location="([^"]+)"/)[1];
+      const result = resolve({ adGroup: "ag_marca", landingRoute, ctaLocation });
+      assert.equal(result.status, "resolved", landingRoute + ctaLocation);
+      assert.equal(result.ctaLocation, ctaLocation);
+      assert.equal(result.landingRoute, landingRoute);
+      assert.equal(intents.get(ctaLocation) ?? id, id, page + " " + ctaLocation);
+      intents.set(ctaLocation, id);
+      buttons++;
+    }
+    assert.equal(intents.get("sticky"), "agenda");
+    if (page.startsWith("preco-")) {
+      assert.equal(intents.get("hero"), "agenda");
+      const price = page === "preco-lifting" ? "price_range_reference" : "price_planning";
+      assert.equal(intents.get(price), "preco");
+      assert.equal(intents.get("sticky_" + price), "preco");
+      assert.match(html, /data-track="content-depth" data-track-id="procedure_overview"/);
+    } else {
+      assert.equal(intents.get("sticky_question"), "equipe");
+    }
+    if (page === "avaliacao") assert.equal(intents.get("second_opinion"), "opiniao");
+  }
+  assert.equal(buttons, 49);
+});

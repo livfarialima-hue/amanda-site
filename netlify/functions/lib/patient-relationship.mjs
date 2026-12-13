@@ -232,6 +232,11 @@ export function buildPatientCommitment({
   if (reviewed?.urgent === true || plan?.reason === 'possible_urgent_symptoms') {
     kind = 'care_journey';
     summary = 'Revisar imediatamente os sintomas relatados e responder pelo WhatsApp.';
+  } else if (plan?.reason === "surgical_cardiology_package") {
+    summary = "Conferir o preparo cardiológico da cirurgia com a equipe da Dra. Amanda e responder também às demais perguntas.";
+  } else if (plan?.reason === "surgical_price_review" && plan.questionTopics?.includes("price_consultation")) {
+    kind = "procedure_price";
+    summary = "Conferir o escopo da cirurgia e responder separadamente sobre o valor da consulta.";
   } else if (reviewed && consultationQuestionTopics(reason).includes('remote_consultation')) {
     summary = 'Confirmar a possibilidade de avaliação online e orientar a paciente.';
   } else if (appointmentReview || /schedul|agenda|appointment/.test(reason)) {

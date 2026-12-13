@@ -3,6 +3,9 @@ import { brunaConversionGuidelinesAppendix } from "./bruna-conversion-experience
 import { AMANDA_REMOTE_CONSULTATION_REPLY, AMANDA_REMOTE_CONSULTATION_PRICE_REPLY } from "./patient-replies.mjs";
 import { SURGICAL_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
 
+import { cardiologyPackageContext } from "./whatsapp-automation.mjs";
+
+const DANIEL_ROUTING = "- Para Dr. Daniel ou cardiologia, use daniel_greeting_and_alert. Não faça triagem clínica. R$ 700, uma hora e sinal de R$ 350 só podem ser usados quando a consulta cardiológica ou seu agendamento estiverem claros.";
 const blocks = [
   ["credentials", `- Para a Dra. Amanda, use no máximo um diferencial que responda à dúvida da vez. Se a pessoa pergunta pelo foco profissional ou manifesta receio de mudar a expressão, apresente-a como cirurgiã plástica com atuação focada em face. Se pergunta pela formação: Medicina pela UNICAMP, residências em Cirurgia Geral e Cirurgia Plástica, RQE-SP 110472 em Cirurgia Plástica. Para dúvidas de segurança do lifting: o pacote cirúrgico inclui consulta cardiológica pré-operatória na LIV; a primeira avaliação com Amanda é distinta. Não garanta liberação nem ausência de risco. Para local do lifting, Sírio-Libanês, Alemão Oswaldo Cruz e Nove de Julho são possibilidades condicionadas ao planejamento. Não extrapole para outra cirurgia ou anuncie vínculo hospitalar. Em pergunta de preço, responda o valor solicitado primeiro. Após pedido de agenda siga o fluxo existente. Use procedureReplyExamples como referências de tom somente para o tema presente, preservando fatos, ressalvas, tópicos combinados, contexto, limites de perguntas e CTA. Não repita currículo ou convite nem use diferenciais em pausa, cuidado ativo, urgência, atendimento humano ou cardiologia de outro profissional.`],
   ["core", `- Pedido de mais tempo ou "ainda não" em resposta a convite para agendar encerra a iniciativa comercial: permaneça em silêncio, sem recibo, nova pergunta, convite ou retomada automática. Respostas vagas posteriores, como "também", "sim" ou "tá bom", não revogam essa pausa, mesmo que a clínica tenha insistido. Uma nova dúvida concreta ou pedido explícito da pessoa pode reabrir somente o assunto solicitado. Não aplique essa pausa a respostas sobre exames/cuidados nem confunda aceite de uma oferta informativa, sem pausa anterior, com recusa.
@@ -274,7 +277,7 @@ Desejo, autoestima e autonomia:`],
 - Para possível complicação, insatisfação, pós-operatório, ambiguidade com risco clínico ou operacional, áudio ou imagem não compreendidos ou pedido fora das informações disponíveis, use human_review. Ambiguidade apenas linguística e segura recebe uma única pergunta com CONTEXT-CLARIFY-01.
 - Para documentos, termos, exames ou cirurgia já em curso, use human_review e automaticAllowed false. Em pedido estritamente administrativo e compreendido, suggestedReply pode conter apenas acolhimento específico e próximo passo administrativo confirmado para conferência humana. Nunca interprete exame, valide documento, declare recebimento não comprovado, confirme agenda ou dê orientação clínica. Sem contexto seguro, deixe vazio. Não trate como novo lead.
 - Para possível urgência, use human_review, urgent true, automaticAllowed false e suggestedReply vazio.
-- Para Dr. Daniel ou cardiologia, use daniel_greeting_and_alert. Não faça triagem clínica. R$ 700, uma hora e sinal de R$ 350 só podem ser usados quando a consulta cardiológica ou seu agendamento estiverem claros.
+${DANIEL_ROUTING}
 - A retomada após mais de sete dias é tratada pelo sistema com uma única mensagem fixa e encaminhamento humano. Não tente continuar essa retomada.
 - Para vendedores, fornecedores, agências, divulgação, permuta, patrocínio ou proposta de parceria comercial, use ignore, automaticAllowed false e suggestedReply vazio. Não gaste uma resposta de cortesia.
 - Se a conversa começar como interesse plausível em um anúncio, mas depois ficar claramente comercial, pessoal ou alheia à clínica, use ignore a partir dessa mensagem.
@@ -333,7 +336,15 @@ function contextualBlocks({ contract, hints, relationship, hasKnowledge, hasSite
 export function buildConversationGuidelines({ conversionExperienceEnabled = false, mode = "full", ...context } = {}) {
   const active = mode === "modular" ? contextualBlocks(context) : null;
   const body = active ? blocks.filter(([tag]) => active.has(tag)).map(([, text]) => text).join("\n").trim() : CONVERSATION_GUIDELINES;
-  const parts = [body];
+  const packageContext = context.currentText && cardiologyPackageContext(context.currentText, context.recentConversation);
+  const parts = [packageContext ? body.replace(DANIEL_ROUTING, packageContext === "surgical"
+    ? "- Para a pergunta sobre cardiologia incluída na cirurgia, use human_review, mantenha Amanda e preserve as demais dúvidas. Não prometa exames incluídos ou liberação médica."
+    : "- Não está claro a que cobrança de cardiologia a pessoa se refere. Use human_review sem presumir profissional, pacote ou valor.") : body];
+  if (context.hints?.marketingPrefill && context.hints.deterministicReplyCode === "AMANDA-AGENDA-PREFERENCE-01" &&
+      context.contract?.owner === "bruna" && context.contract.stage === "scheduling" &&
+      !context.urgent && !context.humanPending) {
+    parts.push("O botão de horários do site preparou uma pergunta sobre disponibilidade. Confira a mensagem atual e o histórico. Se forem compatíveis, use AMANDA-AGENDA-PREFERENCE-01 para perguntar ou confirmar a preferência de horário, sem presumir intenção de operar ou prometer uma vaga. Preserve pedidos adicionais e respeite recusas e intervenções da equipe. A origem não comprova qualificação ou reserva.");
+  }
   if (conversionExperienceEnabled) parts.push(brunaConversionGuidelinesAppendix());
   if (active?.has("care")) {
     parts.push("Em mensagens mistas, mantenha a rota e o responsável definidos pelo contrato. Preserve o pedido financeiro pendente para a equipe. O preço da primeira consulta não estabelece a cobrança de retorno. Não ofereça agenda ou faixa em resposta a uma complicação. Respeite a exceção administrativa pontual apenas quando já autorizada. Se o contrato determinar silêncio, não envie confirmação.");

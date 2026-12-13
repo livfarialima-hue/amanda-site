@@ -1024,3 +1024,33 @@ test("otoplasty campaign keeps campaign, creative and child journey in the Whats
   assert.equal(link.dataset.originalReference, "OT02");
   assert.equal(link.textContent, "Entender a avaliação");
 });
+
+test("face actions retain the selected request and rotate only the transport identifier", () => {
+  for (const consent of ["denied","granted"]) {
+    for (const channel of ["google","facebook","direct"]) {
+      const listeners={};
+      const link={dataset:{siteContact:"face",chat:"agenda",procedure:"lifting-facial-preco",ctaLocation:"hero",prefillIntent:"consultation",requestText:"Olá! Quais são os horários disponíveis para uma consulta de lifting facial com a Dra. Amanda?"},
+        href:"https://wa.me/5511961957144?text=Ol%C3%A1",textContent:"Consultar horários",matches(){return true},addEventListener(k,f){listeners[k]=f}};
+      const campaign=channel==="google"?"G26LIFT":channel==="facebook"?"M26F02S":"SITE";
+      const env=loadAttribution({consent,links:[link],journeyEnabled:true,readyState:"complete",pathname:"/conteudos/quanto-custa-lifting-facial-sao-paulo/",search:channel==="direct"?"":"?utm_source="+channel+"&utm_medium=cpc&utm_campaign="+campaign});
+      const tokens=new Set();
+      const text=()=>new URL(link.href).searchParams.get("text");
+      assert.equal(text().split("\n")[0],link.dataset.requestText);
+      for(const [chat,body] of [["agenda","Olá! Quais são os horários disponíveis para uma consulta com a Dra. Amanda sobre minilifting?"],["preco","Olá! Gostaria de uma referência de valor para o minilifting. O que costuma estar incluído?"],["equipe","Olá! Gostaria de tirar uma dúvida com a equipe sobre o lifting facial."]]) {
+        Object.assign(link.dataset,{chat,requestText:body});
+        env.documentListeners["amanda:face-contact-change"]?.();
+        assert.equal(text().split("\n")[0],body);
+        listeners.click();
+        const event=env.window.__beaconCalls.at(-1),entry=JSON.parse(event.body);
+        assert.equal(text(),body+"\n\nRef. "+campaign+"-lifting-facial-preco\nJID: "+entry.token);
+        assert.equal(entry.cta.template_id,"procedure_evaluation_v1");
+        assert.equal(entry.cta.location,"hero");
+        assert.doesNotMatch(event.body,/minilifting|horários|requestText|dúvida/i);
+        tokens.add(entry.token);
+      }
+      assert.equal(tokens.size,3);
+      link.dataset.requestText="Olá!\nRef. invalid";
+      listeners.click();assert.doesNotMatch(text(),/invalid/);
+    }
+  }
+});

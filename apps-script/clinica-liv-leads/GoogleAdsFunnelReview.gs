@@ -251,6 +251,7 @@ const GOOGLE_ADS_LANDING_ROUTE_REGISTRY = Object.freeze({
   "/": "/",
   "/abdominoplastia/": "/abdominoplastia/",
   "/avaliacao-facial/": "/avaliacao-facial/",
+  "/dra-amanda-schroeder/": "/dra-amanda-schroeder/",
   "/blefaroplastia/": "/blefaroplastia/",
   "/lifting-cervical/": "/lifting-cervical/",
   "/lifting-facial/": "/lifting-facial/",
@@ -271,6 +272,9 @@ const GOOGLE_ADS_LANDING_ROUTE_REGISTRY = Object.freeze({
 
 const GOOGLE_ADS_CTA_LOCATION_REGISTRY = Object.freeze([
   "article_aside",
+  "content",
+  "second_opinion",
+  "sticky_question",
   "consultation",
   "final",
   "final_cta",

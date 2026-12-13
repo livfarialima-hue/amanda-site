@@ -10,6 +10,7 @@ import {
   latestInboundIsCommercialSolicitation,
 } from "./commercial-contact.mjs";
 import {
+  faceHospitalQuestion,
   foldMarketingText,
   isLikelyMarketingPrefilledMessage,
   isSiteServicePickerPrefill,
@@ -61,6 +62,23 @@ const DANIEL_PATTERNS = [
   /\bconsulta\s+(?:de\s+)?cardio\b/i,
   /\b(?:cora[cç][aã]o|card[ií]aco|card[ií]aca)\b/i,
 ];
+
+// A question about the surgical package is not a second appointment.
+// Use the person's words, never the campaign or a procedure inferred from a URL.
+export function cardiologyPackageContext(text, recentConversation) {
+  // A copied generic question about the quote does not describe cardiology.
+  const value = foldMarketingText(text).replace(/\bo que (?:esta|costuma estar) incluido\??/g, " ");
+  if (!/\b(?:dr\.? daniel|doutor daniel|daniel added|cardiolog(?:ia|ista|ica|ico))\b/.test(value)) return null;
+  if (!/\b(?:inclu\w*|inclus\w*|cobrad\w*|a parte|sem custo|custo adicional|pago separad\w*|pagar separad\w*|faz parte|pacote)\b/.test(value)) return null;
+  if (/\b(?:marcar|agendar|quero|preciso|gostaria de) (?:tambem )?(?:uma )?(?:consulta (?:de cardiologia|com (?:o )?(?:dr\.? |doutor )?daniel)|cardiologista|exames? cardiologicos?)\b/.test(value)) return null;
+  if (/\b(?:cirurgia|cirurgic[oa]|pre[- ]?operatori[oa]|blefaroplastia|minilifting|lifting (?:facial|cervical|de face)|dra\.? amanda)\b/.test(value)) return "surgical";
+  const lastPatientTurn = Array.isArray(recentConversation)
+    ? recentConversation.slice(-3).reverse().find(turn => turn?.role === "user")
+    : null;
+  return /\b(?:blefaroplastia|minilifting|lifting (?:facial|cervical|de face)|cirurgia (?:com a |da )?(?:dra\.? )?amanda)\b/.test(foldMarketingText(lastPatientTurn?.text || ""))
+    ? "surgical"
+    : "unclear";
+}
 
 const AMANDA_PATTERNS = [
   /\b(?:dra\.?|doutora)\s+amanda\b/i,
@@ -278,6 +296,8 @@ export function enrichAutomationPlanFromConversation(
   )) {
     return {...plan,route:"ignore",reason:"commercial_solicitation_or_partnership",automaticAllowed:false,replyCode:null,professional:null,procedure:null};
   }
+
+  if (["surgical_cardiology_package", "unclear_cardiology_cost"].includes(plan.reason)) return plan;
 
   const hasClinicTurn = recentConversation.some(
     (turn) =>
@@ -780,6 +800,18 @@ function buildAutomationPlan({
     };
   }
 
+  const packageContext = !siteServicePickerPrefill && cardiologyPackageContext(normalizedText, recentConversation);
+  if (packageContext) {
+    const surgical = packageContext === "surgical";
+    return {
+      route: "human_review",
+      reason: surgical ? "surgical_cardiology_package" : "unclear_cardiology_cost",
+      professional: surgical ? "amanda" : null,
+      procedure: surgical ? procedure?.key || null : null,
+      automaticAllowed: false, replyCode: null,
+    };
+  }
+
   if (
     !siteServicePickerPrefill &&
     matchesAny(normalizedText, DANIEL_PATTERNS)
@@ -814,13 +846,17 @@ function buildAutomationPlan({
     STANDARD_PRICE_AVAILABILITY_TEMPLATE_PATTERN.test(
       foldMarketingText(normalizedText),
     );
+  const questionTopics = consultationQuestionTopics(normalizedText);
+  // A specific consultation fee is not a surgical quote, even when the
+  // person edits a site template from a procedure price guide.
+  const onlyConsultationFee = questionTopics.includes("price_consultation") &&
+    !questionTopics.includes("price_surgery") && !priceMentionIsTemplateContext;
   const asksConsultationInformation =
-    !marketingPrefilledMessage &&
+    (!marketingPrefilledMessage || onlyConsultationFee) &&
     isConsultationInformationRequest(normalizedText);
   const asksInsuranceAcceptance =
     isInsuranceAcceptanceRequest(normalizedText);
 
-  const questionTopics = consultationQuestionTopics(normalizedText);
   if (!marketingPrefilledMessage && !procedure && inPersonPaymentQuestion(normalizedText, recentConversation)) {
     return {route:"standard_reply", reason:PAYMENT_REASON, replyCode:PAYMENT_CODE,
       professional:"amanda", procedure:null, automaticAllowed:true};
@@ -834,8 +870,26 @@ function buildAutomationPlan({
       professional:mentionsAmanda || procedure ? 'amanda' : null, procedure:procedure?.key || null,
       automaticAllowed:true, currentText:normalizedText};
   }
-  if (!marketingPrefilledMessage && !LEGACY_ADMINISTRATIVE_REQUEST_PATTERN.test(normalizedText) && questionTopics.length >= 2) {
+  // A copied quote for lifting can be followed by a correction to eyelids.
+  // Neither range covers both regions or a change of procedure.
+  if (asksPrice && /\b(?:minilifting|lifting)\b/i.test(normalizedText) &&
+      /\b(?:blefaroplastia|p[aá]lpebras?)\b/i.test(normalizedText)) {
+    return {route:"human_review", reason:"surgical_price_review", replyCode:null,
+      professional:"amanda", procedure:null, automaticAllowed:false, questionTopics};
+  }
+  // An appended fee question is explicit even with the site's attribution.
+  // Keep the bundle subject to the same scope, history and outbound checks.
+  const combinedFaceRequest = !priceMentionIsTemplateContext &&
+    /\b(?:blefaroplastia|minilifting|lifting facial)\b/i.test(normalizedText) &&
+    questionTopics.includes("price_consultation") && questionTopics.includes("price_surgery");
+  if ((!marketingPrefilledMessage || combinedFaceRequest) &&
+      !LEGACY_ADMINISTRATIVE_REQUEST_PATTERN.test(normalizedText) && questionTopics.length >= 2) {
     const bundledPricePlan = resolveBundledSurgicalPricePlan(normalizedText, questionTopics, recentConversation);
+    if (marketingPrefilledMessage && combinedFaceRequest && !bundledPricePlan?.automaticAllowed) {
+      return {route:"human_review", reason:"surgical_price_review", replyCode:null,
+        professional:"amanda", procedure:bundledPricePlan?.procedure || null,
+        automaticAllowed:false, questionTopics};
+    }
     return {route:'standard_reply', reason:'consultation_question_bundle', replyCode:'AMANDA-CONSULTA-BUNDLE-01',
       professional:'amanda', procedure:bundledPricePlan?.procedure || null, automaticAllowed:true,
       currentText:normalizedText, questionTopics, bundledPricePlan};
@@ -936,6 +990,7 @@ function buildAutomationPlan({
   // template conta como pergunta pessoal de preço ou intenção de agenda.
   if (asksPrice && !priceMentionIsTemplateContext) {
     const procedureKey = procedure?.key || null;
+    const hospitalQuestion = procedureKey === "lifting_facial" ? faceHospitalQuestion(normalizedText) : "";
     const automaticPrice = isAutomaticSurgicalPriceProcedure(procedureKey);
     return resolveSurgicalPricePlan({
       route: automaticPrice ? "standard_reply" : "human_review",
@@ -948,7 +1003,7 @@ function buildAutomationPlan({
       professional: "amanda",
       procedure: procedureKey,
       automaticAllowed: automaticPrice,
-      priceRequestKind: asksPriceAmount && (!asksPriceTerms || requestsAmountAlongsideTerms) ? "amount" : "terms",
+      priceRequestKind: asksPriceAmount && (!asksPriceTerms || requestsAmountAlongsideTerms || hospitalQuestion === "reference") ? "amount" : "terms",
       platform: platform || null,
       currentText: normalizedText,
     });
