@@ -1978,3 +1978,45 @@ test("exact timeout copy uses the inbound claim and rechecks human and inbound s
     }else{assert.notEqual(first.status,"completed");assert.equal(sends,0);}
   }
 });
+
+test("veta links partidos, páginas ausentes, instruções e campos incompletos antes do transporte", async () => {
+  for (const [body, reason] of [
+    ["Veja https:// draamandaschroeder.com.br/conteudos /guia/", "malformed_clinic_url"],
+    ["Guia https://draamandaschroeder.com.br/conteudos/nao-existe/", "malformed_clinic_url"],
+    ["https://draamandaschroeder.com.br/conteudos /cirurgia/", "malformed_clinic_url"],
+    ["Você pode aproveitar que ela já pediu datas e conduzir para a consulta.", "internal_instruction"],
+    ["Sugestão de resposta: Bom dia.", "internal_instruction"],
+    ["Tenho [opção confirmada].", "unresolved_placeholder"],
+  ]) {
+    let calls=0;
+    const result = await sendControlledPatientReply({ body, currentText:"Pode me passar o guia?", recentConversation:[], conversationAction:respond },
+      {getStoreImpl:()=>{calls++; throw Error("store");},sendYCloudPatientTextImpl:()=>{calls++;}});
+    assert.equal(result.status,"blocked");
+    assert.equal(result.errorCode,reason);
+    assert.equal(calls,0);
+  }
+});
+
+test("não repete convite de horários após aceite com pergunta sobre a consulta", () => {
+  const recentConversation=[{role:"assistant",text:"Posso verificar os horários disponíveis para sua consulta?"}];
+  const info="A equipe atende de segunda a sexta.";
+  const body=info+" Você gostaria de verificar as próximas datas disponíveis para consulta?";
+  const check=(currentText,history=recentConversation,copy=body)=>conformOutboundReplyToContract({body:copy,professional:"amanda",currentText,recentConversation:history,conversationAction:respond});
+  assert.equal(check("Bom dia sim por favor e você também me passa o valor da consulta por gentileza"),info);
+  assert.equal(check("Sim"),info);
+  assert.equal(check("Qual o valor da consulta?",[...recentConversation,{role:"user",text:"Sim"}]),info);
+  assert.equal(check("Pode me enviar os horários?",[]),info);
+  assert.equal(check("Sim",[{role:"assistant",text:"Quer que eu explique como funciona a consulta?"}]),body);
+  assert.equal(check("Sim",recentConversation,info+" Qual período você prefere?"),info+" Qual período você prefere?");
+  assert.equal(check("Sim",recentConversation,info+" Terça às 14h ou quinta às 16h?"),info+" Terça às 14h ou quinta às 16h?");
+});
+
+test("aceite após saudação social não libera um novo convite nem altera o fluxo de outro profissional",()=>{
+  const body="O atendimento é presencial. Quer que eu veja os horários?";
+  const check=(professional,offer)=>conformOutboundReplyToContract({professional,body,currentText:"sim, por favor",
+    recentConversation:[{role:"assistant",text:offer}],conversationAction:respond});
+  const offer="Bom dia, tudo bem? A senhora gostaria de verificar a disponibilidade de horários?";
+  assert.equal(check("amanda",offer),"O atendimento é presencial.");
+  assert.equal(check("daniel",offer),body);
+  assert.equal(check("amanda","Você quer saber o preço? Posso verificar os horários?"),body);
+});

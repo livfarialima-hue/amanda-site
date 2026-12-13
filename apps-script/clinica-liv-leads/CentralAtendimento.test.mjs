@@ -2416,3 +2416,139 @@ test("aviso da madrugada não cumpre a promessa de explicar a avaliação pela m
   assert.match(check([night, ...morning], item), /sem entrega comprovada/);
   assert.match(check([night, ...morning, { ...receipt, text }], item), /com recibo/);
 });
+
+function amandaReviewFixture(){
+  const phone="+5511000000000",op={"Opportunity ID":"op",Profissional:"amanda"};
+  const queue=[{Telefone:phone,"Chave operacional":"crm:op:3",Fila:"Resposta agora","Última interação":new Date("2026-12-11T12:00Z"),"Status operacional":"Aberto",line:3}];
+  const fields={...op,"Telefone (E.164)":Number(phone)};
+  const data={queue,crm:[{...fields,Estado:"open",Relacionamento:"engaged_lead",Fase:"Qualificado","Aguardando ação de":"clinic"}],leads:[fields],tasks:[],plans:[],visits:[],messages:[]};
+  function push(dir,text,type="text"){
+    data.messages.push({...op,Telefone:phone,"Direção":dir,Texto:text,"Tipo de mensagem":type,"Message ID":"m"+data.messages.length,
+      "Data e hora":new Date(Date.parse("2026-12-11T11:00Z")+60000*data.messages.length)});
+  }
+  const ctx=loadContext();
+  ctx.hashArquivoConversas_=()=> "b".repeat(64);
+  return {ctx,data,push,run:()=>ctx.filasRevisaoAmanda_(data,new Date("2026-12-13T13:00Z")),phone,op};
+}
+
+test("promessa preserva responsável, vencimento e revisão até depois da saída",()=>{
+  const {run,data,push,phone,op}=amandaReviewFixture();
+  push("IN","Valor da cirurgia?");
+  push("OUT","Vou confirmar o valor com a equipe.");
+  push("IN","Certo");
+  assert.equal(run()[0].group,"Compromissos");
+  assert.equal(run()[0].later,false);
+  data.tasks.push({...op,Telefone:phone,Status:"Pendente",Prazo:new Date("2026-12-12T10:00Z"),Tipo:"procedure_price",line:6});
+  push("OUT","Aqui está a referência.");
+  const before=JSON.stringify(data),card=run()[0];
+  assert.equal(card.later,true);
+  assert.equal(card.tasks[0].overdue,true);
+  assert.equal(card.tasks[0].owner,"Equipe");
+  assert.equal(card.draft,"");
+  assert.equal(JSON.stringify(data),before);
+  data.queue=[];
+  assert.equal(run()[0].taskLine,6);
+});
+
+test("separa cuidado, revisão de identidade, pausas e recuperação sem expor pacientes",()=>{
+  const {run,data,push,phone,op,ctx}=amandaReviewFixture();
+  push("OUT","Posso verificar os horários disponíveis?");
+  push("IN","Sim, por favor. Qual o valor da consulta?");
+  push("OUT","O valor foi informado. Quer que eu verifique horários?");
+  assert.equal(run()[0].group,"Recuperação");
+  const html=ctx.painelFilasAmanda_(run(),false);
+  assert.ok(!html.includes(phone));
+  assert.ok(!html.includes("crm:op:3"));
+  assert.match(html,/aside hidden/);
+  assert.equal(ctx.riscoTextoAmanda_(run()[0].draft),"unresolved_placeholder");
+  assert.equal(ctx.riscoTextoAmanda_(run()[0].draft.replace("[opção confirmada]", "terça às 16h")),"unresolved_placeholder");
+  data.visits.push({"Telefone (E.164)":phone,Status:"Agendada"});
+  assert.equal(run()[0].group,"Cuidado e agenda");
+  data.visits=[];
+  data.crm.push({...data.crm[0]});
+  assert.equal(run()[0].group,"Revisão interna");
+  data.crm.pop();
+  for(const k of ["Nunca retomar","Nunca responder com robô","Suspender retomada automática"]){
+    data.leads[0][k]=true;assert.equal(run()[0].draft,"");data.leads[0][k]=false;
+  }
+  data.plans.push({Telefone:phone,"Status do envio":"Programada"});
+  assert.equal(run()[0].group,"Aguardar");
+  data.plans=[];
+  push("IN","Quando decidir, entrarei em contato.");
+  assert.equal(run()[0].group,"Aguardar");
+  data.crm[0].Profissional="daniel";
+  assert.equal(run().length,0);
+});
+
+test("não confunde reação, convite informativo, mídia ou horário oferecido com recuperação",()=>{
+  const {run,push}=amandaReviewFixture();
+  push("IN","Quero uma informação.");
+  assert.equal(run()[0].group,"Atendimento");
+  push("OUT","Posso explicar a consulta?");
+  push("IN","Sim");
+  assert.equal(run()[0].draft,"");
+  push("IN","Qual o último horário da semana?");
+  push("OUT","Atendemos até 18h.");
+  assert.match(run()[0].draft,/fim do dia/);
+  push("OUT","Terça às 17h ou quarta às 18h?");
+  push("IN","👍","reaction");
+  assert.equal(run()[0].group,"Aguardar");
+  push("IN","","audio");
+  assert.equal(run()[0].group,"Revisão interna");
+});
+
+test("revisão de mensagem protege também aprovação manual e falha fechada sem fontes",()=>{
+  const ctx=loadContext();
+  const cols=ctx.mapearCabecalhosCentral_(["Mensagem final","Chave operacional","Fonte","Modo","Status operacional","Programar para"]);
+  const check=text=>ctx.prepararAprovacaoRetomadaCentral_([text,"followup:op","Retomada de marketing","Manual","Programado",new Date("2027-01-01")],3,cols,new Date("2026-12-01"));
+  const good="https://draamandaschroeder.com.br/conteudos/quanto-custa-blefaroplastia-sao-paulo/";
+  assert.equal(ctx.riscoTextoAmanda_(good+"?utm_source=teste"),"");
+  assert.equal(check(good).eligible,true);
+  for(const bad of ["https:// draamandaschroeder.com.br/",good.replace("sao","sac"),"Você pode aproveitar que ela pediu datas.", "Segue [faixa aprovada]."]){
+    assert.ok(ctx.riscoTextoAmanda_(bad));assert.equal(check(bad).eligible,false);
+  }
+  assert.throws(()=>ctx.carregarFilasAmanda_({getId:()=>"outra"},new Date()),/wrong_target/);
+});
+
+test("troca de linha durante a busca invalida o recibo sem revelar o registro de outra pessoa",()=>{
+  const {ctx,data}=amandaReviewFixture();
+  const id=vm.runInContext("CENTRAL_ATENDIMENTO_CONFIG.spreadsheetId",ctx);
+  const item={...data.queue[0],line:2};
+  ctx.SpreadsheetApp={getActiveSpreadsheet:()=>({getId:()=>id})};
+  ctx.hashArquivoConversas_=s=>s;
+  ctx.linhasAuditoriaAmanda_=(_ss,n)=>n==="_CRM_OPORTUNIDADES"?data.crm:[item];
+  const key=ctx.chaveRevisaoAmanda_(item);
+  let calls=0;
+  ctx.consultarReciboAmanda_=()=>{calls++;return "Conferido";};
+  assert.match(ctx.conferirReciboPainelAmanda(2,"invalida"),/mudou/);
+  assert.equal(calls,0);
+  assert.equal(ctx.conferirReciboPainelAmanda(2,key),"Conferido");
+  ctx.consultarReciboAmanda_=()=>{item.Telefone="outro";return "Não mostrar";};
+  assert.match(ctx.conferirReciboPainelAmanda(2,key),/mudou/);
+});
+
+test("pedido claro permanece visível para revisão sem rascunho se houver pendência",()=>{
+  const {data,run,push,op,phone}=amandaReviewFixture();
+  push("OUT","Bom dia, tudo bem? A senhora gostaria de verificar a disponibilidade de horários?");
+  push("IN","Bom dia sim por favor e você também me passa o valor da consulta");
+  push("IN","Quero entender por onde começar.");
+  data.plans.push({Telefone:phone,"Status do envio":"Enviada","Enviado em":new Date("2026-09-01")});
+  assert.equal(run()[0].group,"Recuperação");
+  data.tasks.push({...op,Telefone:phone,Status:"Pendente",Tipo:"human_review",line:8});
+  assert.equal(run()[0].recovery,true);
+  assert.equal(run()[0].draft,"");
+  data.leads[0]["Nunca retomar"]=true;
+  assert.equal(run()[0].recovery,false);
+  assert.equal(run()[0].tasks.length,1);
+});
+
+test("revisão aceita páginas oficiais e mantém a lista alinhada ao site e ao envio",()=>{
+  const ctx=loadContext(), base="https://draamandaschroeder.com.br";
+  const sitemap=fs.readFileSync(new URL("../../sitemap.xml",import.meta.url),"utf8");
+  const delivery=fs.readFileSync(new URL("../../netlify/functions/lib/outbound-reply-gate.mjs",import.meta.url),"utf8");
+  assert.ok(delivery.includes(ctx.riscoTextoAmanda_.toString()));
+  const paths=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+  assert.ok(paths.length>40);
+  assert.ok(paths.every(url=>ctx.riscoTextoAmanda_(url)===""));
+  assert.equal(ctx.riscoTextoAmanda_(base+"/pagina-nao-existente/"),"malformed_clinic_url");
+});

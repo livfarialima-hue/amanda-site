@@ -55,6 +55,7 @@ function onOpen() {
       "Atualizar Central de Atendimento",
       "atualizarCentralAtendimento",
     )
+    .addItem("Revisar filas e mensagens da Amanda", "abrirFilasAmandaCentral")
     .addItem("Conferir resposta da Amanda na linha selecionada", "revisarRespostaAmandaCentral")
     .addItem("Conferir agenda da Amanda", "revisarAgendaAmandaCentral")
     .addItem(
@@ -2213,7 +2214,7 @@ function processarEdicaoCentralAtendimento_(event) {
         900,
       );
       const safeMessage =
-        Boolean(finalMessage) &&
+        Boolean(finalMessage) && !riscoTextoAmanda_(finalMessage) &&
         normalizarTextoCentral_(finalMessage).indexOf(
           "sem sugestao pronta",
         ) !== 0;
@@ -2613,7 +2614,7 @@ function prepararAprovacaoRetomadaCentral_(row, rowNumber, columns, now) {
     programFor = janelaRespostaCuidado_(now || new Date(), [], /aniversario/.test(label) ? "birthday" : "post_consult", dueAt);
   }
   const safeSuggestion =
-    Boolean(finalMessage) &&
+    Boolean(finalMessage) && !riscoTextoAmanda_(finalMessage) &&
     normalizarTextoCentral_(finalMessage).indexOf(
       "sem sugestao pronta",
     ) !== 0;
@@ -3119,7 +3120,9 @@ function aprovarRetomadasMarcadasCentralInterno_(
     let planKey = item.planKey;
     let planReady = !item.waitingConversion;
 
-    if (item.careConversion && item.eligible && typeof decidirCuidadoCentral_ === "function") {
+    if (riscoTextoAmanda_(item.finalMessage)) {
+      result = { ok: false, reason: "unsafe_message" };
+    } else if (item.careConversion && item.eligible && typeof decidirCuidadoCentral_ === "function") {
       result = decidirCuidadoCentral_(spreadsheet, item, "approve", now);
     } else if (
       item.eligible &&
@@ -4635,6 +4638,11 @@ function revisarRespostaAmandaCentral() {
     if (!selected || selected.getSheet().getName() !== name || selected.getNumRows() !== 1) return "Selecione uma linha da Central.";
     const item = linhasAuditoriaAmanda_(ss, name, ["Telefone", "Chave operacional", "Próxima ação", "Fila", "Última interação"])[selected.getRow() - 2];
     if (!item || item.Fila !== "Resposta agora") return "Selecione uma pendência de Resposta agora.";
+    return consultarReciboAmanda_(ss,crm,item);
+  });
+}
+
+function consultarReciboAmanda_(ss,crm,item) {
     const ledger = linhasAuditoriaAmanda_(ss, CENTRAL_ATENDIMENTO_CONFIG.messagesSheetName,
       ["Telefone", "Direção", "Data e hora", "Texto", "Message ID", "Opportunity ID", "Profissional"]);
     const date = dataCentralValida_(item["Última interação"]);
@@ -4660,7 +4668,6 @@ function revisarRespostaAmandaCentral() {
     return conferirRespostaAmanda_(item, crm, ledger, records) +
       "\nBackup por data de arquivo de 1 h antes até 36 h após a interação. " +
       (incomplete ? "Leitura parcial. " : "") + "Verifique também respostas posteriores.";
-  });
 }
 
 function revisarAgendaAmandaCentral() {
@@ -4675,4 +4682,263 @@ function revisarAgendaAmandaCentral() {
     return "Últimos 30 e próximos 45 dias · " + notes.length + " sinais para revisão. Eventos podem ser bloqueios ou de outros profissionais.\n" +
       notes.slice(0, 25).join("\n") + (notes.length > 25 ? "\nExibidos os primeiros 25." : "");
   });
+}
+
+// Keep these checks in sync across the Sheets approval and WhatsApp delivery boundaries.
+function riscoTextoAmanda_(value) {
+  const raw = String(value || "");
+  const t = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
+  if (/\b(?:voce pode aproveitar (?:que|o gancho)|sugestao de resposta\s*[:\-]|(?:responda|diga|explique) (?:a|para a|ao) paciente|(?:nota|orientacao) interna\s*:|copie e cole (?:a|o) (?:resposta|texto)|(?:prompt|system message)\s*:)/.test(t)) return "internal_instruction";
+  if (/\[(?:dia|data|horario|opcao|outra opcao|segunda opcao|faixa|valor|resultado|escopo|itens|link|nome)\b[^\]]*\]/.test(t)) return "unresolved_placeholder";
+  if (/https?\s*:\s*\/\s*\/\s|https?:\/(?!\/)|https?:\/\/[^/\s]*\s+\.(?:com|br)\b|draamandaschroeder\.com\.br\s+\/|draamandaschroeder\.com\.br\/\S*\s+[-/]|https?:\/\/\S*[\u200b-\u200d]/i.test(raw)) return "malformed_clinic_url";
+  const paths = "/abdominoplastia /avaliacao-facial /blefaroplastia /braquioplastia /conteudos /conteudos/blefaroplastia-quando-faz-sentido /conteudos/botox-preenchimento-bioestimulador /conteudos/cicatrizes-cirurgia-de-mama /conteudos/cirurgia-plastica-apos-emagrecimento /conteudos/como-escolher-cirurgiao-plastico /conteudos/como-escolher-protese-de-mama /conteudos/como-se-preparar-cirurgia-plastica /conteudos/consulta-cirurgia-plastica /conteudos/cuidados-cicatrizacao-cirurgia /conteudos/lifting-facial-ou-injetaveis /conteudos/lip-lifting-ou-preenchimento-labial /conteudos/lipoaspiracao-ou-abdominoplastia /conteudos/lipoenxertia-facial /conteudos/mastopexia-com-ou-sem-protese /conteudos/minilifting-lifting-facial-deep-plane /conteudos/naturalidade-envelhecimento /conteudos/otomodelacao-ou-otoplastia /conteudos/papada-contorno-cervical /conteudos/quanto-custa-blefaroplastia-sao-paulo /conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo /conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo /conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo /conteudos/quanto-custa-lifting-cervical-sao-paulo /conteudos/quanto-custa-lifting-facial-sao-paulo /conteudos/recuperacao-blefaroplastia /conteudos/recuperacao-lifting-cervical /conteudos/recuperacao-lifting-facial /conteudos/seguranca-cirurgia-plastica /contorno-corporal /dra-amanda-schroeder /injetaveis /lifting-cervical /lifting-facial /lip-lifting /lipo-de-papada /lipoaspiracao /mama /mamoplastia-redutora /mastopexia /mastopexia-com-protese /ninfoplastia /otoplastia /otoplastia-adulto /otoplastia-infantil /pos-bariatrica /privacidade /procedimentos /protese-de-mama".split(" ");
+  for (const url of raw.match(/(?:https?:\/\/)?(?:www\.)?draamandaschroeder\.com\.br[^\s]*/gi) || []) {
+    const path = url.replace(/^(?:https?:\/\/)?(?:www\.)?draamandaschroeder\.com\.br/i, "").split(/[?#]/)[0].replace(/[.,;:!)}\]]+$/, "").replace(/\/$/, "");
+    if (path && !paths.includes(path)) return "malformed_clinic_url";
+  }
+  return "";
+}
+
+// A separate, read-only projection. Do not replace the canonical care/response
+// queues or feed these suggestions into scheduled follow-ups.
+function analisarHistoricoAmanda_(messages) {
+  const out = { topic: "", promise: null, later: false, accepted: false, offered: false,
+    pause: false, review: false, error: "", answered: false, shift: "", interest: false };
+  let invitation = false;
+  const entries = messages.map(m => ({m, at: dataCentralValida_(m["Data e hora"])}));
+  if (entries.some(e => !e.at)) out.review = true;
+  const seen = new Set();
+  for (const {m,at} of entries.sort((a,b) => +a.at - +b.at)) {
+    const key = m["Message ID"];
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    if (m["Tipo de mensagem"] === "reaction") continue;
+    const t = normalizarTextoCentral_(m.Texto);
+    if (!t || !at) { out.review = true; invitation = false; continue; }
+    if (m["Direção"] === "IN") {
+      if (/nao (?:me |quero |precisa )(?:mand|envi|receb|retom|lig|entr|contat|agend)|nao tenho interesse|nao quero|prefiro nao|depois eu|eu (?:te |vos )?(?:aviso|procuro|chamo)|entrarei em contato|vou (?:pensar|avaliar)|quando (?:eu )?decidir|parar de receber|descadastr/.test(t)) out.pause = true;
+      if (/urgente|sangramento|pos.operatorio|dor forte|fornecedor|ofereco servicos/.test(t)) out.review = true;
+      if (/^(?:ok|certo|obrigad[oa]|entendi|combinado)[.! ]*$/.test(t)) { invitation = false; continue; }
+      const yes = /^(?:(?:bom dia|boa tarde|boa noite|oi|ola)[,! ]+)?(?:sim|pode sim|por favor|quero sim)(?:[!. ,]|$)/.test(t);
+      const request = /(?:quero|gostaria de|pode|quais|verificar|passar|enviar).{0,35}(?:datas|horarios)|(?:quero|gostaria de) (?:agendar|marcar)/.test(t);
+      const accepted = request || (invitation && yes && !/\b(?:mas|nao|depois|antes|se)\b/.test(t));
+      out.accepted = accepted || (out.accepted && !out.answered) || (out.accepted && /valor|preco|consulta|avaliacao|horario|periodo|tarde|manha/.test(t));
+      if (accepted) out.offered = false;
+      out.interest = out.interest || /ultimo horario|fim (?:do|de) dia/.test(t);
+      if (/fim (?:do|de) dia|ultimo horario/.test(t)) out.shift = "fim do dia";
+      else if (/de manha|pela manha|a tarde|de tarde/.test(t)) out.shift = /manha/.test(t) ? "manhã" : "tarde";
+      invitation = false;
+      out.answered = false;
+      continue;
+    }
+    if (m["Direção"] !== "OUT") { out.review = true; continue; }
+    const problem = riscoTextoAmanda_(m.Texto);
+    if (problem) out.error = problem;
+    const promise = /\b(?:vou|vamos|irei|iremos|equipe vai) (?:checar|conferir|confirmar|verificar|consultar|te retornar|retornar|enviar)|retomaremos|te retorno|retornaremos|equipe foi avisada/.test(t);
+    if (promise) {
+      out.promise = at;
+      out.topic = /hospital|rede credenciada|convenio/.test(t) ? "Rede hospitalar" :
+        /valor|preco|orcamento/.test(t) ? "Valores" : /agenda|horario|datas/.test(t) ? "Horários" : "Retorno combinado";
+      out.later = false;
+    } else if (out.promise && at > out.promise) out.later = true;
+    out.answered = !promise;
+    invitation = /(?:posso|quer|gostaria|podemos).{0,55}(?:datas|horarios|ver a agenda)/.test(t) &&
+      (t.replace(/^(?:bom dia|boa (?:tarde|noite)|ola|oi)[,! ]+tudo bem\?\s*/, "").match(/\?/g) || []).length <= 1 && !/\bou\b|explicar|valores/.test(t.split(/[.!]/).filter(Boolean).pop() || "");
+    if (/\b(?:\d{1,2}\/\d{1,2}|segunda|terca|quarta|quinta|sexta|sabado|amanha)\b.*\b\d{1,2}(?::\d\d|h)/.test(t)) out.offered = true;
+  }
+  return out;
+}
+
+function filasRevisaoAmanda_(data, now) {
+  const by = (rows, key) => {
+    const result = new Map();
+    rows.forEach(r => { const k = key(r); if (!k) return;
+      if (!result.has(k)) result.set(k, []);
+      result.get(k).push(r); });
+    return k => result.get(k) || [];
+  };
+  const id = r => r["Opportunity ID"], phone = r => normalizarTelefoneCentral_(r["Telefone (E.164)"] || r.Telefone);
+  const crm = by(data.crm, id), contacts = by(data.crm, phone), leads = by(data.leads, id);
+  const messages = by(data.messages, phone), visits = by(data.visits,phone), plans = by(data.plans,phone);
+  const open = data.tasks.filter(r => normalizarTextoCentral_(r.Status) === "pendente");
+  const tasks = by(open, phone), handled = new Set(), includedTasks = new Set(), result = [];
+  const mark = x => !["false","nao","0",""].includes(normalizarTextoCentral_(x));
+  const topics = {hospital_quote:"Hospital",procedure_price:"Preço da cirurgia",human_review:"Conferência humana"};
+  const obligations = rows => rows.map(r => {
+    const due = dataCentralValida_(r.Prazo);
+    return {topic: topics[r.Tipo] || "Compromisso", owner: r["Responsável"] === "bruna" ? "Bruna" : "Equipe",
+      due, overdue: !!due && due < now};
+  });
+  for (const item of data.queue) {
+    const key = String(item["Chave operacional"] || "");
+    const number = phone(item), people = contacts(number);
+    const person = people.find(r => key.startsWith("crm:" + id(r) + ":")) || people[0];
+    if (!person || person.Profissional !== "amanda" || !id(person)) continue;
+    const op = id(person), pending = tasks(number);
+    const when = dataCentralValida_(item["Última interação"]);
+    if (item.Fila !== "Resposta agora" && !pending.length) continue;
+    if (when && now - when > 30 * 86400000 && !pending.length) continue;
+    if (handled.has(op)) continue;
+    handled.add(op);
+    const lead = leads(op)[0], log = messages(number);
+    const ambiguous = !number || people.length !== 1 || crm(op).length !== 1 || !key.startsWith("crm:" + op + ":") ||
+      !when || when > now || leads(op).length !== 1 || phone(lead) !== number ||
+      log.some(m => id(m) !== op || m.Profissional !== "amanda") ||
+      pending.some(r => id(r) !== op || r.Profissional !== "amanda");
+    const history = analisarHistoricoAmanda_(log.filter(m => id(m) === op && m.Profissional === "amanda"));
+    const care = !["Novo","Qualificado"].includes(person.Fase) ||
+      !["new_lead","engaged_lead","unknown"].includes(person.Relacionamento) ||
+      visits(number).some(r=>!["cancelada","cancelado"].includes(normalizarTextoCentral_(r.Status)));
+    const blocked = !lead || ["Nunca retomar","Nunca responder com robô","Suspender retomada automática","Motivo / observação do bloqueio"].some(k => mark(lead[k])) ||
+      person.Estado !== "open" || item["Status operacional"] !== "Aberto" || item["Adiar até"] ||
+      plans(number).some(r => {
+        const status = normalizarTextoCentral_(r["Status do envio"]);
+        const day = dataCentralValida_(r["Enviado em"] || r["Data do e-mail"]);
+        return /programad|aprovad|agendad|pendente/.test(status) ||
+          (/enviad/.test(status) && (!day || !when || +day + 86400000 > +when));
+      });
+    const card = {line:item.line, recovery:!ambiguous && !care && !blocked && !history.pause && !history.offered && person["Aguardando ação de"] === "clinic" && (history.accepted || history.interest), interest:!ambiguous && history.interest, signature:!ambiguous && item.Fila === "Resposta agora" ? chaveRevisaoAmanda_(item) : "", tasks:ambiguous ? [] : obligations(pending), when, owner:person["Responsável atual"] === "bruna" ? "Bruna" : "Equipe",
+      promise:ambiguous ? null : history.promise, topic:history.topic, later:history.later, draft:"", accepted:history.accepted};
+    const set = (group,action) => {card.group=group;card.action=action;};
+    if (ambiguous) card.accepted = false;
+    else pending.forEach(t=>includedTasks.add(t));
+    if (ambiguous) set("Revisão interna","Conferir vínculo, telefone e oportunidade. Não contatar.");
+    else if (care) set("Cuidado e agenda","Verificar assistência, consulta ou orçamento com a equipe. Fora da recuperação comercial.");
+    else if (blocked || history.pause) set("Aguardar","Respeitar a preferência, pausa ou ação já registrada. Verificar obrigações internamente.");
+    else if (history.error) set("Revisão interna",history.error === "malformed_clinic_url" ? "Conferir link possivelmente quebrado no histórico." : "Revisar possível instrução interna ou campo incompleto.");
+    else if (pending.length || history.promise) set("Compromissos",history.later ? "Há saída posterior. Verificar conteúdo e recibo antes de qualquer retorno." : "Conferir se a promessa foi cumprida, inclusive no backup. Não reenviar por suposição.");
+    else if (!log.length || history.review || person["Aguardando ação de"] !== "clinic")
+      set("Revisão interna","Conferir histórico, mídias e quem deve responder.");
+    else if (history.offered) set("Aguardar","Já há indicação de horário. Conferir se houve escolha ou reserva.");
+    else if (history.accepted || history.interest) {
+      set("Recuperação",history.accepted ? "Já pediu datas. Responder às outras dúvidas e conferir até duas opções reais, sem repetir o convite." : "Perguntou pelo limite de horário. Conferir o período e a disponibilidade antes de oferecer.");
+      card.draft = "Para a avaliação com a Dra. Amanda" + (history.shift ? " no período de " + history.shift : "") +
+        ", temos [opção confirmada] ou [outra opção confirmada]. Alguma funciona para você?";
+    } else if (history.answered) set("Aguardar","Há uma saída registrada. Verificar se respondeu à dúvida, sem presumir entrega.");
+    else set("Atendimento","Conferir a pergunta em aberto e responder ao assunto antes de sugerir agenda.");
+    result.push(card);
+  }
+  // Do not hide commitments that have fallen outside the visible queue.
+  for (const task of open) {
+    if (task.Profissional !== "amanda" || includedTasks.has(task)) continue;
+    result.push({group:"Compromissos",line:null,taskLine:task.line,tasks:obligations([task]),action:"Conferir o compromisso na origem e o vínculo com a Central.",draft:""});
+  }
+  return result.sort((a,b) => Number(b.tasks.some(t=>t.overdue))-Number(a.tasks.some(t=>t.overdue)) ||
+    (+a.when || 0) - (+b.when || 0));
+}
+function carregarFilasAmanda_(ss, now) {
+  const read = (sheet, fields) => linhasAuditoriaAmanda_(ss,sheet,fields.split("|"));
+  const cfg = CENTRAL_ATENDIMENTO_CONFIG;
+  if (ss.getId() !== cfg.spreadsheetId) throw new Error("wrong_target");
+  return filasRevisaoAmanda_({
+    queue:read(cfg.sheetName,"Telefone|Chave operacional|Fila|Última interação|Status operacional|Adiar até|Próxima ação"),
+    crm:read("_CRM_OPORTUNIDADES","Opportunity ID|Telefone (E.164)|Profissional|Fase|Estado|Relacionamento|Responsável atual|Aguardando ação de"),
+    tasks:read(cfg.commitmentsSheetName,"Opportunity ID|Telefone|Profissional|Status|Tipo|Prazo|Responsável"),
+    leads:read(cfg.leadsSheetName,"Opportunity ID|Telefone (E.164)|Nunca retomar|Nunca responder com robô|Suspender retomada automática|Motivo / observação do bloqueio"),
+    visits:read(cfg.consultationsSheetName,"Telefone (E.164)|Status"),
+    plans:read(cfg.followUpsSheetName,"Telefone|Status do envio|Enviado em|Data do e-mail"),
+    messages:read(cfg.messagesSheetName,"Opportunity ID|Profissional|Telefone|Direção|Data e hora|Message ID|Texto|Tipo de mensagem")
+  },now);
+}
+
+function painelFilasAmanda_(cards, demo) {
+  const date = x => x ? formatarDataCentral_(x,"dd/MM HH:mm") : "sem prazo";
+  const groups = ["Compromissos","Recuperação","Atendimento","Cuidado e agenda","Revisão interna","Aguardar"];
+  const esc = v => String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const tabs = ["Tudo"].concat(groups).map((name,i) => '<button aria-pressed="' + (i===0) + '" data-g="'+(i-1)+'">'+
+    name+" · "+cards.filter(c=>!i || c.group===name || (name==="Recuperação" && c.recovery)).length+"</button>").join("");
+  const list = cards.map(c => '<article data-kind="'+groups.indexOf(c.group)+'" data-recovery="'+(c.recovery?"yes":"no")+'"><small>'+esc(c.group)+' · '+
+    (c.line ? "Central, linha "+Number(c.line) : "Compromissos, linha "+Number(c.taskLine))+'</small>'+
+    (c.when ? '<div>Última interação em '+date(c.when)+' · '+esc(c.owner)+'</div>' : "")+
+    '<h3>'+esc(c.action)+'</h3>'+
+    (c.accepted ? '<p>Pedido de datas identificado no histórico. Não repetir a pergunta de interesse.</p>' : '')+
+    (c.interest && !c.accepted ? '<p>Interesse no fim do dia. Não equivale a autorização de reserva.</p>' : "")+
+    (c.promise ? '<p>Possível promessa em '+date(c.promise)+' · '+esc(c.topic)+(c.later?' · saída posterior registrada':' · conferir desfecho')+'</p>':'')+
+    c.tasks.map(t=>'<p class="'+(t.overdue?'late':'task')+'">'+esc(t.topic)+' · '+esc(t.owner)+' · '+(t.overdue?'prazo vencido em ':'')+date(t.due)+'</p>').join("")+
+    (c.signature ? '<div><button data-check="'+Number(c.line)+'" data-key="'+esc(c.signature)+'">Conferir recibo</button><output aria-live="polite"></output></div>' : "")+
+    (c.recovery && !c.draft ? '<p class="task">Interesse em horários com pendência. Sem rascunho até revisão da equipe.</p>' : "")+
+    (c.draft ? '<label><input type="checkbox"> Conferi histórico, preferência de contato e agenda. Quero revisar o rascunho.</label>'+
+      '<aside hidden><p>Confira as opções disponíveis e retire a segunda se houver apenas uma. Revise a mensagem antes de qualquer contato.</p>'+
+      '<textarea aria-label="Rascunho" rows="5">'+esc(c.draft)+'</textarea><output aria-live="polite"></output><button type="button" data-review disabled>Aprovar texto nesta sessão</button><div role="status"></div></aside>' : '')+'</article>').join("");
+  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+
+    '<title>Central LIV · Revisão da Amanda</title><style>*{box-sizing:border-box}body{background:#f6f6ef;color:#153b34;font:15px/1.5 Arial;margin:auto;max-width:1020px;padding:18px}header{background:#103e38;color:white;padding:24px;border-radius:16px}h1{font:32px Georgia;margin:8px 0}h3{font-size:17px;margin:10px 0}small{font-weight:bold;letter-spacing:.03em}nav{margin:16px 0;display:flex;flex-wrap:wrap;gap:6px}button{cursor:pointer;border-radius:22px;border:1px solid #aac0ba;background:white;color:#153b34;padding:10px}button[aria-pressed=true]{color:white;background:#146454}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}article,section{background:white;border:1px solid #dddcd3;padding:18px;border-radius:14px;min-width:0}article small{color:#79572d}article div{color:#47605b;font-size:13px}.late,.task,aside{padding:10px;background:#e7f4ef;border-radius:9px}.late{color:#903713;background:#fff0df}label{cursor:pointer}textarea{width:100%;padding:9px;resize:vertical;font:inherit}section{margin:16px 0}output{display:block;font-weight:bold;padding:7px 0}a{color:#14564d;overflow-wrap:anywhere}</style></head><body>'+
+    '<header><small>CLÍNICA LIV · '+(demo?'PRÉVIA LOCAL · DADOS FICTÍCIOS':'REVISÃO MANUAL · SOMENTE LEITURA')+'</small><h1>Fila da Amanda</h1>Últimos 30 dias e compromissos pendentes. O filtro Recuperação também mostra interesses com pendências. Os totais podem se sobrepor. Confira a linha e o WhatsApp atual antes de agir. Uma saída não comprova entrega. Esta tela não envia, não agenda e não salva alterações.</header>'+
+    '<section><b>Conferir texto antes do envio manual</b><textarea aria-label="Mensagem para conferir" rows="2" placeholder="Cole o rascunho aqui. A conferência ocorre nesta tela."></textarea><output aria-live="polite"></output>'+
+    'Guias oficiais de custos · <a target="_blank" rel="noreferrer" href="https://draamandaschroeder.com.br/conteudos/quanto-custa-blefaroplastia-sao-paulo/">Blefaroplastia</a> · <a target="_blank" rel="noreferrer" href="https://draamandaschroeder.com.br/conteudos/quanto-custa-lifting-facial-sao-paulo/">Lifting facial</a></section>'+
+    '<nav>'+tabs+'</nav><main>'+list+'</main><p id="empty" hidden>Nenhum item neste filtro.</p>'+
+    '<script>'+riscoTextoAmanda_.toString()+'\n'+interagirFilasAmanda_.toString()+'\ninteragirFilasAmanda_();</script></body></html>';
+}
+
+function interagirFilasAmanda_() {
+  const buttons = document.querySelectorAll("nav button");
+  const cards = document.querySelectorAll("article");
+  buttons.forEach(b=>b.onclick=()=>{
+    buttons.forEach(btn=>btn.setAttribute("aria-pressed",String(btn===b)));
+    cards.forEach(c=>c.hidden=b.dataset.g!=="-1" && b.dataset.g!==c.dataset.kind && !(b.dataset.g==="1" && c.dataset.recovery==="yes"));
+    document.getElementById("empty").hidden=!!document.querySelector("article:not([hidden])");
+  });
+  buttons[0].click();
+  document.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>{
+    const result = b.nextElementSibling;
+    const finish = msg => {result.textContent=msg;b.disabled=false;};
+    result.textContent="Conferindo o backup…";b.disabled=true;
+    if (typeof google === "undefined") return finish("Simulação local. Nenhuma consulta ao backup foi feita.");
+    google.script.run.withSuccessHandler(finish).withFailureHandler(()=>finish("Leitura incompleta. Confira o WhatsApp."))
+      .conferirReciboPainelAmanda(Number(b.dataset.check),b.dataset.key);
+  });
+  const messages = {internal_instruction:"Confira a possível instrução interna.", malformed_clinic_url:"Corrija o link antes de enviar.", unresolved_placeholder:"Preencha ou retire os campos entre colchetes."};
+  document.querySelectorAll("textarea").forEach(area=>{
+    const output = area.parentElement.querySelector("output") || area.parentElement.appendChild(document.createElement("output"));
+    area.oninput=()=>{
+      const problem = riscoTextoAmanda_(area.value);
+      const approve = area.parentElement.querySelector("[data-review]");
+      if (approve) {
+        approve.disabled=!!problem || !area.value.trim();
+        approve.nextElementSibling.textContent="";
+        approve.onclick=()=>{
+          if (!area.value.trim() || riscoTextoAmanda_(area.value)) return;
+          approve.nextElementSibling.textContent="Texto aprovado apenas para revisão local. Nada foi enviado ou programado.";
+          approve.disabled=true;
+        };
+      }
+      output.textContent = !area.value.trim() ? "" : messages[problem] || "Sem alertas de formato. Confira conteúdo, destinatário e destino dos links manualmente.";
+    };
+    area.oninput();
+  });
+  document.querySelectorAll("input").forEach(box=>box.onchange=()=>{
+    const aside=box.closest("article").querySelector("aside");
+    aside.hidden=!box.checked;
+    if (!box.checked) {const area=aside.querySelector("textarea");area.value=area.defaultValue;area.oninput();}
+  });
+}
+
+function abrirFilasAmandaCentral() {
+  const ui = SpreadsheetApp.getUi();
+  try {
+    const cards = carregarFilasAmanda_(SpreadsheetApp.getActiveSpreadsheet(),new Date());
+    ui.showModalDialog(HtmlService.createHtmlOutput(painelFilasAmanda_(cards,false)).setWidth(980).setHeight(710),"Central LIV · Amanda");
+  } catch (_) {
+    ui.alert("Não foi possível conferir as fontes. Revise os vínculos e as permissões antes de agir.");
+  }
+}
+
+function chaveRevisaoAmanda_(item) {
+  return hashArquivoConversas_(JSON.stringify([item.line,item["Chave operacional"],item.Telefone,
+    item["Última interação"],item["Próxima ação"],item.Fila]));
+}
+
+function conferirReciboPainelAmanda(line, signature) {
+  const stale = "A fila mudou. Reabra o painel e confira a linha.";
+  try {
+    if (!Number.isInteger(line) || line < 2 || !signature) return stale;
+    const ss = SpreadsheetApp.getActiveSpreadsheet(), cfg = CENTRAL_ATENDIMENTO_CONFIG;
+    if (ss.getId() !== cfg.spreadsheetId) return stale;
+    const current = () => linhasAuditoriaAmanda_(ss,cfg.sheetName,["Telefone","Chave operacional","Última interação","Próxima ação","Fila"])[line-2];
+    const item = current();
+    if (!item || item.Fila !== "Resposta agora" || chaveRevisaoAmanda_(item) !== signature) return stale;
+    const crm = linhasAuditoriaAmanda_(ss,"_CRM_OPORTUNIDADES",["Opportunity ID","Telefone (E.164)","Profissional"]);
+    const report = consultarReciboAmanda_(ss,crm,item);
+    const after = current();
+    return after && chaveRevisaoAmanda_(after) === signature ? report : stale;
+  } catch (_) { return "Leitura incompleta. Conferir manualmente antes de agir."; }
 }
