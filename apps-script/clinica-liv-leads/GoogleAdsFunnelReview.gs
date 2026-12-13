@@ -248,6 +248,9 @@ const GOOGLE_ADS_AD_GROUP_REGISTRY = Object.freeze({
 });
 
 const GOOGLE_ADS_LANDING_ROUTE_REGISTRY = Object.freeze({
+  "/mama/": "/mama/",
+  "/contorno-corporal/": "/contorno-corporal/",
+  "/procedimentos/": "/procedimentos/",
   "/": "/",
   "/abdominoplastia/": "/abdominoplastia/",
   "/avaliacao-facial/": "/avaliacao-facial/",

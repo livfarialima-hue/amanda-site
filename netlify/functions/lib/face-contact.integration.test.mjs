@@ -42,6 +42,8 @@ async function turn(
     shadow = false,
     veto = false,
     genericPage = false,
+    pagePath = "/",
+    ctaLocation = "hero",
   } = {},
 ) {
   const settings = {
@@ -173,8 +175,8 @@ async function turn(
       registerInboundRecoveryImpl: async () => ({ status: "completed" }),
       queueConversationArchiveImpl: async () => ({ ok: true }),
       resolveAttributionImpl: async () =>
-        genericPage ? { version: 1, first_touch: { channel: "unknown", page_path: "/" },
-          cta: { template_id: templateId, location: "hero", page_path: "/" } } : resolved
+        genericPage ? { version: 1, first_touch: { channel: "unknown", page_path: pagePath },
+          cta: { template_id: templateId, location: ctaLocation, page_path: pagePath } } : resolved
           ? {
               version: 1,
               first_touch: {
@@ -657,4 +659,53 @@ test("the hospital scope helper cannot authorize an individual quote or a second
   for(const other of [hospitalSuffix + " Estou com outra proposta.", " Esse valor inclui meus exames?", " O hospital está incluído no meu orçamento?", hospitalSuffix + " Posso parcelar?"]) {
     assert.equal(faceHospitalQuestion(faceQuote + other), "");
   }
+});
+
+// Teste o HTML que efetivamente chega ao navegador. A atribuição simulada
+// identifica a origem, mas não substitui o pedido expresso pela pessoa.
+test("contatos de mamas, corpo, guias e diretório conservam a intenção", async t => {
+  const { areaRoutes } = await import("../../../scripts/face/areas.mjs");
+  const { render } = await import("../../../scripts/face/render.mjs");
+  for (const [name, path] of Object.entries(areaRoutes)) {
+    const html = render(name);
+    const seen = new Set();
+    for (const [tag, kind] of html.matchAll(/<a\s[^>]*data-chat="([^"]+)"[^>]*>/g)) {
+      const message = new URL(tag.match(/href="([^"]+)"/)[1]).searchParams.get("text");
+      const location = tag.match(/data-cta-location="([^"]+)"/)[1];
+      const reference = "SITE-" + tag.match(/data-procedure="([^"]+)"/)[1];
+      if (seen.has(message)) continue;
+      seen.add(message);
+      const code = "\n\nRef. " + reference;
+      assert.equal(faceConversationText(message + code + "\nPrefiro sexta."), message + "\n\nPrefiro sexta.");
+      assert.equal(isFaceTimesOpening(message), kind === "agenda");
+      assert.equal(isFaceTimesOpening(message + " Ainda não quero marcar."), false);
+
+      for (const omitCodes of [false, true]) {
+        await t.test(name + " / " + location + (omitCodes ? " sem código" : " com código"), async sub => {
+          const { sent, calls, result } = await turn(sub, message, {
+            genericPage: !omitCodes,
+            pagePath: path,
+            ctaLocation: location,
+            resolved: !omitCodes,
+            omitCodes,
+            reference,
+          });
+          assert.equal(calls.filter(c => c.action === "append_lead").length, 1);
+          noBooking(calls);
+          assert.equal(sent.length + alertsFor(calls).length, 1);
+          if (kind === "agenda") {
+            assert.equal(sent.length, 1);
+            assert.match(sent[0], /dias.*período/);
+          } else if (kind === "preco") {
+            assert.equal(result.automation.route, "human_review");
+            assert.equal(alertsFor(calls).length, 1);
+          }
+          assert.doesNotMatch(sent.join(" "), /R\$|lifting|blefaroplastia|Dr\. Daniel|reservad|confirmado para/i);
+        });
+      }
+    }
+    assert.ok(seen.size >= 3);
+  }
+  const manual = "Quero saber sobre a recuperação.\nRef. SITE-mama";
+  assert.equal(faceConversationText(manual), manual);
 });

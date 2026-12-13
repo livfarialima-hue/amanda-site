@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { areaRoutes } from "./areas.mjs";
 import { planSiteOutput } from "./render.mjs";
 import { render, routes, output } from "./build.mjs";
 import { planStaticArtifact } from "../static-site-artifact.mjs";
@@ -15,12 +16,12 @@ const read = (name) => readFileSync(path.join(root, name), "utf8");
 const pages = Object.fromEntries(
   Object.entries(routes).map(([key, route]) => [route, render(key)]),
 );
-test("O pacote padrão e a prévia geram as mesmas sete páginas sem incluir material de revisão", () => {
-  assert.equal(Object.keys(pages).length, 7);
+test("O pacote padrão e a prévia geram as mesmas doze páginas sem incluir material de revisão", () => {
+  assert.equal(Object.keys(pages).length, 12);
   assert.equal(output, path.join(root, "tmp", "face-jornadas"));
   const { files } = planStaticArtifact({ root });
   const entries = planSiteOutput(root, files);
-  assert.equal(entries.size, files.length + 9);
+  assert.equal(entries.size, files.length + 11);
   for (const file of entries.keys())
     assert.doesNotMatch(file, /^(?:scripts|tmp|ops)\/|\.inc$|\.test\.mjs$/);
   for (const [route, html] of Object.entries(pages)) {
@@ -37,7 +38,7 @@ for (const [route, html] of Object.entries(pages))
   test("Navegação, mídia, privacidade e contatos em " + route, () => {
     const baseline = read(route.slice(1) + "index.html");
     assert.ok(
-      html.includes(
+      html.replace(/href="([^"]+)" rel="canonical"/, 'rel="canonical" href="$1"').includes(
         'rel="canonical" href="https://draamandaschroeder.com.br' + route + '"',
       ),
     );
@@ -74,7 +75,7 @@ for (const [route, html] of Object.entries(pages))
       if (a.includes('data-chat="agenda"'))
         assert.match(decodeURIComponent(text), /horários/);
       if (a.includes('data-chat="preco"'))
-        assert.match(decodeURIComponent(text), /valor/);
+        assert.match(decodeURIComponent(text), Object.values(areaRoutes).includes(route) ? /orçamento/ : /valor/);
     }
     for (const asset of [
       "tracking-config",
@@ -91,10 +92,12 @@ for (const [route, html] of Object.entries(pages))
       assert.equal(html.split(expected).length, 2);
     }
     assert.match(html, /data-privacy-settings/);
-    assert.match(html, /id="daniel-added"/);
-    assert.match(html, /sem custo adicional/);
-    assert.match(html, /InCor/);
-    assert.match(html, /Einstein/);
+    if (!Object.values(areaRoutes).includes(route) || [routes.mama, routes["contorno-corporal"]].includes(route)) {
+      assert.match(html, /id="daniel-added"/);
+      assert.match(html, /sem custo adicional/);
+      assert.match(html, /InCor/);
+      assert.match(html, /Einstein/);
+    }
     assert.match(html, /R\$\s*500/);
     assert.doesNotMatch(
       html,
@@ -123,6 +126,7 @@ test("Atalhos específicos e segunda opinião", () => {
 test("the seven openings use the reviewed copy and keep review-only tools private", () => {
   for (const [name, route] of Object.entries(routes)) {
     const html = pages[route];
+    if (Object.hasOwn(areaRoutes, name)) continue;
     const opening = html.split('<section class="hero"')[1].split("</section>")[0];
     assert.match(opening, /Pedir horários/);
     assert.match(opening, /Unicamp/);
@@ -148,6 +152,7 @@ test("the seven openings use the reviewed copy and keep review-only tools privat
 test("Início e perfil oferecem caminhos por região e preservam o motivo do contato", () => {
   for (const [name, route] of Object.entries(routes)) {
     const html = pages[route];
+    if (Object.hasOwn(areaRoutes, name)) continue;
     const institutional = name === "inicio" || name === "amanda";
     assert.equal(html.includes('/campanhas/face/institucional.css'), institutional);
     assert.equal(html.includes('/campanhas/face/face.css'), !institutional);
@@ -186,3 +191,44 @@ test("Início e perfil oferecem caminhos por região e preservam o motivo do con
     }
   }
 });
+
+for (const [name, route] of Object.entries(areaRoutes)) {
+  test("Conteúdo, custos e motivos de contato em " + route, () => {
+    const html = pages[route];
+    assert.match(html, /institucional\.css/);
+    assert.match(html, /areas\.css/);
+    assert.match(html, /areas\.js/);
+    assert.doesNotMatch(html, /<!-- (icone|caso|contato|guia-|rodape|barra)|@@|data-local=|data:image|data-choice=|id="modal"|wa\.me\/[^?]+\?text=.*J1_/);
+    const hero = html.split('data-section="hero"')[1].split("</section>")[0];
+    assert.match(hero, /Pedir horários/);
+    assert.match(hero, /R\$\s*500/);
+    const subject = name.includes("mama") ? "cirurgia de mama" : "cirurgia de contorno corporal";
+    for (const [,kind,href] of html.matchAll(/data-chat="(\w+)"[^>]*href="([^"]+)"/g)) {
+      const message = new URL(href).searchParams.get("text");
+      assert.match(message, /Dra\. Amanda/);
+      if (name !== "procedimentos") assert.ok(message.includes(subject), message);
+      assert.doesNotMatch(message, /lifting|blefaroplastia|Ref\.|JID|GCLID|íntima/i);
+      if (kind === "equipe") assert.match(message, /dúvida/);
+    }
+    if (name.startsWith("custos-")) {
+      assert.match(hero, /Perguntar sobre custos/);
+      assert.equal(html.match(/type="checkbox"/g).length, 7);
+      for (const id of ["total", "pending", "reset", "selected", "comparar", "pagamento", "feedback"])
+        assert.ok(ids(html).includes(id), id);
+      assert.match(html, /Pix ou débito/);
+      assert.match(html.replace(/\s+/g, " "), /até a data da cirurgia/);
+      assert.ok(html.includes('data-track-id="' + (name === "custos-mama" ? "breast" : "body") + '_procedure_overview"'));
+    } else if (name === "procedimentos") {
+      for (const id of ["face", "mamas", "corpo", "nao-cirurgicos", "intima"])
+        assert.ok(hero.includes('href="#' + id + '"'));
+      assert.ok(html.includes('href="/ninfoplastia/"'));
+    } else {
+      assert.equal(html.match(/data-tab="/g).length, 4);
+      for (const [,id] of html.matchAll(/aria-controls="([^"]+)"/g)) assert.ok(ids(html).includes(id), id);
+      assert.match(html, /Caso real autorizado/);
+      assert.match(html, /Resultados insatisfatórios/);
+      assert.equal(html.match(/src="\/campanhas\/assets\/resultados\//g).length, 3);
+      assert.ok(hero.includes('href="' + (name === "mama" ? routes["custos-mama"] : routes["custos-corpo"]) + '"'));
+    }
+  });
+}

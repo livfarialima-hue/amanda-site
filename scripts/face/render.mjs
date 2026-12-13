@@ -2,8 +2,11 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFile
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { areaRoutes, renderArea } from "./areas.mjs";
+
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const routes = {
+  ...areaRoutes,
   inicio: "/",
   amanda: "/dra-amanda-schroeder/",
   avaliacao: "/avaliacao-facial/",
@@ -18,7 +21,7 @@ const sharedScripts = [
   "conversion-tracking",
 ];
 
-function headFor(current, stylesheet) {
+function headFor(current, stylesheets) {
   const head = current.split("</head>")[0];
   if (!head.includes('rel="canonical"')) throw Error("Página sem URL canônica");
   return (
@@ -48,7 +51,8 @@ function headFor(current, stylesheet) {
         },
       )
       .trimEnd() +
-    '\n  <link rel="stylesheet" href="/campanhas/face/' + stylesheet + '.css">\n</head>\n'
+    stylesheets.map(file => '\n  <link rel="stylesheet" href="/campanhas/face/' + file + '.css">').join('') +
+    '\n</head>\n'
   );
 }
 
@@ -69,23 +73,30 @@ export function render(name, root = siteRoot) {
       : tag[0];
   });
   const institutional = name === "inicio" || name === "amanda";
-  const body = read(name + ".inc")
+  const area = Object.hasOwn(areaRoutes, name);
+  const template = area ? renderArea(name, current, read) : read(name + ".inc");
+  const body = template
     .replace(/<!-- (acompanhamento|consulta|rodape-institucional) -->/g, (_, part) => read(part + ".inc"))
+    .replace("<!-- barra-institucional -->", () => read("barra-institucional.inc").trimEnd())
     .replace("<!-- cardiology -->", () => read("cardiologia.inc"))
     .replace("<!-- footer -->", () => read("rodape.inc"))
     .replace(
       "</body>",
       [
         '<script defer src="/campanhas/face/face.js"></script>',
+        ...(area ? ['<script defer src="/campanhas/face/areas.js"></script>'] : []),
         ...scripts,
         "</body>",
       ].join("\n"),
     );
-  return headFor(current, institutional ? "institucional" : "face") + body + "</html>\n";
+  const stylesheets = area ? ["institucional", "areas"] : [institutional ? "institucional" : "face"];
+  return headFor(current, stylesheets) + body + "</html>\n";
 }
 
 // Explicit public files only. Templates, source code and local reviews stay private.
 const assets = [
+  "areas.css",
+  "areas.js",
   "face.css",
   "institucional.css",
   "face.js",

@@ -51,10 +51,28 @@ export function hasCampaignReferenceCode(value) {
 // to attribution. Never discard another line, e.g. a question after the code.
 const FACE_REFERENCE = /(?:^|\r?\n)Ref\.[ \t]+[A-Za-z0-9_-]{1,220}-(?:home|avaliacao-facial|blefaroplastia(?:-preco)?|lifting-facial(?:-preco)?)(?=[ \t]*(?:\r?\n|$))/i;
 
+// Only recognize the new transport suffixes alongside a literal website
+// opening. Keep the original attribution text, including any patient addition.
+const AREA_REFERENCE = /(?:^|\r?\n)Ref\.[ \t]+[A-Za-z0-9_-]{1,220}-(?:mama|contorno-corporal|custos-cirurgia-(?:mama|corporal)|procedimentos)(?=[ \t]*(?:\r?\n|$))/i;
+const AREA_TOPICS = ["cirurgia de mama", "cirurgia de contorno corporal", "cirurgia plástica"];
+const AREA_SLOTS = AREA_TOPICS.map(area =>
+  "Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre " + area + ".");
+const AREA_QUESTIONS = new Map([...AREA_TOPICS, "tratamentos sem cirurgia"].map(area =>
+  ["Olá! Gostaria de tirar uma dúvida com a equipe da Dra. Amanda sobre " + area + ".", area]));
+const AREA_OPENINGS = [
+  ...AREA_SLOTS, ...AREA_QUESTIONS.keys(),
+  "Olá! Gostaria de tirar uma dúvida com a equipe sobre a primeira consulta com a Dra. Amanda.",
+  ...["cirurgia de mama", "cirurgia de contorno corporal"].map(area =>
+    "Olá! Gostaria de entender o que está incluído no orçamento de uma " + area + " com a Dra. Amanda."),
+];
+
 export function faceConversationText(value) {
   const raw = String(value || "");
-  if (!FACE_REFERENCE.test(raw)) return raw;
-  const spoken = raw.replace(FACE_REFERENCE, "")
+  const reference = FACE_REFERENCE.test(raw) ? FACE_REFERENCE : AREA_REFERENCE;
+  if (reference === AREA_REFERENCE &&
+      (!AREA_REFERENCE.test(raw) || !AREA_OPENINGS.some(phrase => raw.startsWith(phrase) &&
+        /\s/.test(raw.charAt(phrase.length))))) return raw;
+  const spoken = raw.replace(reference, "")
     .replace(/(?:^|\r?\n)(?:GCLID|GBRAID|WBRAID|FBCLID):[ \t]+[A-Za-z0-9_.-]+[ \t]*(?=\r?\n|$)/gi, "")
     .trim();
   return spoken || raw;
@@ -63,6 +81,7 @@ export function faceConversationText(value) {
 // Exact text can request a preference even without attribution. It cannot
 // assert an origin, qualify the lead or authorize an appointment.
 const SLOT_REQUESTS = new Set([
+  ...AREA_SLOTS,
   "Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda.",
   "Olá! Gostaria de saber quais horários estão disponíveis para uma avaliação facial com a Dra. Amanda.",
   "Olá! Gostaria de marcar uma consulta de segunda opinião com a Dra. Amanda sobre cirurgia da face. Quais horários estão disponíveis?",
@@ -109,7 +128,7 @@ export function faceHospitalQuestion(text) {
 // This literal request has no patient question yet. No assumption about origin.
 export function faceQuestionTopic(text) {
   const match = /^Olá! Gostaria de tirar uma dúvida com a equipe sobre (a blefaroplastia|o lifting facial) com a Dra\. Amanda\.$/.exec(String(text || "").trim());
-  return match?.[1] || "";
+  return match?.[1] || AREA_QUESTIONS.get(String(text || "").trim()) || "";
 }
 
 export function isFaceTimesOpening(text) {

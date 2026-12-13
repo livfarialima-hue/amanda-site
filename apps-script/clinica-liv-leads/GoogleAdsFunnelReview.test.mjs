@@ -403,10 +403,11 @@ test("aceite de avançar, pedido de agenda e horários concretos são sinais ind
   assert.ok(!scenario([["paciente", "Não quero agendar"]]).has("appointment_interest"));
 });
 
-test("as sete páginas de face separam as escolhas no agregado sem enviar o texto", async () => {
+test("as doze páginas geradas separam as escolhas no agregado sem enviar o texto", async () => {
   const { render, routes } = await import("../../scripts/face/render.mjs");
   const resolve = load("resolverDimensoesRotasGoogleAds_");
-  const buttonCounts = { inicio: 10, amanda: 9, avaliacao: 7, blefaroplastia: 7,
+  const buttonCounts = { mama: 9, "contorno-corporal": 9, "custos-mama": 10, "custos-corpo": 10, procedimentos: 10,
+    inicio: 10, amanda: 9, avaliacao: 7, blefaroplastia: 7,
     "lifting-facial": 7, "preco-blefaroplastia": 8, "preco-lifting": 8 };
   for (const [page, landingRoute] of Object.entries(routes)) {
     const html = render(page);
@@ -429,7 +430,11 @@ test("as sete páginas de face separam as escolhas no agregado sem enviar o text
       assert.equal(intents.get("final_cta"), "agenda");
     }
     assert.equal(intents.get("sticky"), "agenda");
-    if (page.startsWith("preco-")) {
+    if (page.startsWith("custos-")) {
+      assert.equal(intents.get("hero"), "agenda");
+      for (const key of ["price_planning", "price_explanation", "sticky_price_planning"])
+        assert.equal(intents.get(key), "preco");
+    } else if (page.startsWith("preco-")) {
       assert.equal(intents.get("hero"), "agenda");
       const price = page === "preco-lifting" ? "price_range_reference" : "price_planning";
       assert.equal(intents.get(price), "preco");
