@@ -232,6 +232,7 @@ const GOOGLE_ADS_AD_GROUP_REGISTRY = Object.freeze({
   ag_cirurgia_mama_preco: "AG_CIRURGIA_MAMA_PRECO",
   ag_contorno_corporal_preco: "AG_CONTORNO_CORPORAL_PRECO",
   ag_lifting_cervical: "AG_CERVICOPLASTIA",
+  ag_cervicoplastia: "AG_CERVICOPLASTIA",
   ag_lipoaspiracao: "AG_LIPOASPIRACAO",
   ag_lipoaspiracao_preco: "AG_LIPOASPIRACAO_PRECO",
   ag_lipo_papada: "AG_LIPO_PAPADA",
@@ -646,7 +647,13 @@ function indexarAtribuicoesRotasGoogleAds_(values) {
       landingRoute: normalizarChaveRotaGoogleAds_(row[indexes["Landing page inicial"]]),
       ctaLocation: normalizarChaveRotaGoogleAds_(row[indexes["Local do CTA inicial"]]),
     };
-    const fingerprint = JSON.stringify(raw);
+    // The same opportunity can carry the historical and current group names.
+    // Compare registered aliases together, retaining distinct unknown values.
+    const fingerprint = JSON.stringify({
+      ...raw,
+      adGroup: Object.prototype.hasOwnProperty.call(GOOGLE_ADS_AD_GROUP_REGISTRY, raw.adGroup)
+        ? GOOGLE_ADS_AD_GROUP_REGISTRY[raw.adGroup] : raw.adGroup,
+    });
     const resolved = resolverDimensoesRotasGoogleAds_(raw);
     const existing = byOpportunityId.get(opportunityId);
     if (!existing) {

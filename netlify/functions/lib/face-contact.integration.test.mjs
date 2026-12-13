@@ -44,6 +44,8 @@ async function turn(
     genericPage = false,
     pagePath = "/",
     ctaLocation = "hero",
+    syntheticReply = "",
+    simulatedSlots = [],
   } = {},
 ) {
   const settings = {
@@ -112,6 +114,8 @@ async function turn(
     const data = JSON.parse(opts.body);
     if (url === settings.GOOGLE_SHEETS_WEBHOOK_URL) {
       calls.push(data);
+      if (data.action === "get_available_slots" && simulatedSlots.length)
+        return Response.json({ ok: true, slots: simulatedSlots });
       if (data.action === "record_patient_commitment")
         return Response.json({ ok: true, created: commitment });
       if (data.action === "send_review_alert_email" && alertFailure)
@@ -147,7 +151,7 @@ async function turn(
           professional: "amanda",
           procedure: ph.deterministicReplyProcedure || ph.procedure || "",
           replyCode: ph.deterministicReplyCode || "",
-          suggestedReply: ph.deterministicReplyPreview || "",
+          suggestedReply: ph.deterministicReplyPreview || syntheticReply,
           reviewReason: "",
           conversationState: {
             activeTopic: "informações",
@@ -205,6 +209,66 @@ async function turn(
     lead: calls.find((c) => c.action === "append_lead")?.lead,
   };
 }
+const liftingOpening = "Olá! Gostaria de uma referência de valores para o lifting facial.";
+test("lifting pós-preço responde ao pedido do guia sem qualificar nem reservar", async t => {
+  const { render } = await import("../../../scripts/face/render.mjs");
+  const tag = render("preco-lifting").match(/<a\s[^>]*data-chat="preco"[^>]*>/)[0];
+  const text = new URL(tag.match(/href="([^"]+)"/)[1]).searchParams.get("text");
+  assert.equal(text, liftingOpening);
+  const { sent, calls } = await turn(t, text);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /26 mil e R\$ 42 mil/);
+  assert.match(sent[0], /não é um orçamento fechado/);
+  assert.match(sent[0], /Incluir o pescoço pode mudar o valor\. Se quiser, posso te explicar/);
+  assert.doesNotMatch(sent[0], /horários|agendar|confirmado|reservado|\?/i);
+  noBooking(calls);
+});
+
+test("lifting pós-preço só oferece opções da agenda depois do aceite da explicação", async t => {
+  const { buildSurgicalPriceSuggestedReply } = await import("./surgical-price-review.mjs");
+  const { consultationPlanningReply } = await import("./patient-replies.mjs");
+  const price = buildSurgicalPriceSuggestedReply({
+    procedure: "lifting_facial", currentText: liftingOpening, directToPatient: true,
+  });
+  const turns = [
+    { role: "user", source: "paciente", text: liftingOpening },
+    { role: "assistant", source: "bruna", text: price },
+  ];
+  const slot = { professional: "Dra. Amanda", room: "Sala 1", day: "segunda-feira", date: "14/12/2026", time: "14:00" };
+  const { sent, calls } = await turn(t, "Sim", {
+    turns, omitCodes: true, resolved: false, calendar: true,
+    syntheticReply: consultationPlanningReply("lifting_facial"),
+    simulatedSlots: [slot, { ...slot, time: "15:00" }],
+  });
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /traços quer preservar/);
+  assert.match(sent[0], /14:00[\s\S]+15:00/);
+  assert.doesNotMatch(sent[0], /26 mil|reservad|agendada/i);
+  assert.equal(calls.filter(c => c.action === "get_available_slots").length, 1);
+  assert.ok(!calls.some(c => /reserve|create_appointment|confirm_appointment/.test(c.action)));
+});
+
+for (const [text, options] of [
+  ["Vou pensar", {}],
+  ["Não quero marcar", {}],
+  ["Sim", { takeover: true }],
+  ["Sim", { veto: true }],
+]) test("lifting pós-preço respeita a pausa ou revisão " + text + JSON.stringify(options), async t => {
+  const { buildSurgicalPriceSuggestedReply } = await import("./surgical-price-review.mjs");
+  const price = buildSurgicalPriceSuggestedReply({
+    procedure: "lifting_facial", directToPatient: true, currentText: liftingOpening,
+  });
+  const { sent, calls } = await turn(t, text, {
+    ...options, omitCodes: true, resolved: false, calendar: true,
+    turns: [
+      { role: "user", source: "paciente", text: liftingOpening },
+      { role: "assistant", source: "bruna", text: price },
+    ],
+  });
+  assert.deepEqual(sent, []);
+  noBooking(calls);
+});
+
 test("a request for times in a price guide stays a preference question without booking or qualification", async (t) => {
   const { result, sent, lead, calls } = await turn(t, slots);
   assert.equal(sent.length, 1);

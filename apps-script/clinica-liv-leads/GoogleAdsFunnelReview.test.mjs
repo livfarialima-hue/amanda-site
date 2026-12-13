@@ -288,6 +288,29 @@ test("dimensões livres não vazam para o agregado e permanecem não registradas
   assert.equal(serialized.includes("opp_unknown_1"), false);
 });
 
+test("cervicoplastia preserva as seis oportunidades com os dois nomes de grupo", () => {
+  const build = load("construirAgregadosRotasGoogleAds_");
+  const ids = Array.from({ length: 6 }, (_, i) => "opp_cervical_" + i);
+  const source = [
+    ["Opportunity ID", "Profissional", "Estado", "Fase", "Data do contato", "Plataforma de aquisição", "Campanha"],
+    ...ids.map(id => [id, "amanda", "open", "Novo", new Date("2026-08-14T12:00:00Z"), "Google", "G26CERV"]),
+  ];
+  const attrs = [
+    ["Opportunity ID", "Grupo/conjunto inicial", "Landing page inicial", "Local do CTA inicial"],
+    ...ids.map((id, i) => [id, i < 2 ? " AG_CERVICOPLASTIA " : "AG_LIFTING_CERVICAL",
+      i < 2 ? "/conteudos/quanto-custa-lifting-cervical-sao-paulo/" : "/lifting-cervical/",
+      i % 2 ? "header" : "price_range_reference"]),
+  ];
+  attrs.push([ids[0], "ag_lifting_cervical", ...attrs[1].slice(2)]);
+  const rows = build(source, [], attrs, new Date("2026-08-15T15:00:00Z"));
+  for (const days of [7, 30, 90]) {
+    const cohort = rows.filter(r => r[2] === days);
+    assert.equal(cohort.reduce((n, r) => n + r[9], 0), 6);
+    assert.equal(cohort.filter(r => r[7].startsWith("/conteudos/")).reduce((n, r) => n + r[9], 0), 2);
+    assert.ok(cohort.every(r => r[6] === "AG_CERVICOPLASTIA" && r[20] === "resolved"));
+  }
+});
+
 test("atribuições conflitantes para a mesma oportunidade permanecem N/D", () => {
   const build = load("construirAgregadosRotasGoogleAds_");
   const rows = build([

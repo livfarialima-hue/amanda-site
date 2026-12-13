@@ -2,6 +2,26 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildMarketingPrefilledOpeningReply } from "./patient-replies.mjs";
 
+test("lifting facial só contextualiza o primeiro pedido exato, sem antecipar agenda", () => {
+  const currentText = "Olá! Gostaria de uma referência de valores para o lifting facial.";
+  const quote = overrides => buildSurgicalPriceSuggestedReply({
+    procedure: "lifting_facial", directToPatient: true, currentText, ...overrides,
+  });
+  const body = quote({});
+  assert.match(body, /Incluir o pescoço pode mudar o valor\. Se quiser, posso te explicar/);
+  assert.doesNotMatch(body, /horários|agend|\?/i);
+  assert.equal(body.split("Se quiser").length, 2);
+  for (const overrides of [
+    { currentText: currentText + " Prefiro pensar." },
+    { currentText: "Quanto custa o minilifting?" },
+    { currentText: "Olá! Gostaria de uma faixa geral de valores para o lifting facial como ponto de partida." },
+    { recentConversation: [{ role: "assistant", source: "bruna", text: body }] },
+    { offerNextStep: false },
+    { procedure: "lifting_cervical", currentText: "Qual o valor do lifting cervical?" },
+  ]) assert.doesNotMatch(quote(overrides), /Incluir o pescoço/);
+  assert.doesNotMatch(quote({ currentText: currentText + " Não quero marcar." }), /Se quiser/);
+});
+
 test("after the otoplasty explanation, quote the same approved range without offering the explanation again", () => {
   const quote = procedure => buildSurgicalPriceSuggestedReply({
     procedure: "otoplastia", currentText: "Quanto custa a otoplastia?", directToPatient: true,

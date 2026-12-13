@@ -290,19 +290,21 @@ function requestedPriceGuide(procedure, currentText, recentConversation) {
   return priceGuideParagraph(procedure, recentConversation);
 }
 
+// Keep the older "faixa geral ... como ponto de partida" exchange unchanged.
+// The separate follow-up pilot verifies that exchange word for word.
+const liftingPriceOpenings = new Set([
+  "Olá! Gostaria de uma referência de valores para o lifting facial.",
+  "Olá! Gostaria de uma referência de valor para o lifting facial. O que está incluído?",
+]);
+
 function priceNextStep(recentConversation, currentText, procedure) {
   if (/n[aã]o\s+(?:quero|pretendo|vou)\s+(?:agendar|marcar)|vou pensar|prefiro pensar|s[oó]\s+(?:estou\s+)?pesquisando/i.test(currentText)) return '';
-  return hasConsultationExplanationInConversation(recentConversation, procedure)
-    ? ''
-    : 'Se quiser, posso te explicar como funciona a avaliação com a Dra. Amanda.';
-}
-
-function priceVariation(procedure) {
-  if (procedure === "lifting_facial") {
-    return "O valor final pode variar conforme o plano envolva face, pescoço ou ambos.";
-  }
-
-  return "O valor final pode variar conforme a extensão do procedimento.";
+  if (hasConsultationExplanationInConversation(recentConversation, procedure)) return "";
+  // One offer only. A short acceptance must refer to the explanation, not a booking.
+  const offer = "Se quiser, posso te explicar como funciona a avaliação com a Dra. Amanda.";
+  const firstLiftingRequest = procedure === "lifting_facial" && !recentConversation?.length &&
+    liftingPriceOpenings.has(String(currentText).trim());
+  return firstLiftingRequest ? "Incluir o pescoço pode mudar o valor. " + offer : offer;
 }
 
 function otoplastyOverviewParagraphs({
