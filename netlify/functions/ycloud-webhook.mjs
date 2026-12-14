@@ -226,6 +226,8 @@ import {
 } from "./lib/operational-log.mjs";
 export { buildOperationalLogRecord } from "./lib/operational-log.mjs";
 import {
+  isTechnicalClickId,
+  stripAttributionTransportToken,
   extractAttributionJourneyToken,
   resolveAttributionJourney,
 } from "./lib/attribution-journey-store.mjs";
@@ -594,12 +596,17 @@ function extractExplicitReference(text) {
 
 function extractClickIds(text) {
   const clickIds = {};
+  if (/\b(?:gclid|gbraid|wbraid)\s*[:=]\s*[\w~-]{7,}\r?\n(?:[_~-][\w~-]{5,}|[A-Za-z]{1,3}\d{4,}[\w~-]*)/i.test(text)) return {};
   const pattern =
-    /\b(GCLID|GBRAID|WBRAID)\s*[:=]\s*([A-Za-z0-9._~-]{10,300})(?![A-Za-z0-9._~-])/gi;
+    /\b(GCLID|GBRAID|WBRAID)[^\S\r\n]*[:=][^\S\r\n]*([A-Za-z0-9._~-]{10,300})(?![A-Za-z0-9._~-])/gi;
 
   for (const match of String(text || "").matchAll(pattern)) {
     const field = match[1].toLowerCase();
-    if (!clickIds[field]) clickIds[field] = match[2];
+    match[2]=match[2].replace(/\.+$/,"");
+    if (match[2].length<10) return {};
+    if (!isTechnicalClickId(match[2]) || Object.keys(clickIds).some(key=>key!==field)) return {};
+    if (clickIds[field] && clickIds[field]!==match[2]) return {};
+    clickIds[field] = match[2];
   }
 
   return clickIds;
@@ -671,7 +678,9 @@ function referenceCategoryFromJourney(journey, platform) {
 export function normalizeResolvedJourneyAttribution(journey) {
   if (!journey || journey.version !== 1 || !journey.first_touch) return null;
   const first = journey.first_touch || {};
-  const current = journey.last_touch || first;
+  const pageTouch = journey.last_touch || first;
+  const current = (!pageTouch.channel || pageTouch.channel === "unknown") &&
+    journey.last_non_direct_touch?.channel ? journey.last_non_direct_touch : pageTouch;
   const platform = platformFromJourneyChannel(first.channel);
   const referenceCategory = referenceCategoryFromJourney(journey, platform);
   const confidence = String(journey.confidence || "unknown");
@@ -710,7 +719,7 @@ export function normalizeResolvedJourneyAttribution(journey) {
     ctaPage: String(journey.cta?.page_path || ""),
     ctaLocation: String(journey.cta?.location || ""),
     firstTouchAt: String(first.occurred_at || ""),
-    lastTouchAt: String(current.occurred_at || ""),
+    lastTouchAt: String(pageTouch.occurred_at || ""),
     confidence,
     fallbackReason,
     platform,
@@ -752,14 +761,7 @@ export async function resolveInboundAttributionJourney(
   }
 }
 
-export function stripAttributionTransportToken(text) {
-  return String(text || "")
-    .replace(
-      /(?:\r?\n)?\s*JID\s*:\s*J1_[A-Za-z0-9_-]{22}(?![A-Za-z0-9_-])/gi,
-      "",
-    )
-    .trim();
-}
+export { stripAttributionTransportToken };
 
 export function classifyAttribution(payload, message, text, resolvedJourney) {
   const referralIsMeta =
@@ -780,10 +782,23 @@ export function classifyAttribution(payload, message, text, resolvedJourney) {
   const journeyAttribution = normalizeResolvedJourneyAttribution(
     resolvedJourney,
   );
-  const clickIds = {
+  // A cached page can send identifiers from two different campaigns.
+  // Do not select a winner by key order when the envelope cannot bind them.
+  const evidence = new Set([...Object.values(extractClickIds(text)),
+    ...Object.values(journeyAttribution?.clickIds || {})].filter(Boolean));
+  const conflictingClicks = journeyAttribution && (evidence.size > 1 ||
+    (evidence.size && resolvedJourney?.click_binding !== "snapshot_v2" &&
+     (journeyAttribution.initialCampaignCode !== journeyAttribution.currentCampaignCode ||
+      journeyAttribution.initialCreativeCode !== journeyAttribution.currentCreativeCode)));
+  const clickIds = conflictingClicks ? {} : {
     ...extractClickIds(text),
     ...(journeyAttribution?.clickIds || {}),
   };
+  if (conflictingClicks) {
+    journeyAttribution.clickIds = {};
+    journeyAttribution.confidence = "partial";
+    journeyAttribution.fallbackReason = "conflicting_click_ids";
+  }
 
   const parsedReference =
     explicitReference ||
@@ -5039,7 +5054,7 @@ export async function handleYCloudWebhook(
   const attribution = classifyAttribution(
     payload,
     message,
-    attributionText,
+    rawInboundText,
     journeyResolution.journey,
   );
   const referralContext = extractReferralContext(message);
@@ -5101,6 +5116,11 @@ export async function handleYCloudWebhook(
     contactAt,
   });
 
+  // Evaluate these requests before reading a prior offer or attempting an
+  // attendance update. A time in the message need not refer to that offer.
+  const reviewBeforeBooking = preliminaryAutomationPlan.route === "human_review" &&
+    ["pediatric_review", "existing_patient_administrative_followup", "liv_professional_correction"]
+      .includes(preliminaryAutomationPlan.reason);
   if (preliminaryAutomationPlan.route === "ignore") {
     let appointmentReplySyncStatus = "not_detected";
     const ignoredReplyMarker =
@@ -5359,13 +5379,13 @@ export async function handleYCloudWebhook(
       memoryResult.historyAfter,
     );
     patientAppointmentSelection =
-      siteTimes ? null : detectPatientAppointmentSelection({
+      reviewBeforeBooking || siteTimes ? null : detectPatientAppointmentSelection({
         currentText: text,
         recentConversation: memoryResult.historyAfter,
         at: contactAt,
         professionalHint: delivery.professional,
       });
-    patientAppointmentReply = siteTimes || patientAppointmentSelection
+    patientAppointmentReply = reviewBeforeBooking || siteTimes || patientAppointmentSelection
       ? null
       : detectPatientAppointmentReply({
           currentText: text,
@@ -5736,7 +5756,7 @@ export async function handleYCloudWebhook(
         procedure: null,
         automaticAllowed: false,
       }
-    : preliminaryAutomationPlan.route === "ignore"
+    : reviewBeforeBooking || preliminaryAutomationPlan.route === "ignore"
       ? preliminaryAutomationPlan
     : enrichAutomationPlanFromConversation(preliminaryAutomationPlan, conversationHistory).reason === "commercial_solicitation_or_partnership"
       ? enrichAutomationPlanFromConversation(preliminaryAutomationPlan, conversationHistory)
@@ -5846,7 +5866,7 @@ export async function handleYCloudWebhook(
     });
   // Only an affirmative preference added by the patient can start a team
   // review. A missing transport ID cannot by itself select a slot or a price.
-  const facePreference = siteTimes?.addition &&
+  const facePreference = !reviewBeforeBooking && siteTimes?.addition &&
     automationMode === "active" && patientAutomationReady && delivery.professional === "amanda" &&
     (!automationPlan.professional || automationPlan.professional === "amanda") &&
     automationPlan.route === "standard_reply" &&
@@ -5855,7 +5875,7 @@ export async function handleYCloudWebhook(
     !humanTakeoverActive && !suppressExactDuplicate
       ? facePreferenceForReview(siteTimes.addition)
       : null;
-  const appointmentRequestCandidate =
+  const appointmentRequestCandidate = !reviewBeforeBooking &&
     (siteTimes ? Boolean(facePreference) : isAppointmentReviewCandidate(
       automationPlan,
       text,

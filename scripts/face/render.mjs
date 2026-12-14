@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -127,11 +128,29 @@ export function planSiteOutput(root, files) {
   return output;
 }
 
+// The browser can keep campaign CSS for a week. Use the same version for
+// relative and absolute links, in both generated and hand-written pages.
+export function stylesheetVersioner(root, entries) {
+  const versions = new Map();
+  for (const [file, entry] of entries) {
+    if (!/^campanhas\/(?:conversion-pages|secondary-conversion|face\/(?:face|institucional))\.css$/.test(file)) continue;
+    const css = readFileSync(path.join(root, entry.source), "utf8").replace(/\r\n/g, "\n");
+    versions.set(file, createHash("sha256").update(css).digest("hex").slice(0, 12));
+  }
+  return (html) => html.replace(
+    /(<link\b[^>]*?\shref=["'](?:\/|(?:\.\.\/)*)(campanhas\/[^"'?#]+\.css))(?:\?v=[\w.-]+)?(?=["'])/gi,
+    (full, href, file) => versions.has(file) ? href + "?v=" + versions.get(file) : full,
+  );
+}
+
 export function writeSiteOutput(root, output, entries) {
+  const versionStyles = stylesheetVersioner(root, entries);
   for (const [file, entry] of entries) {
     const dest = path.join(output, file);
     mkdirSync(path.dirname(dest), { recursive: true });
-    if (entry.name) writeFileSync(dest, render(entry.name, root), "utf8");
-    else copyFileSync(path.join(root, entry.source), dest);
+    if (file.endsWith("index.html")) {
+      const html = entry.name ? render(entry.name, root) : readFileSync(path.join(root, entry.source), "utf8");
+      writeFileSync(dest, versionStyles(html), "utf8");
+    } else copyFileSync(path.join(root, entry.source), dest);
   }
 }

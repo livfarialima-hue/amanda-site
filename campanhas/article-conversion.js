@@ -179,7 +179,7 @@
       button.insertAdjacentElement('beforebegin', details);
     }
 
-    if (button) {
+    if (button && button.dataset.prefillIntent !== 'recovery_planning') {
       button.textContent = 'Conversar sobre a consulta';
       button.setAttribute('aria-label', 'Conversar sobre a consulta pelo WhatsApp');
     }
@@ -208,7 +208,7 @@
     }
   }
 
-  if (finalCta) {
+  if (finalCta && !finalCta.querySelector('[data-prefill-intent="recovery_return"]')) {
     const title = finalCta.querySelector('h2');
     const copy = finalCta.querySelector('p');
     const button = finalCta.querySelector('.btn');

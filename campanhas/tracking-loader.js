@@ -30,8 +30,72 @@
   });
   window.gtag('set', 'ads_data_redaction', true);
 
-  function getConsent() {
+  var declinedHere = false;
+  // The current history entry can change without unloading the document.
+  // Only carry a real refusal across fragments, not a transient read error.
+  var pendingRefusal = false;
+  var refusalKey = storageKey + '_revoked';
+  var failureKey = storageKey + '_write_failed';
+  // A minimal, first-party denial flag survives a failed Web Storage
+  // write. It carries no identifier and can never grant consent.
+  function deniedByCookie() {
+    try { return /(?:^|;\s*)amanda_tracking_stop=1(?:;|$)/.test(document.cookie || ''); }
+    catch (_) { return null; }
+  }
+  function persistStop(stop) {
     try {
+      document.cookie='amanda_tracking_stop='+(stop?'1':'')+'; Max-Age='+(stop?'31536000':'0')+'; Path=/; SameSite=Lax; Secure';
+    } catch (_) {}
+  }
+  // If consent storage and cookies both fail, carry only the refusal across
+  // a reload of this history entry. Never put an identifier or grant here.
+  function entryDenied() {
+    try { return window.history.state && window.history.state[refusalKey] === true; }
+    catch (_) { return false; }
+  }
+  function rememberEntryDenial(stop) {
+    try {
+      var previous = window.history.state;
+      if (previous != null && Object.prototype.toString.call(previous) !== '[object Object]') return;
+      var next = Object.assign({}, previous);
+      if (stop) next[refusalKey] = true;
+      else delete next[refusalKey];
+      window.history.replaceState(next, '');
+    } catch (_) {}
+  }
+  // A tab may regain only one storage mechanism before navigating away.
+  // A history flag belongs to the current entry and cannot protect the next.
+  function repairDenial() {
+    pendingRefusal = true;
+    try {
+      if (localStorage.getItem(storageKey)!=='denied') localStorage.setItem(storageKey,'denied');
+      if (localStorage.getItem(storageKey)==='denied') {
+        pendingRefusal = false;
+        if (entryDenied()) rememberEntryDenial(false);
+        try { sessionStorage.removeItem(refusalKey); } catch (_) {}
+        return;
+      }
+    } catch (_) {}
+    try { sessionStorage.setItem(refusalKey,'1'); } catch (_) {}
+    if (!deniedByCookie()) persistStop(true);
+    // Keep the entry fallback until a durable shared refusal is confirmed.
+    if (!entryDenied()) rememberEntryDenial(true);
+  }
+  function getConsent() {
+    // An unreadable cookie is not a receipt. Carry failed writes until the
+    // shared decision is durable, then retire the tab-local fallbacks.
+    var cookieStop = deniedByCookie();
+    var temporaryStop = entryDenied();
+    try { temporaryStop = temporaryStop || sessionStorage.getItem(refusalKey)==='1'; } catch (_) {}
+    if (pendingRefusal || cookieStop || temporaryStop) {
+      repairDenial();
+      return 'denied';
+    }
+    if (cookieStop === null) return 'denied';
+    if (declinedHere) return 'denied';
+
+    try {
+      if (localStorage.getItem(refusalKey)==='1' || localStorage.getItem(failureKey)==='1') return 'denied';
       var value = localStorage.getItem(storageKey);
       return value === 'granted' || value === 'denied' ? value : null;
     } catch (error) {
@@ -39,8 +103,70 @@
     }
   }
 
+  var refusalChannel;
+  var activeGrant = false;
+  function failClosed() {
+    activeGrant = false;
+    declinedHere = window.__amandaMeasurementDenied = true;
+    updateGoogleConsent(false);
+    clearSiteAttribution();
+    deleteMeasurementCookies();
+    document.dispatchEvent(new CustomEvent('amanda:consent-denied'));
+  }
   function setConsent(value) {
-    try { localStorage.setItem(storageKey, value === 'granted' ? 'granted' : 'denied'); } catch (error) {}
+    var granting=value==='granted';
+    activeGrant=false;
+    // Do not unlock measurement while preference storage is being modified.
+    declinedHere = window.__amandaMeasurementDenied = true;
+    if (!granting) {
+      pendingRefusal = true;
+      try { sessionStorage.setItem(refusalKey,'1'); } catch (_) {}
+      try { localStorage.setItem(refusalKey,'1'); } catch (_) {}
+      try { if (refusalChannel) refusalChannel.postMessage('denied'); } catch (_) {}
+    }
+    try {
+      if (granting) {
+        // Clear a previous refusal only as part of an explicit new decision.
+        var sessionAvailable=false;
+        try { sessionAvailable=!!window.sessionStorage; } catch (_) {}
+        if (sessionAvailable && sessionStorage.getItem(refusalKey)==='1') {
+          sessionStorage.removeItem(refusalKey);
+          if (sessionStorage.getItem(refusalKey)==='1') throw Error('session_denied');
+        }
+        if (localStorage.getItem(refusalKey)==='1') localStorage.removeItem(refusalKey);
+        if (localStorage.getItem(failureKey)==='1') localStorage.removeItem(failureKey);
+      }
+      localStorage.setItem(storageKey,value);
+      if (localStorage.getItem(storageKey)===value) {
+        pendingRefusal = false;
+        if (!granting) {
+          if (entryDenied()) rememberEntryDenial(false);
+          try { sessionStorage.removeItem(refusalKey); } catch (_) {}
+          return true;
+        }
+        if (deniedByCookie()) persistStop(false);
+        if (entryDenied()) rememberEntryDenial(false);
+        declinedHere=false;
+        if (getConsent()==='granted') {
+          window.__amandaMeasurementDenied=false;
+          return true;
+        }
+      }
+    } catch (_) {}
+    try { localStorage.setItem(refusalKey,'1'); } catch (_) {}
+    try { sessionStorage.setItem(refusalKey,'1'); } catch (_) {}
+    persistStop(true);
+    rememberEntryDenial(true);
+    try { localStorage.setItem(failureKey,'1'); } catch (_) {}
+    try { localStorage.removeItem(storageKey); } catch (_) {}
+    failClosed();
+    if (document.querySelector && document.querySelector(".consent-write-error")) return false;
+    var notice=document.createElement('p');
+    notice.setAttribute('role','status');
+    notice.className='consent-write-error';
+    notice.textContent='Medição desativada nesta página. Não foi possível salvar a preferência neste navegador.';
+    document.body.appendChild(notice);
+    return false;
   }
 
   function updateGoogleConsent(granted) {
@@ -161,18 +287,24 @@
   function deleteMeasurementCookies() {
     var prefixes = ['_ga', '_gid', '_gat', '_gcl_', '_fbp', '_fbc'];
     var domains = ['', window.location.hostname, rootCookieDomain()];
-    document.cookie.split(';').forEach(function (part) {
+    var cookies;
+    try { cookies = document.cookie || ''; } catch (_) { return; }
+    cookies.split(';').forEach(function (part) {
       var name = part.split('=')[0].trim();
       if (!prefixes.some(function (prefix) { return name.indexOf(prefix) === 0; })) return;
       domains.forEach(function (domain) {
-        document.cookie = name + '=; Max-Age=0; path=/' + (domain ? '; domain=' + domain : '') + '; SameSite=Lax';
+        try { document.cookie = name + '=; Max-Age=0; path=/' + (domain ? '; domain=' + domain : '') + '; SameSite=Lax'; } catch (_) {}
       });
     });
   }
 
   function removeBanner() {
     var banner = document.querySelector('.cookie-consent');
-    if (banner) banner.remove();
+    if (banner) {
+      var trigger = banner.returnFocus;
+      banner.remove();
+      if (trigger && trigger.isConnected) trigger.focus();
+    }
   }
 
   function injectConsentBanner(force) {
@@ -182,7 +314,14 @@
     if (!document.getElementById('amanda-consent-style')) {
       var style = document.createElement('style');
       style.id = 'amanda-consent-style';
-      style.textContent = '.cookie-consent{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;max-width:700px;margin:0 auto;padding:22px 24px;background:#fffaf7;border:1px solid rgba(80,55,48,.18);box-shadow:0 20px 60px rgba(55,35,28,.18);border-radius:18px;color:#392720;font-size:14px;line-height:1.5}.cookie-consent-title{display:block;margin:0 0 8px;font-size:18px;line-height:1.25;letter-spacing:-.01em}.cookie-consent p{margin:0;color:rgba(57,39,32,.82)}.cookie-consent .privacy-note{margin-top:10px;padding-top:10px;border-top:1px solid rgba(80,55,48,.12);color:#392720;font-weight:600}.cookie-consent-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.cookie-consent button{min-height:44px;border:1px solid #51362f;border-radius:999px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}.cookie-consent .accept{background:#51362f;color:#fffaf7}.cookie-consent .reject{background:transparent;color:#392720}.cookie-consent button:focus-visible,.cookie-consent .privacy-policy:focus-visible{outline:3px solid rgba(81,54,47,.42);outline-offset:3px}.cookie-consent .privacy-policy{grid-column:1/-1;justify-self:start;color:rgba(57,39,32,.78);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:2px 4px}@media(max-width:560px){.cookie-consent{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:18px;font-size:13.5px}.cookie-consent-title{font-size:17px}.cookie-consent-actions{grid-template-columns:1fr;gap:9px;margin-top:16px}.cookie-consent button{min-height:46px}.cookie-consent .privacy-policy{justify-self:center;margin-top:2px}}';
+      style.textContent = '.cookie-consent{position:fixed;box-sizing:border-box;overflow-y:auto;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-bottom));left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;max-width:700px;margin:0 auto;padding:22px 24px;background:#fffaf7;border:1px solid rgba(80,55,48,.18);box-shadow:0 20px 60px rgba(55,35,28,.18);border-radius:18px;color:#392720;font-size:14px;line-height:1.5}.cookie-consent-title{display:block;margin:0 0 8px;font-size:18px;line-height:1.25;letter-spacing:-.01em}.cookie-consent p{margin:0;color:rgba(57,39,32,.82)}.cookie-consent .privacy-note{margin-top:10px;padding-top:10px;border-top:1px solid rgba(80,55,48,.12);color:#392720;font-weight:600}.cookie-consent-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.cookie-consent button{min-height:44px;border:1px solid #51362f;border-radius:999px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}.cookie-consent .accept{background:#51362f;color:#fffaf7}.cookie-consent .reject{background:transparent;color:#392720}.cookie-consent button:focus-visible,.cookie-consent .privacy-policy:focus-visible{outline:3px solid rgba(81,54,47,.42);outline-offset:3px}.cookie-consent .privacy-policy{grid-column:1/-1;justify-self:start;color:rgba(57,39,32,.78);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:2px 4px}@media(max-width:560px){.cookie-consent{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:18px;font-size:13.5px}.cookie-consent-title{font-size:17px}.cookie-consent-actions{grid-template-columns:1fr;gap:9px;margin-top:16px}.cookie-consent button{min-height:46px}.cookie-consent .privacy-policy{justify-self:center;margin-top:2px}}';
+      style.textContent +=
+        'body.has-cookie-consent:not(.show-whatsapp-float):has(.consent-inline) .whatsapp-float{visibility:hidden}.cookie-consent.consent-inline{position:static;inset:auto;transform:none;width:100%;max-width:1100px;max-height:none;overflow:visible;margin:14px auto;padding:14px 16px;border:1px solid #ccd9ce;border-radius:10px;background:#ebf1e9;color:#20483f;text-align:left;box-shadow:none;grid-column:1/-1}' +
+        '.consent-inline.cookie-consent p{font:14px/1.4 Arial,sans-serif;letter-spacing:normal;margin:5px 0!important;padding:0!important;border:0!important;color:#20483f}' +
+        '.consent-inline.cookie-consent .cookie-consent-actions{display:flex!important;flex-direction:row!important;flex-flow:row wrap;gap:8px;margin-top:10px}' +
+        '.consent-inline.cookie-consent .cookie-consent-actions button{width:auto!important;background:#fffdf8;color:#17473b;font:600 14px/1.2 Arial,sans-serif;border:1px solid #356d60;border-radius:6px;padding:8px 4px;min-height:46px;flex:1 1 115px;min-width:0;white-space:normal;box-shadow:none}' +
+        '.consent-inline.cookie-consent .cookie-consent-actions a{color:#20483f;font-size:14px;flex-basis:100%;text-decoration:underline}' +
+        '.cookie-consent.consent-inline :focus-visible{outline:3px solid #854c28;outline-offset:2px}';
       document.head.appendChild(style);
     }
 
@@ -190,17 +329,45 @@
     banner.className = 'cookie-consent';
     banner.setAttribute('role', 'dialog');
     banner.setAttribute('aria-label', 'Preferências de privacidade');
-    banner.innerHTML = '<strong class="cookie-consent-title">Sua privacidade, sempre em primeiro lugar</strong><p>Usamos cookies opcionais de medição para entender como as pessoas encontram nosso site e melhorar sua experiência.</p><p>Eles só são ativados com a sua autorização. Mesmo sem aceitar, você pode navegar pelo site e falar com nossa equipe normalmente.</p><p class="privacy-note">O identificador técnico do anúncio pode acompanhar a mensagem no WhatsApp; informações clínicas não são usadas para publicidade ou mensuração.</p><div class="cookie-consent-actions"><button class="accept" type="button">Aceitar e continuar</button><button class="reject" type="button">Continuar sem cookies</button><a class="privacy-policy" href="/privacidade/">Política de privacidade</a></div>';
+    banner.innerHTML = '<strong class="cookie-consent-title">Sua privacidade</strong><p>Com sua autorização, usamos cookies para medir as visitas ao site. Você pode falar com a equipe sem aceitar.</p><p class="privacy-note">Mesmo sem aceitar, ao abrir o WhatsApp pelo site, a clínica pode registrar a origem da visita e o identificador do anúncio, ainda que você não envie a mensagem.</p><div class="cookie-consent-actions"><button class="accept" type="button">Aceitar e continuar</button><button class="reject" type="button">Continuar sem cookies</button><a class="privacy-policy" href="/privacidade/">Política de privacidade</a></div>';
     document.body.appendChild(banner);
+    // On a first visit, keep the disclosure adjacent to the content, never over the links.
+    // Requested preferences retain the existing focused dialog and Escape handling.
+    var main = !force && document.querySelector('main');
+    if (main && main.querySelector && !document.querySelector('.heroGrid, .hero-inner .hero-actions .v-note, a[data-chat], .oti2-hero')) {
+      var anchor = main.querySelector('.hero-copy, .cv-hero-copy') || main.querySelector('.hero, .article-hero, h1');
+      if (anchor && anchor.parentNode && banner.classList) {
+        banner.classList.add('consent-inline');
+        banner.setAttribute('role', 'region');
+        banner.querySelector('.accept').textContent = 'Aceitar cookies';
+        banner.querySelector('p').textContent = 'Cookies de medição exigem seu aceite.';
+        if (anchor.matches('.hero-copy, .cv-hero-copy')) (anchor.querySelector('.hero-inner') || anchor).appendChild(banner);
+        else anchor.parentNode.insertBefore(banner, anchor.nextSibling);
+      }
+    }
+    if (force) {
+      banner.returnFocus = document.activeElement;
+      banner.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          removeBanner();
+        }
+        if (event.key !== 'Tab' || getComputedStyle(banner).position !== 'fixed') return;
+        var first = banner.querySelector('.accept');
+        var last = banner.querySelector('.privacy-policy');
+        if (event.shiftKey && event.target === first || !event.shiftKey && event.target === last) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      });
+      banner.querySelector('.accept').focus();
+    }
 
     banner.querySelector('.accept').addEventListener('click', function () {
-      setConsent('granted');
-      updateGoogleConsent(true);
-      document.dispatchEvent(new CustomEvent('amanda:consent-granted'));
-      loadGoogleTags({ sendPageView: true });
-      loadMetaPixel();
-      removeBanner();
-      updateDebugState();
+      if (!setConsent('granted') || getConsent()!=='granted') return;
+      var warning=document.querySelector('.consent-write-error');
+      if (warning && warning.parentNode) warning.parentNode.removeChild(warning);
+      activateGrant();
     });
 
     banner.querySelector('.reject').addEventListener('click', function () {
@@ -224,7 +391,8 @@
 
   function updateDebugState() {
     if (!config.debug) return;
-    var cookies = document.cookie || '';
+    var cookies = '';
+    try { cookies = document.cookie || ''; } catch (_) {}
     window.AmandaConsentDebug = {
       consent: getConsent() || 'undecided',
       googleLoaded: !!document.querySelector('script[src*="googletagmanager.com/gtag/js"]'),
@@ -239,9 +407,31 @@
     if (window.console) console.info('[Amanda Consent Debug]', window.AmandaConsentDebug);
   }
 
+  function activateGrant() {
+    if (activeGrant || getConsent()!=='granted') return;
+    activeGrant=true;
+    updateGoogleConsent(true);
+    document.dispatchEvent(new CustomEvent('amanda:consent-granted'));
+    loadGoogleTags({ sendPageView: true });
+    loadMetaPixel();
+    removeBanner();
+    updateDebugState();
+  }
+  function syncConsent() {
+    var choice=getConsent();
+    if (choice==='granted') activateGrant();
+    else if (choice==='denied' || activeGrant) failClosed();
+  }
+  function effectiveConsent() {
+    var choice=getConsent();
+    // A frozen tab may miss all cross-tab notifications. Revoke before
+    // measuring the next interaction, even when only the denial cookie survived.
+    if (activeGrant && choice!=='granted') failClosed();
+    return declinedHere ? 'denied' : choice;
+  }
   window.AmandaConsent = {
-    getState: getConsent,
-    fullConsentGranted: function () { return getConsent() === 'granted'; },
+    getState: effectiveConsent,
+    fullConsentGranted: function () { return activeGrant && !window.__amandaMeasurementDenied && effectiveConsent() === 'granted'; },
     loadMetaPixel: loadMetaPixel,
     openPreferences: function () {
       revokeConsent();
@@ -251,7 +441,49 @@
     updateDebugState: updateDebugState
   };
 
+  try {
+    if (window.BroadcastChannel) {
+      refusalChannel=new window.BroadcastChannel(refusalKey);
+      refusalChannel.onmessage=function(event) {
+        if (event.data!=='denied') return;
+        // The receiver can be the first tab to reload. Record its own veto
+        // before trying the shared store. Never echo the notification.
+        rememberEntryDenial(true);
+        failClosed();
+        repairDenial();
+      };
+    }
+  } catch (_) {}
+  if (window.addEventListener) {
+    window.addEventListener('storage',function(event) {
+      if (event.key===storageKey && event.newValue==='granted' &&
+          deniedByCookie()===false) {
+        try {
+          if (localStorage.getItem(storageKey)==='granted' &&
+              !localStorage.getItem(refusalKey) && !localStorage.getItem(failureKey)) {
+            // Only a new, verified transition can retire a pending veto.
+            if (event.oldValue==='denied') {
+              pendingRefusal = false;
+              if (entryDenied()) rememberEntryDenial(false);
+              try { sessionStorage.removeItem(refusalKey); } catch (_) {}
+            }
+            if (!entryDenied()) declinedHere=window.__amandaMeasurementDenied=false;
+          }
+        } catch (_) {}
+      }
+      if (!event.key || event.key===storageKey || event.key===refusalKey || event.key===failureKey) syncConsent();
+    });
+    window.addEventListener('pageshow',syncConsent);
+    function retryPendingRefusal() {
+      if (pendingRefusal || entryDenied()) repairDenial();
+    }
+    window.addEventListener('hashchange',retryPendingRefusal);
+    window.addEventListener('pagehide',retryPendingRefusal);
+    document.addEventListener('click',effectiveConsent,true);
+    document.addEventListener('visibilitychange',function(){ if (!document.hidden) syncConsent(); });
+  }
   var initialConsent = getConsent();
+  window.__amandaMeasurementDenied = initialConsent === "denied";
   // A inicialização jamais apaga uma jornada persistente consentida antes de
   // conversion-tracking.js poder restaurá-la. Sem consentimento, limpamos
   // somente a persistência opcional; a atribuição operacional da sessão é
@@ -259,6 +491,7 @@
   if (initialConsent !== 'granted') clearPersistentClickIdStorage();
   updateGoogleConsent(initialConsent === 'granted');
   if (initialConsent === 'granted') {
+    activeGrant=true;
     loadGoogleTags({ sendPageView: true });
     loadMetaPixel();
   }

@@ -66,6 +66,51 @@ const CERVICAL_INITIAL_PRICE_REPLY =
 const OTOPLASTY_INITIAL_PRICE_REPLY =
   "Entendo — é natural querer saber o valor antes de decidir. Como cada cirurgia é planejada de forma individual, a Dra. Amanda confirma o valor exato após a avaliação. Se, depois desse contexto, você quiser uma referência mais concreta, também posso te passar uma faixa geral de valores como ponto de partida.";
 
+test("os pedidos de retorno e otoplastia infantil ficam com a equipe mesmo com campanha e histórico", () => {
+  const history = [{role:"user",text:"Quero uma consulta com o Dr. Daniel."}];
+  const care = "Olá! Já fiz a cirurgia e tenho uma dúvida sobre meu retorno com a Dra. Amanda.";
+  const child = "otoplastia para criança ou adolescente.";
+  for (const text of [care, care + "\n\nReferência: conteúdo educativo",
+    "Olá! Gostaria de tirar uma dúvida com a equipe da Dra. Amanda sobre " + child,
+    "Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre " + child,
+    "Olá! Quais são os horários disponíveis para uma consulta de otoplastia em adultos com a Dra. Amanda?\nÉ para minha filha de 14 anos. Quanto custa?",
+  ]) {
+    for (const templateId of ["", "procedure_evaluation_v1"]) {
+      const current = planAutomation({text, templateId, reference:"SITE-blefaroplastia"});
+      for (const plan of [current, enrichAutomationPlanFromConversation(current, history)]) {
+        assert.equal(plan.route, "human_review");
+        assert.equal(plan.reason, text.startsWith(care) ? "existing_patient_administrative_followup" : "pediatric_review");
+        assert.equal(plan.automaticAllowed, false);
+        assert.equal(plan.replyCode, null);
+        assert.notEqual(plan.professional, "daniel");
+      }
+      assert.equal(planAutomation({text:text + "\nEstou com falta de ar.", templateId}).reason, "possible_urgent_symptoms");
+    }
+  }
+  assert.notEqual(planAutomation({text:"Olá! Gostaria de tirar uma dúvida com a equipe sobre a primeira consulta com a Dra. Amanda."}).reason, "existing_patient_administrative_followup");
+});
+
+test("LIV distingue contatos da clínica, pedidos nominais e correções sem trocar o profissional", () => {
+  const prefix = "Olá! Vim pelo site da LIV. ";
+  const daniel = "Gostaria de consultar os horários do Dr. Daniel.";
+  const amanda = "Gostaria de consultar os horários da Dra. Amanda.";
+  for (const prior of [daniel, amanda]) {
+    const history = [{role:"user", text:prior}];
+    const route = text => enrichAutomationPlanFromConversation(planAutomation({text:prefix+text}), history);
+    assert.equal(route(daniel).professional, "daniel");
+    assert.equal(route(amanda).professional, "amanda");
+    const plan = route("Tenho uma dúvida sobre o atendimento.");
+    assert.equal(plan.professional, null);
+    assert.equal(plan.procedure, null);
+    assert.equal(plan.replyCode, "ORG-DIR-01");
+    const corrected = route(daniel + " Na verdade, quero consulta com a Dra. Amanda.");
+    assert.equal(corrected.professional, "amanda");
+    assert.equal(corrected.automaticAllowed, false);
+    assert.equal(route(amanda + " Corrigindo, quero consulta com o Dr. Daniel.").professional, "daniel");
+    assert.equal(route(daniel + " Ou com a Dra. Amanda?").professional, null);
+  }
+});
+
 test("possible urgency never authorizes a patient response", () => {
   const plan = planAutomation({
     text: "Estou com falta de ar e muita dor no peito",

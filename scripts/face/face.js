@@ -189,6 +189,7 @@
             "A referência geral é para o rosto. A avaliação define se o pescoço entra no plano.",
           ];
       note.hidden = !teamReview;
+      note.parentElement.setAttribute("aria-live", "polite");
       note.textContent = teamReview ? explanations[el.value] : "";
       const explanation = get(".v-explain");
       if (explanation) {
@@ -220,6 +221,12 @@
         "?";
       // O rastreamento é o único responsável por incluir a referência de campanha.
       for (const link of many("[data-chat]")) {
+        if (link.dataset.chat === "preco") {
+          const label = teamReview ? "Consultar valor" : "Pedir referência";
+          const node = [...link.childNodes].find((child) => child.nodeType === 3 && child.textContent.trim());
+          if (node) node.textContent = " " + label;
+          link.setAttribute("aria-label", label + " de cirurgia pelo WhatsApp");
+        }
         const text = texts[link.dataset.chat];
         if (text) link.dataset.requestText = text;
       }
@@ -290,7 +297,9 @@
       policy.textContent = "Política de privacidade ↗";
       title.append("Sua privacidade ", policy);
       const explanation = document.createElement("p");
-      explanation.textContent = "Cookies de medição exigem seu aceite. O WhatsApp funciona sem eles e pode incluir o código do anúncio. Não usamos dados clínicos para medição ou publicidade.";
+      const note = banner.querySelector(".privacy-note")?.textContent?.trim();
+      explanation.textContent = "Cookies de medição exigem seu aceite. " +
+        (note || "Ao abrir o WhatsApp, a clínica pode registrar a origem da visita mesmo sem o envio da mensagem.");
       copy.append(title, explanation);
       const actions = document.createElement("div");
       actions.className = "v-actions";

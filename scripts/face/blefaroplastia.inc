@@ -77,9 +77,9 @@
     <section class="hero" data-section="hero">
       <div class="wrap hero-inner">
         <div class="heada">
-          <span class="eyebrow">Cirurgia da face <i></i> São Paulo</span>
+          <span class="eyebrow">Consulta particular <i></i> Pinheiros, SP</span>
           <h1>Blefaroplastia <em>O que muda no olhar?</em></h1>
-          <p class="intro">Bolsas ou pálpebras pesadas? A Dra. Amanda avalia também as sobrancelhas e ouve o que você quer preservar no olhar.</p>
+          <p class="intro">Bolsas ou pálpebras pesadas? A Dra. Amanda avalia as pálpebras e as sobrancelhas e explica o que pode mudar e o que é possível preservar no olhar.</p>
         </div>
         <a
           class="portrait"
@@ -106,7 +106,8 @@
             </div>
           </div></a
         >
-        <div class="hero-actions">
+        <div class="hero-actions consulta-direta">
+          <p class="location"><strong>Consulta com a Dra. Amanda</strong><b>R$ 500</b></p>
           <div class="buttons">
             <a
               class="btn primary"
@@ -135,8 +136,9 @@
                 />
               </svg>
               Pedir horários</a
+            ><a class="line" data-chat="equipe" data-track="whatsapp" data-procedure="blefaroplastia" data-cta-location="page" data-prefill-intent="consultation" href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20uma%20d%C3%BAvida%20com%20a%20equipe%20sobre%20a%20avalia%C3%A7%C3%A3o%20para%20blefaroplastia%20com%20a%20Dra.%20Amanda.">Tirar uma dúvida</a
             ><a class="line" href="/conteudos/quanto-custa-blefaroplastia-sao-paulo/"
-              >Quanto custa?
+              >Custos da cirurgia
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -151,23 +153,10 @@
                 <path d="M3 12h17m-7-7 7 7-7 7" /></svg
             ></a>
           </div>
-          <p class="location">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              width="16"
-              height="16"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1.5"
-            >
-              <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
-              <circle cx="12" cy="10" r="2.8" />
-            </svg>
-            <strong>Consulta particular · R$ 500</strong> <span>Pinheiros, SP</span>
-          </p>
+          <details class="consulta-escopo">
+            <summary>O que a Amanda vai avaliar?</summary>
+            <p>A Dra. Amanda examina as pálpebras e as sobrancelhas e explica como cada região participa do que incomoda você. Se houver cirurgia, ela também acompanha os retornos.</p>
+          </details>
         </div>
       </div>
     </section>

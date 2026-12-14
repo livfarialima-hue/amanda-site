@@ -22,6 +22,24 @@
     document.querySelectorAll('a[data-track="whatsapp"][data-procedure="' + procedure + '"]').forEach(function (link) {
       try {
         var url = new URL(link.href, window.location.href);
+        if (procedure === 'otoplastia-adulto' && link.dataset.prefillIntent === 'adult_times') {
+          // Keep the authored CTA when an older tracker rewrites the message
+          // during capture. Preserve only the tracker's existing reference tail.
+          var request = (url.searchParams.get('text') || '').split(/\s+Ref\.\s/)[0];
+          link.dataset.originalReference = journey.reference;
+          function restoreRequest() {
+            var current = new URL(link.href, window.location.href);
+            var message = current.searchParams.get('text') || '';
+            var suffix = message.match(/\s+Ref\.\s[\s\S]*$/);
+            if (!request || !suffix || message.slice(0, suffix.index) === request) return;
+            current.searchParams.set('text', request + suffix[0]);
+            link.href = current.toString();
+          }
+          link.addEventListener('click', restoreRequest);
+          link.addEventListener('auxclick', restoreRequest);
+          document.addEventListener('DOMContentLoaded', restoreRequest);
+          return;
+        }
         url.searchParams.set('text', journey.message);
         link.dataset.procedure = procedure;
         link.dataset.originalReference = journey.reference;

@@ -8,6 +8,7 @@ import { auditSite } from "../scripts/check-site-technical.mjs";
 import {
   buildStaticSite,
   planStaticArtifact,
+  checkPublicPaths,
 } from "../scripts/static-site-artifact.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -321,11 +322,11 @@ test("cervical pages expose visible answer-first medical content and matching re
   const sitemap = readFileSync(path.join(root, "sitemap.xml"), "utf8");
   assert.match(
     sitemap,
-    /<loc>https:\/\/draamandaschroeder\.com\.br\/lifting-cervical\/<\/loc><lastmod>2026-09-12<\/lastmod>/i,
+    /<loc>https:\/\/draamandaschroeder\.com\.br\/lifting-cervical\/<\/loc><lastmod>2026-12-14<\/lastmod>/i,
   );
   assert.match(
     sitemap,
-    /<loc>https:\/\/draamandaschroeder\.com\.br\/lipo-de-papada\/<\/loc><lastmod>2026-09-12<\/lastmod>/i,
+    /<loc>https:\/\/draamandaschroeder\.com\.br\/lipo-de-papada\/<\/loc><lastmod>2026-12-14<\/lastmod>/i,
   );
 });
 
@@ -341,7 +342,7 @@ test("lifting facial pages distinguish the surgical procedure and preserve conve
       relativePage: "conteudos/quanto-custa-lifting-facial-sao-paulo/index.html",
       canonical: "https://draamandaschroeder.com.br/conteudos/quanto-custa-lifting-facial-sao-paulo/",
       reviewPattern: /O conteúdo foi atualizado em 1º de setembro de 2026/i,
-      ctaLocations: ["header", "price_range_reference", "consultation", "final_price_range_reference", "footer", "sticky_price_continuity_v1"],
+      ctaLocations: ["header", "price_range_reference", "hero_consultation", "consultation", "final_price_range_reference", "footer", "sticky_price_continuity_v1"],
     },
   ];
 
@@ -373,7 +374,7 @@ test("lifting facial pages distinguish the surgical procedure and preserve conve
     assert.equal(medicalPage?.mainEntity?.["@id"], procedure?.["@id"], item.relativePage);
     assert.equal(medicalPage?.reviewedBy?.["@id"], "https://draamandaschroeder.com.br/#physician", item.relativePage);
     assert.equal(medicalPage?.medicalAudience?.audienceType, "Patient", item.relativePage);
-    assert.equal(whatsappLinks.length, 6, item.relativePage);
+    assert.equal(whatsappLinks.length, item.ctaLocations.length, item.relativePage);
     assert.ok(
       whatsappLinks.every((link) => /href="https:\/\/wa\.me\/5511961957144\?/i.test(link)),
       `${item.relativePage} must preserve the WhatsApp destination`,
@@ -388,11 +389,11 @@ test("lifting facial pages distinguish the surgical procedure and preserve conve
   const sitemap = readFileSync(path.join(root, "sitemap.xml"), "utf8");
   assert.match(
     sitemap,
-    /<loc>https:\/\/draamandaschroeder\.com\.br\/lifting-facial\/<\/loc><lastmod>2026-09-12<\/lastmod>/i,
+    /<loc>https:\/\/draamandaschroeder\.com\.br\/lifting-facial\/<\/loc><lastmod>2026-12-14<\/lastmod>/i,
   );
   assert.match(
     sitemap,
-    /<loc>https:\/\/draamandaschroeder\.com\.br\/conteudos\/quanto-custa-lifting-facial-sao-paulo\/<\/loc><lastmod>2026-09-12<\/lastmod>/i,
+    /<loc>https:\/\/draamandaschroeder\.com\.br\/conteudos\/quanto-custa-lifting-facial-sao-paulo\/<\/loc><lastmod>2026-12-14<\/lastmod>/i,
   );
 });
 
@@ -446,7 +447,7 @@ test("blepharoplasty and cervical price guides are canonical, medical and conver
   }
 
   const sitemap = readFileSync(path.join(root, "sitemap.xml"), "utf8");
-  assert.match(sitemap, /quanto-custa-blefaroplastia-sao-paulo\/<\/loc><lastmod>2026-09-12<\/lastmod>/i);
+  assert.match(sitemap, /quanto-custa-blefaroplastia-sao-paulo\/<\/loc><lastmod>2026-12-14<\/lastmod>/i);
   assert.match(sitemap, /quanto-custa-lifting-cervical-sao-paulo\/<\/loc><lastmod>2026-09-12<\/lastmod>/i);
 });
 
@@ -784,5 +785,17 @@ test("offline site gate fails closed for missing pages, noindex, canonical, H1, 
     assert.ok(codes.has("REDIRECT_CYCLE"));
   } finally {
     rmSync(fixtureRoot, { recursive: true, force: true });
+  }
+});
+
+test("o inventário rejeita material interno e remoção de arquivo público simultaneamente",()=>{
+  const expected=JSON.parse(readFileSync(path.join(root,"ops/static-public-paths.json"),"utf8"));
+  for(const name of ["google-ads-scripts/google-ads-search-review-email.js",
+    "campanhas/analise-meta-ads-2026-08-12.html","campanhas/analise-meta-ads-2026-08-12-compact.artifact.json",
+    "campanhas/analise-meta-ads-2026-08-16.artifact.json","teste-experimental.js"]){
+    assert.ok(!expected.includes(name));
+    assert.ok(!planStaticArtifact({root}).files.includes(name));
+    assert.throws(()=>checkPublicPaths([...expected.filter(f=>f!=="sitemap.xml"),name],expected),
+      err=>err.message.includes(name)&&err.message.includes("sitemap.xml"));
   }
 });

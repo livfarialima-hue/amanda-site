@@ -79,7 +79,7 @@
         <div class="heada">
           <span class="eyebrow">Cirurgia da face <i></i> Pinheiros, SP</span>
           <h1>Quanto custa um <em>lifting facial?</em></h1>
-          <p class="intro">O valor muda conforme as regiões tratadas. Você pode pedir uma referência pelo WhatsApp antes de agendar.</p>
+          <p class="intro">Só o rosto ou também o pescoço? Veja o que entra no orçamento e peça uma faixa de valores pelo WhatsApp.</p>
         </div>
         <a
           class="portrait"
@@ -108,7 +108,7 @@
         >
         <div class="hero-actions">
           <fieldset class="choice">
-            <legend>Qual tipo de lifting? <small>(opcional)</small></legend>
+            <legend>O que você quer avaliar? <small>(opcional)</small></legend>
             <label><input type="radio" name="scope" value="0" /><span>Minilifting</span></label
             ><label><input type="radio" name="scope" value="1" /><span>Lifting facial</span></label
             ><label><input type="radio" name="scope" value="2" /><span>Face e pescoço</span></label
@@ -116,7 +116,7 @@
           </fieldset>
           <div role="status" class="v-note">
             <p class="scope-note" hidden></p>
-            <p class="v-explain">A referência geral é para o rosto. Incluir o pescoço pode mudar o total.</p>
+            <p class="v-explain">A referência geral é para o rosto. Você pode pedir valores mesmo sem saber qual técnica escolher.</p>
           </div>
 
           <div class="buttons">

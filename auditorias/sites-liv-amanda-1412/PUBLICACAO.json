@@ -1,0 +1,36 @@
+{
+  "changeId": "SITES-LIV-AMANDA-1412",
+  "status": "published_verified",
+  "scope": "Netlify da Amanda e da Bruna. A pasta estática da LIV pertence a outro projeto e seu envio aguarda verificação própria.",
+  "bundleVersion": "2026-12-07.1",
+  "approvedCommit": "8c302dac4b0a996ccbcbd61f97056ffa6ed04fbf",
+  "netlifyDeployId": "6b2071b1fbc43249d57da8af",
+  "buildSeconds": 305,
+  "verifiedAt": "2026-12-14T22:58:36.819Z",
+  "appsScriptVersion": 192,
+  "liveModel": {
+    "status": "passed",
+    "passed": 32,
+    "total": 32,
+    "fullHistoryPassed": 2,
+    "syntheticOnly": true,
+    "patientMessagesSent": 0
+  },
+  "liveAudio": {
+    "status": "passed",
+    "passed": 3,
+    "total": 3
+  },
+  "writer": {
+    "mode": "shadow",
+    "passed": 2,
+    "total": 2
+  },
+  "files": 199,
+  "functions": 15,
+  "siteUrls": 54,
+  "resources": 41,
+  "normalizedLinks": 6,
+  "previousCommit": "715e8cbff35a347a3091d0218e8c063e32199e93",
+  "previousDeploy": "6b1eeed9e812111e942b88dd"
+}

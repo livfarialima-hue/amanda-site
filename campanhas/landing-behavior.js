@@ -123,7 +123,7 @@
       heroCta.dataset.ctaLocation = 'hero';
     }
     var finalCta = document.querySelector('.cta a.btn[data-track="whatsapp"]');
-    if (finalCta) {
+    if (finalCta && finalCta.dataset.prefillIntent !== 'recovery_return') {
       finalCta.textContent = 'Conversar sobre a consulta';
       finalCta.dataset.ctaLocation = 'final';
     }

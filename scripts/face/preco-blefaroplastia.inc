@@ -79,7 +79,7 @@
         <div class="heada">
           <span class="eyebrow">Cirurgia da face <i></i> Pinheiros, SP</span>
           <h1>Quanto custa uma <em>blefaroplastia?</em></h1>
-          <p class="intro">O valor depende de quais pálpebras serão tratadas. Você pode pedir uma referência pelo WhatsApp antes de agendar.</p>
+          <p class="intro">Quer se planejar antes de marcar a consulta? Escolha a região se já souber. O orçamento individual é definido após a avaliação.</p>
         </div>
         <a
           class="portrait"

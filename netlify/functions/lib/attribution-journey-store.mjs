@@ -158,6 +158,7 @@ function normalizeJourneyPayload(input, now) {
       ),
     },
     click_ids: normalizeClickIds(input.click_ids),
+    ...(input.click_binding === "snapshot_v2" ? {click_binding:"snapshot_v2"} : {}),
     confidence: enumValue(input.confidence, CONFIDENCE_LEVELS, "unknown"),
     fallback_reason: codeValue(input.fallback_reason).toLowerCase(),
   };
@@ -348,10 +349,51 @@ export async function purgeExpiredAttributionJourneys({
 }
 
 export function extractAttributionTransportToken(text) {
-  const match = String(text || "").match(
-    /\bJID\s*:\s*(J1_[A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/i,
-  );
-  return match ? match[1] : "";
+  const raw=String(text || "");
+  const markers = raw.replace(/\p{Cf}/gu,"").match(/\bJID\s*:/gi) || [];
+  if (markers.length !== (raw.match(/\bJID\s*:\s*J1_[A-Za-z0-9_-]{22}(?![A-Za-z0-9_-])/gi)||[]).length ||
+      /J1_[a-z0-9_-]{0,21}(?:PARE|STOP|Removam|Retirem|Tirem|Excluam|Apaguem|Nunca|Peço|Revogo|Cancelem|Parem|Desisti|Tenho|N[aã]o)\b/i.test(raw)) return "";
+  const candidates = raw.matchAll(/\bJID\s*:\s*(J1_[A-Za-z0-9_-]*)/gi);
+  let token = "";
+  for (const [, candidate] of candidates) {
+    if (!TOKEN_PATTERN.test(candidate) || (token && token !== candidate)) return "";
+    token = candidate;
+  }
+  return token;
+}
+
+export function isTechnicalClickId(word) {
+  return word.length >= 7 && /[0-9_~-]/.test(word) ||
+    word.length >= 10 && /[A-Z].*[a-z].*[A-Z]/.test(word);
+}
+
+// Keep the newline before a patient addition, even when typed immediately
+// after the delimiter. Scrubbing is independent of successful redemption.
+export function stripAttributionTransportToken(text) {
+  return String(text || "").replace(/\p{Cf}/gu,"")
+    .replace(/(\b(?:gclid|gbraid|wbraid|fbclid)\s*[:=]\s*[\w~-]{7,})\r?\n(?:[_~-][\w~-]{5,}|[A-Za-z]{1,3}\d{4,}[\w~-]*)/gi,"$1")
+    .replace(/\b(?:gclid|gbraid|wbraid|fbclid)[^\S\r\n]*[:=][^\S\r\n]*([a-z0-9_.~-]*)/gi,
+      (_, word) => isTechnicalClickId(word) || /^[a-z]{10,}$/i.test(word) &&
+        !/^(?:desistimos|atendimentos|cancelamento|agendamento|remarcacao|localizacao|informacoes|atendimento|interessad[ao])$/i.test(word) &&
+        (/^[A-Z][a-z]{12,}$/.test(word) || /^[A-Z]+$/.test(word) || /^[a-z]+$/.test(word)) ? "" : word)
+    .replace(/\bJID\s*:\s*J1(?![\s\p{M}]*_)\b\.?/giu,"")
+    .replace(/(J1_[a-z0-9_-]{0,21}?)(?=(?:PARE|STOP|Removam|Retirem|Tirem|Excluam|Apaguem|Nunca|Peço|Revogo|Cancelem|Parem|Desisti|Tenho|N[aã]o)\b)/gi,"$1\n")
+    .replace(/\bJID\s*:\s*J1_([a-z0-9_-]{6,21})\.?\r?\n([a-z0-9_-]{4,16})\b/gi,
+      (raw,left,right)=>left.length+right.length===22 && /[A-Z].*[A-Z]/.test(right) && /[a-z]/.test(right) ? "" : raw)
+    // Only join wrapped transport fragments when the boundary is unambiguous.
+    .replace(/(?:\bJID[\s:\-]*)?J[\s\p{M}]*1[\s\p{M}]*_([a-z0-9_-]{0,22})((?:\s+(?!jid\b|j1_)[a-z0-9_-]+){0,3})(\.?)/giu,
+      (_,head,rest,dot)=>{
+        let token=head, used=0;
+        for (const match of rest.matchAll(/\s+([a-z0-9_-]+)/gi)) {
+          const part=match[1];
+          if (!token || token.length>=22 || /^J1_/i.test(part) || /^(?:nao|pare|stop|jid|\d{1,3})$/i.test(part) ||
+              token.length+part.length>22) break;
+          token+=part;
+          if (token.length===22 && (/\d.*[A-Za-z]|[A-Za-z].*\d|[_-]/.test(part) ||
+              /^([A-Z])\1{5,}$/.test(part))) used=match.index+match[0].length;
+        }
+        return used===rest.length ? "" : rest.slice(used)+dot;
+      }).trim();
 }
 
 // Compatibility alias for the webhook while J1 is now treated only as transport.
@@ -366,7 +408,7 @@ export async function saveAttributionJourney(
   } = {},
 ) {
   input = input && typeof input === "object" ? input : {};
-  const token = boundedString(input.token, 25);
+  const token = typeof input.token === "string" ? input.token : "";
   const key = transportKey(token);
   if (!key) throw new Error("invalid_transport_token");
 
@@ -411,8 +453,9 @@ export async function resolveAttributionJourney(
   token,
   {
     getStoreImpl = getStore,
-    now = Date.now(),
+    now: fixedNow,
     claimantId = "",
+    waitForRegistration = () => new Promise(resolve => setTimeout(resolve, 180)),
   } = {},
 ) {
   const key = transportKey(token);
@@ -421,10 +464,35 @@ export async function resolveAttributionJourney(
   if (!CLAIMANT_ID_PATTERN.test(normalizedClaimantId)) return null;
 
   const store = journeyStore(getStoreImpl);
-  const entry = await store.getWithMetadata(key, {
+  // The beacon writes transport and journey separately. A fast inbound
+  // delivery can arrive before either write. Share a single retry across
+  // both reads. Never retry a conflict, a rejected claim or a write.
+  let waited = false;
+  async function readDuringRegistration(read) {
+    const value = await read();
+    if (value != null || waited) return value;
+    waited = true;
+    await waitForRegistration();
+    return read();
+  }
+  const entry = await readDuringRegistration(() => store.getWithMetadata(key, {
     type: "json",
     consistency: "strong",
-  });
+  }));
+  const now = fixedNow ?? Date.now();
+  async function readClaimedJourney(claim) {
+    const durableKey = journeyKey(claim.journey_id);
+    const record = await readDuringRegistration(() =>
+      store.get(durableKey, { type: "json", consistency: "strong" }));
+    const readAt = fixedNow ?? Date.now();
+    const journey = normalizeStoredJourney(record, claim.journey_id, readAt);
+    if (!journey || timestamp(journey.expires_at) <= readAt) {
+      if (record) await store.delete(durableKey);
+      return null;
+    }
+    return journey;
+  }
+
   if (!entry?.etag) return null;
   const claim = normalizeTransportClaim(entry.data, now);
   if (!claim) {
@@ -437,7 +505,7 @@ export async function resolveAttributionJourney(
   }
   if (claim.state === "claimed") {
     return claim.claimant_id === normalizedClaimantId
-      ? readClaimedJourney(store, claim, now)
+      ? readClaimedJourney(claim)
       : null;
   }
   if (claim.state !== "active") return null;
@@ -463,27 +531,11 @@ export async function resolveAttributionJourney(
     const latestClaim = normalizeTransportClaim(latest, now);
     return latestClaim?.state === "claimed"
       && latestClaim.claimant_id === normalizedClaimantId
-      ? readClaimedJourney(store, latestClaim, now)
+      ? readClaimedJourney(latestClaim)
       : null;
   }
 
-  return readClaimedJourney(store, {
-    ...claim,
-    state: "claimed",
-    claimant_id: normalizedClaimantId,
-    claimed_at: new Date(now).toISOString(),
-  }, now);
-}
-
-async function readClaimedJourney(store, claim, now) {
-  const durableKey = journeyKey(claim.journey_id);
-  const record = await store.get(durableKey, { type: "json", consistency: "strong" });
-  const journey = normalizeStoredJourney(record, claim.journey_id, now);
-  if (!journey || timestamp(journey.expires_at) <= now) {
-    if (record) await store.delete(durableKey);
-    return null;
-  }
-  return journey;
+  return readClaimedJourney(claim);
 }
 
 export const ATTRIBUTION_JOURNEY_TTL_MS = JOURNEY_TTL_MS;

@@ -22,21 +22,21 @@
   "humanConfirmationRequiredForAppointments": true,
   "release": {
     "status": "published",
-    "functionalCommit": "771fbaa16054078430e5e75a99af05ac029d7bbf",
-    "lastObservedProductionCommit": "771fbaa16054078430e5e75a99af05ac029d7bbf",
-    "functionalDeployId": "6b196391fec5c40f92496928",
-    "lastObservedProductionDeployId": "6b196391fec5c40f92496928",
-    "rollbackCommit": "e3c40dba76337bcd80601d9fb8c07d48e7671a45",
-    "rollbackDeployId": "6b195b943345b31babc35ae3",
+    "functionalCommit": "8c302dac4b0a996ccbcbd61f97056ffa6ed04fbf",
+    "lastObservedProductionCommit": "8c302dac4b0a996ccbcbd61f97056ffa6ed04fbf",
+    "functionalDeployId": "6b2071b1fbc43249d57da8af",
+    "lastObservedProductionDeployId": "6b2071b1fbc43249d57da8af",
+    "rollbackCommit": "715e8cbff35a347a3091d0218e8c063e32199e93",
+    "rollbackDeployId": "6b1eeed9e812111e942b88dd",
     "rollbackConstraint": "Novo commit/build restrito para o comportamento anterior, preservando dados, filas, recibos, Apps Script e trabalho paralelo; sem replay.",
-    "publishedAt": "2026-12-09T14:25:31Z",
-    "publishedTimePrecision": "Netlify build completion, second precision",
-    "lastVerifiedAt": "2026-12-09T14:28:18.204Z",
-    "candidateChangeId": "BRUNA-FASE4B-WRITER",
+    "publishedAt": "2026-12-14T22:51:00Z",
+    "publishedTimePrecision": "Netlify, minuto observado em 14/12/2026, 19h51 de São Paulo.",
+    "lastVerifiedAt": "2026-12-14T22:58:36.819Z",
+    "candidateChangeId": "SITES-LIV-AMANDA-1412",
     "candidateStatus": "published_verified",
     "bundleVersion": "2026-12-07.1",
-    "appsScriptVersion": 172,
-    "note": "Redação exclusivamente em sombra; webhook verificado e telemetria sintética confirmada."
+    "appsScriptVersion": 192,
+    "note": "Amanda e funções verificadas. LIV estática com recibo separado. Sem publicação do Google nesta etapa."
   },
   "documentation": {
     "canonicalLocalPath": "docs/estrategia-abordagem-bruna.md",
@@ -53,13 +53,13 @@
   "replyContinuityContract": "reply-continuity",
   "followupCopyContract": "followup-message-copy",
   "pendingRelease": {
-    "changeId": "BRUNA-FASE4B-WRITER",
+    "changeId": "SITES-LIV-AMANDA-1412",
     "status": "published_verified",
     "liveModelCheckRequired": true,
     "audioTranscriptionCheckRequired": true,
     "fullHistoryCheckRequired": true,
     "liveModelScenarioCount": 32,
     "bundleVersion": "2026-12-07.1",
-    "sourceCommit": "771fbaa16054078430e5e75a99af05ac029d7bbf"
+    "sourceCommit": "8c302dac4b0a996ccbcbd61f97056ffa6ed04fbf"
   }
 }

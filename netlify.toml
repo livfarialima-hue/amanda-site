@@ -3,7 +3,8 @@
   publish = "tmp/netlify-deploy"
 
 [context.production]
-  command = "node scripts/check-bruna-model-live.mjs && node scripts/check-bruna-writer-hosted.mjs && node scripts/build-static-site.mjs"
+  # The monthly allowance is shared. Bound the entire production command and fail closed on timeout.
+  command = "timeout -k 5s 330s sh -c 'node scripts/check-bruna-model-live.mjs && node scripts/check-bruna-writer-hosted.mjs && node scripts/build-static-site.mjs'"
 
 # Diagnostic only. Stop before Netlify can publish any site or functions.
 [context.bruna-fase4a-modular]

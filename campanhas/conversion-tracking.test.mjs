@@ -207,7 +207,7 @@ test("measures the bridge from a price guide to the main procedure page only aft
   assert.equal(denied.window.__measurementCalls.length, 0);
 });
 
-function loadConsentManager({ local = {}, session = {} } = {}) {
+function loadConsentManager({ local = {}, session = {}, history, channel, fault = false } = {}) {
   const localStorage = storage(local);
   const sessionStorage = storage(session);
   const dispatched = [];
@@ -228,6 +228,15 @@ function loadConsentManager({ local = {}, session = {} } = {}) {
     AMANDA_TRACKING_CONFIG: {},
     location: { hostname: "draamandaschroeder.com.br" },
   };
+  window.history=history; window.BroadcastChannel=channel;
+  if (fault) {
+    for (const area of [localStorage,sessionStorage]) {
+      area.setItem=area.removeItem=()=>{throw Error("storage blocked")};
+    }
+    Object.defineProperty(document,"cookie",{get(){throw Error("cookie read")},set(){throw Error("cookie write")}});
+    document.createElement=()=>({setAttribute(){}});
+    document.body={appendChild(){}};
+  }
   vm.runInNewContext(loaderSource, {
     CustomEvent: class CustomEvent {
       constructor(type) {
@@ -774,6 +783,23 @@ test("creates a PII-free journey envelope for Meta site and registers it on clic
   const secondToken = secondMessage.match(/JID: (J1_[A-Za-z0-9_-]{22})/)[1];
   assert.notEqual(secondToken, clickedToken);
   assert.equal(secondEnvelope.token, secondToken);
+
+  const retries = [];
+  loaded.window.fetch = (url, options) => {
+    retries.push({ url, ...options });
+    return Promise.resolve();
+  };
+  listeners.click();
+  assert.equal(retries.length, 0);
+  loaded.window.navigator.sendBeacon = (url, body) => {
+    loaded.window.__beaconCalls.push({url,body});
+    return false;
+  };
+  listeners.click();
+  assert.equal(retries.length, 1);
+  assert.equal(retries[0].keepalive, true);
+  assert.equal(retries[0].url, loaded.window.__beaconCalls.at(-1).url);
+  assert.equal(retries[0].body, loaded.window.__beaconCalls.at(-1).body);
 });
 
 test("enabled journey transports Google click IDs without exposing them in WhatsApp text", () => {
@@ -1042,7 +1068,7 @@ test("face actions retain the selected request and rotate only the transport ide
         assert.equal(text().split("\n")[0],body);
         listeners.click();
         const event=env.window.__beaconCalls.at(-1),entry=JSON.parse(event.body);
-        assert.equal(text(),body+"\n\nRef. "+campaign+"-lifting-facial-preco\nJID: "+entry.token);
+        assert.equal(text(),body+"\n\nRef. "+campaign+"-lifting-facial-preco\nJID: "+entry.token+".");
         assert.equal(entry.cta.template_id,"procedure_evaluation_v1");
         assert.equal(entry.cta.location,"hero");
         assert.doesNotMatch(event.body,/minilifting|horários|requestText|dúvida/i);
@@ -1053,4 +1079,294 @@ test("face actions retain the selected request and rotate only the transport ide
       listeners.click();assert.doesNotMatch(text(),/invalid/);
     }
   }
+});
+
+test("lifting price hero separates both WhatsApp choices without qualifying the initial message", () => {
+  const pathname = "/conteudos/quanto-custa-lifting-facial-sao-paulo/";
+  const page = readFileSync(new URL("../" + pathname.slice(1) + "index.html", import.meta.url), "utf8");
+  const hero = page.match(/<header class="cv-article-hero">[\s\S]*?<\/header>/)?.[0];
+  const actions = hero?.match(/<div class="cv-actions">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(actions);
+  const links = [...actions.matchAll(/<a ([^>]+)>([^<]+)<\/a>/g)];
+  assert.equal(links.length, 2);
+  const gclid = "CjwKCAjwsrbTBhAvEiwA0Bpp4heroTest";
+  const cases = [
+    ["price_range_reference", "Pedir uma referência de valores", /faixa geral de valores/],
+    ["hero_consultation", "Conversar sobre a consulta", /como funciona a avaliação/],
+  ];
+  for (const [index, [, attrs, label]] of links.entries()) {
+    const [location, title, intent] = cases[index];
+    const fields = Object.fromEntries([...attrs.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v]));
+    assert.equal(label, title);
+    assert.equal(fields["data-track"], "whatsapp");
+    assert.equal(fields["data-procedure"], "lifting-facial-preco");
+    assert.equal(fields["data-cta-location"], location);
+    assert.equal(fields["data-prefill-intent"], index === 0 ? "price_range_reference" : undefined);
+    const fallback = new URL(fields.href);
+    assert.equal(fallback.origin, "https://wa.me");
+    assert.equal(fallback.pathname, "/5511961957144");
+    assert.match(fallback.searchParams.get("text"), intent);
+    for (const consent of ["denied", "granted"]) {
+      const listeners = {};
+      const link = {
+        addEventListener(type, listener) { listeners[type] = listener; },
+        closest() { return null; },
+        dataset: {
+          ctaLocation: fields["data-cta-location"],
+          procedure: fields["data-procedure"],
+          prefillIntent: fields["data-prefill-intent"],
+        },
+        href: fields.href,
+        matches() { return true; },
+        textContent: label,
+      };
+      const loaded = loadAttribution({
+        consent, journeyEnabled: true, links: [link], pathname, readyState: "complete",
+        search: "?utm_source=google&utm_medium=cpc&utm_campaign=G26LIFT" +
+          "&utm_adgroup=ag_lifting_facial_preco&gclid=" + gclid,
+      });
+      listeners.click();
+      const text = new URL(link.href).searchParams.get("text");
+      assert.match(text, intent);
+      assert.doesNotMatch(text, cases[1 - index][2]);
+      assert.match(text, /JID: J1_[A-Za-z0-9_-]{22}/);
+      assert.equal(text.includes(gclid), false);
+      assertPrefillDoesNotQualify(link, text);
+      const calls = loaded.window.__beaconCalls;
+      assert.equal(calls.length, 1);
+      const envelope = JSON.parse(calls[0].body);
+      assert.equal(envelope.cta.location, location);
+      assert.equal(envelope.first_touch.campaign_code, "G26LIFT");
+      assert.equal(envelope.first_touch.adgroup_code, "AG_LIFTING_FACIAL_PRECO");
+      assert.equal(envelope.first_touch.page_path, pathname);
+      assert.equal(envelope.click_ids.gclid, gclid);
+      assert.equal(envelope.conversion_path, "google_site_whatsapp");
+    }
+  }
+});
+
+function syntheticContact(options = {}) {
+  const events = {};
+  const link = {
+    dataset: { procedure: "home", ctaLocation: "sticky" },
+    href: "https://wa.me/00000000000?text=Ol%C3%A1",
+    matches() { return true; },
+    addEventListener(type, handler) { events[type] = handler; },
+  };
+  const env = loadAttribution({
+    journeyEnabled: true, readyState: "complete", links: [link],
+    search: "?utm_campaign=G26MARCA&utm_adgroup=ag_marca&utm_content=123456&gclid=TestCase_ABC123",
+    ...options,
+  });
+  return { ...env, events, message: () => new URL(link.href).searchParams.get("text") };
+}
+
+test("sem armazenamento de sessão, preservar a origem sem dar crédito ao clique", () => {
+  const page = syntheticContact({
+    setupSource: "sessionStorage.setItem = () => { throw Error('quota'); };",
+  });
+  page.events.click();
+  const record = JSON.parse(page.window.__beaconCalls[0].body);
+  assert.deepEqual(record.click_ids, {}); assert.equal(record.confidence, "partial");
+  assert.equal(record.first_touch.adgroup_code, "AG_MARCA");
+  assert.match(page.message(), /Ref\. G26MARCA-123456-home/);
+  assert.doesNotMatch(page.message(), /TestCase/);
+  assert.equal(page.localStorage.getItem("amanda_attribution_journey_v1"), null);
+});
+
+test("clique do meio registra só a abertura do link, sem reutilizar o código preparado", () => {
+  const page = syntheticContact();
+  const before = page.message();
+  page.events.auxclick?.({ button: 2 });
+  assert.equal(page.window.__beaconCalls.length, 0);
+  page.events.auxclick?.({ button: 1 });
+  assert.equal(page.window.__beaconCalls.length, 1);
+  const record = JSON.parse(page.window.__beaconCalls[0].body);
+  assert.notEqual(page.message(), before);
+  assert.ok(page.message().endsWith(record.token + "."));
+});
+
+test("do guia ao WhatsApp, digitar sem espaço preserva a pergunta, a campanha e o clique", async () => {
+  const { extractAttributionJourneyToken, saveAttributionJourney, resolveAttributionJourney } =
+    await import("../netlify/functions/lib/attribution-journey-store.mjs");
+  const { stripAttributionTransportToken, classifyAttribution } =
+    await import("../netlify/functions/ycloud-webhook.mjs");
+  for (const consent of ["granted", "denied"]) {
+    const landing = "/conteudos/quanto-custa-lifting-facial-sao-paulo/";
+    const first = loadAttribution({ journeyEnabled: true, readyState: "complete", pathname: landing,
+      consent, search: "?utm_campaign=G26LIFT&utm_adgroup=ag_lifting_facial_preco&gbraid=MixedCase_AbC123" });
+    const keys = ["amanda_attribution_journey_v1", "amanda_attribution_session_v1", "amanda_marketing_attribution"];
+    const page = syntheticContact({ consent, search: "", pathname: "/", setupSource:"document.referrer = new URL('"+landing+"?gbraid=MixedCase_AbC123',window.location.href).href;",
+      sessionInitial: Object.fromEntries(keys.map(key => [key, first.sessionStorage.getItem(key)])) });
+    page.events.click();
+    const body = JSON.parse(page.window.__beaconCalls[0].body);
+    const records = new Map();
+    const getStoreImpl = () => ({
+      async setJSON(key, data, conditions) {
+        const entry = records.get(key);
+        if ((conditions.onlyIfNew && entry) || (conditions.onlyIfMatch && conditions.onlyIfMatch !== entry?.etag))
+          return { modified: false };
+        records.set(key, { etag: entry ? "second" : "first", data });
+        return { modified: true };
+      },
+      async get(key) { return records.get(key)?.data; },
+      async getWithMetadata(key) { return records.get(key); },
+    });
+    await saveAttributionJourney(body, { getStoreImpl });
+    const inbound = page.message() + "Quanto custa a consulta?";
+    const token = extractAttributionJourneyToken(inbound);
+    assert.equal(token, body.token);
+    const journey = await resolveAttributionJourney(token, { getStoreImpl, claimantId: "C1_" + "x".repeat(43) });
+    const text = stripAttributionTransportToken(inbound);
+    assert.match(text, /Ref\. G26LIFT-home\nQuanto custa a consulta\?$/);
+    assert.doesNotMatch(text, /JID|J1_|MixedCase/);
+    assert.equal(journey.first_touch.page_path, landing);
+    assert.equal(journey.first_touch.adgroup_code, "AG_LIFTING_FACIAL_PRECO");
+    assert.equal(journey.cta.page_path, "/");
+    assert.equal(journey.cta.location, "sticky");
+    const result = classifyAttribution({}, {}, text, journey);
+    assert.equal(result.platform, "Google");
+    assert.equal(result.clickIds.gbraid, "MixedCase_AbC123");
+    assert.ok(!JSON.stringify(result).includes(token));
+  }
+});
+
+test("aviso inicial e resumo explicam o registro interno antes do envio da mensagem", () => {
+  const policy = readFileSync(new URL("../privacidade/index.html", import.meta.url), "utf8");
+  const face = readFileSync(new URL("../scripts/face/face.js", import.meta.url), "utf8");
+  assert.match(face, /banner\.querySelector\("\.privacy-note"\)/);
+  assert.doesNotMatch(face, /pode incluir o código do anúncio/);
+  const summary = policy.split('class="legal-summary"')[1].split("</div>")[0];
+  for (const copy of [loaderSource, summary]) {
+    assert.match(copy, /Mesmo sem aceitar.*origem da visita e o identificador do anúncio, ainda que você não envie a mensagem/);
+  }
+  assert.doesNotMatch(policy, /para ser incluído na mensagem/);
+  assert.match(loaderSource, /overflow-y:auto;max-height:calc\(100vh/);
+});
+
+test("um clique novo não recebe o anúncio ou o identificador do toque anterior",()=>{
+  const first=syntheticContact();
+  const keys=["amanda_attribution_journey_v1","amanda_attribution_session_v1","amanda_marketing_attribution"];
+  const session = page => Object.fromEntries(keys.map(k=>[k,page.sessionStorage.getItem(k)]));
+  const second=syntheticContact({sessionInitial:session(first),search:"?utm_campaign=G26LIFT&gbraid=MixedCase_AbC123"});
+  const next=syntheticContact({sessionInitial:session(second),search:"",setupSource:"document.referrer=new URL('/?gbraid=MixedCase_AbC123',window.location.href).href;"});
+  for(const page of [second,next]){
+    page.events.click();
+    const env=JSON.parse(page.window.__beaconCalls[0].body);
+    assert.equal(env.first_touch.campaign_code,"G26MARCA");
+    assert.equal(env.first_touch.creative_code,"123456");
+    assert.equal(env.last_non_direct_touch.campaign_code,"G26LIFT");
+    assert.equal(env.last_non_direct_touch.creative_code,"");
+    assert.deepEqual(env.click_ids,{gbraid:"MixedCase_AbC123"});
+    assert.match(page.message(),/Ref\. G26LIFT-home/);
+    assert.doesNotMatch(page.message(),/123456|MixedCase|TestCase/);
+  }
+  const third=syntheticContact({sessionInitial:session(second),search:"?utm_campaign=G26MAMA"});
+  third.events.click();
+  assert.deepEqual(JSON.parse(third.window.__beaconCalls[0].body).click_ids,{});
+});
+test("Gemini identificado pelo referenciador não é busca orgânica",()=>{
+  for(const [host,channel] of [["gemini.google.com","ai_referral"],["www.google.com.br","organic_search"],["chatgpt.com","ai_referral"]]){
+    const page=syntheticContact({search:"",setupSource:"document.referrer='https://"+host+"/';"});
+    assert.equal(page.debug.updateJourneyFromCurrentPage().first_touch.channel,channel);
+  }
+});
+
+test("um documento sem confirmação independente preserva a primeira origem e retém o crédito atual",()=>{
+  const first=syntheticContact();
+  const keys=["amanda_attribution_journey_v1","amanda_attribution_session_v1","amanda_marketing_attribution"];
+  const next=syntheticContact({search:"",sessionInitial:Object.fromEntries(keys.map(k=>[k,first.sessionStorage.getItem(k)]))});
+  next.events.click();
+  const envelope=JSON.parse(next.window.__beaconCalls[0].body);
+  assert.equal(envelope.first_touch.campaign_code,"G26MARCA");
+  assert.equal(envelope.confidence,"partial");
+  assert.deepEqual(envelope.click_ids,{});
+});
+
+test("a origem concorrente impede crédito direto e um clique cancelado não cria vínculo",()=>{
+  for(const parameter of ["utm_source=m.facebook.com","utm_source=chat.openai.com","utm_medium=organic","meta_adset_id=12345"]){
+    const page=syntheticContact({search:"?gclid=MixedCase_AbC123&utm_campaign=G26BLEF&"+parameter});
+    page.events.click({defaultPrevented:true});
+    assert.equal(page.window.__beaconCalls?.length||0,0);
+    page.events.click();
+    assert.deepEqual(JSON.parse(page.window.__beaconCalls[0].body).click_ids,{});
+  }
+});
+
+test("grupo conflitante e mídia incompatível não recebem crédito de anúncio",()=>{
+  for (const params of ["utm_adgroup=abc&UTM_ADGROUP=def","utm_medium=paid.social","utm_medium=e-mail",
+      "utm_medium=social_media","utm_source=chatgpt.com&utm_adgroup=abc"]) {
+    const page=syntheticContact({search:"?gclid=MixedCase_AbC123&utm_campaign=G26BLEF&utm_content=111111111111&"+params});
+    page.events.click();
+    const envelope=JSON.parse(page.window.__beaconCalls[0].body);
+    assert.deepEqual(envelope.click_ids,{},params);
+    assert.equal(envelope.first_touch.adgroup_code||"","",params);
+    assert.equal(envelope.first_touch.creative_code||"","",params);
+  }
+});
+
+test("recusa sobrevive à falha simultânea e o histórico é limpo após o reparo",()=>{
+  const history={state:{proof:"controle"},replaceState(value){this.state=value}};
+  const local={amanda_tracking_consent:"granted"};
+  const failed=loadConsentManager({local,history,fault:true});
+  failed.window.AmandaConsent.revoke();
+  assert.equal(history.state.amanda_tracking_consent_revoked,true);
+  const restored=loadConsentManager({local,history});
+  assert.equal(restored.window.AmandaConsent.getState(),"denied");
+  assert.equal(restored.localStorage.getItem("amanda_tracking_consent"),"denied");
+  assert.deepEqual({...history.state},{proof:"controle"});
+  assert.equal(loadConsentManager({local:{amanda_tracking_consent:"granted"},history}).window.AmandaConsent.getState(),"granted");
+});
+
+test("a aba receptora preserva a recusa até recuperar o armazenamento sem retransmitir", () => {
+  const history = {state:{proof:"aba B"}, replaceState(value) {this.state=value}};
+  const local = {amanda_tracking_consent:"granted"};
+  let receiver, sent=0;
+  class Channel {
+    constructor() { receiver=this; }
+    postMessage() { sent++; }
+  }
+  const peer = loadConsentManager({local, history, channel:Channel, fault:true});
+  receiver.onmessage({data:"denied"});
+  assert.equal(sent, 0);
+  assert.equal(peer.window.AmandaConsent.getState(), "denied");
+  assert.equal(history.state.amanda_tracking_consent_revoked, true);
+  const first = loadConsentManager({local, history});
+  assert.equal(first.window.AmandaConsent.getState(), "denied");
+  assert.equal(first.localStorage.getItem("amanda_tracking_consent"), "denied");
+  assert.deepEqual({...history.state}, {proof:"aba B"});
+  assert.equal(loadConsentManager({local:{amanda_tracking_consent:"granted"}, history}).window.AmandaConsent.getState(), "granted");
+});
+
+test("recusa recebida migra para a sessão quando só ela volta antes de navegar", () => {
+  let receiver;
+  class Channel { constructor() { receiver=this; } }
+  const history={state:{proof:"aba"},replaceState(value){this.state=value}};
+  const local={amanda_tracking_consent:"granted"};
+  const peer=loadConsentManager({local,history,channel:Channel,fault:true});
+  receiver.onmessage({data:"denied"});
+  const session={};
+  peer.sessionStorage.setItem=(key,value)=>{session[key]=value};
+  assert.equal(peer.window.AmandaConsent.getState(),"denied");
+  assert.equal(session.amanda_tracking_consent_revoked,"1");
+  assert.equal(history.state.proof,"aba");
+  const next=loadConsentManager({local,session});
+  assert.equal(next.window.AmandaConsent.getState(),"denied");
+  assert.equal(next.localStorage.getItem("amanda_tracking_consent"),"denied");
+});
+
+test("recusa pendente sobrevive ao fragmento mesmo sem o marcador da entrada anterior", () => {
+  let receiver;
+  class Channel { constructor() { receiver=this; } }
+  const history={state:{},replaceState(value){this.state=value}};
+  const local={amanda_tracking_consent:"granted"};
+  const peer=loadConsentManager({local,history,channel:Channel,fault:true});
+  receiver.onmessage({data:"denied"});
+  history.state={section:"bolsas"};
+  const session={};
+  peer.sessionStorage.setItem=(k,v)=>{session[k]=v;};
+  assert.equal(peer.window.AmandaConsent.getState(),"denied");
+  assert.equal(session.amanda_tracking_consent_revoked,"1");
+  assert.equal(history.state.section,"bolsas");
+  assert.equal(loadConsentManager({local,session}).window.AmandaConsent.getState(),"denied");
 });

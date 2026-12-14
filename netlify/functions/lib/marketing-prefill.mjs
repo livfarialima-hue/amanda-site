@@ -53,22 +53,32 @@ const FACE_REFERENCE = /(?:^|\r?\n)Ref\.[ \t]+[A-Za-z0-9_-]{1,220}-(?:home|avali
 
 // Only recognize the new transport suffixes alongside a literal website
 // opening. Keep the original attribution text, including any patient addition.
-const AREA_REFERENCE = /(?:^|\r?\n)Ref\.[ \t]+[A-Za-z0-9_-]{1,220}-(?:mama|contorno-corporal|custos-cirurgia-(?:mama|corporal)|procedimentos)(?=[ \t]*(?:\r?\n|$))/i;
-const AREA_TOPICS = ["cirurgia de mama", "cirurgia de contorno corporal", "cirurgia plástica"];
+const AREA_REFERENCE = /(?:^|\r?\n)Ref\.[ \t]+[A-Za-z0-9_-]{1,220}-(?:mastopexia|mastopexia-com-protese|mamoplastia-redutora|protese-de-mama|injetaveis|lifting-cervical|lipo-de-papada|lip-lifting|otoplastia|lipoaspiracao|abdominoplastia|pos-bariatrica|braquioplastia|ninfoplastia|mama|contorno-corporal|custos-cirurgia-(?:mama|corporal)|procedimentos)(?=[ \t]*(?:\r?\n|$))/i;
+// New exact openings reuse the same preference collection as the area pages.
+// Pediatric contact remains for individual review, never an automatic slot.
+const PROCEDURE_TOPICS = ["mastopexia", "mastopexia com prótese", "mamoplastia redutora", "prótese de mama", "procedimentos injetáveis", "cervicoplastia (lifting cervical)", "lipo de papada", "lip lifting", "otoplastia", "lipoaspiração", "abdominoplastia", "cirurgia pós-bariátrica", "braquioplastia", "ninfoplastia"];
+const AREA_TOPICS = [...PROCEDURE_TOPICS, "cirurgia de mama", "cirurgia de contorno corporal", "cirurgia plástica"];
 const AREA_SLOTS = AREA_TOPICS.map(area =>
   "Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre " + area + ".");
 const AREA_QUESTIONS = new Map([...AREA_TOPICS, "tratamentos sem cirurgia"].map(area =>
   ["Olá! Gostaria de tirar uma dúvida com a equipe da Dra. Amanda sobre " + area + ".", area]));
+const FIRST_VISIT_QUESTION = "Olá! Gostaria de tirar uma dúvida com a equipe sobre a primeira consulta com a Dra. Amanda.";
+AREA_QUESTIONS.set(FIRST_VISIT_QUESTION, "a primeira consulta com a Dra. Amanda");
 const AREA_OPENINGS = [
-  ...AREA_SLOTS, ...AREA_QUESTIONS.keys(),
-  "Olá! Gostaria de tirar uma dúvida com a equipe sobre a primeira consulta com a Dra. Amanda.",
+  ...AREA_SLOTS,
+  ...AREA_QUESTIONS.keys(),
   ...["cirurgia de mama", "cirurgia de contorno corporal"].map(area =>
     "Olá! Gostaria de entender o que está incluído no orçamento de uma " + area + " com a Dra. Amanda."),
 ];
 
+const ADULT_OTO_INFO = "Olá! Tenho interesse em otoplastia em adultos com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação.";
+const ADULT_OTO_TIMES = "Olá! Quais são os horários disponíveis para uma consulta de otoplastia em adultos com a Dra. Amanda?";
+const ADULT_OTO_REFERENCE = /(?:\r?\n| )Ref\.[ \t]+(?:[A-Za-z0-9_-]{1,220}-)?OT01(?=[ \t]*(?:\r?\n|$))/i;
 export function faceConversationText(value) {
   const raw = String(value || "");
-  const reference = FACE_REFERENCE.test(raw) ? FACE_REFERENCE : AREA_REFERENCE;
+  const adultOpening = [ADULT_OTO_TIMES, ADULT_OTO_INFO].some(phrase => raw.startsWith(phrase) && /\s/.test(raw.charAt(phrase.length)));
+  const reference = adultOpening && ADULT_OTO_REFERENCE.test(raw) ? ADULT_OTO_REFERENCE :
+    FACE_REFERENCE.test(raw) ? FACE_REFERENCE : AREA_REFERENCE;
   if (reference === AREA_REFERENCE &&
       (!AREA_REFERENCE.test(raw) || !AREA_OPENINGS.some(phrase => raw.startsWith(phrase) &&
         /\s/.test(raw.charAt(phrase.length))))) return raw;
@@ -81,6 +91,7 @@ export function faceConversationText(value) {
 // Exact text can request a preference even without attribution. It cannot
 // assert an origin, qualify the lead or authorize an appointment.
 const SLOT_REQUESTS = new Set([
+  ADULT_OTO_TIMES,
   ...AREA_SLOTS,
   "Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda.",
   "Olá! Gostaria de saber quais horários estão disponíveis para uma avaliação facial com a Dra. Amanda.",
@@ -127,7 +138,7 @@ export function faceHospitalQuestion(text) {
 
 // This literal request has no patient question yet. No assumption about origin.
 export function faceQuestionTopic(text) {
-  const match = /^Olá! Gostaria de tirar uma dúvida com a equipe sobre (a blefaroplastia|o lifting facial) com a Dra\. Amanda\.$/.exec(String(text || "").trim());
+  const match = /^Olá! Gostaria de tirar uma dúvida com a equipe sobre (a blefaroplastia|a avaliação para blefaroplastia|a avaliação para lifting facial|o lifting facial) com a Dra\. Amanda\.$/.exec(String(text || "").trim());
   return match?.[1] || AREA_QUESTIONS.get(String(text || "").trim()) || "";
 }
 

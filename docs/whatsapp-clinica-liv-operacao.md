@@ -1,5 +1,15 @@
 # WhatsApp Clínica LIV — rotina operacional
 
+## Publicação da Amanda e da Bruna · 14/12/2026
+
+O Netlify publicou 8c302dac em 6b2071b1fbc43249d57da8af no projeto da Amanda. Foram 5min05s de produção. A equipe tinha 14 minutos livres e a reserva mínima pedida para esta publicação foi de 5 minutos. Consultar o contador atualizado antes de iniciar outro build. O site passou em 54 páginas e 57 regras de redirecionamento locais. As 54 páginas e 41 recursos consultados responderam com sucesso após a publicação. Em seis páginas, o Netlify normalizou o link da marca para a raiz. A Bruna permaneceu ativa. Passaram 32 cenários sintéticos e três áudios no Netlify, sem contato com pacientes.
+
+Os botões agora separam dúvidas, horários e acompanhamento. Retorno pós-operatório, otoplastia infantil e correções de profissional passam por revisão humana. A equipe deve observar os primeiros contatos espontâneos, conferir as recusas e o destino dos pedidos em 24 e 48 horas. Nenhum teste criou consulta ou confirmou pagamento. Para corrigir uma regressão, considerar como referência 715e8cbf, deploy 6b1eeed9e812111e942b88dd, preservando a Central v192 e os recibos. Não repetir mensagens ou agendamentos.
+
+A LIV tem projeto e pacote separados. O ZIP de 27 arquivos da pasta de auditoria foi verificado e preserva as 17 mídias anteriores. O envio manual foi bloqueado no seletor do Chrome. Confirmar o novo deploy e conferir a página inicial, /cardiologia/, /como-chegar/, robots.txt e sitemap.xml antes de encerrar a publicação da LIV. O ponto de partida continua sendo 6a4d69717a22372e622a1c09.
+
+A Central v192 e os orçamentos já registrados em 22c833aa foram preservados fora do envio ao GitHub público. Não enviar diretamente o histórico privativo local ao repositório público. A versão combinada 019ad295 não deve substituir a produção sem uma nova integração. A agenda v2 e a verificação de despacho ainda não existem na Central em uso. Mantidos os modelos da Bruna, lembretes, valor, campanhas, cadastro e pilotos vigentes. A baixa individual continua separada.
+
 ## Orçamentos da Amanda · Google v192 · 14/12/2026
 
 A emissão está ativa no Google para Daniel e Amanda. Na LEADS, use a primeira opção de **Central LIV**, **Orçamentos da Amanda e valores para a Bruna**. Se não encontrar o menu, atualize a página e aguarde o carregamento. Selecione a consulta realizada, confira a indicação da Dra. Amanda, o contato e os valores. As simulações baixadas continuam separadas do atendimento real.

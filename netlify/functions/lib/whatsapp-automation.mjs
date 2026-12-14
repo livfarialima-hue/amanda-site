@@ -182,6 +182,7 @@ const LEGACY_ADMINISTRATIVE_REQUEST_PATTERN =
   /\b(?:nota\s+fiscal|recibo|documento|cadastro)\b.{0,50}\b(?:antig[oa]|anterior|corrigir|alterar|segunda\s+via)\b|\b(?:antig[oa]|anterior)\b.{0,50}\b(?:nota\s+fiscal|recibo|documento|cadastro)\b/i;
 
 const EXISTING_PATIENT_FOLLOW_UP_PATTERNS = [
+  /\bj[aá]\s+fiz\s+(?:a|minha)\s+cirurgia\b[\s\S]{0,80}\b(?:retorno|revis[aã]o|acompanhamento)\b/i,
   /\b(?:segue|envio|encaminho|anexo).{0,60}\b(?:documentos?|exames?|termos?|contratos?)\b/i,
   /\b(?:documentos?|exames?|termos?|contratos?).{0,50}\bassinad[oa]s?\b/i,
   /\b(?:dar|dando|para\s+dar)\s+seguimento.{0,60}\b(?:cirurgia|procedimento|tr[âa]mite)\b/i,
@@ -297,7 +298,8 @@ export function enrichAutomationPlanFromConversation(
     return {...plan,route:"ignore",reason:"commercial_solicitation_or_partnership",automaticAllowed:false,replyCode:null,professional:null,procedure:null};
   }
 
-  if (["surgical_cardiology_package", "unclear_cardiology_cost"].includes(plan.reason)) return plan;
+  if (["surgical_cardiology_package", "unclear_cardiology_cost", "existing_patient_administrative_followup",
+    "pediatric_review", "liv_professional_correction", "liv_clarification"].includes(plan.reason)) return plan;
 
   const hasClinicTurn = recentConversation.some(
     (turn) =>
@@ -767,6 +769,14 @@ function buildAutomationPlan({
     };
   }
 
+  // A child's inquiry is never an adult scheduling or price request, even
+  // when someone adds it to the text from the adult otoplasty page.
+  if (/\botoplastia\b/i.test(normalizedText) &&
+      /\b(?:crian[cç]a|adolescente|infantil|menor de idade|(?:tenho|tem|de|com|completei|completou)\s+(?:[1-9]|1[0-7]) anos?)\b/i.test(normalizedText)) {
+    return {route:"human_review", reason:"pediatric_review",
+      replyCode:null, professional:"amanda", procedure:"otoplastia", automaticAllowed:false};
+  }
+
   if (matchesAny(normalizedText, PENDING_HOSPITAL_QUOTE_PATTERNS)) {
     return {
       route: "human_review",
@@ -810,6 +820,22 @@ function buildAutomationPlan({
       procedure: surgical ? procedure?.key || null : null,
       automaticAllowed: false, replyCode: null,
     };
+  }
+
+  // A shared clinic link must not inherit the last doctor's identity.
+  const liv = foldMarketingText(normalizedText);
+  if (/\bsite da liv\b/.test(liv)) {
+    if (matchesAny(normalizedText, AMANDA_PATTERNS) && matchesAny(normalizedText, DANIEL_PATTERNS)) {
+      const correction = liv.split(/\b(?:na verdade|corrigindo|quis dizer)\b/).slice(1).at(-1);
+      const target = correction && !/[?？]|\b(?:nao|ou|nem|se|talvez)\b/.test(correction)
+        ? latestNamedConversationProfessional([{role:"user",text:correction}]) : null;
+      return {route:"human_review", reason:"liv_professional_correction", replyCode:null,
+        professional:target || null, procedure:null, automaticAllowed:false};
+    }
+    if (/^ola[!. ]+vim pelo site da liv\. tenho uma duvida sobre o atendimento\.?$/.test(liv)) {
+      return {route:"standard_reply", reason:"liv_clarification", replyCode:"ORG-DIR-01",
+        professional:null, procedure:null, automaticAllowed:true};
+    }
   }
 
   if (

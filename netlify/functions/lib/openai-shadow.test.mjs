@@ -3760,3 +3760,25 @@ test("catalog shadow measures approved identifiers without giving their text to 
     }
   } finally { policyManifest.capabilities.factCatalog = original; }
 });
+
+test("página antiga com dois anúncios e identificadores misturados não atribui o clique por ordem",()=>{
+  const journey={version:1,first_touch:{channel:"google_ads",campaign_code:"G26MARCA"},
+    last_touch:{channel:"unknown"},last_non_direct_touch:{channel:"google_ads",campaign_code:"G26LIFT"},
+    click_ids:{gclid:"First_GCLID_1234",gbraid:"Second_GBRAID_1234"}};
+  const result=classifyAttribution({},{},"Olá",journey);
+  assert.equal(result.journey.currentCampaignCode,"G26LIFT");
+  assert.deepEqual(result.clickIds,{});
+  assert.equal(result.journey.confidence,"partial");
+  delete journey.click_ids.gclid;
+  assert.deepEqual(classifyAttribution({},{},"Olá",journey).clickIds,{});
+  journey.click_binding = "snapshot_v2";
+  assert.equal(classifyAttribution({},{},"Olá",journey).clickIds.gbraid,"Second_GBRAID_1234");
+});
+
+test("a referência do site fica intacta quando a linha técnica termina com ponto", () => {
+  const opening = "Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda.";
+  const tagged = opening + "\nRef. G26MARCA-home";
+  const token = "JID: J1_" + "Q".repeat(22);
+  assert.equal(stripAttributionTransportToken(tagged + "\n" + token + "."), tagged);
+  assert.equal(stripAttributionTransportToken(token + ".\nNão quero contato."), "Não quero contato.");
+});
