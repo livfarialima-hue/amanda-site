@@ -78,6 +78,7 @@ function diagnosticarAgendaCuidados() {
 function criarAgendaCuidadosConsultas_(planilha, agora, options) {
   if (!planilha || planilha.getLastRow() < 1) return [];
 
+  const planosLiv = typeof livPlanos_ === "function" ? livPlanos_(planilha) : undefined;
   const valores = planilha.getDataRange().getValues();
   const colunas = mapearCabecalhosAgendaCuidados_(valores[0]);
   const hoje = formatarDataRetomadas_(agora, "yyyy-MM-dd");
@@ -314,7 +315,8 @@ function criarAgendaCuidadosConsultas_(planilha, agora, options) {
         adicionar: adicionarDaLinha,
       });
 
-      adicionarFollowUpConsultaAgendaCuidados_({
+      const planoLiv = planosLiv === undefined ? null : livPlanoConsulta_(planosLiv, linha, colunas);
+      if (!planoLiv) adicionarFollowUpConsultaAgendaCuidados_({
         linha: linha,
         colunas: colunas,
         agora: agora,
@@ -330,7 +332,7 @@ function criarAgendaCuidadosConsultas_(planilha, agora, options) {
         adicionar: adicionarDaLinha,
       });
 
-      adicionarRetomadaPlanejadaAgendaCuidados_({
+      if (!planoLiv) adicionarRetomadaPlanejadaAgendaCuidados_({
         linha: linha,
         colunas: colunas,
         hoje: hoje,
@@ -344,7 +346,7 @@ function criarAgendaCuidadosConsultas_(planilha, agora, options) {
         adicionar: adicionarDaLinha,
       });
 
-      if (typeof adicionarMarcosCirurgiaOrcamento_ === "function") adicionarMarcosCirurgiaOrcamento_({ linha: linha, colunas: colunas, agora: agora, hoje: hoje, telefone: telefone, nome: identidade, profissional: profissional, proximaAcao: proximaAcao, retomadaEncerrada: retomadaEncerrada, adicionar: adicionarDaLinha });
+      if (typeof adicionarMarcosCirurgiaOrcamento_ === "function") adicionarMarcosCirurgiaOrcamento_({ planoLiv: planoLiv, bloqueioLiv: contactPreferences.suspendAutomaticFollowUp === true || contactPreferences.neverBotReply === true || /^(nao|negado|recusado)$/.test(normalizarTextoRetomadas_(consentimento)), linha: linha, colunas: colunas, agora: agora, hoje: hoje, telefone: telefone, nome: identidade, profissional: profissional, proximaAcao: proximaAcao, retomadaEncerrada: retomadaEncerrada, adicionar: adicionarDaLinha });
 
       if (contactPreferences.neverBotReply !== true && typeof adicionarConviteAvaliacaoGoogle_ === "function") adicionarConviteAvaliacaoGoogle_({ linha: linha, colunas: colunas, agora: agora, hoje: hoje, telefone: telefone, nome: identidade, profissional: profissional, retomadaEncerrada: retomadaEncerrada, adicionar: adicionarDaLinha });
 

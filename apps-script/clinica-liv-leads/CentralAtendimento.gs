@@ -51,6 +51,7 @@ const CENTRAL_ATENDIMENTO_HEADERS = Object.freeze([
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu("Central LIV")
+    .addItem("Orçamentos da Amanda e valores para a Bruna", "abrirOrcamentosLiv")
     .addItem(
       "Atualizar Central de Atendimento",
       "atualizarCentralAtendimento",

@@ -1,5 +1,9 @@
 # Arquitetura da jornada da paciente
 
+## Propostas cirúrgicas · candidato de 14/12/2026
+
+O preço para a equipe pertence a `OrcamentoCalculo.gs`. A mesma função alimenta a interface e a conferência no servidor. `Orcamentos.gs` valida a consulta e a oportunidade, controla a emissão manual, o link individual, decisões e versões, separando os dados privados da data na LEADS. `ReferenciasBruna.gs` só prepara rascunhos para a equipe. `AgendaCuidados.gs` e `CuidadosProgramados.gs` preservam o planejamento das revisões internas e os bloqueios. Sem programação adicional e sem conversão pelo aceite.
+
 ## Abertura sem profissional identificado — publicada em 13/11/2026
 
 A entrada foi persistida sem profissional e a avaliação semântica terminou, mas a abertura não foi enviada e seguiu para revisão humana. O recibo operacional confirma esse caminho; a decisão bruta original não está disponível. A reprodução sintética demonstra que uma saudação segura aprovada sem o código exato de esclarecimento ficava bloqueada.

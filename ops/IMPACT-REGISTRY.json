@@ -2166,6 +2166,62 @@
         "npm.cmd run site:build"
       ],
       "requiresReadOnlyPreflight": true
+    },
+    {
+      "id": "propostas-cirurgicas-liv",
+      "ownerFiles": [
+        "apps-script/clinica-liv-leads/Orcamentos.gs",
+        "apps-script/clinica-liv-leads/OrcamentoCalculo.gs",
+        "apps-script/clinica-liv-leads/ReferenciasBruna.gs"
+      ],
+      "consumerFiles": [
+        "apps-script/clinica-liv-leads/Orcamentos.gs",
+        "apps-script/clinica-liv-leads/OrcamentoCalculo.gs",
+        "apps-script/clinica-liv-leads/OrcamentoEquipe.html",
+        "apps-script/clinica-liv-leads/OrcamentoMarca.html",
+        "apps-script/clinica-liv-leads/OrcamentoPaciente.html",
+        "apps-script/clinica-liv-leads/Orcamentos.test.mjs",
+        "apps-script/clinica-liv-leads/ReferenciasBruna.gs",
+        "apps-script/clinica-liv-leads/AgendaCuidados.gs",
+        "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+        "apps-script/clinica-liv-leads/Code.gs",
+        "apps-script/clinica-liv-leads/CuidadosProgramados.gs",
+        "apps-script/clinica-liv-leads/README.md",
+        "apps-script/clinica-liv-leads/ContactPreferences.gs",
+        "apps-script/clinica-liv-leads/OpportunityStore.gs",
+        "apps-script/clinica-liv-leads/ConsultasSync.gs",
+        "netlify/functions/lib/surgical-price-policy.mjs"
+      ],
+      "coveredPaths": [
+        "apps-script/clinica-liv-leads/Orcamentos.gs",
+        "apps-script/clinica-liv-leads/OrcamentoCalculo.gs",
+        "apps-script/clinica-liv-leads/OrcamentoEquipe.html",
+        "apps-script/clinica-liv-leads/OrcamentoMarca.html",
+        "apps-script/clinica-liv-leads/OrcamentoPaciente.html",
+        "apps-script/clinica-liv-leads/Orcamentos.test.mjs",
+        "apps-script/clinica-liv-leads/ReferenciasBruna.gs",
+        "apps-script/clinica-liv-leads/AgendaCuidados.gs",
+        "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+        "apps-script/clinica-liv-leads/Code.gs",
+        "apps-script/clinica-liv-leads/CuidadosProgramados.gs",
+        "apps-script/clinica-liv-leads/README.md"
+      ],
+      "requiredTestFiles": [
+        "apps-script/clinica-liv-leads/Orcamentos.test.mjs"
+      ],
+      "requiredCommands": [
+        "npm.cmd test",
+        "npm.cmd run change:check",
+        "npm.cmd run architecture:check",
+        "git diff --check"
+      ],
+      "liveSystems": [
+        "Apps Script",
+        "Google Sheets LEADS",
+        "Google Drive",
+        "WhatsApp manual"
+      ],
+      "requiresReadOnlyPreflight": true
     }
   ]
 }

@@ -1,5 +1,13 @@
 # Apps Script da Clínica LIV
 
+## Orçamentos da Amanda e decisões do paciente · candidato local de 14/12/2026
+
+Pacote Google separado da publicação da Bruna. A referência ao vivo antes da alteração é o Apps Script v190. Nenhuma mudança de implantação no Netlify. A tela da Central deve ser usada pelos dois operadores autorizados, com o registro privado em modo inativo até o pré-voo. A LEADS permanece com permissões herdadas da pasta, cuja revisão ficou com Daniel. A planilha privada mantém a base de preços e o histórico. Nunca copiar a ficha da proposta, valores ou motivos para as colunas de anúncio.
+
+Na LEADS, abrir o menu **Central LIV → Orçamentos da Amanda e valores para a Bruna**. Selecionar uma consulta realizada e conferir o vínculo. Confirmar a identidade, o pedido, o hospital e as condições. Preparar o link, conferir a conversa correta e enviar manualmente pelo WhatsApp. Voltar para registrar o envio. Essa operação libera o link, substitui a versão enviada anterior e grava a data em Consultas. Em caso de dúvida, atualizar Registros antes de agir. Se a data ficou pendente, usar **Sincronizar data** sem repetir a mensagem.
+
+O paciente abre o link pessoal, confirma o final do telefone e informa a preferência de pagamento e até três datas. Em Registros, conferir a agenda, o hospital e as condições e liberar a proposta final. Depois dessa conferência, o mesmo link permite o aceite financeiro. O aceite não altera o resultado comercial, a cobrança, a reserva, a agenda, o consentimento cirúrgico ou o Google Ads. O link pode ser invalidado. Sem resposta, conferir a conversa antes de qualquer contato. Pausa com data autorizada substitui as sugestões regulares. Recusa ou pausa sem autorização interrompe a revisão de contato dessa proposta. Não há disparo automático.
+
 ## Filas da Amanda e revisão de mensagens · v190 · 13/12/2026
 
 Na Central LIV, use “Revisar filas e mensagens da Amanda”. O painel separa os compromissos, a revisão interna, a espera e o cuidado. Recuperação é um filtro adicional. Aprovar um rascunho nessa tela não envia nem agenda. Para envios diretos no WhatsApp, conferir o texto manualmente. Etapa 1 publicada no Apps Script. Conferidos os 30 arquivos, os 80 testes da cópia, o filtro de recuperação, três verificações de texto e os dois recibos no painel real. Etapa 2 da Bruna ainda local em 04a50fc1. A equipe Free Legacy registrou 286 de 300 minutos usados, abaixo da reserva de 15 minutos disponíveis. Não houve push, build ou alteração na Netlify nesta etapa. O PR 2 gera prévias até para commits de registro. Revalidar saldo e agrupar a próxima publicação. A equipe deve conferir o conteúdo antes de repetir o contato. Se a leitura atingir o limite de 100 arquivos, conferir também o histórico no WhatsApp.

@@ -198,6 +198,10 @@ function doGet(e) {
       : "",
   ).trim();
 
+  if (view === "orcamento" && typeof livPage_ === "function") {
+    return livPage_(false);
+  }
+
   if (
     view === "cancelar_retomadas" &&
     typeof renderCancelamentoRetomadas_ === "function"

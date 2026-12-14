@@ -1,0 +1,1026 @@
+.apphead{background:#fff;border-bottom:1px solid var(--line)}
+.shell{max-width:1250px;margin:auto;padding:0 34px}.nav{min-height:79px;justify-content:space-between;gap:24px}
+nav{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;color:var(--muted);border:0;position:relative;padding:12px 16px;font-size:14px;font-weight:600}
+nav button.active{background:var(--pale);color:var(--deep)}
+.status{font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.status:before{content:"";background:#bf824d;width:7px;height:7px;border-radius:50%}
+.intro{margin:32px 0 24px}.intro h1{margin:8px 0 0;font-size:41px}.intro p{margin-top:7px;color:var(--muted);font-size:14px}
+.intro .row{gap:8px}.intro button{padding:11px 14px;font-size:13px}
+.columns{display:grid;grid-template-columns:minmax(0,1.63fr) minmax(362px,1fr);align-items:start;gap:22px;margin-bottom:25px}
+.leftcol{display:grid;gap:18px;min-width:0}.card,.side{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);min-width:0}
+.card{padding:24px}.step{display:flex;align-items:center;gap:13px;margin-bottom:18px}.step h2{font:650 19px/1.24 var(--ui);letter-spacing:-.035em}
+.step>span{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--pale);color:var(--deep2);font-size:12px;font-weight:700}
+.bridge{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px;padding:16px 20px}
+.bridge .avatar{display:flex;font:500 24px/1 var(--serif);background:#eee8dc;align-items:center;justify-content:center;border-radius:50%;width:42px;height:42px;padding-top:3px}
+.bridge select{width:auto;padding:2px 22px 2px 0;border:none;min-height:27px;font-weight:680;font-size:16px;background:transparent}
+.proc{border:1px solid var(--line);border-radius:12px;overflow:hidden}.proc+.proc{margin-top:12px}
+.proc-main{display:flex;align-items:center;gap:13px;padding:16px 16px 12px}.proc-main h3{font-size:16px;line-height:1.3;margin-top:4px}.proc-main b{font-size:16px}
+button.remove{font-size:16px;padding:4px;min-width:28px;min-height:28px;border:none;background:transparent;color:#64756c}button.remove:hover{background:#faeee6;color:#7f3a29}
+.proc details{border-top:1px solid var(--line);background:#fafbf8}.proc summary{padding:12px 16px;color:var(--deep2);font-size:13.5px;font-weight:630}
+.proc-base{margin:0 16px 12px}.costs{padding:2px 16px 16px;font-size:14px}.costrow{padding:6px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}.costrow+.costrow{border-top:1px solid #e7ebe6}
+.costrow input{background:white;text-align:right;min-height:35px;width:131px;padding:5px 9px;font-size:14px}.costrow label{font-size:14px;font-weight:500;gap:1px}.costrow small{font-size:12px}
+.costs .sub{font-size:12px;margin:8px 0}.costplus{color:#287050;font-weight:650}.proc-foot{background:var(--pale);border-radius:7px;padding:8px 10px}
+.adder{border-style:dashed;margin-top:13px;min-height:45px;border-color:#aabfb3;color:var(--deep2);background:#fafcf9}
+.revise{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:9px 0 10px}
+.revise button{padding:12px 8px;min-height:72px;align-items:start;display:grid;justify-items:center;gap:4px}
+.revise .on{background:var(--pale);border-color:#507e6c;box-shadow:inset 0 0 0 1px #507e6c}
+.revise small{font-size:12px;font-weight:500}.gapline{margin:19px 0 0}
+.inline-info{border-bottom:1px solid var(--line);padding-bottom:15px}.calcbar{font-size:14px}.calcbar .num{font-size:16px}
+#hospitalBox .caution{font-size:13px}#hospitalBox select{font-size:14px;text-overflow:ellipsis}.checkwrap{margin-top:12px}
+.rightcol{position:sticky;top:16px;display:grid;gap:12px;min-width:0}.side{overflow:hidden}
+.sidehero{position:relative;isolation:isolate;overflow:hidden;padding:24px 25px 21px;background:var(--deep);color:white}
+.sidehero .eyebrow{color:#f1d6b8;font-size:11px}.sidehero .serif{font-size:clamp(34px,3.5vw,42px);margin:13px 0 3px;display:block;font-variant-numeric:lining-nums}
+.sidehero p{color:#deeae3;font-size:13px}.sidehero:after{content:'';position:absolute;width:230px;height:230px;right:-136px;top:-49px;z-index:-1;border:1px solid #f4d2a353;border-radius:50%;box-shadow:0 0 0 18px #103831,0 0 0 19px #e4d4a831,0 0 0 36px #103831,0 0 0 37px #e4d4a82e}
+.sidebody{padding:17px 24px 22px}.ledger{font-size:14px;line-height:1.4;padding:6px 0;gap:12px}.ledger .num{font-weight:650}.ledger small{font-size:12px;margin-top:2px}
+.divider{height:1px;background:var(--line);margin:11px 0}.sidebody .sectionlabel{font-size:12px;letter-spacing:.1em;font-weight:700;text-transform:uppercase;color:var(--deep2);margin-top:16px}
+.result-pay{padding:11px 12px;background:#f3f6f2;border-radius:9px;margin:9px 0 14px}.result-pay b{font-size:15.5px}.result-pay small{color:#385850;font-size:12px;margin-top:2px}
+.summary-total{padding-top:7px}.summary-total b{font-size:17px;white-space:nowrap}
+.actions{display:grid;gap:9px;margin-top:16px}.actions button{font-size:14px;padding:13px 10px}.actions .soft{border:1px solid #cbd9d1;background:white}
+.actions .soft:hover{background:var(--pale)}.substatus{color:var(--muted);font-size:12px;text-align:center;line-height:1.5}
+.substatus b{color:var(--ink)}.sidebody ul{padding-left:17px;margin:0}
+.appfoot{color:var(--muted);border-top:1px solid var(--line);margin-top:25px;padding:20px 0 35px;font-size:13px}
+.category{gap:6px}.category button{min-height:32px;font-size:12px;padding:7px 10px;border-radius:20px}
+#results{overflow:auto;max-height:47vh;min-height:130px;display:grid;gap:6px;align-content:start}
+#results button{text-align:left;justify-content:space-between;gap:12px;min-height:60px;width:100%;font-size:14px;padding:11px 13px}#results small{font-weight:450;font-size:12px;margin-top:2px}
+#results .num{font-weight:550}.docgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.docgrid .card p,.docgrid .card li{font-size:14px;color:#3c554e}.docgrid .card li+li{margin-top:8px}.docgrid .card ul,.docgrid .card ol{padding-left:21px}.docgrid .card h3{margin-bottom:8px}
+.docgrid .card p+p{margin-top:12px}.docgrid .card .eyebrow{margin-bottom:8px}
+.log-entry h2{font-size:25px}.log-entry .grid3>div{border-radius:10px;background:#f3f6f2;padding:13px 15px}.log-entry .grid3 b{font-size:18px;font-weight:580}
+.log-entry .row,.docgrid .row{flex-wrap:wrap}.histnum{font-size:32px;display:block;margin:12px 0 2px}
+.log-empty{display:grid;justify-items:center;text-align:center;gap:15px;padding:50px 24px}
+.quick{display:none}
+@media(max-width:1050px){.shell{padding:0 20px}.columns{gap:16px;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr)}.card{padding:18px}.sidebody,.sidehero{padding:18px}.intro h1{font-size:36px}.intro{flex-wrap:wrap;margin:23px 0 20px}.nav{gap:10px}.nav button{padding:10px 12px}.bridge{padding:14px 17px}}
+@media(max-width:870px){.columns{grid-template-columns:minmax(0,1fr)}.rightcol{position:static}.nav{flex-wrap:wrap;padding:14px 0 10px}.nav nav{order:3;width:100%}.nav nav button{flex:1;white-space:nowrap}.intro h1{font-size:34px}.leftcol{gap:14px}.quick{display:flex;position:sticky;bottom:10px;width:100%;padding:12px 15px;justify-content:space-between;gap:12px;box-shadow:0 4px 18px #0a241c33;z-index:3}.docgrid{grid-template-columns:1fr}}
+@media(max-width:600px){.shell{padding:0 12px}.nav nav{gap:3px}.nav nav button{font-size:12.5px;padding:10px 5px;min-height:38px}.intro h1{font-size:31px}.intro .eyebrow{font-size:10px}.intro .row{flex-wrap:wrap}.intro p{font-size:13px}.card{padding:16px}.bridge{padding:12px;gap:4px}.bridge .avatar{display:none}.bridge .tag{font-size:9px;letter-spacing:.035em;padding:5px 7px}.bridge small{font-size:11.5px}.proc-main{flex-wrap:wrap;padding:13px;gap:7px}.proc-main .grow{flex-basis:75%}.proc-main .num{order:3;width:100%}.revise{gap:6px}.revise button{font-size:13px;padding:10px 2px;min-height:65px}.revise button small{font-size:11.5px}.status{font-size:11px}.step{margin-bottom:13px}.step h2{font-size:18px}.sidehero .serif{font-size:37px}.appfoot{font-size:12px}.costrow input{width:104px}.costs,.proc summary{padding-left:12px;padding-right:12px}.sidebody{padding:16px}.log-entry .row{gap:9px}.costrow label{font-size:13px}#results button{flex-wrap:wrap}.dialogcontent{min-width:0}.dialogcontent>*{min-width:0}.stack,.leftcol,.card,.dialogcontent{grid-template-columns:minmax(0,1fr)}.intro button{min-height:35px;font-size:12px;padding:9px 12px}}
+@media print{#app{display:none!important}body:not(.viewPatient) #printHint{display:block!important;font-size:15pt}}
+.sidehero.pixInternal{padding:22px 23px 18px}.pixInternal .eyebrow{font-size:12px;letter-spacing:.075em}.side .pixnum{font-size:36px;margin:12px 0 6px}.side .pixnum.paired{font-size:24px}
+.side .lightTotal{padding:11px 12px;margin:7px 0 12px;background:var(--pale);border-radius:8px}.side .lightTotal b{font-size:17px}.side .summary-total{line-height:1.3}.side .economy{font-size:13px;line-height:1.38;color:var(--deep2);padding:8px 0 12px}
+.internalParts{border-top:1px solid var(--line);font-size:13px;font-weight:610;padding-top:11px}.internalParts .parts{grid-template-columns:1fr;gap:4px;margin:10px 0;font-weight:430}.internalParts small{font-size:12px;font-weight:570}
+@media(max-width:1040px){.side .pixnum{font-size:32px}.side .pixnum.paired{font-size:22px}.side .ledger{font-size:13px}.side .lightTotal{padding:9px}.side .lightTotal b{font-size:15.5px}}
+@media(max-width:385px){.side .pixnum{font-size:29px}.side .pixnum.paired{font-size:22px}.sidehero.pixInternal{padding:18px 15px}.side .summary-total b{font-size:15px}}
+
+
+
+.apphead .nav{min-height:66px}
+#app .fastIntro{margin:21px 0 17px;gap:14px}
+.fastIntro h1{font-size:35px;margin:0 0 3px}
+.fastIntro>.row{gap:9px;flex-wrap:wrap}
+.fastCalc{gap:22px}
+.fastCalc .leftcol{gap:13px}
+.fastCalc .card{padding:19px 21px;border-radius:15px}
+.fastCalc .step{margin:0;gap:10px}
+.fastCalc .step h2{font:660 18px/1.2 var(--ui);letter-spacing:-.03em}
+.stepTitle{margin-bottom:13px}.stepTitle .flat{font-size:13px;min-height:28px}
+.stepTitle .numberPicked{color:var(--muted);font-size:12px}
+.patientSelect{display:flex;align-items:center;padding:12px 17px;gap:12px;border-radius:13px;border:1px solid #e3dfcd;background:#f1eee3}
+.patientSelect label{display:flex;align-items:center;gap:10px;font-size:13px;color:#4f675d}
+.patientSelect select{border:0;background:transparent;padding:0 22px 0 0;min-height:34px;width:auto;max-width:100%;font-size:15px;font-weight:680;color:var(--ink)}
+.patientSelect small{margin-left:auto;font-size:12px}
+.patientSelect .avatar{color:var(--deep);width:33px;height:33px;background:white;border-radius:50%;display:grid;place-items:center;font:500 21px/1 var(--serif);flex:none;padding-top:3px}
+.lookup{display:flex;gap:9px}
+.lookup #add{padding:10px 14px;font-size:13px;background:var(--pale);border-color:transparent;color:var(--deep2);white-space:nowrap}
+.lookup #add:hover{border-color:#7d9c8f}
+.lookup label.findProc{display:flex;align-items:center;gap:9px;border:1px solid #b0c4bb;background:#fcfdfb;border-radius:9px;flex:1;min-width:0;padding:0 11px}
+.findProc:focus-within{box-shadow:0 0 0 3px #17463716;border-color:var(--deep2)!important}
+.findProc svg{color:var(--muted)}
+.findProc #search{background:transparent;border:0;padding:8px 0;outline:0;min-width:0;flex:1}
+.findProc input::placeholder{font-weight:400;color:#687873;font-size:14px}
+.shortcuts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 0}
+.shortcuts>span{font-size:12px;color:var(--muted);margin-right:2px}
+.shortcuts button,.hospitalOptions button,.careIntro button{padding:7px 11px;font-size:12.5px;font-weight:570;border-radius:8px;min-height:34px}
+.shortcuts button{border-radius:22px;background:#fff;border-color:#d3ddd5}
+.shortcuts button:hover,.hospitalOptions button:hover{border-color:#4c7a68;background:#edf3ed}
+.flexMenu{gap:4px;padding:12px 0 9px}.flexMenu .on{color:#fff;background:var(--deep);border-color:var(--deep)}
+.searchBox:has(#suggest:not([hidden])) .shortcuts{display:none}
+#results{max-height:min(360px,42vh);min-height:60px;overscroll-behavior:contain}
+#results button{font-size:14px;min-height:55px;gap:8px}
+#results button[aria-selected="true"],#results button:hover:enabled{background:var(--pale);border-color:#638b78}
+#results .num{font-size:13px;font-weight:640}
+#searchHelp{font-size:12px;margin:8px 0 2px}.categoryName{color:var(--gold);font-weight:620;font-size:11px}
+.fastCalc .proc{margin:13px 0 0;border-radius:9px}
+.fastCalc .proc-main{gap:10px;padding:10px 13px}
+.fastCalc .proc-main h3{margin-top:2px;font-size:15px}
+.fastCalc .proc-main b{font-size:15px}
+.fastCalc .proc summary{font-size:13px;padding:9px 13px}
+.fastCalc .proc .remove,.selectedPack .remove{width:32px;height:32px}
+.fastCalc .revise{margin:8px 0 0;gap:7px}
+.fastCalc .revise button{padding:8px 4px;min-height:52px;gap:2px;font-size:13.5px}
+.fastCalc .revise small{font-size:11px}
+.fastCalc .gapline{margin:14px 0 0}
+.fastCalc .gapline h3{font-size:14px}
+#revText{font-size:12px;margin-top:7px}
+#hospitalBox .hintHelp,#presetInfo{font-size:13px;line-height:1.4;color:var(--muted)}
+.packsQuick{display:grid;gap:7px;margin-top:10px;grid-template-columns:1fr 1fr}
+.package{display:flex;text-align:left;align-items:flex-start;flex-direction:column;gap:6px;padding:11px 13px;justify-content:space-between;border-radius:10px}
+.package b{font-size:14px}.package small,.selectedPack small{font-size:12.5px;font-weight:430;margin-top:3px}
+.package .num{display:flex;width:100%;align-items:center;justify-content:space-between;font-size:14px}
+.package .num>span{font-size:17px;color:var(--deep2);font-weight:550}
+.package:hover{background:#f2f7f0;border-color:#6e9586}
+.hospitalOptions{margin-top:12px;gap:7px}.otherPacks{margin-top:9px}.otherPacks summary,.sourceInfo summary{font-size:13px;font-weight:600;color:var(--deep2)}
+.selectedPack{display:flex;align-items:center;gap:12px;border-radius:11px;padding:10px 10px 10px 14px;background:#eff4ee;line-height:1.35}
+.selectedPack+.selectedPack{margin-top:7px}
+.selectedPack b{font-size:14px}.selectedPack .num{font-size:15px}
+#hospitalBox>.check,#allOptions,#replacePrice,#hAgree,#estValue:not([hidden]),.sourceInfo,#signalWarn{margin-top:10px}
+#hospitalBox .stack{gap:10px}
+#hospitalBox .check{font-size:13.5px;align-items:flex-start}
+#hospitalBox .sourceInfo summary{font-size:12.5px;font-weight:500;color:#56665d}
+.sourceInfo small,#replacePrice small{margin-top:5px}
+#signalWarn{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+#signalWarn button{font-size:13px;text-decoration:underline}
+.fastSetup .step{margin-bottom:12px}
+.fastSetup details{border-top:1px solid var(--line)}
+.fastSetup summary{display:flex;padding:12px 0;gap:10px;justify-content:space-between;align-items:center;font-weight:600;font-size:14px}
+.fastSetup summary::-webkit-details-marker,.cardInfo summary::-webkit-details-marker{display:none}
+.fastSetup summary>b{color:var(--deep2);font-size:12.5px;font-weight:600}
+.fastSetup summary>b:after,.cardInfo summary>b:after{content:"";width:6px;height:6px;display:inline-block;transform:rotate(45deg);border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;margin:0 3px 3px 9px}
+.fastSetup details[open] summary>b:after,details.cardInfo[open] summary>b:after{transform:rotate(225deg);margin-bottom:0}
+.fastSetup summary>span small{font-size:13px;font-weight:420;margin-top:3px}
+.fastSetup summary:hover b{text-decoration:underline}
+.fastSetup .subform{padding:2px 0 15px;gap:10px}
+.fastSetup .check{font-size:14px}
+.fastSetup #personal:not([open]) summary{padding-bottom:0}
+.careIntro{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:11px}
+.careIntro h3{font-size:14px}
+.fastSetup #options{border-top:none}
+.fastSetup #careTitle{font-size:13px;font-weight:580;color:var(--deep2)}
+#presetInfo{margin-top:4px}
+#finish label textarea,#finish textarea{font-size:14px}
+#finish select{font-size:14px}
+.fastCalc .pixInternal{padding:21px 22px 18px}
+.pixInternal h2{font-size:32px;margin:10px 0 5px}
+.fastCalc .sidebody{padding:14px 21px 19px}
+.cardInfo{border-bottom:1px solid var(--line);margin:0 0 4px}
+.cardInfo summary{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:550;gap:9px;padding:5px 0 10px}
+.cardInfo summary b{white-space:nowrap}
+.cardInfo[open] summary{padding-bottom:2px}
+.fastCalc .economy{padding:5px 0 9px}
+.fastCalc .nextStep{font-size:13.5px;line-height:1.45;color:var(--muted);text-wrap:pretty}
+.fastCalc .actions{margin-top:12px}
+.fastCalc .actions button{padding:12px 8px}
+.actions #preview span{font-weight:430;color:#e3ece7}
+.fastCalc .substatus{font-size:12px}
+#main .fastCalc :focus-visible:not(input,textarea,select,button,summary){outline:2px solid #9d8251;outline-offset:3px}
+@media(max-width:1050px){
+ .fastCalc{gap:14px}.fastCalc .card{padding:16px}
+ .lookup #add{font-size:12.5px;padding:8px}
+ .fastCalc .sidebody{padding:13px 16px 17px}
+ .patientSelect{gap:8px}.patientSelect small{font-size:11px}
+}
+@media(max-width:870px){
+ #quick{position:sticky;bottom:8px;z-index:4;margin:0;min-height:54px;display:flex;gap:5px;align-items:stretch;justify-content:space-between;padding:5px;background:var(--deep);border-radius:13px;box-shadow:0 5px 24px #142e2933}
+ #quick button{margin:0;min-width:0;min-height:44px;border-radius:9px;font-size:13px;padding:6px 10px;gap:6px}
+ #quick button:first-child{color:#fff;background:transparent;border:none;text-align:left;font-variant-numeric:tabular-nums}
+ #quick button:first-child span{color:#d1ddcb}
+ #quick button:last-child{background:var(--pale);border:none;color:var(--ink)}
+ .fastIntro{flex-wrap:wrap}
+ .fastCalc #summary{margin-top:0}
+}
+@media(max-width:600px){
+ .apphead .nav{min-height:0;padding-top:6px;padding-bottom:6px;gap:3px}
+ .apphead .nav .livlogo{height:36px;width:56px}
+ .apphead nav{justify-content:space-between}
+ .apphead nav button{font-size:12px;min-height:34px}
+ #app .fastIntro{margin:13px 0;gap:9px}
+ #app .fastIntro h1{font-size:28px;margin-bottom:0}
+ .fastIntro small{font-size:12px}
+ .fastIntro .introActions{gap:6px;flex-wrap:wrap}
+ #app .introActions button{font-size:12.5px;padding:8px 11px;min-height:36px}
+ #app .introActions button.flat{padding:6px 2px}
+ .fastCalc .leftcol{gap:10px}.fastCalc .card{padding:15px 13px}
+ .patientSelect{padding:9px 13px;gap:9px}
+ .patientSelect label{display:grid;gap:1px;font-size:12px}
+ .patientSelect select{font-size:14px;min-height:26px}
+ .patientSelect .avatar{height:31px;width:31px}
+ .fastCalc .step h2{font-size:16px}
+ .fastCalc .step>span{width:25px;height:25px}
+ .stepTitle{margin-bottom:10px}
+ .lookup{flex-direction:column;gap:0;align-items:stretch}
+ .lookup #add{font-size:12px;padding:6px;min-height:32px;position:absolute;top:11px;right:13px}
+ .stepTitle .numberPicked{display:none}
+ #choices{position:relative}
+ .lookup label.findProc{min-height:44px}
+ .findProc input::placeholder{font-size:13.5px}
+ .shortcuts{gap:5px}
+ .shortcuts>span{display:none}
+ .shortcuts button{font-size:12px;min-height:34px;padding:7px 10px}
+ .flexMenu .category{gap:4px}.flexMenu button{padding:7px 9px;font-size:12px}
+ .flexMenu{align-items:flex-start;gap:4px}
+ #results button{min-height:74px;font-size:13px;gap:2px;padding:8px 10px}
+ #results button>span:first-child{flex:1 1 100%}
+ .fastCalc .proc-main{gap:4px 8px;flex-wrap:wrap;padding:9px 11px}
+ .fastCalc .proc-main .grow{flex-basis:75%}
+ .fastCalc .proc-main h3{font-size:14px}
+ .fastCalc .proc summary{font-size:12px;padding:9px 11px}
+ .fastCalc .revise button{font-size:12px;min-height:56px}
+ .fastCalc .revise small{font-size:10.5px}
+ .packsQuick{grid-template-columns:1fr}
+ .package{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+ .package .num{gap:4px;width:auto;font-size:13px;align-items:center}
+ .package .num>span{font-size:15px}
+ .selectedPack{gap:5px;padding:10px}
+ .package small,.selectedPack small{font-size:12px;line-height:1.35}
+ .selectedPack .num{font-size:14px}
+ .hospitalOptions button{padding:8px;font-size:12px;min-height:37px}
+ #hospitalBox .check,#finish .check{font-size:13px}
+ .fastSetup summary{font-size:13.5px}
+ .fastSetup summary>span small{font-size:12px}
+ .fastSetup summary>b{font-size:12px}
+ .fastCalc .sidebody{padding:14px}
+ .fastCalc .ledger{flex-wrap:wrap;gap:4px 10px}
+ .ledger>div{min-width:0}
+ .fastCalc .summary-total b{font-size:15.5px}
+ .fastCalc .cardInfo summary{font-size:13px}
+ #message{bottom:78px;font-size:13px}
+ #quick button{font-size:12px}
+}
+@media(max-width:380px){
+ .patientSelect small{display:none}
+ .fastIntro .introActions button{font-size:11px!important;padding:6px!important}
+ .lookup #add{font-size:11px}.fastCalc .step h2{font-size:15px}
+ .fastCalc .revise small{font-size:10px}
+ .package .num>span,#quick button svg,#quick button:first-child span{display:none}
+ #quick button{font-size:11.5px;padding:5px 7px}
+ .selectedPack{flex-wrap:wrap}.selectedPack .grow{flex-basis:77%}.selectedPack .num{order:3;flex-basis:100%}
+}
+@media(min-width:871px) and (max-height:720px){.fastCalc .rightcol{top:5px;max-height:calc(100vh - 10px);overflow-y:auto;display:block}.fastCalc .substatus{margin-top:10px}}
+.side .offerLink{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;font-size:13px;font-weight:610;padding:8px 11px;min-height:38px;margin:0 0 12px;color:var(--deep2);border-color:#c9d8cf}
+.side .offerLink:hover,.side .offerLink.applied{background:#fbf6ef;border-color:#decab3;color:#764a30}
+.side .noMargin{margin:0 0 12px;display:block}
+.discountNote{font-size:13.5px;color:var(--deep2);border-left:2px solid #be9771;padding-left:11px}
+.offerDialog{gap:14px}
+.offerDialog h2{margin-top:5px}
+.dealBase{padding:14px;display:grid;grid-template-columns:1fr 1fr 1.08fr;background:var(--pale);border-radius:10px;gap:10px}
+.dealBase small,.offerDialog small{display:block;line-height:1.45;font-size:12.5px}
+.dealBase strong{display:block;margin-top:3px;font-size:17px;font-variant-numeric:tabular-nums}
+.dealBase>div:last-child{color:var(--deep2)}
+.dealActions{gap:8px}.dealActions button{padding:8px 12px;font-size:13px;min-height:39px}
+.offerDialog .short{gap:11px}.offerDialog input[aria-invalid=true]{border-color:#a66339}
+#dealResult{font-size:13px;line-height:1.55}
+#dealResult .row{font-size:15px;margin-bottom:3px;flex-wrap:wrap}
+#dealResult strong{font-variant-numeric:tabular-nums}
+@media(max-width:560px){
+ .offerDialog{gap:11px;padding:16px}.offerDialog h2{font-size:24px}.offerDialog header{align-items:flex-start}
+ .dealBase{display:flex;flex-direction:column;gap:6px;padding:10px 12px}
+ .dealBase>div{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+ .dealBase strong{font-size:15px;margin:0}.dealActions button{font-size:12.5px;padding:7px 9px}
+ .offerDialog select,.offerDialog input{width:100%;min-width:0;max-width:100%}.offerDialog .short,.offerDialog label{min-width:0;grid-template-columns:minmax(0,1fr)}
+ .offerDialog .sub,.offerDialog small{font-size:12px}
+ #dealResult .row{font-size:14px}
+}
+
+
+.visitCard{text-align:left;width:100%;min-height:58px}.visitCard small{display:block;margin-top:4px}.wa{display:flex;justify-content:center;align-items:center;color:#fff;background:var(--deep);padding:14px;gap:9px;border-radius:10px;text-decoration:none}.nav nav{flex-wrap:wrap}.card .stack textarea{width:100%}#draft textarea{resize:vertical;line-height:1.45}.stack>button{text-align:left}#cases button{margin:4px 8px 4px 0} @media(max-width:560px){.nav nav button{font-size:11px}}
+/*EQUIPE*/
+const sources={
+SR:"Tabela Santa Rita 2026 · pp. 12 e 22. Referência para cirurgias até 01/04/2027. Pela prática informada, usamos o anestesista da equipe e estimamos o pacote sem o do hospital, mesmo com a indicação de inclusão na tabela. Reconfirmar com a instituição.",
+OC:"Guia 2026 · pp. 2, 7 e 9–14. Válido até 31/12/2026. Honorários do anestesista à parte. Reconfirmar valores para 2027.",
+SL:"Capturas de 14/12/2026 · sem prazo de validade ou detalhamento das inclusões. Conferir anestesia e acomodação. Para associações, usar cotação individual.",
+M:"Informe o total da instituição para o conjunto de procedimentos, já considerando eventuais ajustes. Confira a inclusão de anestesia e materiais.",
+Q:"O valor da equipe pode ser consultado. Complete a cotação para preparar o envio.",
+N:"Use somente quando não houver despesa hospitalar. Confira o local e os itens incluídos."
+};
+
+const people=["Paciente"];const {catalog,refs,hospNames}=__PRIVATE_DATA__;
+__ENGINE__
+const {itemById,catNames,roles,combinations,exclusive,initialLine,hospitalState,sample,sum,halfUp,cents,pct,asInput,readMoney,hospital,quote,titleOf,patientItems,applicableTerms,publicQuote}=livCalculo_(catalog,refs,hospNames,people,today());
+let s=sample(false),records=[],page="calc",notice,returnTo="calc";
+const cp=val=>JSON.parse(JSON.stringify(val));
+const opt=(v,text,chosen)=>`<option value="${esc(v)}" ${chosen?"selected":""}>${esc(text)}</option>`;
+const chk=(id,title,on)=>`<label class="check"><input type="checkbox" id="${id}" ${on?"checked":""}>${title}</label>`;
+const headline=(n,title)=>`<div class="step"><span>${n}</span><h2>${title}</h2></div>`;
+const showTime=()=>new Date().toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"});
+function flash(t){clearTimeout(notice);$("message").textContent=t;$("message").hidden=false;notice=setTimeout(()=>$("message").hidden=true,3900)}
+const drafts=new Map(),historyEdits=new Map();
+let recent=[],category="",activeOption=-1;
+const simplify=x=>String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const alias={
+ S4:"palpebras olhos blefaro",S5:"palpebras olhos blefaro",S6:"abdominoplastia abdomen abdome barriga",S7:"abdominoplastia abdomen abdome barriga",S8:"braco braquioplastia",S9:"coxa cruroplastia",
+ S10:"nevo",S11:"mama masculina",S12:"mama masculina",S13:"implante silicone aumento mamoplastia",S14:"lipo",S15:"lipo tecnologia",S16:"lobulo orelha",
+ S17:"mama mastopexia",S18:"mama implante silicone mastopexia",S19:"intima",S20:"intima",S21:"orelha orelhas",S22:"orelha orelhas",S23:"nariz",
+ S24:"face",S25:"face",S26:"pescoco",S27:"face pescoco",S28:"face",S29:"face pescoco",F41:"papada queixo",F44:"sobrancelha",P13:"pinta",P20:"lobuloplastia"
+};
+const searchData=catalog.map(r=>({r,name:simplify(r.name),text:simplify([r.id,r.name,r.ref,r.unit,catNames[r.id[0]],alias[r.id]||"",r.name.includes("Abdome")?"abdominoplastia abdomen dermolipectomia":"",r.name.includes("Mastopexia")?"mama mamoplastia":"",r.name.includes("Blefaroplastia")?"palpebra olhos":""].join(" "))}));
+const hasLine=id=>s.lines.some(l=>l.id===id);
+const conflicts=id=>exclusive.some(x=>x.split(" ").includes(id)&&x.split(" ").some(hasLine));
+const canChoose=id=>!hasLine(id)&&!conflicts(id);
+const searchIcon='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>';
+function checkpoint(){
+ const h=historyEdits.get(s.who)||[];
+ h.push(cp(s));if(h.length>12)h.shift();historyEdits.set(s.who,h);undoState();
+}
+function undoState(){
+ const el=$("undo");
+ if(el)el.hidden=!historyEdits.get(s.who)?.length;
+}
+function undoLast(){
+ const entry=historyEdits.get(s.who)?.pop();if(!entry)return;
+ s=entry;drawCalc();flash("Alteração desfeita.");
+}
+function shortcuts(){
+ const quick=["S21","S23","S14","S6","S5","S18"];
+ const short={S21:"Otoplastia · geral",S22:"Otoplastia · local",S6:"Dermolipectomia abdominal",S5:"Blefaroplastia superior"};
+ const picks=[...new Set([...recent,...quick])].filter(canChoose).slice(0,s.lines.length?3:5);
+ if(!picks.length)return "";
+ return `<div class="shortcuts"><span>Atalhos</span>${picks.map(id=>`<button type="button" data-fast="${id}" title="${esc(itemById[id].name)} · ${real(itemById[id].base)}">${esc(short[id]||itemById[id].name)}${id[0]==="F"?" · adicional":id[0]==="P"?" · pequeno porte":""}</button>`).join("")}</div>`;
+}
+function searchArea(){
+ return `<div class="searchBox" id="searchArea"><div class="lookup"><label for="search" class="findProc">${searchIcon}
+ <input id="search" type="search" placeholder="${s.lines.length?"Adicionar outro procedimento":"Busque por nome, região ou código"}" aria-label="Buscar procedimento na tabela da Amanda" aria-controls="results" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" enterkeyhint="search"></label><button id="add" aria-expanded="false" aria-controls="suggest">Tabela completa</button></div>
+ <div id="suggest" hidden><div class="row between flexMenu"><div id="cats" class="row wrap category"></div><button id="exit" type="button" class="remove" aria-label="Fechar busca">✕</button></div>
+ <div id="results" role="listbox" aria-label="Procedimentos disponíveis"></div>
+ <small id="searchHelp" role="status"></small></div>
+ ${!s.lines.length?shortcuts():""}</div>`;
+}
+function closeSearch(){
+ if(!$("search"))return;
+ $("suggest").hidden=true;$("results").replaceChildren();
+ $("add").setAttribute("aria-expanded","false");$("search").setAttribute("aria-expanded","false");
+ $("search").removeAttribute("aria-activedescendant");
+ $("search").value="";activeOption=-1;category="";
+}
+function pick(code=""){
+ category=code;$("search").value="";$("search").focus({preventScroll:true});list();
+}
+function list(){
+ const term=simplify($("search").value),parts=term.split(" ").filter(Boolean);
+ $("search").setAttribute("aria-expanded","true");$("add").setAttribute("aria-expanded","true");
+ $("suggest").hidden=false;activeOption=-1;$("search").removeAttribute("aria-activedescendant");
+ const cats=[["","Todos"],["S","Cirurgias"],["C","Combinadas"],["F","Face"],["P","Pequenas"]];
+ $("cats").innerHTML=cats.map(([k,n])=>`<button data-category="${k}" class="${category===k?"on":""}" aria-pressed="${category===k}">${n}</button>`).join("");
+ $("cats").querySelectorAll("button").forEach(b=>b.onclick=()=>{category=b.dataset.category;list()});
+ const candidates=searchData.filter(x=>(!category||x.r.id[0]===category)&&parts.every(t=>x.text.includes(t)));
+ function score(x){
+  if(!term)return 0;
+  if(x.r.id.toLowerCase()===term||x.name===term)return 0;
+  if(x.name.startsWith(term))return 1;
+  if(x.name.includes(term))return 2;
+  return 3;
+ }
+ candidates.sort((a,b)=>score(a)-score(b));
+ $("results").innerHTML=candidates.map(({r})=>{
+  const chosen=hasLine(r.id),conf=conflicts(r.id);
+  const meta=chosen?"Já selecionado":conf?"Sobreposição com outro item":catNames[r.id[0]]+" · "+r.id+(r.unit?" · "+r.unit:"");
+  return `<button id="option-${r.id}" data-add="${r.id}" role="option" aria-selected="false" ${chosen||conf?"disabled":""} tabindex="-1">
+  <span>${esc(r.name)}<small>${esc(meta)}</small></span><span class="num">${real(r.base)} ${chosen?"✓":conf?"":"＋"}</span></button>`;
+ }).join("")||'<p class="note">Nenhum resultado. Tente uma parte do nome ou selecione Todos.</p>';
+ $("results").scrollTop=0;
+ $("results").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>insertProcedure(b.dataset.add));
+ const enabled=Array.from($("results").querySelectorAll("[data-add]:enabled"));
+ $("searchHelp").textContent=candidates.length+" "+(candidates.length===1?"item":"itens")+" · Valores da equipe à vista";
+ if(term&&(enabled.length===1||enabled.length&&score(candidates.find(x=>x.r.id===enabled[0].dataset.add))===0))highlight(0);
+}
+function highlight(index){
+ const enabled=Array.from($("results").querySelectorAll("[data-add]:enabled"));if(!enabled.length)return;
+ activeOption=(index+enabled.length)%enabled.length;
+ enabled.forEach((b,i)=>b.setAttribute("aria-selected",String(activeOption===i)));
+ const el=enabled[activeOption],box=$("results");
+ $("search").setAttribute("aria-activedescendant",el.id);
+ const boxPos=box.getBoundingClientRect(),rect=el.getBoundingClientRect();
+ if(rect.top<boxPos.top)box.scrollTop-=boxPos.top-rect.top;
+ if(rect.bottom>boxPos.bottom)box.scrollTop+=rect.bottom-boxPos.bottom;
+}
+function insertProcedure(id){
+ if(!itemById[id]||!canChoose(id))return;
+ checkpoint();s.lines.push(initialLine(id));recent=[id,...recent.filter(k=>k!==id)].slice(0,6);lineChange();
+}
+function bindSearch(){
+ $("search").oninput=()=>{category="";list()};
+ $("search").onclick=()=>{if($("suggest").hidden)list()};
+ $("search").onkeydown=e=>{
+  if(e.key==="Escape"){e.preventDefault();closeSearch();return}
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+   e.preventDefault();if($("suggest").hidden)list();
+   highlight(e.key==="ArrowDown"?activeOption+1:activeOption<0?-1:activeOption-1);
+  }
+  if(e.key==="Enter"){
+   e.preventDefault();
+   if($("suggest").hidden){list();return}
+   const match=$("results").querySelector('[aria-selected="true"]');
+   if(match)insertProcedure(match.dataset.add);else highlight(0);
+  }
+ };
+ $("exit").onclick=()=>{closeSearch();$("search").focus()};
+ $("add").onclick=()=>{if($("suggest").hidden)pick();else closeSearch()};
+ document.querySelectorAll("[data-fast]").forEach(b=>b.onclick=()=>insertProcedure(b.dataset.fast));
+}
+document.addEventListener("click",e=>{if($("suggest")&&!$("suggest").hidden&&!e.composedPath().includes($("searchArea")))closeSearch()});
+document.addEventListener("keydown",e=>{
+ if(page!=="calc"||$("app").hidden||$("dialog").open||!$("search"))return;
+ if(e.key==="Escape"&&!$("suggest").hidden){closeSearch();$("search").focus();return}
+ if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest("input,select,textarea,button,[contenteditable]")){
+  e.preventDefault();$("search").focus();$("search").select();
+ }
+});
+function clearOffer(){
+ if(!s.discount)return;
+ s.discount=0;
+ flash("Os valores da equipe mudaram. Confira a negociação antes de reaplicar o desconto.");
+}
+function lineChange(){
+ clearOffer();
+ const f=s.lines.find(l=>itemById[l.id].fees);
+ if(!hasLine(s.holder)){s.holder=f?.id||"";s.rev=0}
+ const prev=s.h;s.checked=false;
+ const kept=refs[prev.type]&&!prev.manual?prev.packs.filter(i=>refs[prev.type][i][2].split(" ").some(hasLine)):[];
+ s.h=s.lines.length&&(prev.manual||prev.type==="M")?{...prev,agree:false,packs:[],special:false}:kept.length?{...prev,packs:kept,agree:false}:hospitalState();
+ drawCalc();
+ if(prev.manual||prev.packs.length!==kept.length)flash("Os procedimentos mudaram. Confira a estimativa hospitalar.");
+}
+function feeTable(r,i){
+ const l=s.lines[i];
+ const tr=(a,v)=>`<div class="costrow"><span>${a}</span><b class="num">${real(v)}</b></div>`;
+ const rows=roles.map((role,k)=>{
+  if(k===2&&r.id[0]!=="C"||[3,5,6].includes(k)&&!r.original[k])return "";
+  if([1,2,4].includes(k))return `<div class="costrow"><label for="fee-${i}-${k}">${role} (R$)<small>Base de ${real(r.original[k])}</small></label><input id="fee-${i}-${k}" data-input="${i}" data-k="${k}" type="text" inputmode="decimal" maxlength="13" autocomplete="off" value="${esc(l.delta[k]??'')}" placeholder="${asInput(r.original[k])}"></div>`;
+  return tr(role+(k===0&&r.rev?`<small class="costplus">Já inclui + ${real(r.rev)} da revisão</small>`:''),r.fees[k])
+ }).join("");
+ return `<details data-key="${r.id}"><summary>Ajustar auxiliar ou médico anestesista</summary><div class="costs">
+ <p class="sub">Digite o novo valor total nos campos abaixo. Apague para voltar à base. Zero retira o honorário deste item.</p>${rows}
+ <div id="fees-${i}">${feeEnd(r)}</div>
+ <button class="flat" data-zero="${i}">Restaurar valores da tabela</button></div></details>`;
+}
+function feeEnd(r){
+ return `<div class="costrow"><span>Imposto da tabela (${pct(r.tax)})</span><span>${real(r.levy)}</span></div>
+ <div class="costrow"><span>Adicional para negociação (5%)</span><span>${real(r.extra)}</span></div>
+ <div class="costrow proc-foot"><span>Preço antes do desconto</span><b>${real(r.value)}</b></div>`;
+}
+const careIds=["care","cardio","visit","follow","scar"];
+function careTitle(){
+ const ids=careIds.filter(k=>k!=="visit"||s.h.type!=="N");
+ const done=ids.filter(k=>s[k]).length;
+ return done===ids.length?"Todos os cuidados incluídos":done?done+" de "+ids.length+" cuidados incluídos":"Escolha o que está incluído";
+}
+function payTitle(){
+ return "Pix "+(s.n===1?"à vista":s.n+"×")+" · "+(s.depositMode==="none"?"Sem sinal separado":s.depositMode==="pix"?"Sinal de R$ 2.000 por Pix":"Cartão integral")+" · "+s.days+" dias";
+}
+function personalize(){
+ return `<section class="card fastSetup" id="finish">${headline("3","Condições e cuidados")}
+ <details data-key="payment" id="payment"><summary><span>Pagamento e validade<small id="payTitle">${payTitle()}</small></span><b>Editar</b></summary>
+ <div class="stack subform">
+ <div class="grid2"><label>Pix antes da cirurgia<select id="n">${Array.from({length:12},(_,i)=>opt(i+1,i===0?"Pagamento único":(i+1)+" parcelas sem juros",s.n===i+1)).join("")}</select></label>
+ <label>Validade em dias<input type="number" min="1" max="365" step="1" id="days" value="${s.days}"></label></div>
+ <label>Sinal e pagamento com cartão<select id="depositMode">
+ ${opt("pix","Sinal de R$ 2.000 por Pix e saldo no cartão",s.depositMode==="pix")}
+ ${opt("full","Cartão sobre o total, sem sinal prévio por Pix",s.depositMode==="full")}
+ ${opt("none","Sem sinal separado neste caso",s.depositMode==="none")}</select></label>
+ <small id="depositHint"></small></div></details>
+ <div id="signalWarn" class="caution" hidden><span>Confira o sinal para este valor.</span> <button type="button" class="flat" id="noSignal">Usar sem sinal separado</button></div>
+ <div class="careIntro"><h3>Cuidados incluídos</h3><button class="soft" id="preset">Incluir todos</button></div>
+ <small id="presetInfo">Planejamento, cardiologista, visita hospitalar, curativos, retornos e acompanhamento da cicatrização.</small>
+ <details data-key="options" id="options"><summary><span id="careTitle">${careTitle()}</span><b>Personalizar</b></summary>
+ <div class="stack subform">
+ ${chk("care","Planejamento, preparo e revisão dos exames",s.care)}
+ ${chk("cardio","Consulta cardiológica pré-operatória na LIV",s.cardio)}
+ ${chk("visit","Visita pós-operatória no hospital",s.visit)}
+ ${chk("follow","Curativos, retirada de pontos, orientações e retornos por até um ano",s.follow)}
+ ${chk("scar","Avaliação, acompanhamento e orientações da Dra. Amanda sobre a cicatriz nos retornos",s.scar)}
+ <small>Tratamentos complementares não previstos nesta proposta exigem orçamento separado e aprovação prévia.</small>
+ </div></details>
+ <details data-key="contact" id="contact"><summary><span>Contato com a Dra. Amanda<small id="contactTitle"></small></span><b>Editar</b></summary>
+ <div class="stack subform">${chk("routine","Dúvidas de rotina com a Dra. Amanda e a equipe pelo WhatsApp das 8h às 18h",s.routine)}
+ ${chk("urgent","Urgências pós-operatórias diretamente com a Dra. Amanda, 24 horas",s.urgent)}</div></details>
+ <details data-key="personal" id="personal" ${s.note?"open":""}><summary><span>Recado para ${esc(people[s.who])} <small>Opcional</small></span><b>Escrever</b></summary>
+ <div class="subform"><textarea id="customNote" aria-label="Recado personalizado" maxlength="165" rows="2" placeholder="Escreva uma frase para abrir o orçamento.">${esc(s.note)}</textarea>
+ <small>O recado substitui a abertura padrão.</small></div></details>
+ </section>`;
+}
+function syncSetup(q){
+ const hospitalOff=s.h.type==="N";
+ $("payTitle").textContent=payTitle();$("careTitle").textContent=careTitle();
+ $("contactTitle").textContent=[s.routine?"Dra. Amanda e equipe das 8h às 18h":"",s.urgent?"Urgências 24h com a Dra. Amanda":""].filter(Boolean).join(" · ")||"Sem horários na proposta";
+ $("presetInfo").textContent="Planejamento, cardiologista, "+(hospitalOff?"":"visita hospitalar, ")+"curativos, retornos e acompanhamento da cicatrização.";
+ $("visit").closest("label").hidden=hospitalOff;
+ $("preset").textContent=careIds.every(k=>s[k]||k==="visit"&&hospitalOff)?"Desmarcar todos":"Incluir todos";
+ $("signalWarn").hidden=!q.errors.some(t=>t.includes("Sinal e pagamento"));
+}
+function drawCalc(){
+ const open=Array.from(document.querySelectorAll('#main details[data-key][open]'),t=>t.dataset.key);
+ const q=quote(s),held=q.rows.filter(r=>r.fees);
+ $("main").innerHTML=`<div class="intro row between fastIntro"><div><h1>Orçamento cirúrgico</h1><small>Dra. Amanda Schroeder &nbsp;·&nbsp; Tabela 2027</small></div>
+ <div class="row introActions"><button id="undo" class="flat" hidden>↶ Desfazer</button><button id="reset" class="primary">＋ Novo orçamento</button></div></div>
+ <div class="columns fastCalc">
+ <div class="leftcol">
+ <div class="patientSelect"><div class="avatar">${esc(people[0][0])}</div><div class="grow"><small>Consulta realizada · Dra. Amanda</small><b>${esc(selected.display)}</b></div><button class="flat" id="who">Trocar</button></div>
+ <section class="card" id="choices"><div class="row between stepTitle">${headline("1","Procedimentos")}<span class="numberPicked">${q.rows.length?q.rows.length+(q.rows.length===1?" item":" itens"):""}</span></div>
+ ${searchArea()}
+ ${q.rows.map((r,i)=>`<div class="proc"><div class="proc-main">
+ <div class="grow"><div class="categoryName">${catNames[r.id[0]]} · ${r.id}</div><h3>${esc(r.name)}</h3></div>
+ <b class="num" id="v-${i}">${real(r.value)}</b><button class="remove" data-del="${i}" aria-label="Retirar ${esc(r.name)}">✕</button></div>
+ ${r.fees?feeTable(r,i):`<div class="proc-base row between wrap"><small>${esc(r.unit||"Adicional pelo valor da tabela")}</small>${r.unit?`<label>Quantidade<select data-qty="${i}">${Array.from({length:20},(_,j)=>opt(j+1,j+1,r.qty===j+1)).join("")}</select></label>`:""}</div>`}</div>`).join("")}
+
+ ${q.match?`<div class="note stack gapline"><b>Combinação disponível</b><span>${esc(itemById[q.match[2]].name)} · ${real(itemById[q.match[2]].base)} à vista. O pacote substitui os dois itens e seus ajustes.</span><button id="combine">Usar pacote da tabela</button></div>`:q.needReview?`<div class="caution gapline">${chk("checked","Revisei a soma das cirurgias avulsas, inclusive eventuais honorários em duplicidade e a existência de um pacote.",s.checked)}</div>`:""}
+ ${held.length?`<div class="gapline"><div class="row between wrap"><h3>Tipo de cirurgia</h3>${s.rev?'<span class="tag">Uma vez por cirurgia</span>':""}</div>
+ <div class="revise">${[0,500000,1500000].map((v,i)=>`<button data-rev="${v}" class="${s.rev===v?"on":""}" aria-pressed="${s.rev===v}">${["Primária","Revisional","Revisional 2"][i]}<small>${v?"+ "+real(v):"Valor da tabela"}</small></button>`).join("")}</div>
+ ${held.length>1&&s.rev?`<label>Aplicar à cirurgiã principal de<select id="holder">${held.map(r=>opt(r.id,r.name,r.id===s.holder)).join("")}</select></label>`:""}
+ <small id="revText">${s.rev?"O adicional entra apenas no valor a receber pela Dra. Amanda. O preço da equipe é recalculado pela tabela.":"A revisão altera só os honorários da cirurgiã principal."}</small></div>`:""}
+ </section>
+ <section class="card" id="hospitalBox"></section>
+ ${personalize()}</div>
+ <aside class="rightcol" id="summary"></aside></div><div class="quick" id="quick"></div>`;
+
+ undoState();bindSearch();
+ $("undo").onclick=()=>undoLast();
+ $("reset").onclick=()=>{checkpoint();s={...sample(false),who:s.who};drawCalc();window.scrollTo(0,0);$("search").focus({preventScroll:true})};
+ $("who").onclick=()=>go("patients");
+ $("depositMode").onchange=e=>{checkpoint();s.depositMode=e.target.value;recalc()};
+ $("noSignal").onclick=()=>{checkpoint();s.depositMode="none";$("depositMode").value="none";recalc()};
+ $("preset").onclick=()=>{
+  checkpoint();
+  const selected=careIds.filter(k=>k!=="visit"||s.h.type!=="N");
+  const all=selected.every(k=>s[k]);
+  for(const k of selected){s[k]=!all;$(k).checked=!all}
+  recalc();
+ };
+ const writing=s;
+ $("customNote").oninput=e=>{writing.note=e.target.value};
+ $("customNote").onfocus=()=>{if($("customNote").value===s.note)checkpoint()};
+ if($("checked"))$("checked").onchange=e=>{s.checked=e.target.checked;recalc()};
+  if($("holder"))$("holder").onchange=e=>{checkpoint();clearOffer();s.holder=e.target.value;drawCalc()};
+ if($("combine"))$("combine").onclick=()=>{checkpoint();const [a,b,c]=q.match;s.lines=s.lines.filter(l=>![a,b].includes(l.id));s.lines.unshift(initialLine(c));if([a,b].includes(s.holder))s.holder=c;lineChange()};
+ document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{checkpoint();s.lines.splice(+b.dataset.del,1);lineChange()});
+ document.querySelectorAll("[data-rev]").forEach(b=>b.onclick=()=>{if(s.rev===+b.dataset.rev)return;checkpoint();clearOffer();s.rev=+b.dataset.rev;drawCalc()});
+ document.querySelectorAll("[data-qty]").forEach(b=>b.onchange=()=>{checkpoint();clearOffer();s.lines[b.dataset.qty].qty=+b.value;s.h.agree=false;drawCalc()});
+ document.querySelectorAll("[data-zero]").forEach(b=>b.onclick=()=>{checkpoint();if(Object.keys(s.lines[b.dataset.zero].delta).length)clearOffer();s.lines[b.dataset.zero].delta={};s.checked=false;drawCalc()});
+ document.querySelectorAll("[data-input]").forEach(b=>{b.onfocus=()=>{checkpoint();b.select()};b.oninput=()=>{clearOffer();s.lines[b.dataset.input].delta[b.dataset.k]=b.value;b.classList.toggle("invalid",!!b.value&&readMoney(b.value)===null);if($("checked"))s.checked=$("checked").checked=false;recalc()}});
+ document.querySelectorAll("#main details[data-key]").forEach(d=>{if(open.includes(d.dataset.key))d.open=true});
+ for(let id of ["n","days","care","cardio","follow","visit","scar","routine","urgent"])$(id).oninput=e=>{if(id!=="days")checkpoint();s[id]=e.target.type==="checkbox"?e.target.checked:+e.target.value;recalc()};
+ $("days").onfocus=e=>{checkpoint();e.target.select()};
+ drawHospital();
+}
+function editOffer(row=null){
+ if(row&&(row.replaced||row.accepted||unavailable(row.p,row)))return;
+ const draft=row?row.s:s,q=quote(draft);
+ if(!q.limit||q.errors.some(x=>x.includes("inválido")))return;
+ const box=$("dialog");
+ box.innerHTML=`<form class="dialogcontent offerDialog" id="negotiate">
+ <header><div><div class="eyebrow">Uso interno · ${esc(people[draft.who])}</div><h2>Negociar à vista ou no Pix</h2></div><button id="closeDeal" class="flat" type="button" aria-label="Fechar">✕</button></header>
+ <div class="dealBase"><div><small>Preço da equipe</small><strong>${real(q.regular)}</strong></div><div><small>Desconto máximo</small><strong>${real(q.limit)}</strong></div><div><small>Mínimo à vista ou no Pix</small><strong>${real(q.regular-q.limit)}</strong></div></div>
+ <p class="sub">A margem é o adicional de 5% da tabela. O desconto vale à vista e no Pix antecipado, inclusive parcelado. Cartão, hospital e repasses permanecem iguais.</p>
+ <div class="stack short"><label>Como quer ajustar?<select id="offerMode"><option value="final">Definir preço final da equipe</option><option value="money">Descontar um valor em reais</option></select></label>
+ <label><span id="offerCaption">Preço final da equipe (R$)</span>
+ <input id="offerInput" type="text" inputmode="decimal" maxlength="16" autocomplete="off" value="${asInput(q.cash)}" required></label>
+ <div class="row wrap dealActions"><button type="button" id="maxOffer" class="soft">Usar toda a margem</button><button type="button" id="resetOffer">Sem desconto</button></div></div>
+ <div id="offerError" class="caution" role="alert" hidden></div>
+ <section id="dealResult" class="note" aria-live="polite"></section>
+ <small>O paciente verá apenas as condições oferecidas. O limite de negociação e os repasses ficam nesta área.${row?" A proposta enviada continua vigente até você registrar a nova versão.":""}</small>
+ <button id="applyOffer" class="primary" type="submit">${row?"Preparar nova versão":"Aplicar ao orçamento"} ${arrow}</button>
+ </form>`;
+ const input=$("offerInput"),mode=$("offerMode"),out=$("dealResult"),problem=$("offerError");
+ let chosen=q.discount;
+ function evaluate(){
+  const raw=input.value.trim();
+  let amount=readMoney(raw),err="";
+  if(amount===null)err="Informe um valor em reais, com até duas casas decimais.";
+  const cut=mode.value==="final"?q.regular-amount:amount;
+  if(!err&&(cut<0||cut>q.limit))err=mode.value==="money"?"Informe um desconto de até "+real(q.limit)+".":"O valor da equipe deve ficar entre "+real(q.regular-q.limit)+" e "+real(q.regular)+".";
+  problem.hidden=!err;problem.textContent=err;
+  $("applyOffer").disabled=!!err;out.hidden=!!err;
+  input.setAttribute("aria-invalid",String(!!err));
+  if(err)return false;
+  chosen=cut;
+  const now=q.regular-cut;
+  out.innerHTML=`<div class="row between"><span>Equipe à vista ou no Pix</span><strong>${real(now)}</strong></div><div>Desconto de ${real(cut)}${q.h.value?" · Com hospital, "+real(now+q.h.value):""}</div><div>${draft.n>1?"Pix antecipado · "+split(now,draft.n):"Pix em pagamento único"}</div>`;
+  return true;
+ }
+ function useFinal(cut){
+  mode.value="final";$("offerCaption").textContent="Preço final da equipe (R$)";
+  input.value=asInput(q.regular-cut);evaluate();
+ }
+ $("closeDeal").onclick=()=>box.close();
+ $("maxOffer").onclick=()=>useFinal(q.limit);
+ $("resetOffer").onclick=()=>useFinal(0);
+ mode.onchange=()=>{
+  $("offerCaption").textContent=({money:"Desconto (R$)",final:"Preço final da equipe (R$)"})[mode.value];
+  input.value=mode.value==="final"?asInput(q.regular-chosen):asInput(chosen);
+  evaluate();input.focus();input.select();
+ };
+ input.oninput=evaluate;input.onfocus=()=>input.select();
+ $("negotiate").onsubmit=e=>{
+  e.preventDefault();if(!evaluate())return;
+  if(row){
+   if(s.who!==row.who){drafts.set(s.who,s);s=drafts.get(row.who)||{...sample(false),who:row.who}}checkpoint();
+   s=cp(row.s);s.reissue=row.p.number;
+  }else checkpoint();
+  s.discount=chosen;
+  box.close();
+  if(row){go("calc");if(matchMedia("(max-width:870px)").matches)jumpTo("summary")}else recalc();
+  flash(chosen?"Equipe à vista ou no Pix · "+real(q.regular-chosen):"Condições sem desconto restauradas.");
+ };
+ evaluate();box.showModal();input.focus();input.select();
+}
+
+
+const hospitalShort={SR:"Santa Rita",OC:"Oswaldo Cruz",SL:"Sírio-Libanês"};
+function findHospitalPacks(){
+ const groups=Object.entries(refs).map(([type,a])=>{
+  const indexes=a.map((row,i)=>row[2].split(" ").some(hasLine)?i:-1).filter(i=>i!==-1);
+  return {type,indexes}
+ });
+ const all=[];
+ for(let j=0;groups.some(g=>g.indexes.length>j);j++)for(let g of groups)if(g.indexes.length>j)all.push([g.type,g.indexes[j]]);
+ return all;
+}
+function suggestedHospital(){
+ const all=findHospitalPacks();
+ if(!s.lines.length)return '<p class="hintHelp">Os pacotes aparecem aqui quando você escolhe o procedimento.</p>';
+ const row=([code,i])=>{
+  const [title,price]=refs[code][i];
+  return `<button class="package" type="button" data-package="${code}-${i}"><span><b>${hospitalShort[code]}</b><small>${esc(title)}</small></span><span class="num">${real(cents(price))}<span aria-hidden="true">＋</span></span></button>`;
+ };
+ if(!all.length)return '<p class="hintHelp">Sem correspondência direta na tabela. Escolha outra opção abaixo.</p>';
+ return `<p class="hintHelp">Escolha uma estimativa. Confira o tempo de sala e a acomodação.</p>
+ <div class="packsQuick">${all.slice(0,4).map(row).join("")}</div>
+ ${all.length>4?`<details class="otherPacks"><summary>Ver mais ${all.length-4} opções</summary><div class="packsQuick">${all.slice(4).map(row).join("")}</div></details>`:""}`;
+}
+function drawHospital(expand=false){
+ const h=s.h,type=h.type,a=refs[type],calc=hospital(h,s.lines);
+ const indexes=a?a.map((e,i)=>i).filter(i=>!h.packs.includes(i)):[];
+ const matches=i=>s.lines.some(l=>a[i][2].split(" ").includes(l.id));
+ const choices=xs=>xs.map(i=>opt(i,a[i][0]+" • "+real(cents(a[i][h.special?3:1])),false)).join("");
+ const find=indexes.filter(matches),others=indexes.filter(i=>!matches(i));
+ const canAdd=a&&indexes.length&&h.packs.length<(type==="SR"?3:type==="SL"?1:a.length);
+ const regular=a?hospital({...h,manual:""},s.lines):null;
+ const chosen=type!=="Q";
+ const active=chosen&&(h.packs.length||type==="N"||type==="M");
+ const custom=type==="M"||!!h.manual;
+ const rows=regular?.items?.length?regular.items.map(item=>`<div class="selectedPack"><div class="grow"><b>${hospitalShort[type]}</b><small>${esc(item.label)}${h.packs.length>1?" · "+item.perc+"% de "+real(item.value):""}</small></div><strong class="num">${real(item.cost)}</strong><button class="remove" data-hdel="${item.i}" aria-label="Retirar ${esc(item.label)}">✕</button></div>`).join(""):"";
+ const manual=`<label>${type==="M"?"Valor total do hospital (R$)":"Cotação do hospital para o conjunto (R$)"}<input type="text" inputmode="decimal" autocomplete="off" id="manual" value="${esc(h.manual)}" placeholder="0,00" maxlength="13"></label>`;
+ $("hospitalBox").innerHTML=`<div class="row between stepTitle">${headline("2","Hospital")}${chosen?'<button id="changeHospital" class="flat">Trocar</button>':""}</div>
+ ${!chosen?suggestedHospital():""}
+ ${type==="N"?'<p class="note">Sem despesa hospitalar nesta proposta.</p>':""}
+ ${type==="M"?`<div class="grid2"><label>Nome do hospital<input id="institution" maxlength="74" autocomplete="off" value="${esc(h.institution)}" placeholder="Instituição"></label>${manual}</div>`:""}
+ ${rows?`<div class="selectedPacks" id="selectedPacks" ${custom?"hidden":""}>${rows}</div>`:""}
+ ${type==="OC"?chk("special","Tarifa especial para sábado, domingo, segunda, feriado ou ponte",h.special):""}
+ ${!chosen?`<div class="row wrap hospitalOptions"><button id="allHosp" class="soft">Todos os pacotes</button><button id="manualHosp">Cotação manual</button><button id="noHosp">Sem hospital</button></div>`:""}
+ <div id="allOptions" class="stack" ${expand||chosen&&a&&!active&&!custom?"":"hidden"}>
+ <label>Hospital<select id="hosp">${["Q","SR","OC","SL","M","N"].map(t=>opt(t,hospNames[t],type===t)).join("")}</select></label>
+ ${canAdd?`<label>${h.packs.length?"Adicionar pacote associado":"Escolher pacote"}
+ <select id="packs">${opt("","Selecione na tabela do hospital",true)}
+ ${find.length?`<optgroup label="Para conferir">${choices(find)}</optgroup>`:""}
+ ${others.length?`<optgroup label="Outros pacotes">${choices(others)}</optgroup>`:""}</select></label>`:""}
+ ${type==="SR"?'<small>Adicione por ordem de porte, do maior para o menor. O Santa Rita usa 100%, 50% e 40%.</small>':type==="OC"?'<small>O pacote mais caro entra por inteiro. Os demais entram pela metade.</small>':""}</div>
+ ${a?`<div class="row wrap hospitalOptions">
+ ${canAdd&&active?'<button id="morePacks" class="soft">＋ Associar pacote</button>':""}
+ <button id="editManual" class="flat">${custom?"Voltar à tabela":"Usar cotação do hospital"}</button></div>
+ <div id="replacePrice" ${custom?"":"hidden"}>${manual}<small>Substitui a estimativa completa. Apague o valor para restaurar a tabela.</small></div>`:""}
+ <div id="estValue" class="hintHelp"></div>
+ <div id="hAgree" class="caution" hidden>${chk("agree","Conferi a estimativa, a acomodação e os procedimentos cobertos.",h.agree)}</div>
+ ${chosen&&type!=="N"?`<details class="sourceInfo"><summary>${type==="OC"?"Tabela 2026 · validade até 31/12/2026":type==="SR"?"Tabela 2026 · validade até 01/04/2027":"O que conferir na cotação"}</summary><small>${esc(sources[type])}</small></details>`:""}`;
+ const select=(next,packs=[])=>{checkpoint();s.h=hospitalState(next,packs);drawHospital();if(next==="M")$("institution").focus()};
+ const clean=()=>{h.agree=false;h.manual="";drawHospital()};
+ $("hosp").onchange=e=>select(e.target.value);
+ $("hospitalBox").querySelectorAll("[data-package]").forEach(b=>b.onclick=()=>{
+  const [code,i]=b.dataset.package.split("-");select(code,[+i])
+ });
+ if($("allHosp"))$("allHosp").onclick=()=>{$("allOptions").hidden=!$("allOptions").hidden;if(!$("allOptions").hidden)$("hosp").focus()};
+ if($("changeHospital"))$("changeHospital").onclick=()=>select("Q");
+ if($("manualHosp"))$("manualHosp").onclick=()=>select("M");
+ if($("noHosp"))$("noHosp").onclick=()=>select("N");
+ if($("morePacks"))$("morePacks").onclick=()=>{
+  $("allOptions").hidden=!$("allOptions").hidden;
+  if(!$("allOptions").hidden)$("packs").focus()
+ };
+ if($("editManual"))$("editManual").onclick=()=>{
+  if(h.manual){checkpoint();clean();return}
+  $("replacePrice").hidden=!$("replacePrice").hidden;
+  if(!$("replacePrice").hidden)$("manual").focus();
+ };
+ if($("special"))$("special").onchange=e=>{checkpoint();h.special=e.target.checked;clean()};
+ if($("packs"))$("packs").onchange=e=>{if(e.target.value!==""){checkpoint();h.packs.push(+e.target.value);clean()}};
+ document.querySelectorAll("[data-hdel]").forEach(b=>b.onclick=()=>{checkpoint();h.packs=h.packs.filter(i=>i!==+b.dataset.hdel);clean()});
+ for(let k of ["manual","institution"])if($(k)){
+  $(k).onfocus=()=>{checkpoint();$(k).select()};
+  $(k).oninput=e=>{h[k]=e.target.value;h.agree=$("agree").checked=false;recalc()};
+ }
+ $("agree").onchange=e=>{h.agree=e.target.checked;recalc()};recalc();
+}
+function nextTask(q){
+ if(!q.rows.length)return ["Escolher procedimento","search"];
+ if(q.errors.some(v=>v.includes("inválido")))return ["Corrigir honorários",document.querySelector(".costs .invalid")?.id||"choices"];
+ if(q.errors.some(v=>v.includes("Desconto fora")))return ["Rever desconto","negotiateOffer"];
+ if(q.match)return ["Ver combinação da tabela","combine"];
+ if(q.errors.some(v=>v.includes("sobrepostos")))return ["Rever procedimentos","choices"];
+ if(q.needReview&&!s.checked)return ["Revisar equipe","checked"];
+ if(q.h.warn){
+  if(s.h.type==="M")return ["Completar cotação",s.h.institution.trim()?"manual":"institution"];
+  if(s.h.manual)return ["Corrigir a cotação","manual"];
+  return [s.h.type==="Q"?"Escolher hospital":"Escolher pacote",s.h.type==="Q"?"hospitalBox":"packs"];
+ }
+ if(q.h.conditional&&!s.h.agree)return ["Conferir hospital","agree"];
+ if(q.errors.some(v=>v.includes("Sinal e pagamento")))return ["Rever o sinal","signalWarn"];
+ if(q.errors.some(v=>v.includes("validade")))return ["Corrigir validade","days"];
+ if(q.errors.length)return ["Conferir orçamento","choices"];
+ return ["Ver orçamento","preview"];
+}
+function jumpTo(key){
+ const target=$(key);if(!target)return;
+ const panel=target.closest("details");if(panel)panel.open=true;
+ if(key==="packs")$("allOptions").hidden=false;
+ target.scrollIntoView({block:"center",behavior:"instant"});
+ if(target.matches("button,input,select,textarea"))target.focus({preventScroll:true});
+ else {target.tabIndex=-1;target.focus({preventScroll:true})}
+}
+function recalc(){
+ const q=quote(s);syncSetup(q);
+ q.rows.forEach((r,i)=>{$("v-"+i).textContent=real(r.value);if($("fees-"+i))$("fees-"+i).innerHTML=feeEnd(r)});
+ const h=s.h;
+ if($("selectedPacks"))$("selectedPacks").hidden=!!h.manual;
+ if($("editManual"))$("editManual").textContent=h.manual?"Voltar à tabela":"Usar cotação do hospital";
+ if($("special"))$("special").disabled=!!h.manual;
+ if($("morePacks"))$("morePacks").hidden=!!h.manual;
+ $("estValue").hidden=h.type==="Q"||h.type==="N"||!h.manual&&h.packs.length===1;
+ $("estValue").textContent=q.h.warn||((h.manual?"Cotação do hospital":"Total do hospital")+" · "+real(q.h.value));
+ $("hAgree").hidden=!q.h.conditional;
+ $("depositHint").textContent=q.deposit?"O sinal integra o total. A LIV combina com o paciente a distribuição no Pix. "+(q.upfront?"No cartão, o acréscimo incide só sobre o saldo de "+real(q.regular-q.upfront)+".":"O cálculo do cartão considera o valor integral."):"Cartão calculado sobre o total da equipe.";
+ const hide=!q.rows.length||q.errors.some(m=>m.includes("inválido"));
+ const money=n=>hide||n===null?"A definir":real(n);
+ const ledger=(l,v,txt="")=>`<div class="row between ledger"><div>${l}${txt?`<small>${txt}</small>`:""}</div><span class="num">${v}</span></div>`;
+ const delta=q.regular-sum(q.rows.map(r=>r.base*(r.qty||1)));
+ const pending=q.errors.length>0;
+ const opened=!!$("publicBreakdown")?.open,cardOpened=!!$("cardInfo")?.open;
+ const [action,destination]=nextTask(q);
+ const warning=q.errors.filter(m=>!(q.match&&m.includes("Revise os")))[0];
+ const ready=!pending;
+ const secondary=hide?"":`<details class="cardInfo" id="cardInfo" ${cardOpened?"open":""}><summary><span>${q.upfront?"Sinal + cartão em 12×":"Cartão em 12×"}</span><b>${money(q.card)}</b></summary>
+ ${q.upfront?ledger("Sinal por Pix",money(q.upfront)):""}
+ ${ledger(q.upfront?"Saldo no cartão":"Equipe no cartão",money(q.cardBalance),split(q.cardBalance,12))}
+ ${q.h.type!=="N"?ledger("Com hospital",money(q.totalCard)):""}</details>
+ <p class="economy">O Pix antecipado fica <b>${money(q.card-q.cash)} mais barato</b>.</p>
+ ${feeBlock(patientItems(q),q.cash,true,q.discount)}`;
+ $("summary").innerHTML=`<section class="side">
+ <div class="sidehero pixInternal"><div class="eyebrow">Equipe · Pix antecipado sem juros</div>
+ ${hide?`<h2>${!q.rows.length?"Até 12 vezes":"Revise os valores"}</h2>`:pixDisplay(q.cash,s.n)}
+ <p>${hide?"O valor das parcelas aparece aqui.":"Pagamento completo antes da cirurgia."}</p></div>
+ <div class="sidebody">
+ ${q.discount?ledger("Equipe antes do desconto",money(q.regular))+ledger("Desconto negociado","− "+money(q.discount)):""}
+ ${ledger("Equipe à vista ou no Pix",money(q.cash),delta&&!hide?"Ajustes de "+(delta>0?"+ ":"− ")+real(Math.abs(delta)):"")}
+ ${ledger(hospitalShort[h.type]||esc(h.institution||"Hospital"),q.h.value===null?"A definir":real(q.h.value),h.type==="N"?"Sem hospital":q.h.value!==null?"Pagamento direto ao hospital":"")}
+ <div class="row between ledger summary-total lightTotal"><span>${h.type==="N"?"Total no Pix":"Total estimado no Pix"}</span><b id="total">${money(q.total)}</b></div>
+ ${!hide&&q.limit?`<button class="offerLink${q.discount?' applied':''}" id="negotiateOffer">${q.discount?"Editar desconto":"Negociar à vista ou no Pix"} ${arrow}</button>`:!hide?'<small class="noMargin">Os itens de preço fechado não têm margem de negociação na tabela.</small>':""}
+ ${secondary}
+ <div class="actions">
+ ${pending?`<div class="nextStep" role="status">${!q.rows.length?"Comece pelo procedimento.":h.type==="Q"&&destination==="hospitalBox"?"Escolha o pacote, informe uma cotação ou marque sem hospital.":esc(warning)}</div><button id="resolve" class="primary">${action} ${arrow}</button>`:""}
+ <button class="primary" id="preview" ${pending?"hidden disabled":""}>Ver orçamento <span>· 2 páginas</span> ${arrow}</button>
+ <button class="soft" id="send" ${pending?"hidden disabled":""}>Preparar WhatsApp</button></div>
+ </div></section><div class="substatus">Revise os valores e confirme o envio no WhatsApp.</div>`;
+ if(opened&&$("publicBreakdown"))$("publicBreakdown").open=true;
+ if($("resolve"))$("resolve").onclick=()=>jumpTo(destination);
+ if($("negotiateOffer"))$("negotiateOffer").onclick=()=>editOffer();
+ $("preview").onclick=()=>preview();$("send").onclick=()=>prepareQuote();
+ $("quick").innerHTML=`<button id="viewTotal">${hide?"Resumo":s.n>1&&q.cash%s.n===0?split(q.cash,s.n):real(q.cash)} <span>↑</span></button><button id="moveNext">${action} ${arrow}</button>`;
+ $("viewTotal").onclick=()=>jumpTo("summary");
+ $("moveNext").onclick=()=>ready?preview():jumpTo(destination);
+}
+
+
+function openConference(r){
+ const p=r.p,a=r.interest;
+ if(!a||r.review||r.accepted||r.replaced||p.until<today()){flash("Confira a versão vigente em Registros.");return}
+ const d=$("dialog");
+ const dates=a.dates.filter(date=>validFuture(date));
+ const selected=a.method==="decidir"?"":a.method;
+ const fields=Object.entries(ruleLabels).map(([key,label])=>`<label>${label}<textarea name="${key}" ${key==="signal"?"readonly":""} maxlength="220" rows="2" required>${esc(p.terms[key])}</textarea></label>`).join("");
+ d.innerHTML=`<form class="dialogcontent reviewForm" id="conference">
+ <header><div><div class="eyebrow">Conferência da LIV · ${esc(p.number)}</div><h2>Proposta final de ${esc(p.person)}</h2></div>
+ <button class="flat" type="button" data-close aria-label="Fechar">✕</button></header>
+ <p>${p.titles.map(esc).join(" · ")}<small>Honorários para aceite até ${br(p.until)}. ${p.none?"":esc(p.hospital)+" · estimativa de "+real(p.amount)+"."}</small></p>
+ <div class="note"><b>Preferências do paciente</b><br>${paymentLabel(p,a.method)} · ${a.dates.map(br).join(" ou ")||"Sem data sugerida"}. ${a.protection?"Solicitou cotação da ANADEM.":""}</div>
+ <div class="stack short"><label>Data prevista para a cirurgia<input type="date" name="date" required min="${plusDays(today(),1)}" max="9998-12-31"></label>
+ ${dates.length?`<div class="row wrap dateOptions">${dates.map(dt=>`<button type="button" data-choice="${dt}">${br(dt)}</button>`).join("")}</div>`:""}
+ <label>Pagamento combinado com a equipe<select name="pay" required>${opt("","Selecione a forma de pagamento",!selected)}${["pix","vista","card"].map(k=>opt(k,paymentLabel(p,k)+" · "+real(k==="card"?p.card:p.cash),selected===k)).join("")}</select></label>
+ <small id="agreed"></small></div>
+ <div class="stack short"><h3>Condições para esta versão</h3><small>Confira os quatro itens com o paciente. Eles constarão na segunda página e na tela de aceite.</small>${fields}</div>
+ <label class="check"><input type="checkbox" name="checked" required>Conferi com o paciente a modalidade, a data, a validade dos valores e as condições acima${p.none?"":" e revisei o orçamento do hospital"}. O valor da equipe permanece o mesmo.</label>
+ <small>Para alterar procedimentos, cuidados ou preços, prepare uma nova versão. A confirmação libera o aceite no link da proposta.</small>
+ <div role="alert" class="caution" hidden id="errReply"></div>
+ <button class="primary" type="submit">Liberar aceite do paciente ${arrow}</button></form>`;
+ const form=$("conference");
+ form.querySelectorAll("[data-choice]").forEach(btn=>btn.onclick=()=>{form.elements.date.value=btn.dataset.choice;updateHint()});
+ function updateHint(){
+  const method=form.elements.pay.value,date=form.elements.date.value;
+  $("agreed").textContent=(method==="pix"?split(p.cash,p.n)+" antes da cirurgia. ":method==="card"?cardInfo(p)+" ":"")+(date>p.until?"A data sugerida é posterior à validade para aceite. Confira a vigência da cotação. ":"")+((r.s.h.type==="OC"&&date>"2026-12-31"||r.s.h.type==="SR"&&date>"2027-04-01")?"Reconfirme a tabela hospitalar para essa data.":"");
+ }
+ form.elements.pay.onchange=form.elements.date.oninput=updateHint;updateHint();
+ dialogEvents(f=>{
+  const v={version:p.number,method:f.get("pay"),date:f.get("date"),on:today(),terms:Object.fromEntries(Object.keys(ruleLabels).map(k=>[k,f.get(k).trim()]))};
+  if(r.replaced||r.review||r.accepted||!r.interest||!f.has("checked"))return "Confira o registro atual.";
+  const err=validateReview(p,v);if(err)return err;
+  team({action:"conferir",id:r.id,rev:r.rev,info:v,confirmed:true},sentBox);return true;
+ });
+}
+
+let selected=null,db=null,busy=false;
+function team(req,onOk){
+ if(busy)return;
+ busy=true;$("message").hidden=false;clearTimeout(notice);$("message").textContent="Conferindo os dados…";
+ const finish=()=>{busy=false;$("message").hidden=true};
+ function error(t){
+  finish();const located=$("dialog").open?$("dialog").querySelector("#errReply"):null;
+  if(located){located.hidden=false;located.textContent=t}else flash(t);
+ }
+ google.script.run.withFailureHandler(()=>error("Não foi possível confirmar. Reabra o histórico antes de repetir.")).withSuccessHandler(r=>{
+  if(!r?.ok)return error(r?.message||"Atualize o histórico e confira o acesso.");
+  finish();onOk(r);
+ }).equipeOrcamentoLiv(req);
+}
+function reloadLiv(view="log",note=""){
+ team({action:"listar"},r=>{
+  $("dialog").close();db=r;records=r.records;go(view);
+  if(note)flash(note);
+ });
+}
+function choose(v,row=null){
+ if(!v||v.blocked){flash("Confira o vínculo e as preferências antes de continuar.");return}
+ selected=v;people[0]=v.person;historyEdits.clear();drafts.clear();
+ s=row?cp(row.s):sample(false);s.who=0;go("calc");
+}
+function go(view){
+ page=view;$("app").hidden=false;$("patient").hidden=true;$("patient").replaceChildren();document.body.classList.remove("viewPatient");
+ $("bar").innerHTML=`<div class="shell nav row">${logo}<nav aria-label="Área da equipe">${[["patients","Consultas"],["calc","Calculadora"],["log","Registros"],["range","Bruna · Valores"]].map(([v,t])=>`<button data-view="${v}" class="${v===view?"active":""}">${t}</button>`).join("")}</nav><div class="status">${db?.active?"LIV · Restrito":"Emissão inativa"}</div></div>`;
+ $("bar").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  const to=b.dataset.view;
+  if(["patients","log"].includes(to))return reloadLiv(to);
+  go(to==="calc"&&!selected?"patients":to);
+ });
+ if(view==="calc")drawCalc();else if(view==="log")showHistory();else if(view==="range")showPrices();else showVisits();
+ window.scrollTo(0,0);
+}
+function showVisits(){
+ $("main").innerHTML=`<div class="intro"><h1>Planejamento cirúrgico</h1><p>Consulta realizada com a Dra. Amanda</p></div>
+ <section class="card stack"><label>Buscar paciente, data ou final do telefone<input type="search" id="find" placeholder="Nome ou quatro últimos dígitos" autocomplete="off"></label>
+ <div id="visits" class="stack short"></div>
+ <small>Se a consulta não aparecer, confira nome, data realizada, telefone e oportunidade na LEADS. Cadastros divergentes ou com mais de uma oportunidade precisam de revisão.</small></section>`;
+ function listVisits(){
+  const term=simplify($("find").value);
+  $("visits").innerHTML=db.visits.map((v,i)=>({v,i})).reverse().filter(({v})=>simplify(v.display).includes(term)).map(({v,i})=>`<button class="visitCard row between" data-v="${i}" ${v.blocked?"disabled":""}><span>${esc(v.display)}<small>${v.blocked?"Verificar restrição de contato":v.manual?"Confirmar vínculo pelo telefone e nome":"Oportunidade vinculada"}</small></span>${arrow}</button>`).join("")||'<p class="note">Nenhuma consulta elegível para esta busca.</p>';
+  $("visits").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>choose(db.visits[b.dataset.v]));
+ }
+ $("find").oninput=listVisits;listVisits();
+}
+function preview(row=null){
+ const p=row?row.p:publicQuote(s,quote(s),"Prévia");returnTo=page;
+ $("app").hidden=true;$("patient").hidden=false;document.body.classList.add("viewPatient");
+ renderPatient(p,{back:()=>go(returnTo),flow:row||{}});
+ for(const id of ["planTop","plan","question","accept","goFinal"])if($(id))$(id).hidden=true;
+ window.scrollTo(0,0);
+}
+function prepareQuote(){
+ if(!db.active)return flash("A emissão ainda não está ativa.");
+ const q=quote(s);if(q.errors.length)return;
+ const versions=records.filter(r=>r.cid===selected.cid);
+ const current=versions.find(r=>r.sent&&!r.replaced),last=versions.find(r=>r.latest);
+ const d=$("dialog");
+ d.innerHTML=`<form class="dialogcontent" id="issue"><header><h2>Confira antes de enviar</h2><button type="button" class="flat" data-close>✕</button></header>
+ <div><b>${esc(selected.display)}</b><p>${q.rows.map(r=>esc(titleOf(r))).join(" + ")}</p></div>
+ <div class="note">Equipe à vista ou Pix · <b>${real(q.cash)}</b><br>Pix antecipado · ${split(q.cash,s.n)}<br>Com cartão · ${real(q.card)}<br>Hospital à parte · ${real(q.h.value)}</div>
+ ${selected.manual?'<div class="caution">A consulta ainda não tem ID de oportunidade. Confira na LEADS se nome, número, atendimento e oportunidade correspondem à mesma pessoa.</div>':""}
+ ${current?'<small>O link anterior continuará ativo até você registrar o novo envio. Os aceites não são transferidos.</small>':""}
+ <label class="check"><input type="checkbox" required>Conferi a identidade, a avaliação da Dra. Amanda, o pedido do paciente e as condições, inclusive a estimativa do hospital.</label>
+ <div class="caution" hidden id="errReply"></div><button class="primary" type="submit">Preparar link pessoal ${arrow}</button></form>`;
+ dialogEvents(()=>{
+  team({action:"preparar",s:cp(s),cash:q.cash,card:q.card,hospital:q.h.value,confirmed:true,cid:selected.cid,proof:selected.proof,last:last?.id||"",previousRev:current?.rev||0},sentBox);
+  return true;
+ });
+}
+function sentBox(o){
+ const d=$("dialog");d.close();const url="https://wa.me/"+o.phone+"?text="+encodeURIComponent(o.body);
+ d.innerHTML=`<form class="dialogcontent stack" id="sent"><header><h2>Enviar pelo WhatsApp</h2><button type="button" class="flat" data-close>✕</button></header>
+ <b>${esc(o.version)} · final ${esc(o.phone.slice(-4))}</b>
+ <textarea readonly rows="7" aria-label="Mensagem para o WhatsApp">${esc(o.body)}</textarea>
+ <a href="${esc(url)}" rel="noopener noreferrer" target="_blank" class="wa">Abrir WhatsApp ${arrow}</a>
+ ${o.prepared?'<p>Depois de enviar na conversa correta, volte aqui para liberar o acesso.</p><label class="check"><input type="checkbox" required>Conferi o destinatário e enviei a mensagem pelo WhatsApp.</label><button type="submit" class="primary">Registrar envio e liberar link</button>':'<p>Este link já está liberado. O paciente poderá conferir a versão atual.</p><button class="soft" type="submit">Voltar aos registros</button>'}
+ <div hidden class="caution" id="errReply"></div></form>`;
+ d.oncancel=()=>{d.oncancel=null;reloadLiv()};
+ dialogEvents(()=>{
+  if(!o.prepared){reloadLiv();return true}
+  team({action:"enviado",id:o.id,rev:o.rev,confirmed:true},r=>reloadLiv("log",r.warning||"Envio registrado. O link está liberado."));return true;
+ });
+ d.querySelector("[data-close]").onclick=()=>reloadLiv();
+}
+function showHistory(){
+ const card=(r,i)=>{
+  const v=db.visits.find(x=>x.cid===r.cid),editable=v&&!v.blocked&&!r.decision&&!r.accepted&&!r.revoked&&!r.replaced;
+  const b=(act,t,style="")=>`<button data-rec="${i}" data-op="${act}" class="${style}">${t}</button>`;
+  const reason=r.decision&&motivos[r.decision.reason];
+  const due=r.next&&r.next<=db.day&&!r.replaced&&!r.revoked&&!r.accepted;
+  return `<article class="card stack"><div class="row between wrap"><div><div class="eyebrow">${esc(r.p.number)} · ${esc(r.at)}</div><h2>${esc(v?.display||r.p.person)}</h2></div><b>${r.replaced?"Substituído":esc(r.event)}</b></div>
+   <div>${r.p.titles.map(esc).join(" + ")}</div>
+   <div class="grid3"><div><small>Equipe à vista ou no Pix</small><b>${real(r.p.cash)}</b></div><div><small>Equipe com cartão</small><b>${real(r.p.card)}</b></div><div><small>Hospital à parte</small><b>${real(r.p.amount)}</b></div></div>
+   ${r.p.discount?`<small>Desconto negociado · ${real(r.p.discount)}</small>`:""}
+   ${r.interest?`<p>${paymentLabel(r.p,r.interest.method)} · ${r.interest.dates.map(br).join(" ou ")||"A combinar"} ${r.interest.protection?"· Pediu cotação da ANADEM":""}</p>`:""}
+   ${r.topics.length?`<div class="caution">Pedido de contato · ${r.topics.map(t=>esc(t)+(amandaTopics.includes(t)?" (Dra. Amanda)":" (equipe)")).join(" · ")}</div>`:""}
+   ${r.accepted?`<div class="note">Aceite registrado em ${esc(r.accepted.at)} · ${real(r.accepted.amount)}. Confira o sinal e a reserva separadamente.</div>`:""}
+   ${reason?`<div>Motivo · ${esc(reason)}${!r.next?" · Sem retomada desta proposta.":""}</div>`:""}
+   ${r.next&&!r.replaced?`<small>${due?"Revisar a conversa":"Revisão a partir de"} · ${br(r.next)} · conferir permissão de contato e respostas antes de agir</small>`:""}
+   <div class="row wrap">${b("see","Ver orçamento")}
+   ${editable&&r.active&&r.interest&&!r.review?b("review","Conferir e liberar aceite","primary"):""}
+   ${editable&&(r.active||!r.sent)?b("link",r.sent?"Reabrir mensagem":"Continuar envio","soft"):""}
+   ${editable&&r.active&&r.latest?b("edit","Nova versão")+(quote(r.s).limit?b("deal","Negociar"):""):""}
+   ${!r.replaced&&r.sent&&v?b("sync","Sincronizar data","flat"):""}
+   ${!r.replaced&&!r.accepted&&!r.decision&&!r.revoked?b("revoke","Invalidar link","flat"):""}</div></article>`;
+ };
+ $("main").innerHTML=`<div class="intro row between"><h1>Orçamentos</h1><button id="refresh">Atualizar</button></div><div class="stack">${records.map(card).join("")||'<div class="card">As propostas preparadas e as respostas aparecerão aqui.</div>'}</div>`;
+ $("refresh").onclick=()=>reloadLiv();
+ document.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>{
+  const r=records[+b.dataset.rec],v=db.visits.find(x=>x.cid===r.cid),args={id:r.id,rev:r.rev};
+  switch(b.dataset.op){
+   case "see":return preview(r);
+   case "link":return team({...args,action:"link"},sentBox);
+   case "review":return openConference(r);
+   case "edit":return choose(v,r);
+   case "deal":choose(v,r);return editOffer(r);
+   case "revoke":if(confirm("Invalidar o link de "+r.p.number+"? O histórico será preservado."))team({...args,action:"invalidar"},()=>reloadLiv());return;
+   case "sync":return team({...args,action:"sincronizar"},x=>reloadLiv("log",x.warning||"Data conferida em Consultas."));
+  }
+ });
+}
+// Nos pedidos privados, primeiro verificar escopo e escutar a queixa.
+// A faixa só vira rascunho depois de revisão explícita. Nunca envia WhatsApp.
+function livReferencia_(text,context,catalog,refs,day){
+ const t=String(text||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+ const problem=why=>({hold:why});
+ const intro="Posso ajudar com uma referência para você se planejar. O que mais incomoda você nessa região?";
+ if(!/\b(precos?|valores?|valor|faixa|cust[ao]|media|quanto (fica|sai|seria|e|cobram)|estimativa)\b/.test(t))return problem("Aguarde um pedido de valor da cirurgia.");
+ if(/\+|\b(revis\w*|secundari\w*|menor|crianca|adolescente|anos|urg\w*|complic\w*|sang\w*|febre|dor|pos\s*-?\s*op\w*|refaz\w*|refiz|retocar|retoque|corrigir|associ\w*|combin\w*|ja operei|operei|ja fiz|outro medico|reparador\w*|gravida|trombose|diabetes|nao quero|nao mande|nao envie|nao me|fornecedor|marketing|proposta comercial|anuncio|parceria|curso|orcam\w*|descont\w*|promoc\w*|convenio|consulta|avaliacao|cartao|parcela\w*|reembolso|laser|retirada|troca|explante|enxerto|gordura no gluteo|cirurgias|bariatr\w*)\b/.test(t))return problem("Confira o contexto com a equipe antes de falar em valores.");
+ const rules=[
+ [/blefaro|palpebra/,"S4 S5","cirurgia das pálpebras"],
+ [/abdominoplastia|dermolipectomia abdominal/,"S6","abdominoplastia"],
+ [/braquioplastia|lifting de braco/,"S8","braquioplastia"],
+ [/cruroplastia|lifting de coxa/,"S9","lifting de coxas"],
+ [/ginecomastia/,"S11 S12","ginecomastia"],
+ [/protese (?:de mama|mamaria)|mamoplastia de aumento|silicone (?:nas? mamas?|nos? seios?)/,"S13","prótese de mama"],
+ [/\blipo(?:aspiracao)?\b/,"S14","lipoaspiração"],
+ [/lobuloplastia/,"S16","lobuloplastia"],
+ [/mamoplastia redutora|reducao de mama|mastopexia/,"S17","cirurgia das mamas sem prótese"],
+ [/ninfoplastia/,"S19","ninfoplastia em hospital"],
+ [/otoplastia|orelha(?:s)? de abano/,"S21 S22","otoplastia"],
+ [/rinoplastia/,"S23","rinoplastia"],
+ [/mini[- ]?lifting/,"S25","minilifting facial isolado"],
+ [/cervicoplastia|lifting (?:de pescoco|cervical)/,"S26","cervicoplastia"],
+ [/lifting (?:facial|de rosto|cervicofacial)|ritidoplastia|deep plane/,"S27 S28","lifting facial"]
+ ];
+ if(/\b(papada|submentoniana|lipo cervical|inferior(?!.*superior)|tamanho|diminuir (?:a |as )?orelha|nariz torto|transconjuntival|cantopexia|ptose|lip lift|360|hd|rinosepto)\b/.test(t)&&!/superior.*inferior/.test(t))return problem("A técnica ou a área precisa de confirmação individual.");
+ let hits=rules.filter(v=>v[0].test(t));
+ if(/mini[- ]?lifting/.test(t))hits=hits.filter(v=>v[1]!=="S27 S28");
+ if(/mastopexia com protese/.test(t))hits=[...hits.filter(h=>!/^S1[37]$/.test(h[1])),[null,"S18","mastopexia com prótese"]];
+ if(hits.length!==1||/\b(e|com|mais|junto) (?!a dra|a amanda|sem protese|protese|inferior|superior|tecnologia|menos|qual|quanto|como|onde|cartao|tempo|pagamento)/.test(t))return problem("Confirme qual procedimento está em discussão. Não some faixas nem presuma a técnica.");
+ let ids=hits[0][1].split(" "),name=hits[0][2];
+ if(ids.includes("S4")&&/superior/.test(t)){ids=/inferior/.test(t)?["S4"]:["S5"];name=ids[0]==="S5"?"blefaroplastia superior":"blefaroplastia superior e inferior"}
+ if(ids.includes("S14")&&/tecnologia/.test(t)){ids=["S15"];name="lipoaspiração com tecnologia"}
+ if(ids.includes("S21")&&/local|geral/.test(t))ids=[/local/.test(t)?"S22":"S21"];
+ if(!context)return {intro,name};
+ const examples=[];
+ for(const id of ids){
+  const item=catalog.find(a=>a.id===id);
+  if(!item?.fees||!Number.isSafeInteger(item.base)||item.base<1)return problem("Verifique a tabela.");
+  for(const [key,until] of [["SR","2027-04-01"],["OC","2026-12-31"]]){
+   if(day>until)continue;
+   for(const [title,value,list] of refs[key]||[]){
+    if(!list.split(" ").includes(id)||!Number.isFinite(value)||value<=0||/lipoescultura/i.test(title))continue;
+    if(id==="S4"&&/local e sedação/.test(title))continue;
+    if(id==="S5"&&/geral/.test(title))continue;
+    examples.push({label:item.name+" · "+(key==="SR"?"Santa Rita":"Oswaldo Cruz")+" · "+title,total:item.base+Math.round(value*100)});
+   }
+  }
+ }
+ const unique=[...new Set(examples.map(x=>x.total))].sort((a,b)=>a-b);
+ if(unique.length<2)return problem("Sem duas estimativas hospitalares vigentes e compatíveis. Confira o pacote individualmente.");
+ const low=Math.floor(unique[0]/10000)*100,high=Math.ceil(unique[unique.length-1]/10000)*100;
+ const money=n=>"R$ "+n.toLocaleString("pt-BR");
+ return {intro,name,examples,low,high,reply:"Para "+name+", uma referência de planejamento fica entre "+money(low)+" e "+money(high)+", somando equipe e estimativa do hospital. O hospital cobra a parte dele diretamente.\n\nA Dra. Amanda vai entender o que mais incomoda você e avaliar quais opções podem ajudar no seu caso. A indicação e o valor individual dependem dessa avaliação. A técnica, a anestesia, os materiais e o hospital podem mudar o total, inclusive para fora dessa faixa.\n\nSe quiser, posso explicar como funciona a consulta com ela."};
+}
+
+function showPrices(){
+ $("main").innerHTML=`<div class="intro"><h1>Valores pelo WhatsApp</h1><p>Rascunho da Bruna para revisão da equipe</p></div>
+ <div class="columns"><section class="card stack">
+ <div><h2>Qual foi a pergunta?</h2><p class="sub">Use o pedido da conversa particular. Evite nomes, números de telefone e informações clínicas.</p></div>
+ <div id="cases"><button id="recentQ">Ver pedidos recentes da Bruna</button></div>
+ <textarea id="questionText" rows="4" maxlength="600" placeholder="Exemplo: quanto custa uma otoplastia?"></textarea>
+ <div class="note">Se a pessoa já explicou o incômodo, aproveite o que ela contou. Evite repetir a pergunta ou adiar a resposta só para ganhar tempo.</div>
+ <label class="check"><input id="known" type="checkbox">Conferi o contexto e o pedido de valor. A pessoa explicou o que procura ou reforçou que só precisa da referência. Não há urgência, revisão, combinação, bloqueio ou resposta anterior com faixa.</label>
+ <button id="make" class="primary">Preparar resposta para revisão</button></section>
+ <aside class="card stack" id="draft" aria-live="polite"><h2>Primeiro contato</h2><p>Ajude a pessoa a explicar o que a incomoda antes de sugerir uma faixa.</p></aside></div>`;
+ const reset=()=>{$("known").checked=false;$("draft").textContent="Confira a pergunta antes de preparar a resposta."};
+ $("questionText").oninput=reset;$("known").onchange=()=>{$("draft").replaceChildren()};
+ $("recentQ").onclick=()=>team({action:"recentes"},r=>{
+  $("cases").innerHTML=r.items.map((e,i)=>`<button data-case="${i}">${esc(e.name)} · final ${e.end}</button>`).join("")||"<small>Sem pedido elegível nas últimas 500 mensagens de até 24 horas. Confira a conversa no WhatsApp.</small>";
+  document.querySelectorAll("[data-case]").forEach(b=>b.onclick=()=>{reset();$("questionText").value=r.items[+b.dataset.case].text});
+ });
+ $("make").onclick=()=>{
+  const result=livReferencia_($("questionText").value,$("known").checked,catalog,refs,db.day);
+  const box=$("draft");
+  if(result.hold){box.innerHTML=`<h2>Conferir com a equipe</h2><p>${esc(result.hold)}</p>`;return}
+  const msg=result.reply||result.intro;
+  box.innerHTML=`<h2>${result.reply?"Referência para revisar":"Antes de falar de preço"}</h2>
+  <textarea rows="${result.reply?13:5}" id="answer">${esc(msg)}</textarea>
+  ${result.reply?`<details><summary>Como calculamos</summary><small>Equipe à vista e pacotes vigentes. Extremos arredondados para fora a cada R$ 100. Confira a técnica e as inclusões.</small>${result.examples.map(e=>`<p class="sub">${esc(e.label)} · ${real(e.total)}</p>`).join("")}</details><label class="check"><input type="checkbox" id="approved">Revisei a composição e a mensagem para esta conversa individual.</label>`:""}
+  <button id="copy" ${result.reply?"disabled":""}>Copiar para o WhatsApp</button><small>Nenhuma mensagem será enviada automaticamente.</small>`;
+  if($("approved")){
+   $("approved").onchange=()=>{$("copy").disabled=!$("approved").checked};
+   $("answer").oninput=()=>{$("approved").checked=false;$("copy").disabled=true};
+  }
+  $("copy").onclick=async()=>{const box=$("answer");box.select();try{await navigator.clipboard.writeText(box.value);flash("Texto copiado. Confira o destinatário no WhatsApp.")}catch(e){flash(document.execCommand("copy")?"Texto copiado.":"Use o comando Copiar no texto selecionado.")}};
+ };
+}
+reloadLiv("patients");

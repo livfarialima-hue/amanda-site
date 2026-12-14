@@ -247,6 +247,15 @@ function adicionarMarcosCirurgiaOrcamento_(entrada) {
     }
   }
   if (quote && !surgery && !/fechado|nao fechou|encerrado|desist/.test(outcome)) {
+    const plan = entrada.planoLiv;
+    if (entrada.bloqueioLiv || plan && plan.stop) return;
+    if (plan && plan.when) {
+      const preferred = new Date(plan.when + "T10:00:00-03:00");
+      if (preferred.getTime() > quote.getTime()) {
+        add("quote", preferred, 0, "Orçamento — contato solicitado", saudacao + " Combinamos conversar de novo sobre o planejamento. É um bom momento para você?", 3);
+      }
+      return;
+    }
     add("quote", quote, 3, "Retomada do orçamento — D+3", saudacao + " Ficou alguma dúvida sobre o orçamento que a equipe enviou? Se algum ponto precisar de esclarecimento, podemos ajudar com calma.", 2);
     if (/avali|pens|decid|orcament/.test(normalizarTextoRetomadas_(entrada.proximaAcao))) {
       add("quote", quote, 10, "Retomada do orçamento — D+10", saudacao + " Se ainda fizer sentido conversar sobre o planejamento, a equipe está à disposição para esclarecer dúvidas. Fique à vontade para retomar quando for um bom momento para você.", 3);

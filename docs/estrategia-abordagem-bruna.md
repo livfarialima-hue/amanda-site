@@ -1,5 +1,9 @@
 # Diretrizes ativas da Bruna — atendimento e conversão no WhatsApp
 
+## Referência particular de valores pela Bruna · candidato de 14/12/2026
+
+Decisão de Daniel para o próximo fluxo. Nenhuma faixa nova em campanhas, site ou saída automática. No WhatsApp individual, só elaborar uma referência a pedido. Se faltar contexto, fazer uma pergunta breve sobre o incômodo. Se a pessoa já contou ou reiterou a pergunta, evitar nova barreira. A equipe lê a conversa e confere o rascunho, o procedimento e os exemplos de hospital antes de responder. A consulta com a Dra. Amanda define quais opções fazem sentido para a queixa. Nunca indicar técnica pelo chat ou prometer resultado. A regra numérica antiga do bot em produção depende de outra publicação, mantida em espera.
+
 ## Abertura sem profissional identificado — publicada em 13/11/2026
 
 A entrada foi persistida sem profissional e a avaliação semântica terminou, mas a abertura não foi enviada e seguiu para revisão humana. O recibo operacional confirma esse caminho; a decisão bruta original não está disponível. A reprodução sintética demonstra que uma saudação segura aprovada sem o código exato de esclarecimento ficava bloqueada.

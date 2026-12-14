@@ -1,5 +1,11 @@
 # Norte estratégico de aquisição e conversão
 
+## Referência particular de valores pela Bruna · candidato de 14/12/2026
+
+Decisão de Daniel para o próximo fluxo. Nenhuma faixa nova em campanhas, site ou saída automática. No WhatsApp individual, só elaborar uma referência a pedido. Se faltar contexto, fazer uma pergunta breve sobre o incômodo. Se a pessoa já contou ou reiterou a pergunta, evitar nova barreira. A equipe lê a conversa e confere o rascunho, o procedimento e os exemplos de hospital antes de responder. A consulta com a Dra. Amanda define quais opções fazem sentido para a queixa. Nunca indicar técnica pelo chat ou prometer resultado. A regra numérica antiga do bot em produção depende de outra publicação, mantida em espera.
+
+A referência considera equipe sem desconto e estimativas hospitalares compatíveis, arredondadas para fora a cada R$ 100. Não é cotação individual. O hospital recebe a parte dele diretamente. Em caso de revisão, combinação, menor de idade, sintomas, ambiguidade, pedido de negociação ou referências insuficientes, reter valores para análise individual. Sem atraso artificial, escassez ou pressão. A hipótese é reduzir abandonos após a pergunta de preço. Após 30 dias de uso, comparar pedidos com continuidade e consultas realizadas por oportunidade, separando procedimentos e origens. Rever a abordagem se aumentarem dúvidas, recusas de contato ou divergências de preço. Suspender no primeiro valor sem suporte.
+
 ## Primeira etapa de conversão da Amanda · 13/12/2026
 
 O link da conta “Resultados de Cirurgias” passou a “Áreas de atuação” e leva a /procedimentos/. Ativo e em análise no Google na conferência. Na campanha S_BR_SP_BLEFAROPLASTIA, “Custos da blefaroplastia” ficou elegível e o segundo link de preço foi pausado. Os dois destinos retornaram HTTP 200. Orçamento de R$ 23 por dia da campanha, lances e anúncios responsivos preservados. As demais propostas ficaram para a segunda rodada.
