@@ -169,3 +169,16 @@ test("total com hospital diferencia as formas de pagamento sem repetir o rótulo
  assert.match(block,/real\(p\.total\)/);assert.match(block,/real\(p\.totalCard\)/);
  assert.doesNotMatch(block,/Equipe à vista|Equipe com sinal|Equipe no cartão/);
 });
+test("a montagem do painel preserva a URL de envio ao processar comentários de linha",()=>{
+ const {ctx,v,refs,catalog}=fixture();
+ const ui=read("OrcamentoEquipe.html").split("/*EQUIPE*/")[1];
+ const source=ui.replace("__PRIVATE_DATA__",()=>JSON.stringify({catalog,refs,hospNames:{}}))
+  .replace("__ENGINE__",()=>ctx.livCalculo_.toString());
+ const rendered=source.replace(/\/\/[^\r\n]*/g,"");
+ assert.doesNotThrow(()=>new vm.Script(rendered));
+ const exp=rendered.match(/const url=(.*?);/)[1];
+ const o={phone:v.phone,body:"LIV · proposta\nhttps://example.org/?view=orcamento#id.teste"};
+ const target=new URL(vm.runInNewContext(exp,{o}));
+ assert.equal(target.origin,"https://wa.me");assert.equal(target.pathname,"/"+v.phone);
+ assert.equal(target.searchParams.get("text"),o.body);assert.equal(target.hash,"");
+});

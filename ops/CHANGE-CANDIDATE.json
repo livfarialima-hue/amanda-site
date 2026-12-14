@@ -154,43 +154,44 @@
       "Preço e cartão recalculados no servidor. Sem hospital nos honorários e sem repasses no link.",
       "Apenas registro humano de envio. Aceite de versão vigente não é consentimento cirúrgico, conversão, pagamento ou reserva.",
       "Não ativar contato automático. Retomada fica na revisão dos cuidados, preservando a recusa.",
-      "Referência inicial da Bruna só com o preço de tabela da equipe. Hospital a pedido, em separado, limitado a Santa Rita e Sírio-Libanês. A Dra. Amanda define o plano de anestesia."
+      "Referência inicial da Bruna só com o preço de tabela da equipe. Hospital a pedido, em separado, limitado a Santa Rita e Sírio-Libanês. A Dra. Amanda define o plano de anestesia.",
+      "A URL oficial do WhatsApp permanece íntegra mesmo depois de o HtmlService processar o JavaScript da janela interna."
     ],
     "liveReadOnlyPreflight": [
       {
         "contract": "change-governance",
         "system": "Google",
-        "reference": "14/12/2026. Alvo canônico, editor, deployment v190 e colunas da LEADS conferidos. Mudanças Google isoladas, sem publicação no Netlify. Revalidar acesso e igualdade imediatamente antes do release."
+        "reference": "14/12/2026. Editor e implantação v191 iguais ao commit 5ddccc7e. LEADS e registro privado com duas contas, emissão inativa. A janela interna requer correção do endereço wa.me. Netlify suspenso."
       },
       {
         "contract": "bruna-conversation-safety",
         "system": "Apps Script, Netlify, YCloud, OpenAI",
-        "reference": "14/12/2026. Alvo canônico, editor, deployment v190 e colunas da LEADS conferidos. Mudanças Google isoladas, sem publicação no Netlify. Revalidar acesso e igualdade imediatamente antes do release."
+        "reference": "14/12/2026. Editor e implantação v191 iguais ao commit 5ddccc7e. LEADS e registro privado com duas contas, emissão inativa. A janela interna requer correção do endereço wa.me. Netlify suspenso."
       },
       {
         "contract": "patient-journey-funnel-followups",
         "system": "Apps Script, Netlify, Google Sheets LEADS, Google Ads, Meta Ads, YCloud",
-        "reference": "14/12/2026. Alvo canônico, editor, deployment v190 e colunas da LEADS conferidos. Mudanças Google isoladas, sem publicação no Netlify. Revalidar acesso e igualdade imediatamente antes do release."
+        "reference": "14/12/2026. Editor e implantação v191 iguais ao commit 5ddccc7e. LEADS e registro privado com duas contas, emissão inativa. A janela interna requer correção do endereço wa.me. Netlify suspenso."
       },
       {
         "contract": "google-ads-acquisition-conversion",
         "system": "Apps Script, Google Sheets LEADS, Google Ads, Meta Ads, Netlify, Google Drive",
-        "reference": "14/12/2026. Alvo canônico, editor, deployment v190 e colunas da LEADS conferidos. Mudanças Google isoladas, sem publicação no Netlify. Revalidar acesso e igualdade imediatamente antes do release."
+        "reference": "14/12/2026. Editor e implantação v191 iguais ao commit 5ddccc7e. LEADS e registro privado com duas contas, emissão inativa. A janela interna requer correção do endereço wa.me. Netlify suspenso."
       },
       {
         "contract": "patient-care-milestones",
         "system": "Google Sheets LEADS, Apps Script, Google Calendar, Netlify, YCloud",
-        "reference": "14/12/2026. Alvo canônico, editor, deployment v190 e colunas da LEADS conferidos. Mudanças Google isoladas, sem publicação no Netlify. Revalidar acesso e igualdade imediatamente antes do release."
+        "reference": "14/12/2026. Editor e implantação v191 iguais ao commit 5ddccc7e. LEADS e registro privado com duas contas, emissão inativa. A janela interna requer correção do endereço wa.me. Netlify suspenso."
       },
       {
         "contract": "bruna-global-price-reference",
         "system": "Netlify, GitHub",
-        "reference": "14/12/2026. Alvo canônico, editor, deployment v190 e colunas da LEADS conferidos. Mudanças Google isoladas, sem publicação no Netlify. Revalidar acesso e igualdade imediatamente antes do release."
+        "reference": "14/12/2026. Editor e implantação v191 iguais ao commit 5ddccc7e. LEADS e registro privado com duas contas, emissão inativa. A janela interna requer correção do endereço wa.me. Netlify suspenso."
       },
       {
         "contract": "propostas-cirurgicas-liv",
         "system": "Apps Script, Google Sheets LEADS, Google Drive, WhatsApp manual",
-        "reference": "14/12/2026. Alvo canônico, editor, deployment v190 e colunas da LEADS conferidos. Mudanças Google isoladas, sem publicação no Netlify. Revalidar acesso e igualdade imediatamente antes do release."
+        "reference": "14/12/2026. Editor e implantação v191 iguais ao commit 5ddccc7e. LEADS e registro privado com duas contas, emissão inativa. A janela interna requer correção do endereço wa.me. Netlify suspenso."
       }
     ]
   },
@@ -251,10 +252,10 @@
       "node --test apps-script/clinica-liv-leads/Orcamentos.test.mjs"
     ],
     "comparison": "Comparar preço, versão, estado, vínculo, proteção do acesso e alteração da data com dados sintéticos. Exercitar pedido inicial, complemento de hospital e continuidade sem escolher a anestesia pela conversa, sem somar nem repetir o preço da equipe.",
-    "simulation": "Sessões inválidas, concorrência, links revogados, privacidade e aceite nas duas etapas, motivos de pausa e recusa. Conferência local da faixa, da decisão de anestesia pela Dra. Amanda, da estimativa hospitalar a pedido, do total discriminado e do PDF com duas páginas."
+    "simulation": "Sessões inválidas, concorrência, links revogados, privacidade e aceite nas duas etapas, motivos de pausa e recusa. Conferência local da faixa, da decisão de anestesia pela Dra. Amanda, da estimativa hospitalar a pedido, do total discriminado e do PDF com duas páginas. Em uma planilha temporária vazia e isolada, o HtmlService do Google reproduziu o corte do endereço. A correção passou no teste de sintaxe do painel e na conferência do link. Com dados fictícios, o Google registrou as cinco etapas, recusou o aceite antecipado e bloqueou a repetição."
   },
   "externalChecksPending": [
-    "Aprovação do commit Google. Conferir novo conteúdo do editor, projeto, implantação, permissões e identidade antes de ativar. Netlify suspenso."
+    "Confirmar a correção do carregamento no Google, conferir a versão e as duas contas, validar a abertura antes de ativar. Netlify suspenso."
   ],
   "rollback": {
     "local": "Preservar base e descartar apenas esta branch se necessário.",

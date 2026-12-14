@@ -884,7 +884,8 @@ function prepareQuote(){
  });
 }
 function sentBox(o){
- const d=$("dialog");d.close();const url="https://wa.me/"+o.phone+"?text="+encodeURIComponent(o.body);
+ // A montagem do HTML pelo Google pode interpretar as barras do protocolo como comentário.
+ const d=$("dialog");d.close();const url="https:\/\/wa.me/"+o.phone+"?text="+encodeURIComponent(o.body);
  d.innerHTML=`<form class="dialogcontent stack" id="sent"><header><h2>Enviar pelo WhatsApp</h2><button type="button" class="flat" data-close>✕</button></header>
  <b>${esc(o.version)} · final ${esc(o.phone.slice(-4))}</b>
  <textarea readonly rows="7" aria-label="Mensagem para o WhatsApp">${esc(o.body)}</textarea>
