@@ -91,8 +91,10 @@ test("Bruna pede contexto, gera rascunho sobre o total e retém exceções",()=>
  const ask="Quanto custa a otoplastia geral?";
  assert.ok(q(ask,false).intro&&!q(ask,false).reply);
  assert.equal(q(ask).low,14600);assert.equal(q(ask).high,16600);
- for(const text of ["preço de rinoplastia e otoplastia","preço da otoplastia revisional","otoplastia infantil, 9 anos, qual valor","preço consulta de otoplastia","otoplastia, estou com dor. valor?","valor otoplastia e laser","quero otoplastia","quanto custa diminuir a orelha?"])assert.ok(!q(text).reply);
+ for(const text of ["quanto custa uma otoplastia infantil?","infecção depois da otoplastia, qual o valor?","quanto custa a otoplastia para meu filho?","preciso fazer outra cirurgia, preço otoplastia","otoplastia com secreção, preço?","preço de rinoplastia e otoplastia","preço da otoplastia revisional","otoplastia infantil, 9 anos, qual valor","preço consulta de otoplastia","otoplastia, estou com dor. valor?","valor otoplastia e laser","quero otoplastia","quanto custa diminuir a orelha?"])assert.ok(!q(text).reply);
  assert.ok(!q(ask,true,"2028-01-01").reply);
+ assert.equal(q("quanto custa uma otoplastia com anestesia geral?").low,14600);
+ assert.ok(read("OrcamentoEquipe.html").includes(read("ReferenciasBruna.gs").split("function livRecentRequests_")[0].trim()));
 });
 test("HTMLs prontos, sem variáveis privadas, custos e simulações no paciente",()=>{
  const {ctx}=fixture();

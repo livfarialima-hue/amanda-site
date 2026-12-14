@@ -6,6 +6,7 @@ function livReferencia_(text,context,catalog,refs,day){
  const intro="Posso ajudar com uma referência para você se planejar. O que mais incomoda você nessa região?";
  if(!/\b(precos?|valores?|valor|faixa|cust[ao]|media|quanto (fica|sai|seria|e|cobram)|estimativa)\b/.test(t))return problem("Aguarde um pedido de valor da cirurgia.");
  if(/\+|\b(revis\w*|secundari\w*|menor|crianca|adolescente|anos|urg\w*|complic\w*|sang\w*|febre|dor|pos\s*-?\s*op\w*|refaz\w*|refiz|retocar|retoque|corrigir|associ\w*|combin\w*|ja operei|operei|ja fiz|outro medico|reparador\w*|gravida|trombose|diabetes|nao quero|nao mande|nao envie|nao me|fornecedor|marketing|proposta comercial|anuncio|parceria|curso|orcam\w*|descont\w*|promoc\w*|convenio|consulta|avaliacao|cartao|parcela\w*|reembolso|laser|retirada|troca|explante|enxerto|gordura no gluteo|cirurgias|bariatr\w*)\b/.test(t))return problem("Confira o contexto com a equipe antes de falar em valores.");
+ if(/\b(infant\w*|beb[eê]s?|pediatr\w*|adolescent\w*|filh[oa]s?|menin[oa]s?|net[oa]s?|adulta? e crianca|anos?|meses?|infecc\w*|inflama\w*|inflamad\w*|pus|ferid\w*|abriu|pontos?|coagul\w*|necros\w*|hemorrag\w*|hematoma\w*|edema|inch\w*|reaca\w*|sintom\w*|desma\w*|falta de ar|dificuldade|respira\w*|dren\w*|secre\w*|cicatriz\w*|vomit\w*|doendo|doer|dores|hospitaliz\w*|medica\w*|remedio\w*|exame\w*|contraindic\w*|reoper\w*|remoc\w*|retoc\w*|correc\w*|retorn\w*|ja (fui|fiz|passei|tenho|operei)|operad\w*|operou|depois|apos|segunda (cirurgia|vez)|resultado|deu errado|refeita|reconstr\w*|queimadura|acidente|urgencia|emergencia|cancer|tumor|outra cirurgia|mastectomia|assimetr\w*|gestante|amament\w*|risco|doenca|congenit\w*|sindrome|tabag\w*|diabet\w*|hiperten\w*|lipoenxertia|enxertia|tecnica especial|macrotia|queloide|septoplastia|desvio|trauma|colocar e tirar)\b|\d|[+\/@]|https?:|r\$|\bnao\b/.test(t))return problem("A mensagem pede análise da equipe. Em questão clínica, encaminhe à Dra. Amanda antes de falar em preços.");
  const rules=[
  [/blefaro|palpebra/,"S4 S5","cirurgia das pálpebras"],
  [/abdominoplastia|dermolipectomia abdominal/,"S6","abdominoplastia"],
@@ -23,15 +24,19 @@ function livReferencia_(text,context,catalog,refs,day){
  [/cervicoplastia|lifting (?:de pescoco|cervical)/,"S26","cervicoplastia"],
  [/lifting (?:facial|de rosto|cervicofacial)|ritidoplastia|deep plane/,"S27 S28","lifting facial"]
  ];
- if(/\b(papada|submentoniana|lipo cervical|inferior(?!.*superior)|tamanho|diminuir (?:a |as )?orelha|nariz torto|transconjuntival|cantopexia|ptose|lip lift|360|hd|rinosepto)\b/.test(t)&&!/superior.*inferior/.test(t))return problem("A técnica ou a área precisa de confirmação individual.");
+ if(/\b(inferior|inferiores)\b/.test(t)&&!/\bsuperior(?:es)?\b/.test(t))return problem("Confirme o procedimento individualmente.");
+ if(/\b(papada|submentoniana|lipo cervical|tamanho|diminuir (?:a |as )?orelha|nariz torto|transconjuntival|cantopexia|ptose|lip lift|360|hd|rinosepto)\b/.test(t))return problem("A técnica ou a área precisa de confirmação individual.");
  let hits=rules.filter(v=>v[0].test(t));
  if(/mini[- ]?lifting/.test(t))hits=hits.filter(v=>v[1]!=="S27 S28");
  if(/mastopexia com protese/.test(t))hits=[...hits.filter(h=>!/^S1[37]$/.test(h[1])),[null,"S18","mastopexia com prótese"]];
- if(hits.length!==1||/\b(e|com|mais|junto) (?!a dra|a amanda|sem protese|protese|inferior|superior|tecnologia|menos|qual|quanto|como|onde|cartao|tempo|pagamento)/.test(t))return problem("Confirme qual procedimento está em discussão. Não some faixas nem presuma a técnica.");
+ if(hits.length!==1||/\b(e|com|mais|junto) (?!a dra|a amanda|sem protese|protese|inferior|superior|anestesia (?:local|geral)|tecnologia|menos|qual|quanto|como|onde|cartao|tempo|pagamento)/.test(t))return problem("Confirme qual procedimento está em discussão. Não some faixas nem presuma a técnica.");
  let ids=hits[0][1].split(" "),name=hits[0][2];
  if(ids.includes("S4")&&/superior/.test(t)){ids=/inferior/.test(t)?["S4"]:["S5"];name=ids[0]==="S5"?"blefaroplastia superior":"blefaroplastia superior e inferior"}
  if(ids.includes("S14")&&/tecnologia/.test(t)){ids=["S15"];name="lipoaspiração com tecnologia"}
- if(ids.includes("S21")&&/local|geral/.test(t))ids=[/local/.test(t)?"S22":"S21"];
+ if(ids.includes("S21")&&/local|geral/.test(t)){
+  if(/local/.test(t)&&/geral/.test(t))return problem("Confirme a modalidade com a equipe.");
+  ids=[/local/.test(t)?"S22":"S21"];
+ }
  if(!context)return {intro,name};
  const examples=[];
  for(const id of ids){
