@@ -1,6 +1,6 @@
 # Arquitetura da jornada da paciente
 
-## Propostas cirúrgicas · candidato de 14/12/2026
+## Propostas cirúrgicas · Google v192 · 14/12/2026
 
 O preço para a equipe pertence a `OrcamentoCalculo.gs`. A mesma função alimenta a interface e a conferência no servidor. `Orcamentos.gs` valida a consulta e a oportunidade, controla a emissão manual, o link individual, decisões e versões, separando os dados privados da data na LEADS. `ReferenciasBruna.gs` só prepara rascunhos para a equipe. `AgendaCuidados.gs` e `CuidadosProgramados.gs` preservam o planejamento das revisões internas e os bloqueios. Sem programação adicional e sem conversão pelo aceite.
 

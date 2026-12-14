@@ -1,8 +1,10 @@
 # Plano executivo — auditorias, pendências e prazos
 
-## Orçamentos da Amanda e decisões do paciente · candidato local de 14/12/2026
+## Orçamentos da Amanda e decisões do paciente · Google v192 · 14/12/2026
 
-Pacote Google separado da publicação da Bruna. A referência ao vivo antes da alteração é o Apps Script v190. Nenhuma mudança de implantação no Netlify. A tela da Central deve ser usada pelos dois operadores autorizados, com o registro privado em modo inativo até o pré-voo. A LEADS permanece com permissões herdadas da pasta, cuja revisão ficou com Daniel. A planilha privada mantém a base de preços e o histórico. Nunca copiar a ficha da proposta, valores ou motivos para as colunas de anúncio.
+Publicação no Google e emissão ativas. Na LEADS, **Central LIV → Orçamentos da Amanda e valores para a Bruna**. A equipe confirma o envio manual pelo WhatsApp. O paciente indica preferências e a equipe confere a data e as condições antes de liberar o aceite financeiro no mesmo link. A LEADS e o registro privado estão restritos a Daniel e Amanda. Na aba Consultas fica a data do envio. Valores, versões, motivos de recusa e respostas ficam no registro privado.
+
+A v191 ficou com a emissão desligada após falha de carregamento. A v192 corrigiu a montagem do endereço do WhatsApp. Conferidos os 36 arquivos, o endereço de produção, o painel restrito com consultas, o bloqueio de link fictício e a ativação. Os 3.027 testes locais passaram. O ensaio em planilha isolada registrou as cinco etapas e bloqueou aceite antecipado e repetido. Nenhum envio a paciente ou registro de exemplo na LEADS. Conferir a primeira emissão real, as respostas e a data em Consultas. Em caso de divergência, interromper a emissão em Controle sem apagar o histórico. Netlify continua em espera.
 
 Em **Bruna · Valores**, confira a conversa particular e use uma mensagem por linha. Aproveite o procedimento e a região que a pessoa já mencionou. Não peça que ela escolha o hospital ou a anestesia. A Dra. Amanda define o plano de anestesia na avaliação. Na otoplastia e na ninfoplastia, mantenha a faixa completa mesmo que a pessoa mencione uma preferência. Na primeira referência, use só o valor de tabela da equipe à vista e explique que o hospital é cobrado à parte. Se pedirem a estimativa hospitalar, apresente separadamente os pacotes compatíveis do Santa Rita e do Sírio-Libanês. Sem pacote confirmado, solicite cotação. Não some os dois componentes no WhatsApp. Valores dependem de revisão humana. A proposta formal continua com o total estimado e o hospital discriminado.
 

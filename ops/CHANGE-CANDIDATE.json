@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "LIV-ORCAMENTOS-1412",
   "title": "Orçamentos individuais da Amanda, resposta de preço para revisão e decisão do paciente",
-  "status": "tested_local",
+  "status": "committed",
   "baseCommit": "a800b4742636a0662637fe420d492f47a83abee9",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,7 +12,7 @@
   "risk": {
     "level": "critical",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
@@ -28,11 +28,13 @@
       "apps-script/clinica-liv-leads/Orcamentos.test.mjs",
       "apps-script/clinica-liv-leads/README.md",
       "apps-script/clinica-liv-leads/ReferenciasBruna.gs",
+      "apps-script/clinica-liv-leads/production-target.json",
       "campanhas/HISTORICO-ESTRATEGICO-AQUISICAO.md",
       "campanhas/NORTE-ESTRATEGICO-GOOGLE-ADS.md",
       "docs/ARQUITETURA-JORNADA-PACIENTE.md",
       "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
       "docs/estrategia-abordagem-bruna.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
       "ops/CHANGE-CANDIDATE.json",
       "ops/IMPACT-REGISTRY.json"
     ],
@@ -255,7 +257,8 @@
     "simulation": "Sessões inválidas, concorrência, links revogados, privacidade e aceite nas duas etapas, motivos de pausa e recusa. Conferência local da faixa, da decisão de anestesia pela Dra. Amanda, da estimativa hospitalar a pedido, do total discriminado e do PDF com duas páginas. Em uma planilha temporária vazia e isolada, o HtmlService do Google reproduziu o corte do endereço. A correção passou no teste de sintaxe do painel e na conferência do link. Com dados fictícios, o Google registrou as cinco etapas, recusou o aceite antecipado e bloqueou a repetição."
   },
   "externalChecksPending": [
-    "Confirmar a correção do carregamento no Google, conferir a versão e as duas contas, validar a abertura antes de ativar. Netlify suspenso."
+    "Conferir o primeiro envio e aceite reais sem disparos de teste.",
+    "Bruna no Netlify e a publicação das suas diretrizes seguem em espera. Nenhum push ou build."
   ],
   "rollback": {
     "local": "Preservar base e descartar apenas esta branch se necessário.",
@@ -264,5 +267,31 @@
   "monitoring": {
     "owner": "Daniel e Amanda",
     "window": "Primeiro caso real, 48 horas e 7 dias. Suspender em caso de duplicidade, valor, acesso ou destinatário divergente."
+  },
+  "centralRelease": {
+    "approvedCommit": "843b74234d19344179c32e7852903bb8b8d6e1bb",
+    "previousCommit": "5ddccc7e4580694b74d04615581271d6435fb0b8",
+    "appsScriptVersion": 192,
+    "appsScriptChanged": true,
+    "previousVersion": 191,
+    "baselineVersion": 190,
+    "verifiedAt": "2026-12-14T22:37:00.788Z",
+    "testsPassed": 3027,
+    "filesVerified": 36,
+    "emissionActive": true,
+    "eligibleAccounts": 2,
+    "netlifyChanged": false,
+    "googleChecks": {
+      "isolatedAcceptance": true,
+      "earlyAndDuplicateBlocked": true,
+      "activeRestrictedPanel": true,
+      "invalidLinkDenied": true,
+      "livePatientMessages": 0,
+      "liveTestRecords": 0
+    },
+    "drivePlanSha256": "557d6121e7d1a7327d6516cd446a2c53c16e49d104dbe76a20d54855f82142c5",
+    "appsScriptTestsPassed": 764,
+    "appsScriptHealth": true,
+    "guideSha256": "a6a96ae53505c368abef59d6ad5f2752faf824c7fe05e69e65d3f1d14ee258a9"
   }
 }
