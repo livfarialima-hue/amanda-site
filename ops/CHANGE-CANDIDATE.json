@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "changeId": "SITES-LIV-AMANDA-1412-INTEGRACAO",
   "title": "Conciliação local da Central com o envio da Amanda e o pacote estático da LIV",
-  "status": "committed",
+  "status": "published_verified",
   "baseCommit": "715e8cbff35a347a3091d0218e8c063e32199e93",
   "authorization": {
     "recording": "external_release_preflight",
@@ -548,16 +548,28 @@
     "previousDeploy": "6b1eeed9e812111e942b88dd",
     "previousCommit": "715e8cbff35a347a3091d0218e8c063e32199e93",
     "liv": {
-      "state": "upload_pending",
+      "state": "published_verified",
       "oldDeploy": "6a4d69717a22372e622a1c09",
       "project": "lustrous-crumble-4ac8d5",
       "files": 27,
-      "sha256": "d78b1a17d22eab119f1f77a59bcc4ad8cf73255a67192114498d4017f435c2a2"
+      "sha256": "d78b1a17d22eab119f1f77a59bcc4ad8cf73255a67192114498d4017f435c2a2",
+      "netlifyDeployId": "6b207e3c7e2daba4f1a51520",
+      "publishedAtLocal": "2026-12-14T20:39-03:00",
+      "verifiedAt": "2026-12-14T23:46:28.616Z",
+      "method": "Netlify Drop",
+      "identicalFiles": 27,
+      "wwwRedirects": 3,
+      "amandaLinks": 6
     },
-    "drivePlanSha256": "eb499e9e6edcb2afdecb854f167be137c9ed9ed33f295b57b411c0f3182cb070"
+    "drivePlanSha256": "82a35930744c63be4905b059644ac8a70f8ae964ca0169434ff4af45e85a50c1",
+    "teamUsage": {
+      "date": "2026-12-14",
+      "displayedMinutes": 291,
+      "limitMinutes": 300,
+      "remainingMinutes": 9,
+      "activeBuilds": 0,
+      "minimumReserveMinutes": 5
+    }
   },
-  "externalChecksPending": [
-    "LIV estática. Enviar a pasta integral ou o ZIP auditado ao projeto da LIV e conferir o deploy público.",
-    "Revalidar o contador da equipe após a atualização horária."
-  ]
+  "externalChecksPending": []
 }
