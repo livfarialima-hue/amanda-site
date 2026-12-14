@@ -537,7 +537,7 @@
     "approvedCommit": "8c302dac4b0a996ccbcbd61f97056ffa6ed04fbf",
     "netlifyDeployId": "6b2071b1fbc43249d57da8af",
     "appsScriptVersion": 192,
-    "verifiedAt": "2026-12-14T22:58:36.819Z",
+    "verifiedAt": "2026-12-14T22:59:20.126Z",
     "buildSeconds": 305,
     "staticFiles": 199,
     "functions": 15,
@@ -553,7 +553,8 @@
       "project": "lustrous-crumble-4ac8d5",
       "files": 27,
       "sha256": "d78b1a17d22eab119f1f77a59bcc4ad8cf73255a67192114498d4017f435c2a2"
-    }
+    },
+    "drivePlanSha256": "eb499e9e6edcb2afdecb854f167be137c9ed9ed33f295b57b411c0f3182cb070"
   },
   "externalChecksPending": [
     "LIV estática. Enviar a pasta integral ou o ZIP auditado ao projeto da LIV e conferir o deploy público.",
