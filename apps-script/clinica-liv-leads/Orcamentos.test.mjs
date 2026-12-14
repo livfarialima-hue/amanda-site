@@ -86,14 +86,15 @@ test("vínculo único, recusa de outros profissionais e bloqueios",()=>{
  assert.ok(m(a,[b],[{...lead,"Nunca retomar":"Sim"}])[0].blocked);
  assert.ok(m({...a,"Opportunity ID":""},[b],[lead])[0].manual);
 });
-test("Bruna pede contexto, gera rascunho sobre o total e retém exceções",()=>{
+test("Bruna pede contexto e retém exceções na referência da equipe",()=>{
  const {ctx,catalog,refs}=fixture();const q=(text,ok=true,d="2026-12-14")=>ctx.livReferencia_(text,ok,catalog,refs,d);
- const ask="Quanto custa a otoplastia geral?";
+ catalog.push({...catalog[0],id:"S23",name:"Rinoplastia"});
+ const ask="Quanto custa a rinoplastia?";
  assert.ok(q(ask,false).intro&&!q(ask,false).reply);
- assert.equal(q(ask).low,14600);assert.equal(q(ask).high,16600);
- for(const text of ["quanto custa uma otoplastia infantil?","infecção depois da otoplastia, qual o valor?","quanto custa a otoplastia para meu filho?","preciso fazer outra cirurgia, preço otoplastia","otoplastia com secreção, preço?","preço de rinoplastia e otoplastia","preço da otoplastia revisional","otoplastia infantil, 9 anos, qual valor","preço consulta de otoplastia","otoplastia, estou com dor. valor?","valor otoplastia e laser","quero otoplastia","quanto custa diminuir a orelha?"])assert.ok(!q(text).reply);
- assert.ok(!q(ask,true,"2028-01-01").reply);
- assert.equal(q("quanto custa uma otoplastia com anestesia geral?").low,14600);
+ assert.equal(q(ask).low,10500);assert.equal(q(ask).high,10500);assert.match(q(ask).reply,/em torno de R\$ 10\.500/);
+ for(const text of ["quanto custa uma otoplastia infantil?","infecção depois da otoplastia, qual o valor?","quanto custa a otoplastia para meu filho?","preciso fazer outra cirurgia, preço otoplastia","otoplastia com secreção, preço?","preço de rinoplastia e otoplastia","preço otoplastia e bichectomia","valor da otoplastia com outra cirurgia","preço da otoplastia revisional","otoplastia infantil, 9 anos, qual valor","preço consulta de otoplastia","otoplastia, estou com dor. valor?","valor otoplastia e laser","quero otoplastia","quanto custa diminuir a orelha?"])assert.ok(!q(text).reply);
+ assert.equal(q(ask,true,"2028-01-01").low,10500);
+ assert.ok(q("quanto custa uma otoplastia com anestesia geral?").hold);
  assert.ok(read("OrcamentoEquipe.html").includes(read("ReferenciasBruna.gs").split("function livRecentRequests_")[0].trim()));
 });
 test("HTMLs prontos, sem variáveis privadas, custos e simulações no paciente",()=>{
@@ -105,4 +106,66 @@ test("HTMLs prontos, sem variáveis privadas, custos e simulações no paciente"
   assert.doesNotMatch(html,/__MOTIVOS__|__PRIVATE_DATA__|__ENGINE__|__AMANDA__|__LIV__|__FONTS__/);
   if(!inside)assert.doesNotMatch(html,/\b(?:catalog|fees|repasse|simulado|simulação|negotiateOffer|equipeOrcamentoLiv|itemById)\b/i);
  }
+});
+test("Bruna usa as modalidades da equipe e só apresenta hospitais quando solicitados",()=>{
+ const {ctx,catalog,refs}=fixture();
+ catalog.push({...catalog[0],id:"S22",base:820999,name:"Otoplastia local"});
+ refs.SR.push(["Local",3900,"S22"]);refs.SL=[["Geral",9595.50,"S21"],["Local",6000,"S22"]];
+ const q=(text,ok=true,d="2026-12-14",base=refs)=>ctx.livReferencia_(text,ok,catalog,base,d);
+ const ask="Quanto custa uma otoplastia?";
+ for(const question of [ask,"Quanto é uma otoplastia?",ask+"\nAinda não escolhi o hospital",ask+"\nVou fazer no Sírio",ask+"\nSem hospital",ask+"\nO hospital está incluído?",ask+"\nQual o hospital?",ask+"\nO que me incomoda é a orelha de abano"]){
+  const r=q(question);
+  assert.equal(r.scope,"Só equipe",question);assert.equal(r.low,8200);assert.equal(r.high,10500);
+  assert.match(r.reply,/hospital é pago à parte/);assert.doesNotMatch(r.reply,/Santa Rita|Sírio|Oswaldo|6\.100|4\.100/);
+  assert.equal(r.examples.length,2);
+ }
+ assert.equal(q(ask,true,"2028-01-01",{}).low,8200);
+ for(const option of ["com anestesia local","com anestesia geral","sem anestesia","com ou sem anestesia","com médico anestesista"]){
+  const r=q(ask+"\nSeria "+option);
+  assert.equal(r.low,8200);assert.equal(r.high,10500);
+  assert.match(r.reply,/Dra\. Amanda.*define o plano de anestesia/);
+  assert.doesNotMatch(r.reply,/anestesia (?:geral|local)|sem anestesia|prefere|escolha/);
+  assert.doesNotMatch(q(ask+"\nSeria "+option,false).intro,/qual anestesia|prefere/i);
+ }
+ catalog.push({...catalog[0],id:"S19",name:"Ninfoplastia hospitalar"},{...catalog[1],id:"S20",name:"Ninfoplastia em consultório"});
+ const plan=q("Qual o valor da ninfoplastia em consultório sem anestesia?");
+ assert.equal(plan.low,8200);assert.equal(plan.high,10500);assert.match(plan.reply,/define o plano de anestesia/);
+ for(const suffix of ["E o hospital?","Quanto sai a internação?","E a parte hospitalar?","Quanto fica o hospital?","E no Sírio?","Qual a estimativa dos valores hospitalares?","Quanto é o hospital?"]){
+  const r=q(ask+"\n"+suffix);
+  assert.equal(r.scope,"Só hospital",suffix);assert.match(r.reply,/3\.900.*4\.100.*Santa Rita.*6\.000.*9\.600.*Sírio-Libanês/);
+  assert.doesNotMatch(r.reply,/Oswaldo|6\.100|10\.500|8\.200/);assert.ok(!r.low&&!r.high);
+  assert.ok(!q(ask+"\n"+suffix,false).reply);
+ }
+ const specific=q(ask+"\nCom anestesia local\nQuanto fica o hospital?");
+ assert.match(specific.reply,/3\.900.*4\.100.*Santa Rita.*6\.000.*9\.600.*Sírio-Libanês/);assert.match(specific.reply,/Dra\. Amanda define o plano de anestesia/);
+ for(const question of ["Qual o valor da equipe e do hospital para otoplastia?","Quanto custa a otoplastia com hospital?"]){
+  const r=q(question);assert.equal(r.scope,"Equipe e hospital em separado");assert.match(r.reply,/10\.500[\s\S]+Santa Rita/);
+ }
+ assert.match(q(ask+"\nE o hospital?",true,"2028-01-01").warning,/Santa Rita/);
+ assert.ok(q(ask+"\nE o hospital?",true,"2026-12-14",{}).hold);
+ assert.equal(q("quanto custa?").ask,true);assert.ok(q("Quanto tempo demora a otoplastia?").hold);
+});
+test("Bruna recupera o pedido de hospital após a equipe, sem duplicar uma resposta ou ignorar bloqueio",()=>{
+ const {ctx,catalog,refs,v}=fixture(),ask="Qual o valor da otoplastia geral?";
+ catalog.push({...catalog[0],id:"S22",base:820999,name:"Otoplastia local"});
+ const team=ctx.livReferencia_(ask,true,catalog,refs,"2026-12-14").reply;
+ const header=["Opportunity ID","Profissional","Telefone","Direção","Data e hora","Texto"];
+ const rows=[],ss={getSheetByName:()=>({getLastRow:()=>1+rows.length,getLastColumn:()=>header.length,getRange:i=>({getValues:()=>i===1?[header]:rows})})};
+ ctx.linhasAuditoriaAmanda_=()=>[{"Profissional":"amanda","Estado":"open","Telefone (E.164)":v.phone,"Opportunity ID":v.oid}];
+ ctx.obterPreferenciasContatoLeads_=()=>({found:true});
+ const push=(dir,body)=>rows.push([v.oid,"amanda",v.phone,dir,vm.runInContext("new Date(Date.now()-"+(30-rows.length)+"*1000)",ctx),body]);
+ const recent=()=>ctx.livRecentRequests_(ss);
+ push("IN",ask);assert.equal(recent().length,1);
+ push("OUT",team);push("IN","Qual valor mesmo?");assert.equal(recent().length,0);
+ push("IN","E o hospital?");assert.equal(recent().length,1);
+ assert.match(recent()[0].name,/Só hospital/);assert.match(recent()[0].text,/geral\?\n/);
+ ctx.obterPreferenciasContatoLeads_=()=>({found:true,neverBotReply:true});assert.equal(recent().length,0);
+ ctx.obterPreferenciasContatoLeads_=()=>({found:true});push("OUT","Santa Rita, R$ 4.100.");push("IN","E o hospital?");assert.equal(recent().length,0);
+});
+test("total com hospital diferencia as formas de pagamento sem repetir o rótulo dos honorários",()=>{
+ const block=read("OrcamentoPaciente.html").split('class="allCosts"')[1].split("</section>")[0];
+ assert.match(block,/Total estimado com o hospital/);
+ assert.match(block,/À vista ou Pix antecipado/);assert.match(block,/Sinal por Pix \+ cartão/);
+ assert.match(block,/real\(p\.total\)/);assert.match(block,/real\(p\.totalCard\)/);
+ assert.doesNotMatch(block,/Equipe à vista|Equipe com sinal|Equipe no cartão/);
 });

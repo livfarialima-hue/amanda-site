@@ -153,7 +153,8 @@
       "Nenhum paciente de teste na produção, nenhuma chamada de envio. Isolar outros profissionais e honrar bloqueios.",
       "Preço e cartão recalculados no servidor. Sem hospital nos honorários e sem repasses no link.",
       "Apenas registro humano de envio. Aceite de versão vigente não é consentimento cirúrgico, conversão, pagamento ou reserva.",
-      "Não ativar contato automático. Retomada fica na revisão dos cuidados, preservando a recusa."
+      "Não ativar contato automático. Retomada fica na revisão dos cuidados, preservando a recusa.",
+      "Referência inicial da Bruna só com o preço de tabela da equipe. Hospital a pedido, em separado, limitado a Santa Rita e Sírio-Libanês. A Dra. Amanda define o plano de anestesia."
     ],
     "liveReadOnlyPreflight": [
       {
@@ -249,8 +250,8 @@
       "npm.cmd run ops:check",
       "node --test apps-script/clinica-liv-leads/Orcamentos.test.mjs"
     ],
-    "comparison": "Comparar preço, versão, estado, vínculo, proteção do acesso e alteração da data com dados sintéticos.",
-    "simulation": "Sessões inválidas, concorrência, links revogados, privacidade e aceite nas duas etapas, motivos de pausa e recusa."
+    "comparison": "Comparar preço, versão, estado, vínculo, proteção do acesso e alteração da data com dados sintéticos. Exercitar pedido inicial, complemento de hospital e continuidade sem escolher a anestesia pela conversa, sem somar nem repetir o preço da equipe.",
+    "simulation": "Sessões inválidas, concorrência, links revogados, privacidade e aceite nas duas etapas, motivos de pausa e recusa. Conferência local da faixa, da decisão de anestesia pela Dra. Amanda, da estimativa hospitalar a pedido, do total discriminado e do PDF com duas páginas."
   },
   "externalChecksPending": [
     "Aprovação do commit Google. Conferir novo conteúdo do editor, projeto, implantação, permissões e identidade antes de ativar. Netlify suspenso."

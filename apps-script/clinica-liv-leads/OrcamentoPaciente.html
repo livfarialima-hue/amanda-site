@@ -341,8 +341,8 @@ function financialPanel(p){
  </div>
  ${p.none?'<p class="noHosp">Este planejamento não prevê despesas hospitalares.</p>':`<div class="phosp">${pay(p.hospital+" · estimativa",p.detail,p.amount)}
  <p><b>Pagamento direto ao hospital.</b> A Dra. Amanda não recebe esse valor. O hospital confirma o preço e as condições de pagamento separadamente.</p></div>`}
- <section class="allCosts"><h2>${p.none?"Total da equipe":"Total estimado com o hospital"}</h2><div class="twosums"><div><span>Equipe à vista ou no Pix</span><b>${real(p.total)}</b></div>
- <div><span>${p.upfront?"Equipe com sinal e cartão":"Equipe no cartão em 12 vezes"}</span><b>${real(p.totalCard)}</b></div></div></section>`;
+ <section class="allCosts"><h2>${p.none?"Total da equipe":"Total estimado com o hospital"}</h2><div class="twosums"><div><span>${p.n>1?"À vista ou Pix antecipado":"À vista"}</span><b>${real(p.total)}</b></div>
+ <div><span>${p.upfront?"Sinal por Pix + cartão":"Cartão em 12 vezes"}</span><b>${real(p.totalCard)}</b></div></div></section>`;
 }
 function pageEnd(n){
  return `<footer class="pclose"><span>LIV Faria Lima &nbsp;·&nbsp; Rua Pais Leme, 215, cj. 710 &nbsp;·&nbsp; Pinheiros, SP</span><span>Uso pessoal e confidencial</span><b>0${n} / 02</b></footer>`;
