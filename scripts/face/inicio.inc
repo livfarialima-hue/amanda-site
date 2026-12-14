@@ -125,8 +125,7 @@
           <div class="eyebrow">Clínica LIV <i></i> São Paulo</div>
           <h1>Cirurgia plástica <em>Face, mamas e corpo</em></h1>
           <p>
-            A Dra. Amanda ouve o que você quer mudar e o que faz questão de preservar. É ela quem avalia,
-            opera e acompanha os retornos.
+            O que você gostaria de avaliar? Pode começar pelo que incomoda, mesmo sem saber o nome da cirurgia. Conte à Dra. Amanda o que quer mudar e o que faz questão de preservar.
           </p>
         </div>
         <a href="/dra-amanda-schroeder/" class="portrait" aria-label="Conhecer a formação da Dra. Amanda">
@@ -150,6 +149,7 @@
           </div></a
         >
         <div class="actionBlock">
+          <div class="passo"><span aria-hidden="true">✓</span> A própria Dra. Amanda acompanha você da avaliação aos retornos.</div>
           <div class="buttons">
             <a
               class="btn primary"
@@ -703,6 +703,7 @@
           <div class="eyebrow">Pinheiros · São Paulo</div>
           <h2>Clínica LIV <em>Faria Lima</em></h2>
           <p>Rua Pais Leme, 215, conjunto 710<br />Pinheiros, São Paulo · SP</p>
+          <p><a class="textlink" href="https://livfarialima.com.br/" target="_blank" rel="noopener noreferrer" title="Abrir em nova aba">Conheça a Clínica LIV</a></p>
           <p>Atendimento particular com hora marcada.</p>
           <div class="buttons">
             <a

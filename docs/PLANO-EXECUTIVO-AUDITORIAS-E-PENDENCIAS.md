@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Publicação conjunta dos sites · 14/12/2026
+
+A Amanda e a LIV têm artefatos independentes. Manter as funções de agenda e os contratos de despacho em uso. Os novos botões separam dúvidas, horários e retornos, com revisão humana dos casos infantis e do acompanhamento pós-operatório. Conferir consentimento, estilo, destino e disponibilidade logo após o envio e nas primeiras 24 e 48 horas. A implantação da Central é independente.
+
 ## Recibos da Amanda na Central · v189 · 13/12/2026
 
 A Central confere a cópia de preparo com o registro de aceitação pelo provedor e exclui avisos automáticos de madrugada da análise de respostas. Preparo e aceitação não comprovam entrega. Os 73 testes da versão recuperada passaram. Em 13/12, o menu em produção mostrou “Possível resposta com recibo” nos dois atendimentos de 27 e 28/11, sem leitura parcial, mensagens ou alterações de cadastro. A equipe deve conferir o conteúdo antes de repetir o contato. Se a leitura atingir o limite de 100 arquivos, conferir também o histórico no WhatsApp.

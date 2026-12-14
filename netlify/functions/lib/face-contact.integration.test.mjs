@@ -494,6 +494,33 @@ const tasksFor = calls => calls.filter(c => c.action === "record_patient_commitm
 const alertsFor = calls => calls.filter(c => c.action === "send_review_alert_email");
 const noBooking = calls => assert.ok(!calls.some(c => /available_slots|reserve|create_appointment|confirm_appointment/.test(c.action)));
 
+for (const [message, reference, suffix, reason] of [
+  ["Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre otoplastia para criança ou adolescente.",
+    "SITE-otoplastia-infantil", "\nPrefiro segunda de manhã.", "pediatric_review"],
+  ["Olá! Quais são os horários disponíveis para uma consulta de otoplastia em adultos com a Dra. Amanda?",
+    "SITE-OT01", "\nÉ para uma criança. Prefiro segunda de manhã.", "pediatric_review"],
+  ["Olá! Já fiz a cirurgia e tenho uma dúvida sobre meu retorno com a Dra. Amanda.",
+    "SITE-blefaroplastia", "\nSegunda às 08:00.", "existing_patient_administrative_followup"],
+  ["Olá! Vim pelo site da LIV. Gostaria de consultar os horários do Dr. Daniel.",
+    "", "\nCorrigindo, quero consulta com a Dra. Amanda.", "liv_professional_correction"],
+]) test("revisão antes da agenda do site · " + (reference || "LIV"), async t => {
+  const turns = [{role:"assistant", source:"human", text:[
+    "Confira os horários disponíveis com a Dra. Amanda:",
+    "1. segunda-feira (14/12/2026) às 08:00",
+    "2. terça-feira (15/12/2026) às 10:00",
+  ].join("\n")}];
+  const {sent, calls, result} = await turn(t, message, {
+    reference, suffix, turns, calendar:true, genericPage:true, omitCodes:!reference, resolved:!!reference,
+  });
+  assert.equal(result.automation.reason, reason);
+  assert.equal(result.automation.route, "human_review");
+  assert.equal(alertsFor(calls).length, 1);
+  assert.equal(tasksFor(calls).length, 1);
+  assert.deepEqual(sent, []);
+  noBooking(calls);
+  assert.ok(!calls.some(c => /appointment_selection|update_appointment_status|touch_appointment|upsert_appointment/.test(c.action)));
+});
+
 for (const [opening, question, omitCodes] of [
   [slots, packageQuestion, false],
   [faceQuote, packageQuestion, true],

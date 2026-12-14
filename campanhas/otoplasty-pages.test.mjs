@@ -90,11 +90,18 @@ test("conversion mechanics remain unchanged on both audience pages", () => {
     [child, "otoplastia-infantil", "OT02"],
   ]) {
     const trackedAnchors = page.match(/<a\b[^>]*data-track="whatsapp"[^>]*>/g) || [];
-    assert.equal(trackedAnchors.length, 5);
+    assert.equal(trackedAnchors.length, page===adult ? 6 : 5);
+    if(page===adult)assert.match(page,/data-cta-location="consultation"[^>]*data-prefill-intent="adult_times"/);
     for (const anchor of trackedAnchors) {
       assert.match(anchor, /wa\.me\/5511961957144/);
       assert.match(anchor, new RegExp(`data-procedure="${procedure}"`));
       assert.match(anchor, new RegExp(`Ref\.%20${reference}`));
     }
   }
+});
+
+test("adult privacy settings scroll within a short viewport without clipping the inline panel",()=>{
+  assert.match(adult,/body \.cookie-consent:not\(\.ota-consent\)\{[^}]*max-height:calc\(100dvh[^}]*overflow-y:auto/);
+  assert.match(adult,/\.cookie-consent\.ota-consent\{position:relative;[^}]*max-height:none/);
+  assert.match(adult,/data-privacy-settings/);
 });

@@ -278,7 +278,7 @@ p:last-child { margin-bottom: 0; }
 .cv-footer > .cv-shell { width: var(--shell); margin-inline: auto; }
 .cv-footer-brand strong { font-family: Georgia, "Times New Roman", serif; font-size: 1.35rem; font-weight: 400; }
 .cv-footer-brand .cv-btn { margin-top: 18px; }
-.cv-footer-map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+.cv-footer-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 28px; }
 .cv-footer-group { display: flex; flex-direction: column; gap: 8px; }
 .cv-footer-group strong { margin-bottom: 4px; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; }
 .cv-footer-group a { color: #584940; font-size: .82rem; text-decoration: none; }
@@ -385,3 +385,25 @@ body.has-cookie-consent .cv-sticky { opacity: 0; pointer-events: none; }
     padding-block: 8px;
   }
 }
+
+body main a.procedure-question {
+  display:inline-flex!important; align-items:center; justify-content:center; padding:10px 8px;
+  font-size:15px; font-weight:600; min-height:44px; color:#144d41; background:#fffdf8;
+  border:1px solid #487269; border-radius:8px; margin:4px 0; line-height:1.3;
+  text-decoration:underline; text-underline-offset:3px;
+}
+body a.btn[data-prefill-intent="procedure_times"] {
+  background:#165549!important; color:white!important; border-color:#165549!important;
+  border-radius:8px!important; box-shadow:none!important;
+}
+
+body .cv-nav a.cv-btn[data-prefill-intent="procedure_times"],
+body main .cv-actions a.cv-btn[data-prefill-intent="procedure_times"] {
+  background:#165549!important; color:#fff!important; border-color:#165549!important;
+  border-radius:8px!important; box-shadow:none!important;
+}
+body main .cv-actions:has(.procedure-question) {gap:10px}
+body main .cv-hero-copy .cookie-consent.consent-inline p {font:14px/1.4 Arial,sans-serif!important}
+
+/* An inactive mobile shortcut must not receive keyboard focus. */
+.cv-sticky[aria-hidden="true"], body.has-cookie-consent .cv-sticky {visibility:hidden}

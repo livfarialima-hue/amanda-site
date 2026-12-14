@@ -395,7 +395,7 @@
             </div>
           </div>
           <a class="textlink" href="#consulta"
-            >Como funciona a consulta<svg
+            >Como é a consulta?<svg
               width="17"
               height="17"
               viewBox="0 0 24 24"

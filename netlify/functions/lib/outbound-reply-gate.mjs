@@ -1,3 +1,4 @@
+import { isAppointmentOfferAcceptance } from "./appointment-suggestions.mjs";
 import {observeGateOutcome} from "./claim-observer-context.mjs";
 import { turnEntityFailure } from "./turn-entity-source.mjs";
 import { PAYMENT_CODE, PAYMENT_REASON, PAYMENT_COPY, inPersonPaymentQuestion } from "./consultation-payment.mjs";
@@ -125,12 +126,14 @@ function allowsInformationalContinuation(conversationAction, currentText, recent
 }
 
 export function conformOutboundReplyToContract({
-  body,
+  body, professional,
   conversationAction,
   currentText,
   recentConversation,
 }) {
   let reply = String(body || "").trim();
+  const direct = professional === "amanda" ? repeatedAvailabilityInvitation(reply, currentText, recentConversation) : null;
+  if (direct !== null) reply = direct;
   const maxLinks = conversationAction?.replyContract?.maxLinks;
   if ([0, "0"].includes(maxLinks) && urls(reply).length > 0) {
     reply = withoutLinkBearingSentences(reply);
@@ -587,7 +590,8 @@ export function validateOutboundReply({
     return { allowed: false, reason: "facial_focus_without_patient_context" };
   }
 
-  const unsafeReason = unsafeReplyContentReason(reply);
+  const draftRisk = riscoTextoAmanda_(rawReply);
+  const unsafeReason = unsafeReplyContentReason(reply) || (draftRisk !== "malformed_clinic_url" && draftRisk);
   if (unsafeReason) {
     return { allowed: false, reason: unsafeReason };
   }
@@ -708,6 +712,8 @@ export function validateOutboundReply({
   if (semanticUnsafeReason) {
     return { allowed: false, reason: semanticUnsafeReason };
   }
+  // An existing style revision may remove a disallowed extra link. Still check the final copy.
+  if (draftRisk) return { allowed: false, reason: draftRisk };
 
   if (assessReplyContinuity({ body: reply, currentMessage: currentText, recentConversation }).needsRevision) {
     return { allowed: false, reason: "reply_continuity_no_progress" };
@@ -929,7 +935,7 @@ async function deliverControlledReply(
   } = {},
 ) {
   const conformedBody = conformOutboundReplyToContract({
-    body,
+    body, professional,
     conversationAction,
     currentText,
     recentConversation,
@@ -1044,3 +1050,43 @@ async function deliverControlledReply(
 }
 
 export { similarity as outboundReplySimilarity };
+
+// Keep these checks in sync across the Sheets approval and WhatsApp delivery boundaries.
+function riscoTextoAmanda_(value) {
+  const raw = String(value || "");
+  const t = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
+  if (/\b(?:voce pode aproveitar (?:que|o gancho)|sugestao de resposta\s*[:\-]|(?:responda|diga|explique) (?:a|para a|ao) paciente|(?:nota|orientacao) interna\s*:|copie e cole (?:a|o) (?:resposta|texto)|(?:prompt|system message)\s*:)/.test(t)) return "internal_instruction";
+  if (/\[(?:dia|data|horario|opcao|outra opcao|segunda opcao|faixa|valor|resultado|escopo|itens|link|nome)\b[^\]]*\]/.test(t)) return "unresolved_placeholder";
+  if (/https?\s*:\s*\/\s*\/\s|https?:\/(?!\/)|https?:\/\/[^/\s]*\s+\.(?:com|br)\b|draamandaschroeder\.com\.br\s+\/|draamandaschroeder\.com\.br\/\S*\s+[-/]|https?:\/\/\S*[\u200b-\u200d]/i.test(raw)) return "malformed_clinic_url";
+  const paths = "/abdominoplastia /avaliacao-facial /blefaroplastia /braquioplastia /conteudos /conteudos/blefaroplastia-quando-faz-sentido /conteudos/botox-preenchimento-bioestimulador /conteudos/cicatrizes-cirurgia-de-mama /conteudos/cirurgia-plastica-apos-emagrecimento /conteudos/como-escolher-cirurgiao-plastico /conteudos/como-escolher-protese-de-mama /conteudos/como-se-preparar-cirurgia-plastica /conteudos/consulta-cirurgia-plastica /conteudos/cuidados-cicatrizacao-cirurgia /conteudos/lifting-facial-ou-injetaveis /conteudos/lip-lifting-ou-preenchimento-labial /conteudos/lipoaspiracao-ou-abdominoplastia /conteudos/lipoenxertia-facial /conteudos/mastopexia-com-ou-sem-protese /conteudos/minilifting-lifting-facial-deep-plane /conteudos/naturalidade-envelhecimento /conteudos/otomodelacao-ou-otoplastia /conteudos/papada-contorno-cervical /conteudos/quanto-custa-blefaroplastia-sao-paulo /conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo /conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo /conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo /conteudos/quanto-custa-lifting-cervical-sao-paulo /conteudos/quanto-custa-lifting-facial-sao-paulo /conteudos/recuperacao-blefaroplastia /conteudos/recuperacao-lifting-cervical /conteudos/recuperacao-lifting-facial /conteudos/seguranca-cirurgia-plastica /contorno-corporal /dra-amanda-schroeder /injetaveis /lifting-cervical /lifting-facial /lip-lifting /lipo-de-papada /lipoaspiracao /mama /mamoplastia-redutora /mastopexia /mastopexia-com-protese /ninfoplastia /otoplastia /otoplastia-adulto /otoplastia-infantil /pos-bariatrica /privacidade /procedimentos /protese-de-mama".split(" ");
+  for (const url of raw.match(/(?:https?:\/\/)?(?:www\.)?draamandaschroeder\.com\.br[^\s]*/gi) || []) {
+    const path = url.replace(/^(?:https?:\/\/)?(?:www\.)?draamandaschroeder\.com\.br/i, "").split(/[?#]/)[0].replace(/[.,;:!)}\]]+$/, "").replace(/\/$/, "");
+    if (path && !paths.includes(path)) return "malformed_clinic_url";
+  }
+  return "";
+}
+
+// A yes can only refer to the immediately preceding offer of dates.
+// Do not turn an accepted explanation or a statement of price into a request.
+function repeatedAvailabilityInvitation(body, currentText, recentConversation) {
+  const clean = text => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const invitation = /^(?:se quiser,? )?(?:voce gostaria (?:que eu |de )|gostaria (?:que eu |de )|quer (?:que eu )?|posso |voce quer (?:que eu )?)(?:ver|veja|verifi(?:car|que)|conferir|confira|consultar|enviar|envie|receber|mostrar|separar) [^?!.]{0,80}\b(?:horarios?|datas?|disponibilidade|agenda)\b[^?!.]*[?.!]*$/;
+  const parts = String(body || "").trim().split(/(?<=[.!?])\s+|\n+/);
+  if (!invitation.test(clean(parts.at(-1)))) return null;
+  const turns = Array.isArray(recentConversation) ? recentConversation : [];
+  const pos = turns.findLastIndex(t => t?.role === "assistant" || ["bruna","equipe_humana"].includes(t?.source));
+  const request = clean(currentText).replace(/^(?:bom dia|boa tarde|boa noite|ola|oi)[,! ]+/, "");
+  const asksDates = /^(?:por favor,? )?(?:quero (?:ver|receber)|pode (?:me )?(?:enviar|passar|mostrar)|quais (?:sao )?|gostaria de (?:ver|receber))\s*(?:(?:os|as|proximos|proximas) )*(?:horarios|datas)(?: disponiveis)?[?.! ]*$/.test(request);
+  const yes = /^(?:sim(?:[, ]+por favor)?|pode(?: sim)?|quero sim|por favor)(?:[, ]+(?:e )?(?:voce )?(?:(?:tambem )?me passa|qual (?:e )?|quanto custa)[^?!.]{0,45}(?:consulta|avaliacao)(?: por gentileza)?)?[?!. ]*$/;
+  const previous = turns[pos]?.text || "";
+  const tail = turns.slice(pos + 1);
+  const offer = String(previous).replace(/^(?:bom dia|boa (?:tarde|noite)|olá|oi)[,! ]+tudo bem\?\s*/i,"");
+  const lastQuestion = clean(offer).split(/[.!]\s+|\n/).at(-1);
+  const singleOffer = (offer.match(/\?/g) || []).length <= 1 &&
+    !/\b(?:ou|explicar|valores|nao)\b/.test(lastQuestion) && invitation.test(lastQuestion);
+  const accepts = pos >= 0 && (singleOffer || isAppointmentOfferAcceptance("sim", [{...turns[pos],text:offer}])) &&
+    ((!tail.length && yes.test(request)) || (tail.length === 1 && tail[0]?.role === "user" && yes.test(clean(tail[0].text)) &&
+      /^(?:quanto custa|qual (?:e )?o valor|e o valor) (?:da |a )?(?:consulta|avaliacao)[?.! ]*$/.test(request)));
+  if (!asksDates && (!previous || !accepts)) return null;
+  return parts.slice(0,-1).join(" ").trim();
+}

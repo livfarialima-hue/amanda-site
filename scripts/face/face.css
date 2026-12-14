@@ -3712,3 +3712,42 @@ body.lab .cookie-consent.v-consent .v-actions button {
 body.lab .cookie-consent.v-consent .v-actions button:hover {
   background: #d9e7dd;
 }
+
+/* Keep navigation reachable when the mobile toggle cannot run. */
+@media (scripting: none) {
+  body button[data-film], body button[data-video],
+  body .topics, body header .menutog, body button[data-privacy-settings], body button[data-consent-open] { display: none !important; }
+  body [id^="resposta-"][hidden] { display:block !important; margin-top:1rem; }
+  body header { position: static !important; }
+  body header .top, body header .bar { display:flex !important; flex-wrap:wrap; height:auto !important; gap:8px; padding-block:10px; }
+  body header #menu { display:flex !important; flex-flow:row wrap; order:5; flex:1 0 100%;
+    position:static !important; align-items:center; gap:0 14px; max-height:none; }
+  body header #menu a { font-size:15px; padding-block:9px; }
+}
+
+
+
+.hero-actions.consulta-direta .location{display:flex!important;align-items:baseline;justify-content:space-between;flex-wrap:wrap;margin:0 0 10px!important;padding:11px 0 0!important;border-top:1px solid #967c5c70;gap:4px;max-width:485px}
+.hero-actions.consulta-direta .location b{font-size:18px}
+.hero-actions.consulta-direta .buttons{display:flex;align-items:center;gap:18px!important;max-width:495px}
+.hero-actions.consulta-direta .line{font-size:14.5px!important}
+.hero-actions.consulta-direta{margin-top:18px!important}
+@media(max-width:750px){.hero-actions.consulta-direta .buttons{display:grid!important;grid-template-columns:1fr 1fr;gap:4px 8px!important}
+.hero-actions.consulta-direta .btn.primary{width:100%!important;grid-column:1/-1}
+.hero-actions.consulta-direta .line{justify-self:center;min-height:43px!important;display:flex;align-items:center}
+.hero-actions.consulta-direta .location strong{font-size:14px}
+.hero-inner:has(.consulta-direta) .mini .tag{display:none}
+.hero-inner:has(.consulta-direta) .studies{margin-top:7px!important;padding-top:7px!important}
+.hero-inner:has(.consulta-direta) .studies p{font-size:13px!important}
+}
+
+.hero-actions .v-note{height:auto!important;min-height:0!important;padding:10px 14px!important;background:#e5ede6;border-left:3px solid #356d5c;border-radius:0 6px 6px 0;margin:12px 0!important;max-width:465px}
+.v-note p:not([hidden]){font-size:14.5px!important;color:#20453d!important;line-height:1.4!important;margin:0!important}
+.hero-actions:has(.v-note) .buttons{margin-top:0!important}
+.hero-actions:has(.v-note) .buttons .primary{font-size:14px!important}
+@media(max-width:360px){.hero-actions:has(.v-note) .buttons .btn{font-size:13px!important;padding-inline:5px!important}
+}
+
+details.consulta-escopo {margin: 10px 0 0; max-width: 485px; color: #204b42;}
+details.consulta-escopo summary {cursor: pointer; padding: 11px 0; font-size: 15px; font-weight: 600;}
+details.consulta-escopo p {margin: 0; font-size: 15px; line-height: 1.45;}

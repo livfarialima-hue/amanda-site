@@ -630,7 +630,7 @@
     var team = document.createElement('section');
     team.className = 'auxiliary-team-section';
     team.id = 'auxiliary-team';
-    team.innerHTML = '<div class="container"><div class="section-head"><span class="eyebrow">Equipe e ambiente cirúrgico</span><h2>Sua cirurgia envolve uma equipe inteira.</h2><p>A Dra. Amanda trabalha com profissionais de anestesia e apoio cirúrgico. A equipe e o hospital são definidos de acordo com a cirurgia e as necessidades de cada paciente.</p></div><div class="auxiliary-team-carousel" aria-label="Equipe e ambiente cirúrgico"><figure class="auxiliary-team-card auxiliary-team-card--video"><video aria-label="Dra. Amanda em ambiente cirúrgico" controls controlslist="nodownload" muted playsinline poster="/campanhas/assets/amanda-operando.jpg" preload="metadata"><source src="/campanhas/assets/equipe/amanda-operando-centro-cirurgico.mp4" type="video/mp4"></video><figcaption>Dra. Amanda em centro cirúrgico.</figcaption></figure><figure class="auxiliary-team-card"><img src="/campanhas/assets/blefaroplastia/equipe-cirurgica-01.jpg" alt="Dra. Amanda com parte de sua equipe cirúrgica" loading="lazy" decoding="async"><figcaption>Parte da equipe cirúrgica que participa do cuidado em casos selecionados.</figcaption></figure></div><p class="auxiliary-hospital-note">Quando indicado, o procedimento pode ser realizado no Hospital Sírio-Libanês, Hospital Nove de Julho, Hospital Oswaldo Cruz ou em outra instituição criteriosamente selecionada.</p></div>';
+    team.innerHTML = '<div class="container"><div class="section-head"><span class="eyebrow">Equipe e ambiente cirúrgico</span><h2>Sua cirurgia envolve uma equipe inteira.</h2><p>A Dra. Amanda trabalha com profissionais de anestesia e apoio cirúrgico. A equipe e o hospital são definidos de acordo com a cirurgia e as necessidades de cada paciente.</p></div><div class="auxiliary-team-carousel" aria-label="Equipe e ambiente cirúrgico"><figure class="auxiliary-team-card auxiliary-team-card--video"><video aria-label="Dra. Amanda em ambiente cirúrgico" controls controlslist="nodownload" muted playsinline poster="/campanhas/assets/amanda-operando.jpg" preload="none"><source src="/campanhas/assets/equipe/amanda-operando-centro-cirurgico.mp4" type="video/mp4"></video><figcaption>Dra. Amanda em centro cirúrgico.</figcaption></figure><figure class="auxiliary-team-card"><img src="/campanhas/assets/blefaroplastia/equipe-cirurgica-01.jpg" alt="Dra. Amanda com parte de sua equipe cirúrgica" loading="lazy" decoding="async"><figcaption>Parte da equipe cirúrgica que participa do cuidado em casos selecionados.</figcaption></figure></div><p class="auxiliary-hospital-note">Quando indicado, o procedimento pode ser realizado no Hospital Sírio-Libanês, Hospital Nove de Julho, Hospital Oswaldo Cruz ou em outra instituição criteriosamente selecionada.</p></div>';
 
     var contents = document.createElement('section');
     contents.className = 'auxiliary-content-section';
@@ -1291,7 +1291,7 @@ document.addEventListener('DOMContentLoaded', function () {
     gallery.items.forEach(function (item) {
       var card = document.createElement('article');
       card.className = 'educational-video-card';
-      card.innerHTML = '<video controls playsinline preload="metadata" poster="/campanhas/assets/conteudos/amanda-atendendo-consulta.webp" aria-label="' + item[1] + '"><source type="video/mp4"></video><div class="educational-video-copy"><h3></h3><p></p></div>';
+      card.innerHTML = '<video controls playsinline preload="none" poster="/campanhas/assets/conteudos/amanda-atendendo-consulta.webp" aria-label="' + item[1] + '"><source type="video/mp4"></video><div class="educational-video-copy"><h3></h3><p></p></div>';
       card.querySelector('source').src = '/campanhas/assets/conteudos/videos/' + item[0];
       card.querySelector('h3').textContent = item[1];
       card.querySelector('p').textContent = item[2];
@@ -1402,3 +1402,17 @@ document.addEventListener('DOMContentLoaded', function () {
     restoreJourneyPosition();
   });
 })();
+
+// Keep the original buttons and callbacks. Reopened preferences stay in the dialog.
+if (document.querySelector('.oti2-hero')) {
+  document.addEventListener('DOMContentLoaded', function () {
+    setTimeout(function () {
+      var panel = document.querySelector('.cookie-consent');
+      var hero = document.querySelector('.oti2-hero');
+      if (!hero || !panel || !panel.querySelector('.reject') || !panel.querySelector('.accept')) return;
+      panel.classList.add('oti-consent');
+      panel.setAttribute('role', 'region');
+      hero.appendChild(panel);
+    }, 0);
+  }, {once:true});
+}

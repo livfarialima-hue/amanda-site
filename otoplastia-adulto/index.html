@@ -121,7 +121,7 @@
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "Otoplastia em adultos: o cuidado de uma cirurgiã plástica.",
+          "name": "Otoplastia em adultos e assimetria",
           "item": "https://draamandaschroeder.com.br/otoplastia-adulto/"
         }
       ]
@@ -668,6 +668,11 @@ body{background:var(--ota-bg);color:var(--ota-ink)}
 
 /* Padrão aprovado: ordem, contraste e gestos consistentes nas páginas auxiliares. */
 .ota2-brand em{color:#9a5e48;font-style:normal;font-weight:700}
+/* Reopened preferences remain reachable in landscape and at high zoom. */
+body .cookie-consent:not(.ota-consent){box-sizing:border-box;max-height:calc(100vh - 34px);max-height:calc(100dvh - 34px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+.ota2-hero .cookie-consent.ota-consent{position:relative;inset:auto;z-index:auto;box-shadow:none;max-height:none;margin:20px auto 0;padding:15px;text-align:left;width:calc(100% - 32px)}
+.ota2-hero .ota-consent .cookie-consent-actions button{background:#fffaf7;color:#51362f;border:1px solid #51362f}
+.ota2-hero .ota-consent .cookie-consent-actions button:hover{background:#f6ebe3}
 main#conteudo-principal{display:flex;flex-direction:column;padding-top:72px}
 .ota2-header{position:fixed;right:0;left:0;transition:transform .24s ease,visibility .24s ease}
 .ota2-header.is-unpinned{visibility:hidden;transform:translateY(-110%);pointer-events:none}
@@ -762,13 +767,14 @@ main#conteudo-principal{display:flex;flex-direction:column;padding-top:72px}
     <div class="ota2-shell ota2-hero-grid">
       <div class="ota2-hero-copy">
         <span class="ota2-eyebrow">Otoplastia em adultos em São Paulo</span>
-        <h1>Otoplastia em adultos: o cuidado de uma cirurgiã plástica.</h1>
-        <p class="lead">Com residência em Cirurgia Geral e Cirurgia Plástica pela Unicamp, a Dra. Amanda avalia a forma de cada orelha e sua proporção com o rosto. Você entende as possibilidades de correção, as cicatrizes e a recuperação antes de decidir.</p>
-        <p class="ota2-doctor-line">Dra. Amanda Schroeder · Cirurgia Plástica · CRM-SP 191605 · RQE 110472 · Pinheiros</p>
+        <h1>Otoplastia em adultos e assimetria</h1>
+        <p class="lead">Uma orelha se destaca mais que a outra? A Dra. Amanda avalia cada lado. Você entende as possibilidades de correção, as cicatrizes e a recuperação antes de decidir.</p>
+        <p class="ota2-doctor-line">Dra. Amanda Schroeder · Residência em Cirurgia Plástica na Unicamp · CRM-SP 191605 · RQE 110472</p>
         <div class="ota2-hero-actions">
           <a class="ota2-btn" data-cta-location="hero" data-procedure="otoplastia-adulto" data-track="whatsapp" href="https://wa.me/5511961957144?text=Ol%C3%A1%21%20Tenho%20interesse%20em%20otoplastia%20em%20adultos%20com%20a%20Dra.%20Amanda%20e%20gostaria%20de%20entender%20melhor%20como%20funciona%20a%20avalia%C3%A7%C3%A3o.%20Ref.%20OT01" rel="noopener" target="_blank">Conversar sobre a consulta</a>
+          <a class="ota2-btn ota2-btn--ghost" data-cta-location="consultation" data-prefill-intent="adult_times" data-procedure="otoplastia-adulto" data-track="whatsapp" href="https://wa.me/5511961957144?text=Ol%C3%A1%21%20Quais%20s%C3%A3o%20os%20hor%C3%A1rios%20dispon%C3%ADveis%20para%20uma%20consulta%20de%20otoplastia%20em%20adultos%20com%20a%20Dra.%20Amanda%3F%20Ref.%20OT01" rel="noopener" target="_blank">Pedir horários</a>
         </div>
-        <p class="ota2-hero-note">Consulta com a Dra. Amanda · R$ 500 · Pinheiros<br/>Buscando para uma criança? <a data-audience-route="child" href="../otoplastia-infantil/">Veja otoplastia infantil</a>.</p>
+        <p class="ota2-hero-note">Consulta particular · R$ 500 · Pinheiros<br/>Buscando para uma criança? <a data-audience-route="child" href="../otoplastia-infantil/">Veja otoplastia infantil</a>.</p>
       </div>
       <figure class="ota2-hero-media">
         <img alt="Dra. Amanda Schroeder" decoding="async" fetchpriority="high" height="813" sizes="(max-width:760px) 92vw, 50vw" src="../campanhas/assets/amanda-hero.webp" srcset="../campanhas/assets/amanda-hero-480.webp 480w, ../campanhas/assets/amanda-hero-720.webp 720w, ../campanhas/assets/amanda-hero.webp 970w" width="970"/>
@@ -829,7 +835,7 @@ main#conteudo-principal{display:flex;flex-direction:column;padding-top:72px}
       </div>
       <div class="ota2-results-grid ota2-results-grid--single">
         <article class="ota2-result-card ota2-result-card--adult">
-          <img alt="Resultado autorizado de otoplastia em adulto, antes e depois em vista frontal" decoding="async" fetchpriority="high" height="1913" src="../campanhas/assets/resultados/otoplastia-adulto-antes-depois.jpg" width="3683"/>
+          <img alt="Resultado autorizado de otoplastia em adulto, antes e depois em vista frontal" decoding="async" loading="lazy" height="1913" src="../campanhas/assets/resultados/otoplastia-adulto-antes-depois.jpg" width="3683"/>
           <div class="ota2-result-copy"><h3>Caso 1 — paciente adulto</h3><p>Resultado individual de redução da projeção das orelhas, preservando contornos e uma relação natural com o rosto.</p><div class="ota2-observe"><span>Paciente adulto</span><span>Vista frontal</span><span>Resultado individual</span></div></div>
         </article>
       </div>
@@ -951,9 +957,9 @@ main#conteudo-principal{display:flex;flex-direction:column;padding-top:72px}
       <div class="ota2-care-block">
         <div class="ota2-care-copy"><span class="ota2-eyebrow">Equipe e ambiente cirúrgico</span><h3>A cirurgia envolve uma equipe completa.</h3><p>Dra. Amanda com parte de sua equipe cirúrgica. O ambiente, a anestesia e a composição da equipe são organizados conforme o plano e as necessidades de cada caso.</p></div>
         <div class="ota2-care-gallery ota2-mobile-carousel-track" data-carousel="equipe" tabindex="0">
-          <figure><video width="360" height="480" aria-label="Dra. Amanda em ambiente cirúrgico" controls="" controlslist="nodownload" muted="" playsinline="" preload="metadata" poster="../campanhas/assets/amanda-apresentacao-poster.jpg"><source src="../campanhas/assets/equipe/amanda-operando-centro-cirurgico.mp4" type="video/mp4"/></video><figcaption>Ambiente cirúrgico preparado conforme a cirurgia e as necessidades de cada pessoa.</figcaption></figure>
+          <figure><video width="360" height="480" aria-label="Dra. Amanda em ambiente cirúrgico" controls="" controlslist="nodownload" muted="" playsinline="" preload="none" poster="../campanhas/assets/amanda-apresentacao-poster.jpg"><source src="../campanhas/assets/equipe/amanda-operando-centro-cirurgico.mp4" type="video/mp4"/></video><figcaption>Ambiente cirúrgico preparado conforme a cirurgia e as necessidades de cada pessoa.</figcaption></figure>
           <figure><img alt="Dra. Amanda com parte de sua equipe cirúrgica" decoding="async" height="2096" loading="lazy" src="../campanhas/assets/blefaroplastia/equipe-cirurgica-01.jpg" width="1179"/><figcaption>Parte da equipe cirúrgica em centro cirúrgico.</figcaption></figure>
-          <figure><video width="720" height="1280" aria-label="Anestesia no centro cirúrgico" controls="" controlslist="nodownload" muted="" playsinline="" preload="metadata" poster="../campanhas/assets/amanda-apresentacao-poster.jpg"><source src="../campanhas/assets/equipe/anestesia-centro-cirurgico.mp4" type="video/mp4"/></video><figcaption>A anestesia é definida conforme avaliação, extensão e ambiente.</figcaption></figure>
+          <figure><video width="720" height="1280" aria-label="Anestesia no centro cirúrgico" controls="" controlslist="nodownload" muted="" playsinline="" preload="none" poster="../campanhas/assets/amanda-apresentacao-poster.jpg"><source src="../campanhas/assets/equipe/anestesia-centro-cirurgico.mp4" type="video/mp4"/></video><figcaption>A anestesia é definida conforme avaliação, extensão e ambiente.</figcaption></figure>
         </div>
         <div class="ota2-mobile-carousel-controls"><button class="ota2-mobile-carousel-button" data-carousel-action="previous" data-carousel-target="equipe" type="button">Anterior</button><button class="ota2-mobile-carousel-button" data-carousel-action="next" data-carousel-target="equipe" type="button">Próximo</button></div>
       </div>
@@ -981,8 +987,8 @@ main#conteudo-principal{display:flex;flex-direction:column;padding-top:72px}
     <div class="ota2-shell">
       <div class="ota2-section-head"><span class="ota2-eyebrow">Conteúdos selecionados</span><h2>Conteúdos para tirar dúvidas antes de decidir.</h2><p>Materiais sobre consulta, segurança e recuperação para ler antes de decidir.</p></div>
       <div class="ota2-video-grid ota2-mobile-carousel-track" data-carousel="conteudos" tabindex="0">
-        <article class="ota2-video-card"><video width="720" height="1280" controls="" controlslist="nodownload" muted="" playsinline="" preload="metadata" poster="../campanhas/assets/amanda-profissional-hero.webp"><source src="../campanhas/assets/conteudos/videos/medo-de-resultados-exagerados.mp4" type="video/mp4"/></video><div class="ota2-video-copy"><h3>Medo de resultado exagerado</h3><p>Como expectativas, limites e naturalidade entram na conversa.</p></div></article>
-        <article class="ota2-video-card"><video width="450" height="800" controls="" controlslist="nodownload" muted="" playsinline="" preload="metadata" poster="../campanhas/assets/conteudos/videos/anestesia-geral-seguranca-poster.webp"><source src="../campanhas/assets/conteudos/videos/anestesia-geral-seguranca.mp4" type="video/mp4"/></video><div class="ota2-video-copy"><h3>Segurança anestésica</h3><p>A modalidade é definida para cada caso, conforme plano e condições clínicas.</p></div></article>
+        <article class="ota2-video-card"><video width="720" height="1280" controls="" controlslist="nodownload" muted="" playsinline="" preload="none" poster="../campanhas/assets/amanda-profissional-hero.webp"><source src="../campanhas/assets/conteudos/videos/medo-de-resultados-exagerados.mp4" type="video/mp4"/></video><div class="ota2-video-copy"><h3>Medo de resultado exagerado</h3><p>Como expectativas, limites e naturalidade entram na conversa.</p></div></article>
+        <article class="ota2-video-card"><video width="450" height="800" controls="" controlslist="nodownload" muted="" playsinline="" preload="none" poster="../campanhas/assets/conteudos/videos/anestesia-geral-seguranca-poster.webp"><source src="../campanhas/assets/conteudos/videos/anestesia-geral-seguranca.mp4" type="video/mp4"/></video><div class="ota2-video-copy"><h3>Segurança anestésica</h3><p>A modalidade é definida para cada caso, conforme plano e condições clínicas.</p></div></article>
         <a class="ota2-video-card ota2-video-card--link" data-content-origin="otoplastia-adulto-selecionados" href="../conteudos/seguranca-cirurgia-plastica/"><span class="ota2-content-link-visual"><span>Leitura · segurança</span><strong>O que acontece antes de uma cirurgia para reduzir riscos.</strong><span class="ota2-content-link-arrow" aria-hidden="true">→</span></span><span class="ota2-video-copy"><span class="ota2-video-copy-title">Segurança na cirurgia plástica</span><span class="ota2-video-copy-description">Avaliação, preparo, ambiente e acompanhamento fazem parte de um mesmo plano.</span></span></a>
         <a class="ota2-video-card ota2-video-card--link" data-content-origin="otoplastia-adulto-selecionados" href="../conteudos/cuidados-cicatrizacao-cirurgia/"><span class="ota2-content-link-visual"><span>Leitura · cicatrização</span><strong>A cicatriz também precisa de tempo e cuidado.</strong><span class="ota2-content-link-arrow" aria-hidden="true">→</span></span><span class="ota2-video-copy"><span class="ota2-video-copy-title">Cuidados com a cicatrização</span><span class="ota2-video-copy-description">O que costuma influenciar a evolução das cicatrizes depois de uma cirurgia.</span></span></a>
       </div>
@@ -1007,7 +1013,7 @@ main#conteudo-principal{display:flex;flex-direction:column;padding-top:72px}
 
 <script defer src="../campanhas/tracking-config.js?v=20260823-price-range-1"></script>
 <script defer src="../campanhas/tracking-loader.js?v=20260823-price-range-1"></script>
-<script defer src="../campanhas/otoplasty-campaign.js?v=20260804-2"></script>
+<script defer src="../campanhas/otoplasty-campaign.js?v=20261213-horarios"></script>
 <script defer src="../campanhas/conversion-tracking.js?v=20261014-site-continuity"></script>
 <script defer src="../campanhas/landing-behavior.js?v=20261014-site-continuity"></script>
 <script defer src="../campanhas/site-enhancements.js?v=20261014-site-continuity"></script>
@@ -1058,6 +1064,18 @@ main#conteudo-principal{display:flex;flex-direction:column;padding-top:72px}
     window.addEventListener('resize',refresh,{passive:true});
     refresh();
   }
+
+  // Keep the original consent controls, callbacks and settings dialog.
+  document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      const panel = document.querySelector('.cookie-consent');
+      const intro = document.querySelector('.ota2-hero-copy');
+      if (!intro || !panel || !panel.querySelector('.reject') || !panel.querySelector('.accept')) return;
+      panel.classList.add('ota-consent');
+      panel.setAttribute('role','region');
+      intro.closest(".ota2-hero").append(panel);
+    }, 0);
+  }, {once:true});
 
   document.querySelectorAll('[data-carousel-action]').forEach(button=>{
     const track=document.querySelector('[data-carousel="'+button.dataset.carouselTarget+'"]');

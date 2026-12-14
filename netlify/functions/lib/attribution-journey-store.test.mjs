@@ -4,6 +4,7 @@ import {
   ATTRIBUTION_JOURNEY_TTL_MS,
   ATTRIBUTION_TRANSPORT_TOKEN_TTL_MS,
   extractAttributionJourneyToken,
+  stripAttributionTransportToken,
   purgeExpiredAttributionJourneys,
   resolveAttributionJourney,
   saveAttributionJourney,
@@ -548,4 +549,126 @@ test("extracts only the short versioned transport token", () => {
   assert.equal(extractAttributionJourneyToken(`Olá.\nJID: ${TOKEN}`), TOKEN);
   assert.equal(extractAttributionJourneyToken(`JID: ${JOURNEY_ID}`), "");
   assert.equal(extractAttributionJourneyToken("JID: J1_curto"), "");
+});
+
+test("um código ambíguo ou alterado não seleciona a primeira jornada por suposição", () => {
+  assert.equal(extractAttributionJourneyToken("JID: " + TOKEN + ".Qual valor?"), TOKEN);
+  assert.equal(extractAttributionJourneyToken("JID: " + TOKEN + "x"), "");
+  assert.equal(extractAttributionJourneyToken("JID: " + TOKEN + "\nJID: " + TOKEN_2), "");
+  assert.equal(extractAttributionJourneyToken("JID: " + TOKEN + "\nJID: " + TOKEN), TOKEN);
+});
+
+test("registro em trânsito permite uma releitura limitada antes ou depois da reserva do token", async () => {
+  for (const key of ["transport/" + TOKEN, "journey/" + JOURNEY_ID]) {
+    const backing = memoryStore();
+    const options = { getStoreImpl: backing.getStoreImpl, now: NOW, createJourneyIdImpl: () => JOURNEY_ID };
+    await saveAttributionJourney(metaJourney(), options);
+    const record = backing.values.get(key);
+    backing.values.delete(key);
+    let waits = 0;
+    const result = await resolveAttributionJourney(TOKEN, {
+      ...options, claimantId: CLAIMANT,
+      waitForRegistration: async () => { waits++; backing.values.set(key, record); },
+    });
+    assert.equal(result?.journey_id, JOURNEY_ID);
+    assert.equal(waits, 1);
+    assert.equal(await resolveAttributionJourney(TOKEN, { ...options, claimantId: CLAIMANT_2 }), null);
+  }
+});
+
+test("registro ausente não vira jornada e não provoca repetição indefinida", async () => {
+  const backing = memoryStore();
+  let waits = 0;
+  const options = { getStoreImpl: backing.getStoreImpl, now: NOW, claimantId: CLAIMANT,
+    waitForRegistration: async () => { waits++; } };
+  assert.equal(await resolveAttributionJourney("inválido", options), null);
+  assert.equal(await resolveAttributionJourney(TOKEN, { ...options, claimantId: "" }), null);
+  assert.equal(waits, 0);
+  assert.equal(await resolveAttributionJourney(TOKEN, options), null);
+  assert.equal(waits, 1);
+  assert.equal(backing.values.size, 0);
+});
+
+test("o cadastro não trunca chaves longas, e a limpeza não depende de resgate válido", async () => {
+  const backing = memoryStore();
+  await assert.rejects(saveAttributionJourney(metaJourney(TOKEN + "x"), {
+    getStoreImpl: backing.getStoreImpl, now: NOW,
+  }), /invalid_transport_token/);
+  assert.equal(backing.values.size, 0);
+  for (const code of [TOKEN, "J1_curto", TOKEN + ".\nJID: " + TOKEN_2]) {
+    const message = "JID: " + code + ".Quanto custa a consulta?";
+    assert.equal(stripAttributionTransportToken(message), "Quanto custa a consulta?");
+  }
+  assert.equal(stripAttributionTransportToken("JID: " + TOKEN + "Preciso de ajuda"), "Preciso de ajuda");
+});
+
+test("a espera é compartilhada quando faltam as duas partes e não reinicia o prazo", async () => {
+  const backing = memoryStore();
+  const options = { getStoreImpl: backing.getStoreImpl, now: NOW, createJourneyIdImpl: () => JOURNEY_ID };
+  await saveAttributionJourney(metaJourney(), options);
+  const key = "transport/" + TOKEN;
+  const claim = backing.values.get(key);
+  backing.values.clear();
+  let waits = 0;
+  const result = await resolveAttributionJourney(TOKEN, { ...options, claimantId: CLAIMANT,
+    waitForRegistration: async () => { waits++; backing.values.set(key, claim); } });
+  assert.equal(waits, 1);
+  assert.equal(result, null);
+  assert.equal(backing.values.get(key).redeem_before, claim.redeem_before);
+});
+
+test("o transporte sem rótulo ou com espaço invisível não segue junto com a pergunta",()=>{
+  for(const label of ["","JID:\u200b","JID - ","jid: "]){
+    assert.equal(stripAttributionTransportToken(label+TOKEN+".\nQual o valor?"),"Qual o valor?");
+  }
+});
+
+test("a limpeza conserva a pergunta e não promove um marcador quebrado",async()=>{
+  const {stripAttributionTransportToken:strip,extractAttributionTransportToken:extract}=await import("./attribution-journey-store.mjs");
+  const marker="J1_"+"Q".repeat(22), question="Quanto custa a consulta?";
+  for(const code of [marker.slice(0,-4),"J\u200b"+marker.slice(1),"J1\u200b"+marker.slice(2)]){
+    const input="JID: "+code+"\n"+question;
+    assert.equal(strip(input),question);
+    assert.ok(!extract(input));
+  }
+});
+
+test("transporte incompleto nunca consome a primeira palavra",()=>{
+  for(let n=0;n<=22;n++) for(const sep of [" ","\n",". "]) for(const phrase of ["Nao me contatem.","Não me contatem.","PARE","STOP","Removam meu telefone da lista."]) {
+    assert.equal(stripAttributionTransportToken("JID: J1_"+"Q".repeat(n)+sep+phrase),phrase);
+  }
+  for(const prefix of ["J\n1_","J1\u00a0_","J1_\u200b"])
+    assert.equal(stripAttributionTransportToken(prefix+"Q".repeat(22)+"\nOi"),"Oi");
+  assert.equal(stripAttributionTransportToken("GBRAID: aaa1234\nOi"),"Oi");
+});
+
+test("código legado ou interrompido preserva a decisão e a idade",()=>{
+ for(const [prefix,tail] of [["GCLID: ","Nao me contatem."],["GBRAID: ","STOP"],["JID: J1_"+"Q".repeat(20)+"\n","15 anos. Queria saber o preço."],["GC\u200bLID: TesteABC123_12345678\n","Oi"]])
+   assert.equal(stripAttributionTransportToken(prefix+tail),tail);
+});
+
+test("marcador quebrado ou truncado não valida outro identificador nem apaga a recusa",()=>{
+  const id="J1_"+"Q".repeat(22);
+  for (const other of ["J1","J\u200b1_"+"B".repeat(22)]) {
+    assert.equal(extractAttributionJourneyToken("JID: "+id+".\nJID: "+other),"");
+  }
+  assert.equal(stripAttributionTransportToken("JID: "+id+"\nJID: "+id.slice(0,-4)+"\nPARE"),"PARE");
+  const text="JID: "+id.slice(0,-3)+"Nao me contatem.";
+  assert.equal(extractAttributionJourneyToken(text),"");
+  assert.equal(stripAttributionTransportToken(text),"Nao me contatem.");
+});
+
+test("o comprimento de um código misto não determina o início da fala",()=>{
+ for(const phrase of ["Removam meu telefone da lista.","Cancelem o envio de mensagens.","Parem de entrar em contato.","Tenho 17.","Desisti."]){
+  const prefix="JID: J1_"+"a1Zx".repeat(6).slice(0,22-phrase.split(/[ .]/)[0].length);
+  for(const sep of [" ","\n"])assert.equal(stripAttributionTransportToken(prefix+sep+phrase),phrase);
+ }
+});
+
+test("uma recusa colada a um identificador truncado de caixa mista fica íntegra",()=>{
+  for (const text of ["PARE","STOP","Não quero receber mensagens.","Removam meu telefone da lista.","Cancelem o envio de mensagens."]) {
+    const raw="JID: J1_QeJsH3mEZ0ml57cvVU"+text;
+    assert.equal(extractAttributionJourneyToken(raw),"");
+    assert.equal(stripAttributionTransportToken(raw),text);
+  }
 });

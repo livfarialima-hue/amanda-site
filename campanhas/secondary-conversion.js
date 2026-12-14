@@ -90,8 +90,7 @@
 
     var brandLine = document.querySelector(".brand span");
     if (brandLine) {
-      var brandContext = config.brand || (root.dataset.contentGroup === "mama" ? "Cirurgia Plástica de Mama" : "Contorno Corporal");
-      brandLine.textContent = brandContext + " · Pinheiros";
+      brandLine.textContent = "Cirurgia Plástica · Pinheiros";
     }
 
     var navCta = document.querySelector(".nav-cta[data-track='whatsapp']");
@@ -109,6 +108,10 @@
       link.dataset.ctaLocation = link.dataset.ctaLocation || locationFor(link);
     });
 
+    if (heroNote && heroCta && heroCta.parentNode) {
+      heroCta.parentNode.before(heroNote);
+      heroNote.innerHTML = "<strong>Consulta presencial particular · R$ 500</strong><br>Clínica LIV Faria Lima · Pinheiros, SP<br>CRM-SP 191605 · RQE 110472";
+    }
     var existing = document.querySelector(".secondary-practical");
     var anchor = document.querySelector(".contact-flow") || document.querySelector(".cta");
     var sourceLink = navCta || heroCta || document.querySelector("a[data-track='whatsapp']");

@@ -1802,3 +1802,24 @@ body:has(dialog[open]) {
     scroll-padding-bottom: calc(86px + env(safe-area-inset-bottom));
   }
 }
+
+/* Keep navigation reachable when the mobile toggle cannot run. */
+@media (scripting: none) {
+  body button[data-film], body button[data-video],
+  body .topics, body header #menubtn, body header .menutog, body button[data-privacy-settings], body button[data-consent-open] { display: none !important; }
+  body [id^="resposta-"][hidden] { display:block !important; margin-top:1rem; }
+  body header { position: static !important; }
+  body header .bar { display:flex !important; flex-wrap:wrap; height:auto !important; gap:8px; padding-block:10px; }
+  body header #menu { display:flex !important; flex-flow:row wrap; order:5; flex:1 0 100%;
+    position:static !important; align-items:center; gap:0 14px; max-height:none; }
+  body header #menu a { font-size:15px; padding-block:9px; }
+}
+
+.passo{display:flex;align-items:center;gap:13px;line-height:1.4;font-size:16px;padding:12px 0;margin:0 0 15px;max-width:520px;color:#164e46;border-block:1px solid #9d876752}
+.passo span{font:normal 21px Georgia;color:#9a663e}
+.heroGrid .actionBlock{margin-top:16px!important}
+.heroGrid .location{margin-top:12px!important}
+@media(max-width:700px){.passo{padding:10px 0;font-size:14.5px;margin-bottom:13px}
+.heroGrid .intro p{margin-top:12px}
+.heroGrid .credentials div{font-size:13.5px}
+}

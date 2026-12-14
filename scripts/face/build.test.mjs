@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { areaRoutes } from "./areas.mjs";
-import { planSiteOutput } from "./render.mjs";
+import { planSiteOutput, stylesheetVersioner } from "./render.mjs";
 import { render, routes, output } from "./build.mjs";
 import { planStaticArtifact } from "../static-site-artifact.mjs";
 
@@ -32,6 +32,28 @@ test("O pacote padrão e a prévia geram as mesmas doze páginas sem incluir mat
       assert.ok(entries.has(asset), asset);
   }
   assert.throws(() => planSiteOutput(root, files.filter(f => f !== "index.html")), /Rota ausente/);
+});
+test("O CSS público muda de versão com o conteúdo em páginas estáticas e geradas", () => {
+  const entries = planSiteOutput(root, planStaticArtifact({ root }).files);
+  const version = stylesheetVersioner(root, entries);
+  for (const [route, css] of [
+    ["/", "face/institucional"],
+    ["/blefaroplastia/", "face/face"],
+    ["/mastopexia/", "secondary-conversion"],
+    ["/lifting-cervical/", "conversion-pages"],
+  ]) {
+    const html = pages[route] || read(route.slice(1) + "index.html");
+    const updated = version(html);
+    const file = "campanhas/" + css + ".css";
+    const suffix = updated.split(file + "?v=")[1]?.split('"')[0];
+    assert.match(suffix || "", /^[a-f0-9]{12}$/, route);
+    assert.equal(version(updated), updated);
+    const other = new Map(entries);
+    other.set(file, entries.get("campanhas/face/areas.css"));
+    assert.notEqual(stylesheetVersioner(root, other)(html), updated);
+  }
+  const external = '<link rel="stylesheet" href="https://example.org/campanhas/conversion-pages.css">';
+  assert.equal(version(external), external);
 });
 const ids = (html) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 for (const [route, html] of Object.entries(pages))
@@ -146,6 +168,8 @@ test("the seven openings use the reviewed copy and keep review-only tools privat
   assert.match(pages[routes.blefaroplastia], /O que muda no olhar\?/);
   assert.match(pages[routes.amanda], /É ela quem faz a avaliação/);
   assert.match(pages[routes.inicio], /Escolha por interesse/);
+  assert.match(pages[routes.inicio], /O que você gostaria de avaliar\?.*mesmo sem saber o nome/);
+  assert.match(pages[routes.amanda], /href="#consulta"\s*>Como é a consulta\?/);
   assert.match(pages[routes.avaliacao], /inclusive a de esperar/);
 });
 

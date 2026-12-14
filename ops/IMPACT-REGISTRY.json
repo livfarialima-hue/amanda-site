@@ -452,7 +452,11 @@
         "campanhas/procedure-terra-fixes.js",
         "mama/mama.js",
         "campanhas/cta-runtime.test.mjs",
-        "scripts/static-site-artifact.mjs"
+        "scripts/static-site-artifact.mjs",
+        "campanhas/otoplasty-campaign.js",
+        "campanhas/tracking-loader.js",
+        "netlify.toml",
+        "ops/static-public-paths.json"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/site-contrast.test.mjs",
@@ -462,14 +466,18 @@
         "campanhas/site-technical-regression.test.mjs",
         "scripts/check-site-technical.mjs",
         "campanhas/seo-discovery.test.mjs",
-        "campanhas/cta-runtime.test.mjs"
+        "campanhas/cta-runtime.test.mjs",
+        "campanhas/otoplasty-pages.test.mjs",
+        "scripts/face/build.test.mjs",
+        "campanhas/conversion-tracking.test.mjs"
       ],
       "requiredCommands": [
         "node --check campanhas/content-library.js",
         "npm.cmd run site:build",
         "npm.cmd run site:check",
         "git diff --check",
-        "node --test campanhas/cta-runtime.test.mjs"
+        "node --test campanhas/cta-runtime.test.mjs",
+        "node --test campanhas/otoplasty-pages.test.mjs scripts/face/build.test.mjs campanhas/conversion-tracking.test.mjs"
       ],
       "liveSystems": [
         "Netlify"
@@ -1112,7 +1120,9 @@
         "auditorias/google-ads-recursos-visuais-2026-10-15/PREFLIGHT.json",
         "auditorias/google-ads-recursos-visuais-2026-10-15/RELATORIO.md",
         "auditorias/google-ads-recursos-visuais-2026-10-15/REVISAO.json",
-        "scripts/audit-amanda-cta.cjs"
+        "scripts/audit-amanda-cta.cjs",
+        "scripts/jornada-amanda.mjs",
+        "scripts/jornada-amanda.test.mjs"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
@@ -1709,7 +1719,10 @@
         "ops/CHANGE-CANDIDATE.json",
         "ops/IMPACT-REGISTRY.json",
         "netlify/functions/lib/marketing-prefill.mjs",
-        "netlify/functions/lib/face-contact.integration.test.mjs"
+        "netlify/functions/lib/face-contact.integration.test.mjs",
+        "netlify/functions/lib/attribution-journey-store.mjs",
+        "netlify/functions/lib/attribution-journey-store.test.mjs",
+        "netlify/functions/lib/marketing-prefill.test.mjs"
       ],
       "requiredTestFiles": [
         "netlify/functions/lib/site-continuity.test.mjs",

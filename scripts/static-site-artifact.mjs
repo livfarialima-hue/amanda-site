@@ -108,6 +108,19 @@ function assertSafeOutput(root, outputDirectory) {
   return outputRoot;
 }
 
+// Review this file independently of the candidate output. Both additions
+// and deletions must be intentional before the static bundle is written.
+export function checkPublicPaths(files, allowed) {
+  const present = new Set(files);
+  const expected = new Set(allowed);
+  const unknown = files.filter(file => !expected.has(file));
+  const missing = allowed.filter(file => !present.has(file));
+  if (unknown.length || missing.length || !expected.size || expected.size !== allowed.length) {
+    throw Error("Inventário público divergente. Fora da lista [" + unknown.join(", ") +
+      "]. Ausentes [" + missing.join(", ") + "].");
+  }
+}
+
 export function buildStaticSite({
   root = SCRIPT_ROOT,
   outputDirectory = STATIC_PUBLISH_DIRECTORY,
@@ -115,10 +128,15 @@ export function buildStaticSite({
   const outputRoot = assertSafeOutput(root, outputDirectory);
   const plan = planStaticArtifact({ root });
   const entries = planSiteOutput(root, plan.files);
+  const manifest = path.join(root, "ops/static-public-paths.json");
+  const isProject = path.resolve(root) === SCRIPT_ROOT || existsSync(path.join(root, "scripts/face"));
+  const expected = isProject ? JSON.parse(readFileSync(manifest, "utf8")) : null;
+  if (isProject) checkPublicPaths([...entries.keys()], expected);
   rmSync(outputRoot, { recursive: true, force: true });
   mkdirSync(outputRoot, { recursive: true });
 
   writeSiteOutput(root, outputRoot, entries);
+  if (isProject) checkPublicPaths(collectFiles(outputRoot, outputRoot, []), expected);
 
   return {
     outputDirectory: normalizeRelative(path.relative(root, outputRoot)),

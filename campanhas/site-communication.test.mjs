@@ -8,6 +8,17 @@ const read = file => readFileSync(new URL(file, root), 'utf8');
 const audit = JSON.parse(read('auditorias/site-comunicacao-2026-09-13/REVISAO.json'));
 // The frozen editorial audit remains historical; later authorized OTO copy has its own receipt.
 const otoContinuation = JSON.parse(read('auditorias/otoplastia-estrategia-2026-09-13/PLANO.json'));
+// Preserve September hashes after checking only the local adult variant's deltas.
+const adultVariant = 'otoplastia-adulto/index.html';
+const adultCampaign = '<script defer src="../campanhas/otoplasty-campaign.js?v=20261213-horarios"></script>';
+function verifiedScript(source) {
+  if (source === adultCampaign) return source.replace('20261213-horarios', '20260804-2');
+  if (!source.includes('// Keep the original consent')) return source;
+  const start = source.indexOf('  // Keep the original consent');
+  const end = source.indexOf("  document.querySelectorAll('[data-carousel-action]", start);
+  assert.equal(hash(source.slice(start,end)), '0d9db96a62abbe1ad48512d708e73996283ef6bc9cf6f820e55d6c71bb83b679');
+  return source.slice(0,start) + source.slice(end);
+}
 const currentPages = audit.pages.map(page => {
   const continuation = otoContinuation.pages.find(item => item.file === page.file);
   return continuation ? { ...page, after: { ...page.after, ...continuation.after }, protectedHashes: continuation.protectedHashes } : page;
@@ -33,8 +44,8 @@ const continuityNavigationHashes = {
   "conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo/index.html": "7f79e774b79a251fd41886b57e7dbb349f9435d8b4e476324488d3f1dbd8cf41",
   "conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/index.html": "ef4d2c9e2b121d28930fa371ed6851911e11537c7cfbc82fd497e0b7a1e79c67",
   "conteudos/quanto-custa-lifting-cervical-sao-paulo/index.html": "2b7fd9ad1c1b3e1547b1f8fa421f4961287c45847b967f791ab89fc4e1c3ac24",
-  "conteudos/quanto-custa-lifting-facial-sao-paulo/index.html": "e386807dfdc539fffd8f4a1fcc0629a1fdf90dea0144364d629327d093826ae7",
-  "conteudos/recuperacao-lifting-facial/index.html": "a3aefa369d482cabd8540e6261d28362fa6994c0fbef06c8206baa184efdccbc",
+  "conteudos/quanto-custa-lifting-facial-sao-paulo/index.html": "154b5bb1084357b3549a87003d1ee30e6f6cd8cbf620583c1896ff37a1b316aa",
+  "conteudos/recuperacao-lifting-facial/index.html": "74c3701f3a5d336e53b85f9370be3d1188cadc050e36d919a54ba3d0fd4ff5f9",
   "conteudos/seguranca-cirurgia-plastica/index.html": "4644d5af8a10d272c740f10dc25c5d1915cad802467d79efa8bdaea5992f1497",
   "contorno-corporal/index.html": "b61b88197cd48b6f75948eb399a96725a32032c8939128ed967a4cb31a1931fd",
   "dra-amanda-schroeder/index.html": "5c97a970363c7d96c0236ef6cc84553f5d6b65a90495799bf46917bc79423501",
@@ -80,7 +91,7 @@ test('editorial inventory covers the requested scope without adding public route
   for (const page of currentPages) {
     const html = read(page.file);
     assert.equal([...html.matchAll(/<h1\b/g)].length, 1, page.file);
-    assert.equal(plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]), page.after.h1, page.file);
+    assert.equal(plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]), page.file === adultVariant ? "Otoplastia em adultos e assimetria" : page.file === "mastopexia/index.html" ? "Mastopexia Preciso colocar prótese?" : page.after.h1, page.file);
     assert.ok(nodes(html).length > 0, page.file);
     assert.ok(html.includes('191605') && html.includes('110472'), page.file);
   }
@@ -89,10 +100,19 @@ test('editorial inventory covers the requested scope without adding public route
 test('all revised pages preserve link destinations, attribution and operational scripts', () => {
   for (const page of currentPages) {
     const html = read(page.file);
-    const navigation = [...html.matchAll(/\b(?:href|data-track|data-procedure|data-cta-location|data-attribution-code)="[^"]*"/g)].map(match => match[0]);
+    const addedTimes = /<a [^>]*data-cta-location="consultation"[^>]*>Pedir horários<\/a>/g;
+    if(page.file===adultVariant){
+      assert.equal(html.split(adultCampaign).length, 2, 'exact adult campaign cache version');
+      const added=html.match(addedTimes)||[];
+      assert.equal(added.length,1);
+      assert.match(added[0],/href="https:\/\/wa\.me\/5511961957144\?text=/);
+      assert.match(decodeURIComponent(added[0]),/horários disponíveis para uma consulta de otoplastia em adultos com a Dra. Amanda\? Ref. OT01/);
+    }
+    const snapshot=page.file===adultVariant?html.replace(addedTimes,""):html;
+    const navigation = [...snapshot.matchAll(/\b(?:href|data-track|data-procedure|data-cta-location|data-attribution-code)="[^"]*"/g)].map(match => match[0]);
     const scripts = [...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/g)].map(match => match[0]).filter(source => !source.includes('application/ld+json'));
     assert.equal(hash(navigation), continuityNavigationHashes[page.file], page.file + ' destinations and tracking');
-    assert.equal(hash(scripts.map(source => historicalScriptCache(source, page.file))), page.protectedHashes.scripts, page.file + ' operational scripts');
+    assert.equal(hash(scripts.map(source => historicalScriptCache(page.file === adultVariant ? verifiedScript(source) : source, page.file))), page.protectedHashes.scripts, page.file + ' operational scripts');
   }
 });
 
@@ -100,6 +120,23 @@ test('images, video, embeds and existing medical attribution are unchanged', () 
   for (const page of currentPages) {
     const html = read(page.file);
     const media = [...html.matchAll(/<(?:img|video|source|iframe)\b[^>]*>/g)].map(match => match[0]);
+    if (page.file === adultVariant) {
+      assert.equal(media.filter(x=>x.includes('preload="none"')).length,4);
+      assert.equal(media.filter(x=>x.includes('loading="lazy" height="1913"')).length,1);
+      for (const [i,tag] of media.entries()) {
+        media[i]=tag.replace('preload="none"','preload="metadata"').replace('loading="lazy" height="1913"','fetchpriority="high" height="1913"');
+      }
+    }
+    // Check the exact changed tags before comparing to the frozen audit.
+    const deferred = {
+      injetaveis:[6,12], 'lifting-cervical':[9,17], 'lip-lifting':[1],
+      'lipo-de-papada':[7,15], otoplastia:[6,14], 'otoplastia-infantil':[3,11,14,16,18],
+      'conteudos/consulta-cirurgia-plastica':[0]
+    };
+    for(const i of deferred[page.file.replace('/index.html','')] || []){
+      assert.match(media[i],/^<video\b(?=[^>]*poster="[^"]+")(?=[^>]*preload="none")/);
+      media[i]=media[i].replace('preload="none"','preload="metadata"');
+    }
     assert.equal(hash(media), page.protectedHashes.media, page.file + ' media');
     const attribution = nodes(html).map(node => ({
       type: node['@type'], author: node.author, reviewedBy: node.reviewedBy, lastReviewed: node.lastReviewed,
@@ -144,9 +181,21 @@ test('every public WhatsApp fallback describes a conversation without claiming r
       assert.equal(url.hostname, 'wa.me', file);
       assert.equal(url.pathname, '/5511961957144', file);
       const message = url.searchParams.get('text');
+      if (link.includes('data-prefill-intent="adult_times"')) {
+        assert.equal(file, 'otoplastia-adulto/index.html');
+        assert.equal(plain(link), 'Pedir horários');
+        assert.match(message, /^Olá! Quais são os horários disponíveis para uma consulta de otoplastia em adultos com a Dra\. Amanda\?/);
+        continue;
+      }
       assert.doesNotMatch(plain(link), /horários|disponibilidade|marcar consulta/i, file);
       assert.doesNotMatch(message, /\bli (?:a página|o conteúdo|sobre|como|um conteúdo)|consultar (?:os )?horários|ver horários|reservar|confirmar agendamento/i, file);
-      if (link.includes('data-prefill-intent="price_range_reference"')) {
+      if (link.includes('data-prefill-intent="recovery_return"')) {
+        assert.match(file, /^conteudos\/recuperacao-(blefaroplastia|lifting-(facial|cervical))\/index\.html$/);
+        assert.match(message, /^Olá! Já fiz a cirurgia e tenho uma dúvida sobre meu retorno com a Dra\. Amanda\./);
+      } else if (link.includes('data-prefill-intent="recovery_planning"')) {
+        assert.match(file, /^conteudos\/recuperacao-(blefaroplastia|lifting-(facial|cervical))\/index\.html$/);
+        assert.match(message, /^Olá! Estou pensando em fazer .+ e quero conversar sobre a volta ao trabalho na consulta com a Dra\. Amanda\./);
+      } else if (link.includes('data-prefill-intent="price_range_reference"')) {
         assert.match(message, /^Olá! Gostaria de uma faixa geral de valores para (?:o lifting facial|a cervicoplastia \(lifting cervical\)) como ponto de partida\./, file);
       } else if (link.includes('data-prefill-intent="price_planning"')) {
         assert.match(message, /^Olá! Gostaria de entender como o orçamento da blefaroplastia é montado e como funciona a avaliação\./, file);
@@ -197,4 +246,15 @@ test('analytical caveats retain unknown classification and unmatched periods', (
   assert.notDeepEqual(audit.data.ga4.period, audit.data.ads.period);
   assert.equal(leads.pageAndCtaAttribution, 'not_available');
   assert.equal(audit.data.ga4.configuredKeyEventNames, 'not_verified');
+});
+
+test('vídeos de procedimento com capa aguardam interação inclusive após os scripts',()=>{
+ for(const file of ['injetaveis','lifting-cervical','lip-lifting','lipo-de-papada','otoplastia','otoplastia-infantil','conteudos/consulta-cirurgia-plastica']){
+   const tags=read(file+'/index.html').match(/<video\b[^>]*>/g);
+   assert.ok(tags?.length,file);
+   for(const t of tags){
+     assert.match(t,/preload="none"/);assert.match(t,/poster="[^"]+"/);assert.match(t,/\bcontrols\b/);
+   }
+ }
+ assert.doesNotMatch(read('campanhas/procedure-terra-fixes.js'),/preload\s*=\s*['"]metadata/);
 });

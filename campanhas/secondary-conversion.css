@@ -613,3 +613,50 @@ html[data-secondary-premium="true"] :is(.btn, .text-link, .mini-link, summary, h
 @media (prefers-reduced-motion: reduce) {
   html[data-secondary-premium="true"] .btn { transition: none; }
 }
+
+/* O valor e a identificação acompanham o primeiro pedido de horários. */
+body.secondary-premium .hero .hero-note { font-size:14px!important; line-height:1.5!important; margin:16px 0 12px!important; }
+body.secondary-premium .hero .hero-note strong {font-size:16px;color:#143e36}
+body.secondary-premium .hero h1 {color:#143e36!important}
+body.secondary-premium .hero h1 em {display:block; margin-top:8px; font:italic .7em/1.15 Georgia,serif; color:#85513a}
+body.secondary-premium .hero .hero-copy {padding-block:clamp(15px,3vw,44px)!important}
+body.secondary-premium .hero .hero-actions {display:flex!important; flex-flow:row wrap!important; gap:12px!important; align-items:center; margin:12px 0!important}
+body.secondary-premium .hero .hero-actions .btn {width:auto!important;min-width:0!important;padding:13px 15px!important}
+body.secondary-premium .hero .hero-copy .cookie-consent {margin:12px auto!important;max-width:580px}
+body.secondary-premium .hero .hero-copy .cookie-consent p {font:14px/1.4 Arial,sans-serif!important}
+@media(max-width:650px){
+  body.secondary-premium .hero .hero-copy {padding-block:0!important}
+  body.secondary-premium .hero .lead {font-size:16px!important;line-height:1.48!important}
+  body.secondary-premium .hero h1 {font-size:clamp(32px,9.5vw,42px)!important}
+}
+
+body main a.procedure-question {
+  display:inline-flex!important; align-items:center; justify-content:center; padding:10px 8px;
+  font-size:15px; font-weight:600; min-height:44px; color:#144d41; background:#fffdf8;
+  border:1px solid #487269; border-radius:8px; margin:4px 0; line-height:1.3;
+  text-decoration:underline; text-underline-offset:3px;
+}
+body a.btn[data-prefill-intent="procedure_times"] {
+  background:#165549!important; color:white!important; border-color:#165549!important;
+  border-radius:8px!important; box-shadow:none!important;
+}
+
+body.secondary-premium main .hero .hero-copy .hero-actions a.btn[data-prefill-intent="procedure_times"] {
+  background:#165549!important; color:#fff!important; border-radius:8px!important;
+}
+body.secondary-premium main .hero .hero-copy .hero-actions a.procedure-question {
+  border:0; border-bottom:1px solid; border-radius:0; color:#165549;
+  padding:8px 0; font-size:14px; background:none; margin:0; text-decoration:none;
+}
+body.secondary-premium .hero .hero-copy .hero-inner .cookie-consent {padding:10px 12px!important}
+body.secondary-premium .hero .hero-copy .cookie-consent .cookie-consent-actions button {width:auto!important; flex:1 1 116px!important}
+
+body.secondary-premium header .container nav a.btn[data-prefill-intent="procedure_times"] {
+  background:#165549!important; border-color:#165549!important; color:white!important;
+}
+@media(min-width:1000px) {
+  body.secondary-premium main section.hero {min-height:0!important; padding-block:38px!important}
+  body.secondary-premium main .hero .hero-copy {min-height:0!important; padding-block:0!important}
+  body.secondary-premium main .hero .hero-copy .hero-inner {padding-block:0!important}
+  body.secondary-premium main .hero .hero-media {align-self:center}
+}
