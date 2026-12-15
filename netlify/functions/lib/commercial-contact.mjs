@@ -106,6 +106,10 @@ export function isCommercialSolicitation(value) {
       SELLER_CALL_TO_ACTION_PATTERN.test(normalized));
   const explicitPersonalCareIntent =
     EXPLICIT_PERSONAL_CARE_INTENT_PATTERN.test(normalized);
+  const supplyOffer =
+    /\b(?:equipe|time|departamento) comercial\b/.test(normalized) &&
+    /\bproposta de fornecimento\b/.test(normalized) &&
+    /\b(?:revenda|te mando|lhe envio|posso enviar)\b/.test(normalized);
   const unambiguousSalesMeeting = Boolean(
     commercialMeetingCta &&
       (
@@ -118,6 +122,7 @@ export function isCommercialSolicitation(value) {
     (!explicitPersonalCareIntent || unambiguousSalesMeeting) &&
       (
         (sellerIdentified && promotionalIntent) ||
+        supplyOffer ||
         explicitBusinessOffer ||
         commercialValueProposition ||
         (commercialResultProof && commercialMeetingCta)
