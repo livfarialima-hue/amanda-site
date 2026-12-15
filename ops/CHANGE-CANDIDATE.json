@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "changeId": "BRUNA-AMANDA-17-1412",
-  "title": "Integrar respostas, agenda, cadastro e orientações do site da Amanda e incluir os casos nas páginas de destino e integrar os retratos aprovados e padronizar o tratamento da Dra. Amanda no site e tornar contínuo o caminho do anúncio à consulta",
-  "status": "tested_local",
+  "title": "Integrar atendimento e jornadas da Dra. Amanda, com galerias e revisão de leitura no celular",
+  "status": "implementing_local",
   "baseCommit": "f4d0895c5efa2ed484acedd29980717e5a61a25b",
   "authorization": {
     "recording": "external_release_preflight",
@@ -155,6 +155,7 @@
       "scripts/face/face.js",
       "scripts/face/galeria.mjs",
       "scripts/face/inicio.inc",
+      "scripts/face/leitura.css",
       "scripts/face/lifting-facial.inc",
       "scripts/face/mama.inc",
       "scripts/face/preco-blefaroplastia.inc",
@@ -385,6 +386,7 @@
       "scripts/face/entradas.css",
       "scripts/face/entradas.mjs",
       "scripts/face/inicio.inc",
+      "scripts/face/leitura.css",
       "scripts/face/lifting-facial.inc",
       "scripts/face/mama.inc",
       "scripts/face/preco-blefaroplastia.inc",
@@ -409,7 +411,8 @@
       "Usar Dra. Amanda nos textos dirigidos aos pacientes em todas as páginas, incluindo perguntas, botões e legendas. Preservar nomes de arquivos, endereços, identificadores técnicos, links, imagens, valores e regras de atendimento.",
       "Sem novo evento. A mensagem reflete apenas a ação do botão. Preservar canal, profissional, referência, identificador, consentimento, galerias e âncoras. Dúvida do responsável encaminhada à equipe, sem oferta de faixa.",
       "O procedimento tem escolha explícita. Manter a indicação de caso combinado, riscos, controles de privacidade, rota de segunda opinião e consentimento. Galeria e navegação não são conversão.",
-      "A escolha opcional de procedimento nos guias de preço só muda a mensagem preparada. Galerias não contam como conversão. Nenhuma mensagem, campanha ou verba foi acionada."
+      "A escolha opcional de procedimento nos guias de preço só muda a mensagem preparada. Galerias não contam como conversão. Nenhuma mensagem, campanha ou verba foi acionada.",
+      "Conservar nível de zoom livre, formulários, consentimento, links de contato, ordem de leitura, acesso ao menu e áreas seguras dos aparelhos. Fora da largura móvel a folha de leitura não deve ser aplicada."
     ],
     "liveReadOnlyPreflight": [
       {
@@ -535,7 +538,7 @@
     ]
   },
   "verification": {
-    "status": "passed_local",
+    "status": "pending",
     "commands": [
       "git diff --check",
       "npm.cmd run change:check",
@@ -649,7 +652,7 @@
     ]
   },
   "rollback": {
-    "local": "Reverter o commit isolado do lote mantendo os trabalhos paralelos. Para voltar só a galeria ao estado de 8332bb82, reverter exclusivamente o commit desta etapa. Para desfazer apenas a integração dos retratos, reverter seu commit sobre 72a2e51f. Para retirar apenas a mudança de tratamento, reverter o commit da etapa sobre bbd2268c. Para isolar as alterações de percurso, reverter apenas o commit desta etapa sobre 8c19a715.",
+    "local": "Reverter o commit isolado do lote mantendo os trabalhos paralelos. Para voltar só a galeria ao estado de 8332bb82, reverter exclusivamente o commit desta etapa. Para desfazer apenas a integração dos retratos, reverter seu commit sobre 72a2e51f. Para retirar apenas a mudança de tratamento, reverter o commit da etapa sobre bbd2268c. Para isolar as alterações de percurso, reverter apenas o commit desta etapa sobre 8c19a715. Para desfazer a etapa mobile, reverter somente o commit após 4afdbfa2.",
     "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações. Sem publicação nesta etapa. Se autorizado posteriormente, retirar o conjunto afetado, inclusive os arquivos públicos, reconstruir a última versão permitida e conferir cache, URLs e revogações."
   },
   "monitoring": {
@@ -699,5 +702,10 @@
     "changeId": "AMANDA-CAMPANHAS-1512",
     "scope": "Páginas dos anúncios, comunicação, layout, atalhos e mensagens iniciais. A partir do lote local com galerias e retratos. Sem publicação, alteração de mídia, tags, tabela de preços ou política da Bruna.",
     "review": "Gerenciador da Meta consultado em 15/12. Dois anúncios prioritários enviam ao WhatsApp. Não foram reativados ou editados. Conferir referências e atendimento antes de eventual teste autorizado, com o candidato da Bruna ac5f7bac ainda separado."
+  },
+  "mobileReading": {
+    "baseline": "4afdbfa254fda014851c85731ff6550fa2064ed0",
+    "scope": "Legibilidade e espaçamento mobile nas 54 páginas. Sem trocar mídia, rastreamento, mensagens, endereços ou atendimento.",
+    "preflight": "15/12, amostra pública de oito páginas do domínio draamandaschroeder.com.br com HTTP 200, sem o CSS de leitura e sem as mudanças de navegação locais. Base de comparação móvel na versão local 4afdbfa2."
   }
 }

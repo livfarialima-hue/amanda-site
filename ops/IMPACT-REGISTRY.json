@@ -2200,6 +2200,7 @@
         "campanhas/galeria.js",
         "scripts/face/galeria.mjs",
         "scripts/face/entradas.css",
+        "scripts/face/leitura.css",
         "scripts/face/entradas.mjs",
         "scripts/face/entradas.test.mjs"
       ],

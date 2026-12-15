@@ -100,6 +100,7 @@ export function render(name, root = siteRoot) {
 const assets = [
   "areas.css",
   "entradas.css",
+  "leitura.css",
   "areas.js",
   "face.css",
   "institucional.css",
@@ -136,7 +137,7 @@ export function planSiteOutput(root, files) {
 export function stylesheetVersioner(root, entries) {
   const versions = new Map();
   for (const [file, entry] of entries) {
-    const style = /^campanhas\/(?:conversion-pages|secondary-conversion|galeria|face\/(?:face|institucional|entradas))\.css$/;
+    const style = /^campanhas\/(?:conversion-pages|secondary-conversion|galeria|face\/(?:face|institucional|entradas|leitura))\.css$/;
     const behavior = /^campanhas\/(?:galeria|face\/face|conversion-tracking|landing-behavior|otoplasty-campaign)\.js$/;
     if (!style.test(file) && !behavior.test(file)) continue;
     const content = readFileSync(path.join(root, entry.source), "utf8").replace(/\r\n/g, "\n");
@@ -150,12 +151,16 @@ export function stylesheetVersioner(root, entries) {
 
 export function writeSiteOutput(root, output, entries) {
   const versionStyles = stylesheetVersioner(root, entries);
+  const reading = entries.has("campanhas/face/leitura.css")
+    ? '<link rel="stylesheet" media="screen and (max-width: 767px)" href="/campanhas/face/leitura.css">\n'
+    : "";
   for (const [file, entry] of entries) {
     const dest = path.join(output, file);
     mkdirSync(path.dirname(dest), { recursive: true });
     if (file.endsWith("index.html")) {
       const html = entry.name ? render(entry.name, root) : staticCases(file, readFileSync(path.join(root, entry.source), "utf8"));
-      writeFileSync(dest, versionStyles(campaignEntry(file, html)), "utf8");
+      const page = campaignEntry(file, html).replace("</head>", reading + "</head>");
+      writeFileSync(dest, versionStyles(page), "utf8");
     } else copyFileSync(path.join(root, entry.source), dest);
   }
 }

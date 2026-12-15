@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { staticCases } from "./galeria.mjs";
 import { areaRoutes } from "./areas.mjs";
-import { planSiteOutput, stylesheetVersioner } from "./render.mjs";
+import { planSiteOutput, stylesheetVersioner, writeSiteOutput } from "./render.mjs";
 import { render, routes, output } from "./build.mjs";
 import { planStaticArtifact } from "../static-site-artifact.mjs";
 
@@ -23,7 +24,7 @@ test("O pacote padrão e a prévia geram as mesmas doze páginas sem incluir mat
   assert.equal(output, path.join(root, "tmp", "face-jornadas"));
   const { files } = planStaticArtifact({ root });
   const entries = planSiteOutput(root, files);
-  assert.equal(entries.size, files.length + 12);
+  assert.equal(entries.size, files.length + 13);
   for (const file of entries.keys())
     assert.doesNotMatch(file, /^(?:scripts|tmp|ops)\/|\.inc$|\.test\.mjs$/);
   for (const [route, html] of Object.entries(pages)) {
@@ -449,4 +450,25 @@ test("Os endereços com âncora dos anúncios preservam a seção de destino", (
     assert.ok(ids(builtPage(route)).includes(id), address);
   }
   assert.match(pages["/"], /id="rejuvenescimento-facial"><\/span>\s*<section class="cg-pick" id="resultados"/);
+});
+
+test("Toda rota pública recebe a folha móvel com versão, depois das demais, sem bloquear o zoom", t => {
+  const entries = planSiteOutput(root, planStaticArtifact({ root }).files);
+  const css = "campanhas/face/leitura.css";
+  const output = mkdtempSync(path.join(tmpdir(), "amanda-reading-"));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  const pages = [...entries].filter(([file]) => file.endsWith("index.html"));
+  const subset = new Map([...pages, [css, entries.get(css)]]);
+  writeSiteOutput(root, output, subset);
+  const styles = readFileSync(path.join(output, css), "utf8").replace(/\r\n/g, "\n");
+  const digest = createHash("sha256").update(styles).digest("hex").slice(0, 12);
+  assert.doesNotMatch(styles, /text-size-adjust:\s*none|overflow-x:\s*hidden/);
+  assert.ok(pages.length >= 54);
+  for (const [file] of pages) {
+    const html = readFileSync(path.join(output, file), "utf8");
+    const link = '<link rel="stylesheet" media="screen and (max-width: 767px)" href="/' + css + '?v=' + digest + '">';
+    assert.equal(html.split(link).length, 2, file);
+    assert.ok(html.includes(link + "\n</head>"), file);
+    assert.doesNotMatch(html, /<meta[^>]*name="viewport"[^>]*(?:user-scalable\s*=\s*no|maximum-scale\s*=\s*1\b)/i, file);
+  }
 });

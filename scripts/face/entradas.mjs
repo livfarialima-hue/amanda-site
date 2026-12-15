@@ -137,7 +137,7 @@ function ears(page, html) {
 function supportingPages(page, html) {
   if (page === "conteudos") {
     return replaceOnce(html, /<h1>[^<]+<\/h1><p>[^<]+<\/p>/,
-      '<h1>Qual é a sua dúvida?</h1><nav class="am-links" aria-label="Encontrar uma leitura"><a href="#content-search">Buscar</a><a href="#face">Face</a><a href="#mama">Mamas</a><a href="#corpo">Corpo</a><a href="#decisao">Consulta</a></nav>');
+      '<div class="cv-hero-copy"><h1>Qual é a sua dúvida?</h1><nav class="am-links" aria-label="Encontrar uma leitura"><a href="#content-search">Buscar</a><a href="#face">Face</a><a href="#mama">Mamas</a><a href="#corpo">Corpo</a><a href="#decisao">Consulta</a></nav></div>');
   }
   if (page === scar) {
     const ask = contact("conteudos", "scar_question", "Falar com a equipe",
@@ -199,10 +199,10 @@ function supportingPages(page, html) {
 function articles(page, html) {
   if (page === faceBudget) {
     return replaceOnce(html, /<h1>[^<]+<\/h1><p class="cv-lead">[^<]+<\/p>/,
-      '<h1>Quanto custa uma cirurgia plástica facial em São Paulo?</h1>' +
+      '<div class="cv-hero-copy"><h1>Quanto custa uma cirurgia plástica facial em São Paulo?</h1>' +
       '<nav class="am-links" aria-label="Custos por região"><a href="/conteudos/quanto-custa-blefaroplastia-sao-paulo/">Pálpebras</a><a href="/conteudos/quanto-custa-lifting-facial-sao-paulo/">Rosto</a><a href="/conteudos/quanto-custa-lifting-cervical-sao-paulo/">Pescoço</a></nav>' +
       '<p class="cv-lead">O orçamento depende da cirurgia, da equipe e do hospital. A consulta é cobrada à parte.</p>' +
-      '<div class="am-links"><a href="/#resultados">Ver antes e depois por procedimento</a><a href="/avaliacao-facial/#etapas">Como é a consulta?</a></div>');
+      '<div class="am-links"><a href="/#resultados">Ver antes e depois por procedimento</a><a href="/avaliacao-facial/#etapas">Como é a consulta?</a></div></div>');
   }
   if (page === prep) {
     html = replaceOnce(html, /<h1>[^<]+<\/h1><p class="lead">[^<]+<\/p>/,

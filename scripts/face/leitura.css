@@ -1,0 +1,322 @@
+/* Loaded after the individual templates on screens up to 767px.
+   Keep font scaling, browser zoom, consent and the site's visibility rules. */
+:root {
+  --reading-text: clamp(1rem, .7rem + 1.5vw, 1.125rem);
+  --reading-help: .9375rem;
+  --reading-caption: .875rem;
+  --reading-gutter: clamp(16px, 4.8vw, 28px);
+  --reading-tap: 44px;
+}
+html:has(main) { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+body main :is(h1,h2,h3) { text-wrap: balance; }
+body main :where(p,li,dd,figcaption) { text-wrap: pretty; }
+body :is(a,button,summary,input,select,textarea):focus-visible {
+  outline: 3px solid #19584d;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+body :is(button,summary,a) { touch-action: manipulation; }
+body :is(input[type="search"],input[type="text"],select,textarea) { font-size: max(1rem, 16px); }
+
+/* The header has three different arrangements: menu, consultation link or both. */
+body > header :is(.bar,.top,.container.nav,.cv-nav,.ota2-header-inner,.oti2-header-inner,.cl-header-inner) {
+  min-height: 72px;
+  height: auto !important;
+  gap: 10px;
+  padding-block: 8px;
+}
+body > header :is(.brand,.cv-brand,.ota2-brand,.oti2-brand,.cl-brand) {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  min-height: var(--reading-tap);
+}
+body > header .brand small, body footer .brand small,
+html body > header.mobile-menu-enabled .brand span, html body > header :is(.cv-brand,.cl-brand) span,
+html body > header :is(.ota2-brand,.oti2-brand) span {
+  font-size: .8125rem !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0 !important;
+  white-space: normal !important;
+  text-overflow: clip;
+  text-wrap: balance;
+  text-transform: none;
+  max-width: none;
+  height: auto;
+  color: #354b46;
+}
+body footer .brand small { color: inherit; }
+html body > header :is(.brand,.ota2-brand,.oti2-brand,.cl-brand,.cv-brand) strong {
+  font-size: 1.0625rem !important;
+  line-height: 1.16;
+  white-space: normal;
+  text-wrap: balance;
+}
+html body > header :is(.ota2-nav,.oti2-nav,.cv-links) { flex-shrink: 0; }
+html body > header :is(.cl-btn,.ota2-btn,.oti2-btn,.cv-btn) {
+  max-width: clamp(124px, 34vw, 152px) !important;
+  padding: 7px 8px !important;
+  min-height: var(--reading-tap);
+  height: auto;
+  line-height: 1.25 !important;
+  font-size: var(--reading-caption) !important;
+  white-space: normal !important;
+  text-align: center;
+}
+html body header .mobile-menu-toggle .mobile-menu-label { font-size: .8125rem; }
+body > header :is(.mobile-menu-toggle,.menutog,#menubtn) {
+  min-width: var(--reading-tap);
+  min-height: var(--reading-tap);
+  flex-shrink: 0;
+}
+body > header nav:is(#menu,[aria-label="Navegação"]) a:not(.btn) { line-height: 1.35; }
+body > header #menu { max-height: calc(100svh - 100px); }
+
+/* The large type in headings and quotations stays intact. */
+html body main :is(.article-body,.article-block,.article-aside-card,.cv-article-block,.cv-grid,.cv-timeline,
+  .section-head,.cv-shell,.cv-story-copy,.cv-consult,.cv-card,.cv-clinic-feature,.cv-quick-answer,.cv-quick-answer-grid,
+  .intro,.heada,.article-hero,.hero-inner,.step,.steps,.answer,.duo,.clinical-case,.legal-container,.article-summary-item)
+  :is(p,li,dd):not([class]),
+html body main :is(p.intro,p.lead,p.cv-lead,.heroGrid .intro p,.cv-card > p,.section-head > p,
+  .article-block > p,.article-aside-card > p,.article-summary-item > span,.cv-story-copy p,
+  .cv-checklist li,.cv-list li,.cv-checks li,.cv-clinic-feature p,.steps p,.trust p,.cg-info p,.cg-lead > p:not(.cg-tag)) {
+  font-size: var(--reading-text) !important;
+  line-height: 1.58 !important;
+  letter-spacing: normal;
+}
+body main :is(.hero .intro,.hero .heada,.article-body,.cv-article-body,.hero-inner,.cg-info,.cv-card,.duo) p :is(b,strong,em) {
+  line-height: inherit;
+}
+html body main :is(.article-meta,.article-consultation-details span,.conversion-strip span,.trust-item span,
+  .cv-authority-item span,.cv-hero-copy .cv-trust-line,.cv-disclaimer,.cv-editorial-review,.cv-muted,
+  .cv-review small,.cv-swipe-hint,.reg,.fine,.aside,.hero-note,.am-place,.am-pay,.am-separate,
+  .am-portrait figcaption span,.cg-foot,.cg-view figcaption,.planning figcaption) {
+  font-size: var(--reading-caption) !important;
+  line-height: 1.48 !important;
+  letter-spacing: normal;
+}
+html body main :is(.heroGrid .credentials div, .heroGrid .credentials b,.hero .studies p,.hero .studies b,
+  .hero .location strong,.hero .location span,.heroGrid .location b,.heroGrid .location span,
+  .am-portrait figcaption b,.am-fee span,.v-terms .consulta-escopo,.v-explain,.scope-note,.passo,
+  .article-related-link,.auxiliary-content-card span,.cv-text-link,.article-aside-card a.text-link) {
+  font-size: var(--reading-help) !important;
+  line-height: 1.44 !important;
+}
+html body main :is(.eyebrow,.cv-eyebrow,.cl-eyebrow,.article-summary-item strong,.trust-item strong,
+  .ota2-eyebrow,.oti2-eyebrow,.cg-tag,.cv-decision-kicker,.am-place) {
+  font-size: .8125rem !important;
+  line-height: 1.4 !important;
+  letter-spacing: .065em !important;
+}
+html body :is(.breadcrumb,.cv-article-hero .cv-trust-line,.article-meta,.cv-trust-line) {
+  font-size: var(--reading-caption) !important;
+  line-height: 1.45 !important;
+}
+html body :is(.breadcrumb.container,header.article-hero.container,.article-layout.container,.container.nav,
+  .container.trust-grid,.container.split,.container.footer-grid) {
+  width: calc(100% - 2 * var(--reading-gutter)) !important;
+  margin-inline: auto;
+}
+html body main header.article-hero .article-summary { gap: 10px; }
+html body main header.article-hero .article-summary-item { padding: 14px; }
+html body main header.article-hero .article-summary-item span { margin-top: 4px; }
+html body main header.article-hero .article-summary-item strong { color: #664634; }
+html body main :is(.article-meta,.hero .studies,.v-explain,.scope-note,.trust-item span,.article-summary-item span,.cv-clinic-feature p),
+html body .cv-footer :is(.cv-footer-brand p,.cv-footer-brand p a,.cv-footer-meta span) {
+  color: #2e4843;
+}
+
+/* Leave room for the selected procedure, price and next action. */
+html body main .hero-actions .location, body .heroGrid .location { flex-wrap: wrap; }
+body#inicio main .hero-actions .buttons a, body#inicio .dock .btn,
+html body .hero .buttons :is(a.textlink, .btn), body .cg-pair a, body .am-links a,
+html body main :is(.quick,.dive,.routes) a, body :is(.cg-topic,.choice) label span {
+  font-size: var(--reading-help) !important;
+  line-height: 1.3 !important;
+  white-space: normal;
+  min-height: var(--reading-tap) !important;
+}
+body .dock .btn, body .hero-actions .buttons a { min-width: 0; }
+body .dock .btn { height: auto; text-align: center; }
+body main .cg-pair { gap: 2px 12px; }
+body main :is(.article-aside a.text-link, .cv-card a.cv-text-link, .article-references summary, .buttons .textlink,
+  .v-actions button, .cookie-consent-actions button, .article-block summary, .dive a) {
+  min-height: var(--reading-tap);
+}
+html body .v-consent .v-panel p, html body main .cookie-consent.consent-inline p,
+html body main .cookie-consent.consent-inline p.privacy-note,
+html body main .hero-inner .cookie-consent.consent-inline p.privacy-note,
+html body main :is(#daniel-added,.source,.reason,.cv-shell,.leadnote,.cv-hero-copy,.cg-pick,.cv-article-hero,.v-terms) p:is(.fine,.cv-muted,.cv-disclaimer,.cv-trust-line,.cg-foot,.consulta-escopo),
+html body main :is(#daniel-added,.reason .wrap,.source,.trust,.v-note,.actionBlock) p:not(.location,.v-fee,.reg),
+html body main .wrap.duo p.aside {
+  font-size: 1rem !important;
+  line-height: 1.46 !important;
+}
+html body .v-consent .v-actions button, html body main .cookie-consent.consent-inline .cookie-consent-actions button,
+body main .cookie-consent .privacy-policy, body .v-panel .v-title a {
+  font-size: var(--reading-caption) !important;
+  line-height: 1.3 !important;
+  white-space: normal;
+  height: auto;
+}
+body main .v-actions button { min-height: 46px; }
+
+/* Stacked footer navigation should remain easy to tap with one thumb. */
+html body footer :is(.footlinks,.footend,.foot,.cv-footer-group,.footer-nav-group,.cv-footer-meta,.bottom) :is(a:not(.brand),button),
+html body footer :is(.footer-nav-group,.cv-footer-group) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--reading-tap) !important;
+  font-size: var(--reading-help) !important;
+  line-height: 1.36 !important;
+  white-space: normal;
+  height: auto;
+  max-width: 100%;
+}
+html body footer :is(.footer-nav-group,.cv-footer-group,.footlinks,.footend) { row-gap: 0; min-width: 0; }
+html body footer :is(.footer-grid > span,.footer-grid > span a,.cv-footer-brand p,.cv-footer-brand p a,
+  .ota2-footer-grid .privacy-settings,.oti2-footer-grid .privacy-settings) {
+  font-size: var(--reading-caption) !important;
+  line-height: 1.48;
+}
+@media (max-width: 374px) {
+  html body > header .brand small, html body > header.mobile-menu-enabled .brand span,
+  html body > header :is(.cv-brand,.cl-brand,.ota2-brand,.oti2-brand) span { font-size: .75rem !important; }
+  html body#inicio .hero .buttons a, html body#inicio .dock a.btn, html body#inicio main .hero-actions .buttons a,
+  html body main .cg-pair a, html body main :is(.quick,.dive,.routes) a { font-size: var(--reading-caption) !important; }
+  body#inicio .heroGrid .location b, body#inicio .heroGrid .location span { font-size: .875rem !important; }
+  body main .hero .location { row-gap: 6px; }
+  html body main .hero :is(.eyebrow,.cv-eyebrow), html body main .am-title .am-place {
+    font-size: .75rem !important;
+    letter-spacing: .035em !important;
+  }
+  html body > header :is(.cl-btn,.ota2-btn,.oti2-btn,.cv-btn) {
+    padding-inline: 6px !important;
+    font-size: .8125rem !important;
+    text-wrap: balance;
+  }
+  html body main .hero .heroGrid .actionBlock .buttons { gap: 8px; }
+  body main .hero .heroGrid .actionBlock .buttons .btn { padding-inline: 10px; }
+  html body main .hero .heroGrid .actionBlock .buttons .textlink { font-size: .875rem !important; }
+  html body main .hero .heroGrid .credentials div, html body main .hero .heroGrid .credentials b { font-size: .875rem !important; }
+  body main .hero .heroGrid .portrait { margin-top: 10px; }
+  html body main .hero .heroGrid .actionBlock { margin-top: 10px !important; }
+}
+
+/* Let the primary action come before the supporting note on short screens. */
+@media (max-width: 740px) {
+  body.inicio .heroGrid .actionBlock { display: flex; flex-direction: column; }
+  body.inicio .heroGrid .passo { order: 1; margin: 12px 0 0; }
+  body .cost-guide .heroGrid {
+    display: flex;
+    flex-direction: column;
+    reading-flow: flex-visual;
+  }
+  body .cost-guide .heroGrid .overview { order: 1; margin-top: 20px; }
+  body .cost-guide .cg-topic > div { grid-template-columns: repeat(auto-fit,minmax(min(100%,8.5rem),1fr)); }
+}
+body main :is(.buttons .play,.links a.more,.sources .line,.social .line,.minilinks a,.cv-clinic-address .cv-text-link,
+  #medica a.more,.safety a.textlink,.article-aside-card a.text-link,.patient-language-footer .text-link) {
+  min-height: var(--reading-tap);
+  display: inline-flex;
+  align-items: center;
+  white-space: normal;
+}
+html body main .cookie-consent-actions a.privacy-policy { min-height: 40px; display: inline-flex; align-items: center; }
+html body > header :is(.top,.bar) .brand span:not(.as,.monogram) { white-space: normal; }
+html body .v-panel .v-title a { display: inline-flex; min-height: 40px; align-items: center; }
+html body main .cv-shell[aria-label="Você está aqui"] span { overflow-wrap: anywhere; }
+
+/* Stay within the reading column if the visitor increases the default font. */
+html body > header.mobile-menu-enabled .brand :is(strong,span) {
+  text-overflow: clip;
+  overflow: visible;
+  white-space: normal !important;
+  height: auto;
+  max-height: none;
+  line-height: 1.2;
+}
+html body > header.mobile-menu-enabled .brand span {
+  text-wrap: pretty;
+  max-width: 15.5em;
+}
+html body main :is(.bridge,.nudge) .wrap > div > p { font-size: var(--reading-text) !important; line-height: 1.55; }
+body :is(main,footer) :is(h1,h2,h3,summary,a,button,li,p,legend,figcaption,dd,.cg-topic span,.choice span) {
+  overflow-wrap: anywhere;
+}
+html body main nav:is(.quick,.dive) a {
+  min-width: 0;
+  white-space: normal !important;
+  text-wrap: balance;
+}
+body footer .brand, body footer .brand span { white-space: normal; min-width: 0; }
+body footer :is(.foot,.cv-footer-map,.cv-footer-grid,.footer-nav-group,.footend) > * { min-width: 0; }
+body main .cg-tools { flex-wrap: wrap; }
+html body main nav.quick.v-routes { display: flex; flex-wrap: wrap; gap: 0 14px; }
+html body main nav.quick.v-routes a { flex: 1 1 auto; justify-content: center; }
+@media (max-width: 740px) {
+  html body main nav.dive[class] {
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,8.25rem),1fr));
+    grid-auto-rows: auto;
+  }
+  html body main nav.dive[class] a { grid-column: auto; height: auto; }
+}
+
+html body main :is(#daniel-added,.cv-reviews,.cv-authority-grid,.duo,.heroGrid,.cg-pick,.cv-hero-grid) > * {
+  min-width: 0;
+}
+html body main :is(#equipe,.cv-authority-item,.cv-review,.cv-reviews,.eyebrow) {
+  overflow-wrap: anywhere;
+}
+html body main :is(.cv-reviews,.cv-authority-grid) { grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); }
+html body main .cv-reviews { grid-template-columns: minmax(0,1fr); }
+html body main #daniel-added :is(small,.eyebrow) { white-space: normal; }
+html body main :is(.cg-tools,.cg-angles,.cg-bar) { flex-wrap: wrap; }
+
+/* Variable height replaces the old fixed 64px placeholder. */
+body > header:is(.ota2-header,.oti2-header,.cl-header) { position: sticky; }
+body:has(> header:is(.ota2-header,.oti2-header,.cl-header)) main#conteudo-principal { padding-top: 0; }
+html body > header.mobile-menu-enabled .brand strong { overflow: visible; white-space: normal !important; }
+@media (max-width: 23em), (max-height: 40em) {
+  html body > header:is(.mobile-menu-enabled,.cv-header,.ota2-header,.oti2-header,.cl-header) {
+    position: relative;
+    top: auto;
+  }
+}
+
+html body footer :is(.footer-grid > span a,.footer-grid > a,.cv-footer-brand p a,
+  .ota2-footer-grid p a,.oti2-footer-grid p a) {
+  display: inline-flex;
+  min-height: var(--reading-tap);
+  align-items: center;
+  max-width: 100%;
+  vertical-align: middle;
+}
+html body footer :is(.cv-footer-group strong,.cv-footer-meta span,.footer-nav-group strong,.privacy-settings) {
+  font-size: var(--reading-caption);
+  line-height: 1.4;
+}
+body > header:is(.mobile-menu-enabled,.cl-header,.ota2-header,.oti2-header,.cv-header) {
+  container: reading-header / inline-size;
+}
+@container reading-header (max-width: 18rem) {
+  html body > header :is(.cv-nav,.ota2-header-inner,.oti2-header-inner,.cl-header-inner,.container.nav) {
+    flex-wrap: wrap;
+  }
+  html body > header :is(.cv-brand,.ota2-brand,.oti2-brand,.cl-brand,.brand) {
+    flex: 1 0 min(100%, 9rem);
+  }
+  html body > header :is(.cv-btn,.ota2-btn,.oti2-btn,.cl-btn) {
+    max-width: 100% !important;
+    padding-inline: 12px !important;
+  }
+}
+@media (max-width: 740px) {
+  html body main nav:is(.breadcrumb,.ota2-shell,.oti2-shell,.cv-shell)[aria-label] {
+    flex-wrap: wrap;
+  }
+  body .heroGrid .intro, body .hero-inner .heada { container: reading-intro / inline-size; width: 100%; min-width: 0; align-self: stretch; }
+  @container reading-intro (max-width: 16rem) {
+    html body main .hero .eyebrow { flex-wrap: wrap; white-space: normal; overflow-wrap: normal; }
+  }
+}
