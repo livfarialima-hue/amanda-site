@@ -182,7 +182,7 @@ main .cg-pick .wrap > p:not(.cg-foot) { font-size: clamp(1rem, 1.25vw, 1.125rem)
 }
 .cg-pick .cg-regions a::after { content: "→"; position: absolute; right: 2px; font-weight: 400; }
 .cg-pick .cg-regions a:is(:hover, :focus-visible) { background: #e2eee8; border-color: #236758; }
-.cg-pick .cg-regions small { font: 400 14px/1.35 var(--cg-font); }
+.cg-regions .cg-combined { grid-column: span 2; }
 .cg-pick .cg-foot { font-size: 14px; margin: 14px 0 0; max-width: 640px; }
 .cg-pair { display: flex; align-items: center; flex-wrap: wrap; column-gap: 24px; }
 body .cg-pair a, body a.cg-fast, body a.cg-meet, body a.cg-route, body a.cg-schedule {

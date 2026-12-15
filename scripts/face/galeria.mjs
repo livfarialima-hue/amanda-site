@@ -64,9 +64,8 @@ const regions = `<nav class="cg-regions" aria-label="Antes e depois por procedim
   <a href="/blefaroplastia/#resultados">Blefaroplastia</a>
   <a href="/lipo-de-papada/#resultados">Lipo de papada</a>
   <a href="/otoplastia/#resultados">Otoplastia</a>
-  <a href="/mama/#resultados">Mamas <small>com abdômen</small></a>
-  <a href="/contorno-corporal/#caso-real">Abdômen <small>com mamas</small></a>
   <a href="/injetaveis/#resultados">Injetáveis</a>
+  <a class="cg-combined" href="/mama/#resultados">Mamas e abdômen</a>
 </nav>`;
 
 const chooser = `<section class="cg-pick" id="resultados" aria-labelledby="cg-pick-title">
@@ -74,7 +73,7 @@ const chooser = `<section class="cg-pick" id="resultados" aria-labelledby="cg-pi
     <h2 id="cg-pick-title">Antes e <em>depois</em></h2>
     <p>Escolha um procedimento para ver os casos.</p>
     ${regions}
-    <p class="cg-foot">Em mamas e abdômen, as fotos mostram a mesma cirurgia combinada. Cada pessoa tem um resultado diferente.</p>
+    <p class="cg-foot">Os resultados variam de pessoa para pessoa.</p>
   </div>
 </section>`;
 

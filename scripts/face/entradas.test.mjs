@@ -44,7 +44,10 @@ test("Início oferece escolha antes da primeira foto e preserva o caminho até o
   assert.ok(html.indexOf(picker) < html.indexOf('class="cg-view"'));
   assert.match(html, /<details class="cg-fold" id="visao-geral-face">/);
   const choices = [...picker.matchAll(/href="(\/[^"]+\/)#([^"]+)"/g)];
-  assert.equal(new Set(choices.map(([, path]) => path)).size, 8);
+  assert.equal(choices.length, 7);
+  assert.equal(new Set(choices.map(([, path]) => path)).size, choices.length);
+  assert.match(picker, /href="\/mama\/#resultados">Mamas e abdômen<\/a>/);
+  assert.doesNotMatch(picker, /com abdômen|com mamas|mesma cirurgia combinada|\/contorno-corporal\/#caso-real/i);
   for (const [, path, id] of choices) {
     const target = page(path).split('id="' + id + '"')[1];
     assert.ok(target, path);
@@ -103,6 +106,8 @@ test("As galerias vêm com orientação para observar os casos e mantêm o acess
 test("O caso aparece depois da escolha de área ou da explicação de custo", () => {
   for (const path of ["/mama/", "/contorno-corporal/"]) {
     const after = page(path).split('aria-label="Caminhos por interesse"')[1].split("</nav>")[1];
+    const combined = after.match(/<details\b[^>]*class="clinical-case"[\s\S]*?<\/details>/)?.[0];
+    assert.equal(combined?.match(/<img\b/g)?.length, 3, path);
     assert.match(after, /^\s*<aside class="nudge">[\s\S]*?class="clinical-case"[\s\S]*?cirurgia combinada/);
   }
   for (const name of ["blefaroplastia", "lifting-facial", "lifting-cervical", "cirurgia-plastica-corporal", "cirurgia-plastica-mama"]) {
