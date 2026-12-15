@@ -12,6 +12,54 @@ const flow=[event('site','click',0,{journey,ad}),event('whatsapp','conversation'
  event('crm','qualified',2),event('whatsapp','selected',3),event('consultas','booked',4,slot),
  event('sala1','booked',5,slot),event('consultas','attended',6,{...slot,at:'2026-12-21T12:30:00-03:00'}),
  event('cirurgias','surgery',7,{booking:slot.booking,at:'2027-01-21T10:30:00-03:00'})];
+const liftingGuide='/conteudos/quanto-custa-lifting-facial-sao-paulo/';
+const eyelidGuide='/conteudos/quanto-custa-blefaroplastia-sao-paulo/';
+const guides = events => reviewBatch({events}).priceGuides;
+const guideClick = {...flow[0], page_path:liftingGuide};
+
+test('guias de preço separam o clique, a conversa, a dúvida sobre a consulta e os desfechos conciliados',()=>{
+  const question=event('whatsapp','consultation_price_question',2,{journey,id:'fee'});
+  const organic=event('site','click',0,{id:'organic',opportunity:'op2',beneficiary:'b2',journey:'journey2',page_path:eyelidGuide});
+  const events=[guideClick,...flow.slice(1),question,{...question,id:'again'},organic];
+  const result=guides([...events,...events].reverse());
+  assert.deepEqual(result.byPage[liftingGuide],{click:1,conversation:1,consultation_price_question:1,booked:1,attended:1});
+  assert.deepEqual(result.byPage[eyelidGuide],{click:1,conversation:0,consultation_price_question:0,booked:0,attended:0});
+  assert.equal(result.heldForReview,0);
+  assert.doesNotMatch(JSON.stringify(result),/op1|evt1|exemplo|organic|820414650683/);
+  const first={...organic,id:'first',stage:'conversation',source:'whatsapp',at:flow[1].at};
+  assert.equal(guides([first,organic]).byPage[eyelidGuide].conversation,1);
+  assert.deepEqual(review([first,organic]).byAd,{});
+});
+
+test('um anúncio ou um tema não determina o guia e duas entradas incompatíveis não dividem o crédito',()=>{
+  const second={...guideClick,id:'click2',page_path:eyelidGuide};
+  for(const e of [second,{...second,id:guideClick.id},{...second,page_path:null},{...second,verified:false}]){
+    const result=guides([e,guideClick,...flow.slice(1)]);
+    assert.equal(result.heldForReview,1);
+    assert.ok(Object.values(result.byPage).every(b=>b.click===0 && b.booked===0));
+  }
+  assert.equal(guides(flow).byPage[liftingGuide].click,0);
+  const later=guides([guideClick,...flow.slice(1),{...second,at:flow[2].at}]);
+  assert.equal(later.byPage[liftingGuide].attended,1);
+  assert.equal(later.byPage[eyelidGuide].attended,0);
+  for(const input of [[guideClick,{...flow[1],journey:'wrong'}],[guideClick,flow[1],{...flow[1],journey:'wrong',id:'other'}]]){
+    assert.equal(guides(input).byPage[liftingGuide].conversation,0);
+  }
+});
+
+test('perguntas genéricas, marcações unilaterais, canceladas ou tardias não promovem o funil dos guias',()=>{
+  const starts=[guideClick,...flow.slice(1,5)];
+  const questions=['range_requested','evaluation_question','schedule_requested'].map((stage,i)=>
+    event('whatsapp',stage,i+2,{id:'q'+i}));
+  const question=event('whatsapp','consultation_price_question',2,{id:'q3'});
+  for(const tail of [[],[flow[5],flow[6],event('crm','cancelled',7,slot)],
+      [flow[5],flow[6],event('sala1','cancelled',7,slot)],
+      [{...flow[5],at:'2026-12-21T11:30:00-03:00'},flow[6]]]){
+    const result=guides([...starts,...questions,{...question,verified:false},
+      {...question,id:'prior',at:guideClick.at},{...question,id:'other',journey:'jt2'},...tail]);
+    assert.deepEqual(result.byPage[liftingGuide],{click:1,conversation:1,consultation_price_question:0,booked:0,attended:0});
+  }
+});
 test('seis marcos independentes, sem duplicar entregas nem exportar chaves',()=>{
  const r=review([...flow,...flow].reverse());
  assert.deepEqual(r.totals,{click:1,conversation:1,qualified:1,booked:1,attended:1,surgery:1});

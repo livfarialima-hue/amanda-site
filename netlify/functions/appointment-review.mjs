@@ -61,6 +61,7 @@ async function tokenFromRequest(request) {
     expiresAt: String(form.get("exp") || ""),
     signature: String(form.get("sig") || ""),
     action: String(form.get("action") || "confirm"),
+    registrationChecked: form.get("registrationChecked") === "yes",
   };
 }
 
@@ -239,8 +240,9 @@ export async function handleAppointmentReview(
       `<h1>Este é um agendamento?</h1>
        <div class="details">${appointmentDetails(appointment)}</div>
        <form method="post"><div class="actions">${fields}
+         <label><input type="checkbox" name="registrationChecked" value="yes" required> Conferi o nome completo e o CPF de quem vai se consultar.</label>
          <button class="confirm" name="action" value="confirm">Confirmar e atualizar agenda</button>
-         <button class="dismiss" name="action" value="dismiss">Não era agendamento</button>
+         <button class="dismiss" name="action" value="dismiss" formnovalidate>Não era agendamento</button>
        </div></form>
        <p class="note">A agenda só será alterada após a confirmação acima.</p>`,
     );
@@ -261,6 +263,10 @@ export async function handleAppointmentReview(
     );
   }
 
+  if (review.status !== "pending" || token.action !== "confirm" || !token.registrationChecked) {
+    return htmlPage("Cadastro pendente",
+      "<h1>Confira o nome completo e o CPF antes de confirmar a consulta.</h1><p>A agenda não foi alterada.</p>", 409);
+  }
   const reservation = await deliverSheetsAction(
     "reserve_appointment_slot",
     {

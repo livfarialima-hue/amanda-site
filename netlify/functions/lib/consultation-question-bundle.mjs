@@ -20,6 +20,7 @@ export function buildConsultationQuestionBundle({plan, text = '', recentConversa
   const pricePlan = resolveBundledSurgicalPricePlan(resolvedText, topics, recentConversation);
   const pendingDetails = [];
   const remoteConsultation = topics.includes('remote_consultation');
+  if (topics.includes('payment_terms')) pendingDetails.push('se é preciso algum pagamento para reservar o horário');
   if (topics.includes('reimbursement_document')) pendingDetails.push('a emissão do relatório para solicitar reembolso, além da nota fiscal');
   const needsPriceClarification = Boolean(pricePlan && !pricePlan.procedure);
   const priceAllowed = Boolean(pricePlan?.automaticAllowed && /price_range_direct$/.test(pricePlan.reason));

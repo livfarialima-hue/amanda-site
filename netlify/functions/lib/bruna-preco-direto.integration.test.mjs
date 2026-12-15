@@ -32,10 +32,12 @@ for (const [text,procedure,range] of [
     assert.match(body,range);
     assert.match(body,/Eu sou a Bruna/);
     assert.match(body,/não é um orçamento fechado/);
-    assert.match(body,/valor individual é definido após avaliação/);
-    assert.match(body,/planejamento do valor global/);
-    assert.match(body,/orçamento discrimina esses componentes/);
-    assert.match(body,/escolha do hospital pode alterar o valor/);
+    assert.match(body,/referência do valor global/);
+    assert.match(body,/total depende do plano cirúrgico e do hospital escolhido/);
+    assert.match(body,/Após a avaliação com a Dra\. Amanda, o orçamento detalha os custos da equipe, do hospital, da anestesia e dos materiais/);
+    assert.match(body,/R\$.*[\s\S]*Se quiser, me conta/);
+    assert.equal(body.match(/Se quiser/g)?.length, 1);
+    assert.doesNotMatch(body,/agendar|horários|posso te explicar|\?/i);
     assert.doesNotMatch(body,/https?:|posso te passar|desconto|Quais dias/);
     assert.equal(validation.allowed,true,JSON.stringify(validation));
   });
@@ -131,9 +133,9 @@ test('consultation price briefly explains its purpose without repeating a previo
   assert.doesNotMatch(repeated,/examinar|examina/);
 });
 
-test('approved range can offer evaluation once and respects research or refusal',()=>{
+test('a primeira faixa abre espaço para escuta e respeita pesquisa ou recusa',()=>{
   const first=replyFor('Quanto custa a otoplastia?');
-  assert.match(first.body,/Se quiser, posso.*avaliação/);
+  assert.match(first.body,/Se quiser, me conta o que te fez pensar na otoplastia/);
   const refused=replyFor('Quanto custa a otoplastia? Só estou pesquisando, não quero agendar agora.');
   assert.match(refused.body,/8 mil e R\$ 14 mil/);
   assert.doesNotMatch(refused.body,/Se quiser|horário|agendar/);
@@ -157,14 +159,14 @@ test('other surgical procedures never receive another procedure range',()=>{
 });
 
 
-test('blefaroplastia: the complete scope gets itemization and a gentle evaluation offer',()=>{
+test('blefaroplastia: escopo completo, discriminação e convite opcional',()=>{
   const text='Qual o valor da blefaroplastia superior e inferior?';
   const {plan,body,validation}=replyFor(text);
   assert.equal(plan.replyCode,'BLEFAROPLASTIA-PRICE-RANGE-01');
   assert.match(body,/superior e inferior.*R\$ 10 mil e R\$ 18 mil/);
-  assert.match(body,/equipe, o hospital, a anestesia e os materiais/);
+  assert.match(body,/da equipe, do hospital, da anestesia e dos materiais/);
   assert.match(body,/acompanhamento pós-operatório/);
-  assert.match(body,/Se quiser, posso te explicar como funciona a avaliação/);
+  assert.match(body,/Se quiser, me conta.*região dos olhos/);
   assert.doesNotMatch(body,/R\$ 500|horário|parcel|https?:/);
   assert.equal(validation.allowed,true,JSON.stringify(validation));
 });

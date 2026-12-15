@@ -19,15 +19,15 @@ function decision(suggestedReply) {
 }
 const useful = "Você não precisa chegar com a decisão de fazer uma cirurgia.";
 const profiles = [
-  { name: "conversation", oldTimeout: 8_000, timeout: 20_000,
+  { name: "conversation", model:"gpt-6.2-sol", effort:"medium", oldTimeout: 8_000, timeout: 20_000,
     run: options => runOpenAIShadow({ phone: "+5511900000000", text: "Como funciona?", recentConversation: history }, options),
     response: decision(useful) },
-  { name: "classification", oldTimeout: 10_000, timeout: 15_000,
+  { name: "classification", model:"gpt-6.1-terra", effort:"low", oldTimeout: 10_000, timeout: 15_000,
     run: options => runLeadClassifier({ phone: "+5511900000000", messages: history }, options),
     response: { recommendedStatus: "Novo", confidence: "high", professional: "amanda", procedure: "unknown",
       summary: "Dúvida sobre avaliação.", nextAction: "Aguardar paciente.", expectedParty: "patient",
       commercialReason: "Em andamento", evidence: "Pergunta informativa.", appointmentOutcome: "none", procedureMilestone: "none" } },
-  { name: "followup review", oldTimeout: 8_000, timeout: 12_000,
+  { name: "followup review", model:"gpt-6.1-sol", effort:"medium", oldTimeout: 8_000, timeout: 12_000,
     run: options => reviewScheduledFollowupContext({ patientPhone: "+5511900000000", body: "Ficou alguma dúvida?",
       humanApproved: true, recentConversation: history }, options),
     response: { decision: "send_exact", reasonCode: "context_aligned", confidence: "high" } },
@@ -46,7 +46,7 @@ function delayedFetch(delays, responses, calls) {
       };
       const timer = setTimeout(() => {
         options.signal.removeEventListener("abort", abort);
-        resolve(new Response(JSON.stringify({ model: "gpt-6.1-sol", status: "completed",
+        resolve(new Response(JSON.stringify({ model: calls[index].body.model, status: "completed",
           output_text: JSON.stringify(responses[index]) })));
       }, delays[index]);
       options.signal.addEventListener("abort", abort, { once: true });
@@ -72,8 +72,8 @@ for (const profile of profiles) {
     assert.equal((await pending).status, "completed");
     assert.ok(Date.now() < profile.timeout);
     assert.equal(calls.length, 1);
-    assert.equal(calls[0].body.model, "gpt-6.1-sol");
-    assert.equal(calls[0].body.reasoning.effort, "medium");
+    assert.equal(calls[0].body.model, profile.model);
+    assert.equal(calls[0].body.reasoning.effort, profile.effort);
     assert.equal(calls[0].body.max_output_tokens, 4096);
     assert.equal(calls[0].body.text.verbosity, "low");
     await advance(t, 60_000);
@@ -161,3 +161,40 @@ test("a rewrite is cut off by the original deadline rather than receiving twenty
   await advance(t, 60_000);
   assert.equal(calls.length, 2);
 });
+
+for (const [label, backgroundReply, historyMs, modelMs, expected] of [
+  ["slow full history does not consume the background decision deadline", true, 5_900, 25_000, "completed"],
+  ["foreground keeps the combined ceiling", false, 5_900, 15_000, "failed"],
+  ["background decision still aborts at its own ceiling", true, 5_900, 35_001, "failed"],
+  ["expired history cannot start a background inference", true, 20_000, 1, "failed"],
+]) {
+  test(label, async t => {
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+    const calls = [];
+    const answer = decision("Este é o Instagram oficial da Dra. Amanda. https://www.instagram.com/dra.amanda_plastica/");
+    const pending = runOpenAIShadow({
+      phone: "+5511900000000", eventId: "synthetic-last", opportunityId: "synthetic-op",
+      professional: "amanda", text: "Qual o Instagram da Dra. Amanda?", recentConversation: history,
+    }, {
+      backgroundReply, logImpl() {},
+      env: { ...env, WHATSAPP_FULL_HISTORY_ENABLED: "true" },
+      getDurableConversationContextImpl: () => new Promise(resolve => setTimeout(() => resolve({
+        status: "completed", historyMode: "full", professional: "amanda", opportunityId: "synthetic-op",
+        turns: history, coverage: { availableTurns: 2, returnedTurns: 2, omittedTurns: 0 },
+      }), historyMs)),
+      fetchImpl: delayedFetch([modelMs], [answer], calls),
+    });
+    await advance(t, historyMs);
+    if (historyMs === 20_000) {
+      assert.equal(calls.length, 0);
+    } else {
+      assert.equal(calls.length, 1);
+      await advance(t, Math.min(modelMs, backgroundReply ? 35_000 : 20_000 - historyMs));
+    }
+    const result = await pending;
+    assert.equal(result.status, expected);
+    if (expected === "failed") assert.equal(result.errorCode, "timeout");
+    await advance(t, 60_000);
+    if (calls.length) assert.equal(calls[0].signal.aborted, expected === "failed");
+  });
+}

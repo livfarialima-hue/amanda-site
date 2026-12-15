@@ -9,6 +9,9 @@ const roots = [
 ];
 
 const standaloneTests = [
+  "scripts/check-bruna-release.test.mjs",
+  "scripts/compare-bruna-models.test.mjs",
+  "scripts/check-bruna-model-live.test.mjs",
   "scripts/jornada-amanda.test.mjs",
   "campanhas/otoplasty-pages.test.mjs",
   "scripts/face/build.test.mjs",

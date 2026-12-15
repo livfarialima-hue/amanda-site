@@ -691,6 +691,10 @@ function doPost(e, internalOptions) {
         ok: true,
         relationship: {
           ...relationshipResult,
+          ...(body.patient && body.patient.registration ? {
+            registrationPending: selecaoCadastroAindaPendente_(spreadsheet, body.patient) &&
+              !houveAtendimentoHumanoNoDia_(spreadsheet, body.patient.phone, new Date()),
+          } : {}),
           patientName: knownPatientName,
         },
       });

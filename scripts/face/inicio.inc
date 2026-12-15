@@ -149,7 +149,7 @@
           </div></a
         >
         <div class="actionBlock">
-          <div class="passo"><span aria-hidden="true">✓</span> A própria Dra. Amanda acompanha você da avaliação aos retornos.</div>
+          <div class="passo"><span aria-hidden="true">✓</span> A Dra. Amanda faz a avaliação e, se você optar pela cirurgia, é ela quem opera e acompanha os retornos.</div>
           <div class="buttons">
             <a
               class="btn primary"

@@ -1,18 +1,20 @@
+import { readBrunaUserInput } from "../../../scripts/bruna-test-input.mjs";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
 import { handleYCloudWebhook } from "../ycloud-webhook.mjs";
 import { extractInboundText } from "./extract-inbound-text.mjs";
 import { planAutomation } from "./whatsapp-automation.mjs";
+import { metaLiftingEntry } from "./patient-replies.mjs";
 
 // Signed synthetic inbound -> real webhook/policy/send boundary; no network or patient data.
-async function exercise(t, { mode = "active", delivery = {}, message = {} } = {}) {
+async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false } = {}) {
   const env = {
     YCLOUD_WEBHOOK_SECRET: "synthetic-welcome-secret", YCLOUD_API_KEY: "synthetic-key",
     GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.example.test/webhook", GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic-secret",
     WHATSAPP_AUTOMATION_MODE: mode, WHATSAPP_HUMAN_REPLY_GUARD_MS: "0",
     WHATSAPP_REPLY_DEBOUNCE_DETERMINISTIC_MS: "0", WHATSAPP_INBOUND_BACKGROUND_ENABLED: "false",
-    WHATSAPP_ALERT_NUMBER: undefined, OPENAI_API_KEY: undefined,
+    WHATSAPP_ALERT_NUMBER: undefined, OPENAI_API_KEY: confirmCandidate ? "synthetic" : undefined,
   };
   const previous = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
   for (const [key, value] of Object.entries(env)) {
@@ -22,7 +24,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {} } = {}
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
   } });
   t.mock.method(console, "log", () => {});
-  const patientMessages = [], leads = [];
+  const patientMessages = [], leads = [], previews = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     const body = JSON.parse(options.body);
     if (url === env.GOOGLE_SHEETS_WEBHOOK_URL) {
@@ -32,6 +34,25 @@ async function exercise(t, { mode = "active", delivery = {}, message = {} } = {}
           professional: "unknown", patientRelationship: { found: false, relationshipState: "unknown" }, ...delivery });
       }
       return Response.json({ ok: true });
+    }
+    if (url === "https://api.openai.com/v1/responses") {
+      const input = readBrunaUserInput(body.input);
+      const h = input.policyHints;
+      previews.push(h);
+      if (!h?.deterministicReplyPreview) return Response.json({}, { status: 503 });
+      const decision = {
+        route: "standard_reply", confidence: "high", automaticAllowed: true, urgent: false,
+        professional: "amanda", procedure: h.deterministicReplyProcedure || "",
+        replyCode: h.deterministicReplyCode,
+        suggestedReply: h.deterministicReplyPreview,
+        reviewReason: "",
+        conversationState: { activeTopic: "avaliação", patientAct: "statement", refersToEventId: "",
+          lastClinicQuestion: "", lastClinicOffer: "", unresolvedQuestions: [], factsAlreadyProvided: [],
+          owner: "bruna", nextExpectedAction: "aguardar", ambiguity: "", contextConfidence: "high" },
+      };
+      return Response.json({ model: "synthetic", output: [{ type: "message", content: [
+        { type: "output_text", text: JSON.stringify(decision) },
+      ] }] });
     }
     assert.equal(url, "https://api.ycloud.com/v2/whatsapp/messages");
     assert.equal(body.to, "+5511900000097");
@@ -50,7 +71,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {} } = {}
     method: "POST", body: rawBody, headers: { "YCloud-Signature": `t=${timestamp},s=${signature}` },
   }));
   assert.equal(response.status, 200);
-  return { result: await response.json(), patientMessages, leads };
+  return { result: await response.json(), patientMessages, leads, previews };
 }
 
 test("unavailable first contact welcomes once without inventing interest or routing", async t => {
@@ -113,4 +134,105 @@ test("provider errors, referral copy and quoted context cannot become patient te
   assert.equal(extractInboundText({ type: "unsupported", errors: [{ message: "Quero lifting" }],
     referral: { headline: "Lifting facial", body: "Quero saber valores" }, context: { text: { body: "Preço" } } }), "");
   assert.equal(extractInboundText({ text: { body: "Pergunta atual" }, content: { text: { body: "Outro conteúdo" } } }), "Pergunta atual");
+});
+
+const facial = "Olá! Quero saber sobre lifting facial com a Dra. Amanda. Ref. M26F01W-C06H01";
+const cervical = "Olá! Quero saber sobre lifting cervical com a Dra. Amanda. Ref. M26C01W-C07H01";
+const h02 = body => body.replace(/H01$/, "H02");
+
+async function fromAd(t, body, options = {}) {
+  const { delivery, message, ...other } = options;
+  return exercise(t, { confirmCandidate: true, ...other,
+    message: { type: "text", text: { body }, ...message },
+    delivery: { professional: "amanda", routeStatus: "resolved", routed: true, ...delivery } });
+}
+
+// The test model confirms the actual server preview. It cannot manufacture
+// a passing message if the candidate is absent or vetoed at the send gate.
+for (const [body, detail, source] of [
+  [facial, /traços quer preservar/, "120251254720680627"],
+  [cervical, /contorno do pescoço e da mandíbula/, "120251248762170627"],
+  [h02(facial), /traços quer preservar/],
+  [h02(cervical), /contorno do pescoço e da mandíbula/],
+]) test("Meta first contact recognizes only the approved " + body.split("Ref. ")[1], async t => {
+  const { result, patientMessages, leads, previews } = await fromAd(t, body, { message: source
+    ? { referral: { source_type: "ad", source_id: source, body: "Preço e agendamento" } }
+    : { customerProfile: { name: "Imoveis" } } });
+  assert.equal(result.automation.marketingPrefill, true);
+  assert.equal(result.appointmentReviewQueued, false);
+  assert.equal(result.appointmentNeedsPreference, false);
+  assert.equal(result.conversationAction.followupPolicy, "none");
+  assert.equal(leads[0].lead.text, body);
+  assert.equal(leads[0].lead.reference, body.split("Ref. ")[1]);
+  assert.equal(previews[0].deterministicReplyCode, "MARKETING-PREFILL-OPENING-01");
+  assert.equal(patientMessages.length, 1);
+  assert.match(patientMessages[0], detail);
+  assert.match(patientMessages[0], source ? /^Olá, Rosana! Eu sou a Bruna/ : /^Olá! Eu sou a Bruna/);
+  assert.equal(patientMessages[0].match(/\?/g)?.length, 1);
+  assert.doesNotMatch(patientMessages[0], /como posso te chamar|R\$|agendar|ref\.|M26|Imoveis|vagas|preço|promoção/i);
+});
+
+for (const [body, addition, expected, excluded] of [
+  [facial, "Onde fica a clínica?", /Pais Leme, 215.*Pinheiros/, /horário|R\$/],
+  [h02(cervical), "Qual o endereço?", /Pais Leme, 215.*Pinheiros/, /horário|R\$/],
+  [h02(facial), "Faz consulta online?", /consulta online/i, /R\$|presencial/i],
+  [cervical, "Tem estacionamento?", /estacionamento pago/, /gratuito/],
+  [facial, "Quais os horários?", /Quais dias da semana e qual período/, /agendad[oa]|reserva|confirmado/i],
+  [h02(cervical), "Quero agendar uma consulta", /Quais dias da semana e qual período/, /agendad[oa]|reserva|confirmado/i],
+  [cervical, "Preciso me planejar financeiramente.", /valor da consulta ou sobre uma faixa/, /R\$|horário/],
+  [h02(facial), "Quanto custa a consulta?", /consulta presencial.*R\$/, /mil|faixa/],
+  [facial, "Quanto custa a cirurgia?", /lifting facial.*R\$/, /cervicoplastia/],
+  [h02(cervical), "Quanto custa a cirurgia?", /cervicoplastia.*R\$/, /lifting facial/],
+  [facial, "Aceita convênio?", /particular/i, /garantido/],
+]) test("Meta uses the actual addition for " + body.slice(-13) + " " + addition, async t => {
+  const full = body + "\n" + addition;
+  const { result, patientMessages, leads, previews } = await fromAd(t, full);
+  assert.equal(leads[0].lead.text, full);
+  assert.equal(leads[0].lead.reference, body.split("Ref. ")[1]);
+  assert.equal(result.appointmentReviewQueued, false);
+  assert.notEqual(previews[0].deterministicReplyCode, "MARKETING-PREFILL-OPENING-01");
+  assert.equal(patientMessages.length, 1);
+  assert.match(patientMessages[0], expected);
+  assert.doesNotMatch(patientMessages[0], excluded);
+  assert.doesNotMatch(patientMessages[0], /M26|traços quer preservar|entender melhor sobre essa região/);
+});
+
+for (const addition of ["Onde fica? E qual o tempo de recuperação?", "Quero agendar na terça à tarde", "Não quero agendar."]) {
+  test("Meta never substitutes a generic reply or new preference for " + addition, async t => {
+    const { previews, patientMessages, result } = await fromAd(t, facial + " " + addition);
+    assert.ok(previews.length);
+    assert.notEqual(previews[0].deterministicReplyCode, "MARKETING-PREFILL-OPENING-01");
+    assert.notEqual(previews[0].deterministicReplyCode, "AMANDA-AGENDA-PREFERENCE-01");
+    assert.equal(result.appointmentReviewQueued, false);
+    assert.deepEqual(patientMessages, []);
+  });
+}
+
+for (const [condition, options] of [
+  ["human", { delivery: { humanTakeoverToday: true } }],
+  ["opt out", { delivery: { patientRelationship: { neverBotReply: true } } }],
+  ["off", { mode: "off" }], ["shadow", { mode: "shadow" }],
+  ["unavailable semantic review", { confirmCandidate: false }],
+]) test("Meta first contact respects " + condition, async t => {
+  const { patientMessages } = await fromAd(t, h02(cervical), options);
+  assert.deepEqual(patientMessages, []);
+});
+
+test("known relationship does not receive the new acquisition message", async t => {
+  const { patientMessages } = await fromAd(t, facial, {
+    delivery: { patientRelationship: { found: true, relationshipState: "former_patient" } },
+  });
+  assert.doesNotMatch(patientMessages.join(" "), /traços quer preservar/);
+});
+
+test("Meta code, procedure, template and literal introduction must agree", () => {
+  const input = { text: facial, procedure: "lifting_facial", reference: "M26F01W-C06H01" };
+  for (const patch of [{ procedure: "lifting_cervical" }, { reference: "M26F01W-C01H01" },
+    { reference: "M26F02S-C06H01" }, { reference: "M26F01W-C06H03" }, { reference: "G26LIFT" }]) {
+    assert.equal(metaLiftingEntry({ ...input, ...patch }), null);
+  }
+  for (const text of [facial + "X", "Ref. M26F01W-C06H01", facial.replace("saber", "perguntar"),
+    facial + " Não quero agendar.", facial + " Quais os horários? Tenho 14 anos.", facial + " Onde fica? Estou com dor."]) {
+    assert.deepEqual(metaLiftingEntry({ ...input, text }), {});
+  }
 });

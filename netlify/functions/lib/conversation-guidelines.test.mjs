@@ -4,7 +4,20 @@ import {
   buildConversationGuidelines,
   CONVERSATION_GUIDELINES,
 } from "./conversation-guidelines.mjs";
-import { containsApprovedSurgicalRange, hasIsolatedLipoPapadaScope, hasOnlyApprovedSurgicalAmounts, SURGICAL_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
+import { containsApprovedSurgicalRange, hasIsolatedLipoPapadaScope, hasOnlyApprovedSurgicalAmounts, SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
+
+test("só a prévia financeira inicial recebe a orientação de escuta e sua própria ressalva", () => {
+  const contract = {owner:"bruna", allowedResponseKind:"direct_answer", unresolvedIntents:["price_surgery"]};
+  const hints = {deterministicReplyPreview: FIRST_PRICE_DISCLOSURE};
+  const initial = buildConversationGuidelines({contract, hints});
+  assert.ok(initial.includes(FIRST_PRICE_DISCLOSURE));
+  assert.ok(!initial.includes(SURGICAL_PRICE_DISCLOSURE));
+  assert.match(initial, /Não condicione o valor a uma resposta/);
+  for (const overrides of [{urgent:true}, {humanPending:true}, {contract:{...contract,owner:"human_team"}},
+    {contract:{...contract,unresolvedIntents:["price_surgery","recovery"]}}, {hints:{}}]) {
+    assert.ok(!buildConversationGuidelines({contract,hints,...overrides}).includes(FIRST_PRICE_DISCLOSURE));
+  }
+});
 
 test("contextual replies preserve the literal approved financial passage without dropping other questions", () => {
   for (const conversionExperienceEnabled of [false, true]) {
@@ -785,4 +798,13 @@ test("objeção ao preço da consulta respeita negociação, pausa e escopo cir�
     ["Tem desconto na cirurgia?",fee],["Achei caro","O orçamento cirúrgico depende do hospital."],
     ["Achei caro","Qual horário você prefere?"]]) assert.doesNotMatch(render(text,prior), /Negociação da consulta|Objeção ao preço/);
   assert.equal(render("A consulta ficou cara",fee,{humanPending:true}), "");
+});
+
+test("pedido de perfil acompanhado de contexto recebe instruções de escuta sem prometer resultados", async () => {
+  const {buildConversationGuidelines} = await import("./conversation-guidelines.mjs");
+  const hints={reason:"official_instagram_request",unansweredPatientBlock:true};
+  const body=buildConversationGuidelines({contract:{owner:"bruna",risk:"green",allowedResponseKind:"direct_answer",unresolvedIntents:["resource"]},hints});
+  assert.match(body,/reconheça isso na mesma resposta/);
+  assert.match(body,/Responda cada pergunta em aberto/);
+  assert.doesNotMatch(body,/Envie somente https:\/\/www\.instagram/);
 });

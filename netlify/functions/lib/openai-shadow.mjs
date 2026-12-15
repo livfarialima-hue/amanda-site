@@ -1,5 +1,5 @@
 import { capabilityMode } from "./automation-mode.mjs";
-import { PRICE_SUBJECT_QUESTION } from "./patient-turn-context.mjs";
+import { priceSubjectQuestion } from "./patient-turn-context.mjs";
 import { SURGICAL_PRICE_DISCLOSURE as literalPriceDisclosure } from './surgical-price-policy.mjs';
 import { selectReviewedProcedureAnswers } from "./procedure-answers.mjs";
 import manifest from "./bruna-policy/manifest.json" with { type: "json" };
@@ -8,6 +8,7 @@ import { validateOutboundReply } from "./outbound-reply-gate.mjs";
 import { falseHumanIdentityReason, BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { normalizeAIUsage, summarizeAIExecution } from "./ai-usage.mjs";
+import { sendBrunaResponse } from "./bruna-response-transport.mjs";
 import { writeOperationalLog } from "./operational-log.mjs";
 import { ACTIVE_GUIDELINES_MODE, buildConversationInstructions, priceReviewInstructions } from "./conversation-guidelines.mjs";
 import {
@@ -33,6 +34,7 @@ import {
   CONTEXT_CONTINUATION_CODE,
   CONTEXT_REOPEN_CODE,
   buildSemanticReplyConversationAction,
+  missingReplyTopics,
 } from "./semantic-reply-policy.mjs";
 import { CONVERSATION_ACTIONS } from './conversation-action-controller.mjs';
 import { selectProcedureFacts, procedureReplyExample } from "./lifting-information.mjs";
@@ -41,8 +43,9 @@ import { replyStyleRevisionReason } from "./outbound-reply-gate.mjs";
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 import {
-  BRUNA_MODEL, BRUNA_REASONING_EFFORT, BRUNA_MAX_OUTPUT_TOKENS,
+  BRUNA_CONVERSATION_MODEL, BRUNA_WRITER_MODEL, BRUNA_REASONING_EFFORT, BRUNA_MAX_OUTPUT_TOKENS,
   BRUNA_TEXT_VERBOSITY, BRUNA_CONVERSATION_TIMEOUT_MS, BRUNA_REVISION_MIN_REMAINING_MS,
+  BRUNA_BACKGROUND_DECISION_TIMEOUT_MS,
 } from "./bruna-model-config.mjs";
 const MAX_USER_TEXT_LENGTH = FULL_CONVERSATION_TURN_CHARACTERS;
 const MAX_REFERRAL_FIELD_LENGTH = 300;
@@ -998,7 +1001,9 @@ export async function runOpenAIShadow(
     priorInteractionKnown = false,
     deterministicUrgent = false,
   },
-  { writerStage: requestedWriterStage, scheduleWriter, guidelinesMode = ACTIVE_GUIDELINES_MODE, env = process.env, fetchImpl = fetch, getDurableConversationContextImpl = getDurableConversationContext, logImpl = writeOperationalLog } = {},
+  { backgroundReply = false, writerStage: requestedWriterStage, scheduleWriter,
+    guidelinesMode = ACTIVE_GUIDELINES_MODE, env = process.env, fetchImpl = sendBrunaResponse,
+    getDurableConversationContextImpl = getDurableConversationContext, logImpl = writeOperationalLog } = {},
 ) {
   const apiKey = env.OPENAI_API_KEY;
 
@@ -1006,11 +1011,12 @@ export async function runOpenAIShadow(
     return result("skipped", { errorCode: "configuration_missing" });
   }
 
-  const model = BRUNA_MODEL;
+  const model = BRUNA_CONVERSATION_MODEL;
   const reasoningEffort = BRUNA_REASONING_EFFORT;
   const controller = new AbortController();
   const startedAt = Date.now();
-  const timeout = setTimeout(() => controller.abort(), BRUNA_CONVERSATION_TIMEOUT_MS);
+  let decisionDeadline = startedAt + BRUNA_CONVERSATION_TIMEOUT_MS;
+  let timeout = setTimeout(() => controller.abort(), BRUNA_CONVERSATION_TIMEOUT_MS);
   const attempts = [];
   // Emitted once here, including calls made by human-resume. A consumer may
   // reuse the resulting decision without counting this inference a second time.
@@ -1227,6 +1233,13 @@ export async function runOpenAIShadow(
           turn.text === text.trim() && ["unknown", "text"].includes(turn.messageType)));
       return result("failed", { errorCode: "timeout", timeoutStage: "initial", firstContactVerified });
     };
+    // Reading the ledger can consume most of a synchronous invocation. Only
+    // the durable worker gets a separate decision budget, once per attempt.
+    if (backgroundReply === true) {
+      clearTimeout(timeout);
+      decisionDeadline = Date.now() + BRUNA_BACKGROUND_DECISION_TIMEOUT_MS;
+      timeout = setTimeout(() => controller.abort(), BRUNA_BACKGROUND_DECISION_TIMEOUT_MS);
+    }
     let initialAttempt;
     try {
       initialAttempt = await fetchAttempt(request, "initial");
@@ -1252,7 +1265,7 @@ export async function runOpenAIShadow(
     }
 
     // The provider may finish parsing just as the local deadline expires.
-    if (controller.signal.aborted || Date.now() - startedAt >= BRUNA_CONVERSATION_TIMEOUT_MS) {
+    if (controller.signal.aborted || Date.now() >= decisionDeadline) {
       initialAttempt.attempt.outcome = "timeout";
       return initialDeadline();
     }
@@ -1285,7 +1298,7 @@ export async function runOpenAIShadow(
         !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
         normalizedReplyContract?.allowedResponseKind === "direct_answer") {
       return { ...parsed, decision: { ...parsed.decision, replyCode: CONTEXT_CLARIFICATION_CODE,
-        suggestedReply: PRICE_SUBJECT_QUESTION, reviewReason: "context_clarification:price_subject" } };
+        suggestedReply: priceSubjectQuestion(text), reviewReason: "context_clarification:price_subject" } };
     }
     if (guidelinesMode === "modular" && normalizedReplyContract?.unresolvedIntents?.includes("photo_assessment_request") &&
         priceReviewInstructions({ contract: normalizedReplyContract, hints: normalizedPolicyHints, relationship: normalizedPatientRelationship, urgent: deterministicUrgent, humanPending: hasPendingHumanObligation })) {
@@ -1306,9 +1319,16 @@ export async function runOpenAIShadow(
         ? CONVERSATION_ACTIONS.RESPOND : CONVERSATION_ACTIONS.WAIT_TEAM,
       replyContract: normalizedReplyContract,
     }, decision, {hasPendingHumanObligation});
-    const styleReason = (value, decision) => replyStyleRevisionReason({ body: value, currentText: text,
+    const styleReason = (value, decision) => {
+      if (!deterministicUrgent && !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
+          normalizedReplyContract.allowedResponseKind === "direct_answer" && decision.professional === "amanda") {
+        const missing = missingReplyTopics(text, value);
+        if (missing.length) return "perguntas_sem_resposta_" + missing.join("_");
+      }
+      return replyStyleRevisionReason({ body: value, currentText: text,
       recentConversation: normalizedConversation, replyContract: normalizedReplyContract,
-      conversationAction: effectiveAction(decision) });
+        conversationAction: effectiveAction(decision) });
+    };
     const styleFailure = styleReason(continuity.body, parsed.decision);
     if (!continuity.needsRevision && !styleFailure) {
       if (shadow && !hasPendingHumanObligation && !deterministicUrgent) {
@@ -1333,7 +1353,7 @@ export async function runOpenAIShadow(
         try {
           if (validate(continuity.body).allowed) scheduleWriter(async (eventId) => {
             const report = await shadowWriter({stage:writerStage,turn,facts,decision,plan:JSON.parse(extractOutputText(responseData)),
-              reference:continuity.body,startedAt,fetchImpl,apiKey,model,validate});
+              reference:continuity.body,startedAt,fetchImpl,apiKey,model:BRUNA_WRITER_MODEL,validate});
             await logImpl({source:"bruna_writer_shadow",category:"ai_usage",reason:report.status,sourceId:eventId || randomUUID(),fields:report});
           });
         } catch { /* The original response is independent of shadow scheduling. */ }
@@ -1345,9 +1365,9 @@ export async function runOpenAIShadow(
       suggestedReply: "", reviewReason: styleFailure || "reply_continuity_no_progress",
       conversationState: { ...parsed.decision.conversationState, owner: "human_team",
         nextExpectedAction: "revisar a resposta repetitiva e responder ao assunto pendente" } } };
-    // One revision shares the original total deadline. Never restart
-    // the timeout, authorize a send, or replay an inbound event to fix style.
-    const remainingMs = BRUNA_CONVERSATION_TIMEOUT_MS - (Date.now() - startedAt);
+    // One revision shares the decision deadline. Never give a rewrite
+    // another full window or replay an inbound event to fix style.
+    const remainingMs = decisionDeadline - Date.now();
     if (controller.signal.aborted || remainingMs < BRUNA_REVISION_MIN_REMAINING_MS) return continuityFallback;
     const revisionRequest = JSON.parse(request.body);
     revisionRequest.input = JSON.stringify({ ...JSON.parse(revisionRequest.input), continuityRevision: {
@@ -1355,11 +1375,11 @@ export async function runOpenAIShadow(
       repeatedElements: continuity.removed,
       styleFailure,
       replyContract: effectiveAction(parsed.decision).replyContract,
-      instruction: "Reescreva a resposta a partir da informação nova da paciente e dos approvedClinicalFacts disponíveis. Corrija styleFailure respeitando os limites de perguntas, links e CTA do replyContract; use uma conversa natural, sem menu. A descrição já recebida responde à descoberta: ofereça uma informação específica útil, sem repetir a explicação geral da consulta, presumir sofrimento ou pedir novamente região/objetivo. Não acrescente fatos, promessas, indicação ou agenda sem base. Encerre sem pergunta quando suficiente; se não houver resposta útil e segura, mantenha revisão humana.",
+      instruction: "Responda cada pergunta ainda em aberto, inclusive as de mensagens anteriores do bloco. Se faltar um dado autorizado, encaminhe para revisão sem inventar. Reescreva a resposta a partir da informação nova da paciente e dos approvedClinicalFacts disponíveis. Corrija styleFailure respeitando os limites de perguntas, links e CTA do replyContract; use uma conversa natural, sem menu. A descrição já recebida responde à descoberta: ofereça uma informação específica útil, sem repetir a explicação geral da consulta, presumir sofrimento ou pedir novamente região/objetivo. Não acrescente fatos, promessas, indicação ou agenda sem base. Encerre sem pergunta quando suficiente; se não houver resposta útil e segura, mantenha revisão humana.",
     } });
     const revisionAttempt = await fetchAttempt({ ...request, body: JSON.stringify(revisionRequest) }, "revision");
     const revisedResponse = revisionAttempt.response;
-    if (!revisedResponse.ok) return continuityFallback;
+    if (controller.signal.aborted || Date.now() >= decisionDeadline || !revisedResponse.ok) return continuityFallback;
     if (revisionAttempt.invalidJson) return continuityFallback;
     const revised = parseOpenAIShadowResponse(revisionAttempt.data, model, parseOptions);
     revisionAttempt.attempt.outcome = revised.status === "completed" ? "completed" : revised.errorCode;

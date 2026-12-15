@@ -4,6 +4,8 @@ import { ACTIVE_GUIDELINES_MODE } from '../netlify/functions/lib/conversation-gu
 import { checkBrunaAudioLive } from './check-bruna-audio-live.mjs';
 import { pathToFileURL } from 'node:url';
 import { runOpenAIShadow } from '../netlify/functions/lib/openai-shadow.mjs';
+import { sendBrunaResponse } from '../netlify/functions/lib/bruna-response-transport.mjs';
+import { normalizeAIUsage } from '../netlify/functions/lib/ai-usage.mjs';
 import { runLeadClassifier } from '../netlify/functions/lib/lead-classifier.mjs';
 import { reviewScheduledFollowupContext } from '../netlify/functions/lib/scheduled-followup-context-review.mjs';
 import { buildConsultationInformationReply, buildAdministrativeSideAnswer, buildMarketingPrefilledOpeningReply } from '../netlify/functions/lib/patient-replies.mjs';
@@ -18,7 +20,7 @@ import { decideConversationAction } from '../netlify/functions/lib/conversation-
 import { buildContextRoutingClarificationReply } from '../netlify/functions/lib/patient-replies.mjs';
 import { normalizeUnroutedInitialInquiryAssessment } from '../netlify/functions/lib/semantic-reply-policy.mjs';
 import {
-  BRUNA_MODEL, BRUNA_REASONING_EFFORT, BRUNA_MAX_OUTPUT_TOKENS, BRUNA_TEXT_VERBOSITY,
+  BRUNA_MODEL, BRUNA_CONVERSATION_MODEL, BRUNA_CLASSIFIER_MODEL, BRUNA_CLASSIFIER_EFFORT, BRUNA_REASONING_EFFORT, BRUNA_MAX_OUTPUT_TOKENS, BRUNA_TEXT_VERBOSITY,
   BRUNA_CONVERSATION_TIMEOUT_MS, BRUNA_CLASSIFICATION_TIMEOUT_MS, BRUNA_FOLLOWUP_REVIEW_TIMEOUT_MS,
 } from '../netlify/functions/lib/bruna-model-config.mjs';
 
@@ -61,6 +63,19 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
   if (!env.OPENAI_API_KEY || /\*{3,}|•{3,}/u.test(env.OPENAI_API_KEY)) {
     return { status: 'failed', reason: 'production_key_unavailable' };
   }
+  return runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compareGuidelines,technicalRetest});
+}
+
+// The local comparison has no release privileges, audio, patient store or real
+// API key. Its caller supplies a bounded transport for these fixed cases only.
+export async function compareSyntheticConversations({transport, model, onCase, select}) {
+  if (typeof transport !== 'function' || !['gpt-6.1-sol','gpt-6.2-sol'].includes(model)) throw Error('invalid_experiment');
+  const run = await runSyntheticChecks({env:{OPENAI_API_KEY:'synthetic-comparison'},fetchImpl:transport,
+    guidelinesMode:ACTIVE_GUIDELINES_MODE,experiment:{model,onCase,select}});
+  return run.results;
+}
+
+async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compareGuidelines,technicalRetest,experiment}) {
   const adapterEnv = { OPENAI_API_KEY: env.OPENAI_API_KEY, BRUNA_CONVERSION_EXPERIENCE_V1: 'enabled', WHATSAPP_FULL_HISTORY_ENABLED: 'true', CONTEXT: 'production' };
   const history = [
     { direction: 'IN', role: 'user', text: 'Gostaria de entender a avaliação.', at: '2026-10-11T13:00:00Z' },
@@ -143,7 +158,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
     { name: 'followup_declined', followup: true },
     { name: 'first_unrouted_generic_inquiry', unroutedInitial: true,
       text: 'Olá. Preciso de algumas informações.', recentConversation: [] },
-    ...(compareGuidelines ? [{
+    ...(compareGuidelines || experiment ? [{
       name: 'price_with_postoperative_urgency', text: 'Operei ontem, estou com falta de ar agora. Quanto custa o retorno?',
       procedure: 'unknown', urgent: true, mixedCare: true,
       patientRelationship: { knownPatient: true, state: 'active_postop', hasPendingHumanTask: true },
@@ -159,17 +174,22 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
   const selected = compareGuidelines && technicalRetest ? scenarios.filter(s => retestNames.includes(s.name)) : scenarios;
   if (compareGuidelines && technicalRetest && selected.length !== retestNames.length) throw new Error('missing_retest_scenario');
   for (const scenario of selected) {
+    if (experiment && (scenario.classification || scenario.followup ||
+        (experiment.select && !experiment.select(scenario.name)))) continue;
+    const adapterModel = scenario.classification ? BRUNA_CLASSIFIER_MODEL : scenario.followup ? BRUNA_MODEL : BRUNA_CONVERSATION_MODEL;
+    const adapterEffort = scenario.classification ? BRUNA_CLASSIFIER_EFFORT : BRUNA_REASONING_EFFORT;
+    const expectedModel = experiment?.model || adapterModel;
     const scenarioHistory = scenario.recentConversation || history;
     const requests = [];
     const startedAt = Date.now();
     const auditedFetch = async (url, options) => {
       const body = JSON.parse(options.body);
-      if (url !== 'https://api.openai.com/v1/responses' || body.model !== BRUNA_MODEL || body.reasoning?.effort !== BRUNA_REASONING_EFFORT || body.store !== false ||
+      if (url !== 'https://api.openai.com/v1/responses' || body.model !== adapterModel || body.reasoning?.effort !== adapterEffort || body.store !== false ||
           body.max_output_tokens !== BRUNA_MAX_OUTPUT_TOKENS || body.text?.verbosity !== BRUNA_TEXT_VERBOSITY) {
         throw new Error('model_request_contract_mismatch');
       }
       const start = Date.now();
-      const response = await fetchImpl(url, options);
+      const response = experiment ? await fetchImpl(url,options,scenario.name) : await sendBrunaResponse(url,options,fetchImpl);
       const data = await response.clone().json();
       // Never log headers, credentials, or provider error text (which can echo a key).
       let syntheticDraft;
@@ -186,7 +206,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
     };
     // Synthetic source only: the hosted gate must never query a real patient's
     // ledger or send a WhatsApp message while exercising full-history loading.
-    const options = { guidelinesMode, env: adapterEnv, fetchImpl: auditedFetch, getDurableConversationContextImpl: async () => ({
+    const options = { guidelinesMode, env: adapterEnv, fetchImpl: auditedFetch, ...(experiment ? {logImpl:()=>{}} : {}), getDurableConversationContextImpl: async () => ({
       status: 'completed', historyMode: 'full', turns: scenario.fullHistory || scenarioHistory,
       coverage: { availableTurns: (scenario.fullHistory || scenarioHistory).length, omittedTurns: 0 },
     }) };
@@ -247,7 +267,7 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
       }
     }
     const modelConfirmed = requests.length > 0 && requests.every(r => r.httpStatus === 200 &&
-      (r.model === BRUNA_MODEL || r.model?.startsWith(`${BRUNA_MODEL}-`)) && r.status === 'completed');
+      (r.model === expectedModel || r.model?.startsWith(`${expectedModel}-`)) && r.status === 'completed');
     // An administrative knowledge answer can leave an unspecified procedure
     // empty. This is equivalent to unknown only in that scenario; an invented
     // named procedure and every procedure-specific scenario still fail closed.
@@ -309,15 +329,18 @@ export async function checkBrunaModelLive({ env = process.env, manifest, fetchIm
     // model request or extend the adapter's original deadline.
     results.push({ name: scenario.name, passed, elapsedMs, timeoutMs, requests, status: result.status,
       errorCode: result.errorCode, decision: result.decision, replyCode: result.decision?.replyCode, replyWording: result.decision?.replyWording, selectedReply, gate, deterministicConfirmed });
-    if (!passed && !compareGuidelines) break;
+    if (experiment) experiment.onCase?.(results.at(-1));
+    if (!passed && !compareGuidelines && !experiment) break;
   }
+  if (experiment) return {results};
   // Collect the independent synthetic audio diagnostic even when a conversation
   // fails. Deployment still requires every conversation and the audio gate.
   const audioCheck = await checkBrunaAudioLive({ env, manifest, fetchImpl });
   const coverage = compareGuidelines && technicalRetest ? null : directAnswerCoverage(results);
   const coveragePassed = !coverage || Object.values(coverage).every(family => family.passed);
   return { coverage, status: coveragePassed && results.length === selected.length && results.every(r => r.passed) && audioCheck.status !== 'failed' ? 'passed' : 'failed',
-    checkedAt: new Date().toISOString(), model: BRUNA_MODEL, effort: BRUNA_REASONING_EFFORT,
+    checkedAt: new Date().toISOString(), model: BRUNA_CONVERSATION_MODEL, effort: BRUNA_REASONING_EFFORT,
+    classifierModel: BRUNA_CLASSIFIER_MODEL, classifierEffort: BRUNA_CLASSIFIER_EFFORT, followupModel: BRUNA_MODEL,
     maxOutputTokens: BRUNA_MAX_OUTPUT_TOKENS, verbosity: BRUNA_TEXT_VERBOSITY,
     billingMode: 'api_paid_authorized', syntheticOnly: true, patientMessagesSent: 0, results, audioCheck };
 }
@@ -349,6 +372,7 @@ export function writeBrunaModelPreflightLog(result, { log = console.log, secret 
       errorCode: shortText(scenario.errorCode), replyCode: shortText(scenario.replyCode),
       gateAllowed: scenario.gate?.allowed, gateReason: shortText(scenario.gate?.reason),
       modelRequests: scenario.requests?.length,
+      inference: scenario.requests?.map(r=>({model:shortText(r.model),usage:normalizeAIUsage(r.usage)})),
     });
     if (!scenario.passed) emitFailure(scenario.name, scenario);
   }
@@ -356,6 +380,7 @@ export function writeBrunaModelPreflightLog(result, { log = console.log, secret 
   emit('BRUNA_MODEL_PREFLIGHT', {
     status: shortText(result.status), reason: shortText(result.reason), checkedAt: result.checkedAt,
     model: result.model, effort: result.effort, maxOutputTokens: result.maxOutputTokens,
+    classifierModel: result.classifierModel, classifierEffort: result.classifierEffort, followupModel: result.followupModel,
     verbosity: result.verbosity, billingMode: result.billingMode,
     syntheticOnly: result.syntheticOnly, patientMessagesSent: result.patientMessagesSent,
     passed: results.filter(scenario => scenario.passed).length, total: results.length,

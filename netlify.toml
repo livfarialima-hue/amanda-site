@@ -4,11 +4,14 @@
 
 [context.production]
   # The monthly allowance is shared. Bound the entire production command and fail closed on timeout.
-  command = "timeout -k 5s 330s sh -c 'node scripts/check-bruna-model-live.mjs && node scripts/check-bruna-writer-hosted.mjs && node scripts/build-static-site.mjs'"
+  command = "timeout -k 5s 330s sh -c 'node scripts/check-bruna-release.mjs && node scripts/build-static-site.mjs'"
 
 # Diagnostic only. Stop before Netlify can publish any site or functions.
 [context.bruna-fase4a-modular]
   command = "node scripts/check-bruna-writer-hosted.mjs && exit 1"
+
+[[context.production.plugins]]
+  package = "./netlify/plugins/bruna-checks"
 
 [[context.production.plugins]]
   package = "./netlify/plugins/indexnow"

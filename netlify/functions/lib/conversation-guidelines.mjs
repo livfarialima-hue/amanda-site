@@ -1,7 +1,7 @@
 import { hasClearFacialInterest, isConsultationCostInquiry } from "./patient-turn-context.mjs";
 import { brunaConversionGuidelinesAppendix } from "./bruna-conversion-experience.mjs";
 import { AMANDA_REMOTE_CONSULTATION_REPLY, AMANDA_REMOTE_CONSULTATION_PRICE_REPLY } from "./patient-replies.mjs";
-import { SURGICAL_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
+import { SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
 
 import { cardiologyPackageContext } from "./whatsapp-automation.mjs";
 
@@ -344,6 +344,23 @@ export function buildConversationGuidelines({ conversionExperienceEnabled = fals
       context.contract?.owner === "bruna" && context.contract.stage === "scheduling" &&
       !context.urgent && !context.humanPending) {
     parts.push("O botão de horários do site preparou uma pergunta sobre disponibilidade. Confira a mensagem atual e o histórico. Se forem compatíveis, use AMANDA-AGENDA-PREFERENCE-01 para perguntar ou confirmar a preferência de horário, sem presumir intenção de operar ou prometer uma vaga. Preserve pedidos adicionais e respeite recusas e intervenções da equipe. A origem não comprova qualificação ou reserva.");
+  }
+  if (context.contract?.owner === "bruna" && context.contract.allowedResponseKind === "direct_answer" &&
+      context.contract.unresolvedIntents?.length === 1 && context.contract.unresolvedIntents[0] === "price_surgery" &&
+      !context.urgent && !context.humanPending &&
+      context.hints?.deterministicReplyPreview?.includes(FIRST_PRICE_DISCLOSURE)) {
+    parts[0] = parts[0].replaceAll(SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE);
+    parts.push("Se a prévia de primeiro contato cobrir a mensagem inteira, preserve o texto e a região informada. Responda com a faixa antes de convidar a pessoa a contar o que busca. Não condicione o valor a uma resposta. O convite é opcional e não oferece consulta. Não acrescente pergunta, pedido de nome ou oferta de horários.");
+  }
+  if (context.contract?.owner === "bruna" && context.contract.allowedResponseKind === "direct_answer" &&
+      !context.urgent && !context.humanPending && context.contract.risk !== "red") {
+    const grouped = context.hints?.unansweredPatientBlock || context.contract.unresolvedIntents?.length > 1 ||
+      (context.currentText?.match(/\?/g) || []).length > 1;
+    if (context.hints?.reason === "official_instagram_request" && (grouped ||
+        /natural|artificial|volto|retorno/i.test(context.currentText || ""))) {
+      parts[0] = parts[0].replace("Envie somente https://www.instagram.com/dra.amanda_plastica/.", "O único link de Instagram autorizado é https://www.instagram.com/dra.amanda_plastica/. Se só pediu o perfil, seja breve. Se também contou o que espera do resultado ou quando volta de viagem, reconheça isso na mesma resposta sem prometer resultado, fotos ou vaga. Não ignore outra pergunta do bloco.");
+    }
+    if (grouped) parts.push("Leia as mensagens em sequência como uma conversa. Responda cada pergunta em aberto em uma única mensagem, com frases curtas. Aproveite o detalhe que a pessoa já contou. Evite repetir a apresentação e pedir dados que ela já deu. A prévia só serve se cobrir todos os pedidos. Se faltar uma informação que depende da equipe, identifique qual é na revisão humana. Não invente respostas nem prometa prazos.");
   }
   if (conversionExperienceEnabled) parts.push(brunaConversionGuidelinesAppendix());
   if (active?.has("care")) {

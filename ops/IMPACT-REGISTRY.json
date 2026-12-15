@@ -1883,7 +1883,9 @@
     {
       "id": "bruna-model-runtime",
       "ownerFiles": [
-        "netlify/functions/lib/bruna-model-config.mjs"
+        "netlify/functions/lib/bruna-model-config.mjs",
+        "netlify/functions/lib/bruna-response-transport.mjs",
+        "scripts/check-bruna-release.mjs"
       ],
       "consumerFiles": [
         "netlify/functions/lib/openai-shadow.mjs",
@@ -1895,7 +1897,11 @@
         "netlify/functions/scheduled-followup.mjs",
         "netlify.toml",
         "scripts/check-bruna-model-live.mjs",
-        "netlify/functions/classify-leads.mjs"
+        "netlify/functions/classify-leads.mjs",
+        "netlify/functions/lib/ai-usage.mjs",
+        "scripts/check-bruna-writer-hosted.mjs",
+        "scripts/compare-bruna-models.mjs",
+        "netlify/plugins/bruna-checks/index.js"
       ],
       "coveredPaths": [
         "netlify/functions/lib/bruna-model-config.mjs",
@@ -1913,17 +1919,31 @@
         "netlify/functions/lib/bruna-writer.mjs",
         "netlify/functions/lib/bruna-writer.test.mjs",
         "scripts/check-bruna-writer-hosted.mjs",
-        "netlify/functions/lib/bruna-policy/style-examples.json"
+        "netlify/functions/lib/bruna-policy/style-examples.json",
+        "netlify/functions/lib/bruna-response-transport.mjs",
+        "scripts/check-bruna-release.mjs",
+        "scripts/bruna-test-input.mjs",
+        "scripts/compare-bruna-models.mjs",
+        "netlify/plugins/bruna-checks/index.js",
+        "netlify/plugins/bruna-checks/manifest.yml",
+        "docs/BRUNA-CUSTO-API.md",
+        "scripts/compare-bruna-models.test.mjs",
+        "scripts/check-bruna-release.test.mjs",
+        "netlify/functions/lib/bruna-policy/manifest.json"
       ],
       "requiredTestFiles": [
         "netlify/functions/lib/bruna-sol61.integration.test.mjs",
         "scripts/check-bruna-model-live.test.mjs",
-        "netlify/functions/lib/bruna-runtime.test.mjs"
+        "netlify/functions/lib/bruna-runtime.test.mjs",
+        "scripts/compare-bruna-models.test.mjs",
+        "scripts/check-bruna-release.test.mjs"
       ],
       "requiredCommands": [
         "node --test netlify/functions/lib/bruna-sol61.integration.test.mjs",
         "node --test scripts/check-bruna-model-live.test.mjs",
-        "node --test netlify/functions/lib/bruna-runtime.test.mjs"
+        "node --test netlify/functions/lib/bruna-runtime.test.mjs",
+        "node --test scripts/compare-bruna-models.test.mjs",
+        "node --test scripts/check-bruna-release.test.mjs"
       ],
       "requiresReadOnlyPreflight": true
     },
@@ -2162,7 +2182,8 @@
         "campanhas/site-whatsapp-attribution.test.mjs",
         "netlify/functions/lib/marketing-prefill.mjs",
         "netlify/functions/lib/face-contact.integration.test.mjs",
-        "scripts/face/render.mjs"
+        "scripts/face/render.mjs",
+        "campanhas/assets/conteudos/videos/lifting-facial-indicacao.mp4"
       ],
       "requiredTestFiles": [
         "scripts/face/build.test.mjs",
@@ -2298,6 +2319,50 @@
         "Google Sheets",
         "Calendar",
         "Netlify"
+      ],
+      "requiresReadOnlyPreflight": true
+    },
+    {
+      "id": "appointment-registration",
+      "ownerFiles": [
+        "netlify/functions/lib/appointment-registration.mjs",
+        "apps-script/clinica-liv-leads/OpportunityStore.gs"
+      ],
+      "consumerFiles": [
+        "apps-script/clinica-liv-leads/Code.gs",
+        "netlify/functions/appointment-review.mjs",
+        "netlify/functions/human-resume.mjs",
+        "netlify/functions/ycloud-webhook.mjs",
+        "netlify/functions/lib/outbound-reply-gate.mjs",
+        "netlify/functions/lib/conversation-memory.mjs",
+        "apps-script/clinica-liv-leads/ConsultasSync.gs"
+      ],
+      "coveredPaths": [
+        "apps-script/clinica-liv-leads/Code.gs",
+        "apps-script/clinica-liv-leads/OpportunityStore.gs",
+        "apps-script/clinica-liv-leads/OpportunityStore.test.mjs",
+        "netlify/functions/appointment-review.mjs",
+        "netlify/functions/human-resume.mjs",
+        "netlify/functions/ycloud-webhook.mjs",
+        "netlify/functions/lib/appointment-registration.mjs",
+        "netlify/functions/lib/appointment-registration.test.mjs",
+        "netlify/functions/lib/appointment-review.test.mjs",
+        "netlify/functions/lib/appointment-selection-webhook.test.mjs"
+      ],
+      "requiredTestFiles": [
+        "apps-script/clinica-liv-leads/OpportunityStore.test.mjs",
+        "netlify/functions/lib/appointment-registration.test.mjs",
+        "netlify/functions/lib/appointment-review.test.mjs",
+        "netlify/functions/lib/appointment-selection-webhook.test.mjs"
+      ],
+      "requiredCommands": [
+        "node --test apps-script/clinica-liv-leads/OpportunityStore.test.mjs netlify/functions/lib/appointment-registration.test.mjs netlify/functions/lib/appointment-review.test.mjs netlify/functions/lib/appointment-selection-webhook.test.mjs"
+      ],
+      "liveSystems": [
+        "LEADS",
+        "Apps Script",
+        "Netlify",
+        "WhatsApp"
       ],
       "requiresReadOnlyPreflight": true
     }

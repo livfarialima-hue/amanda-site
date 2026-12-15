@@ -313,3 +313,28 @@ test("failed email keeps the missing lead in the retry queue", async () => {
   assert.equal(completed, false);
   assert.equal(rescheduled, true);
 });
+
+test("a timed out Instagram turn directs the team to the earlier request without restarting the chat", async () => {
+  const alerts = [];
+  let outcome;
+  const result = await processInboundRecoveryJob({
+    eventId: "synthetic-profile", phone: "+5511900000000", attempts: 3,
+    createdAt: new Date().toISOString(), origin: "https://example.test",
+    rawBody: JSON.stringify({whatsappInboundMessage: {text: {body: "Prefiro algo discreto."}}}),
+  }, {
+    getLatestInboundReplyMarkerImpl: async () => ({status: "completed", found: true, eventId: "synthetic-profile"}),
+    processImpl: async () => Response.json({leadRecorded: true, leadRouted: true, aiActiveStatus: "failed",
+      automaticWorkFinished: false, aiActiveReplySent: false, aiReviewTopic: "instagram_timeout"}),
+    sendReviewAlertEmailCopyImpl: async input => { alerts.push(input); return {status: "completed"}; },
+    sendYCloudReviewAlertImpl: async input => { alerts.push(input); return {status: "completed"}; },
+    completeInboundRecoveryImpl: async (_, data) => { outcome = data.outcome; return {status: "completed"}; },
+  });
+  assert.equal(result.status, "alerted");
+  assert.equal(outcome, "human_alerted_after_reply_timeout");
+  assert.equal(alerts.length, 2);
+  for (const alert of alerts) {
+    assert.match(alert.messageText, /mensagem anterior/);
+    assert.match(alert.messageText, /instagram\.com\/dra\.amanda_plastica\//);
+    assert.doesNotMatch(alert.messageText, /cadastrar|sou a Bruna|discreto/);
+  }
+});

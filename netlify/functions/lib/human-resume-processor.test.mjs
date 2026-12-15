@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { processHumanResumeJob } from "../human-resume.mjs";
 import { HUMAN_RESUME_HOLDING_MESSAGE } from "./human-resume-policy.mjs";
+import { priceSubjectQuestion } from "./patient-turn-context.mjs";
 
 const NOW = Date.parse("2026-07-28T15:30:00.000Z");
 const NIGHT_NOW = Date.parse("2026-07-29T00:31:00.000Z");
@@ -254,6 +255,55 @@ for (const scenario of ['complete', 'contextual_pending', 'alert_failed', 'seman
       assert.equal(result.status,'waiting_human');
       assert.match(deps.alerts[0].messageText,/emissão do relatório/);
     }
+  });
+}
+
+for (const scenario of ["fee","both","no_alert","payment","deposit","receipt","newer_activity","human_fee","human_both"]) {
+  test("retomada de pergunta de reserva — " + scenario, async () => {
+    const deps = dependencies();
+    const order = [];
+    const payments = {payment:"Já fiz o Pix no valor combinado.", deposit:"Qual o valor do depósito?", receipt:"Meu marido pagou esse valor."};
+    const payment = Boolean(payments[scenario]);
+    const pending = ["both","no_alert","human_both"].includes(scenario);
+    const human = scenario.startsWith("human_");
+    const recentConversation = [
+      {role:"assistant", source:"equipe_humana", text:"Como posso ajudar?", at:"2026-07-28T14:20:00Z"},
+      {role:"user", source:"paciente", text:"Quero uma consulta com a Dra. Amanda.", at:"2026-07-28T14:30:00Z"},
+      {role:"assistant", source:human ? "equipe_humana" : "bruna", text:priceSubjectQuestion("Quanto é pra agendar?"), at:"2026-07-28T14:50:00Z"},
+    ];
+    const text = payment ? payments[scenario] : pending ? "Os dois, por favor" : "Só da consulta, obrigada.";
+    deps.runOpenAIShadowImpl = async payload => {
+      assert.equal(payment, false);
+      assert.equal(Boolean(payload.policyHints.humanContextContinuationCandidate), human);
+      assert.equal(payload.hasPendingHumanObligation, pending);
+      assert.equal(payload.policyHints.deterministicReplyCode, "AMANDA-CONSULTA-BUNDLE-01");
+      return {status:"completed",decision:{route:"standard_reply",confidence:"high",automaticAllowed:true,urgent:false,
+        professional:"amanda",procedure:"",replyCode:"AMANDA-CONSULTA-BUNDLE-01",replyWording:"approved_exact",
+        suggestedReply:payload.policyHints.deterministicReplyPreview,reviewReason:""}};
+    };
+    deps.sendYCloudReviewAlertImpl = async () => {
+      order.push("alert");
+      return scenario === "no_alert" ? {status:"failed",emailStatus:"failed"} : {status:"completed"};
+    };
+    deps.rescheduleHumanResumeImpl = async () => ({status:"rescheduled"});
+    deps.sendYCloudPatientTextImpl = async input => {
+      order.push("patient");
+      assert.match(input.body, /consulta presencial.*R\$ 500/);
+      assert.equal(input.body.includes("confirmar com a equipe"), pending);
+      assert.doesNotMatch(input.body, /cirurgia|mil|agendar|período/i);
+      return {status:"completed"};
+    };
+    if (scenario === "newer_activity") deps.readConversationTurnsImpl = async () => ({status:"completed",
+      turns:[{role:"assistant",source:"equipe_humana",text:"Já respondi.",at:"2026-07-28T15:20:00Z",eventId:"new-answer"}]});
+    const result = await processHumanResumeJob(job({text, recentConversation, procedure:""}), {env:ACTIVE_ENV, now:NOW, ...deps});
+    // A short reply to a human is still human-owned. A standard answer with
+    // a matching bundle code cannot transfer ownership to the bot.
+    const expected = {fee:["patient"], both:["alert","patient"], no_alert:["alert"], payment:["alert"], newer_activity:[],
+      deposit:["alert"], receipt:["alert"], human_fee:["alert"], human_both:["alert"]};
+    assert.deepEqual(order, expected[scenario], JSON.stringify(result));
+    if (scenario === "no_alert") assert.equal(result.status, "alert_retry_pending");
+    if (scenario === "newer_activity") assert.equal(result.status, "superseded");
+    if (human) assert.equal(result.status, "waiting_human");
   });
 }
 

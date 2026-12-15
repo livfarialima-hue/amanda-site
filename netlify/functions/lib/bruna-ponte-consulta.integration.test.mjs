@@ -81,7 +81,7 @@ test('the shared model consumer receives the same next-step permission without a
  assert.equal(calls.length,1);assert.match(calls[0].input,/"consultationNextStep":"offer_availability"/);
 });
 
-test('accepted consultation explanation leads to selectable live options without booking', async () => {
+test('accepted consultation explanation leads to selectable live options without booking', async t => {
   const {planAutomation, enrichAutomationPlanFromConversation} = await import('./whatsapp-automation.mjs');
   const {buildLiveConsultationOffer} = await import('./appointment-suggestions.mjs');
   const {consultationPlanningReply} = await import('./patient-replies.mjs');
@@ -91,6 +91,7 @@ test('accepted consultation explanation leads to selectable live options without
   const plan = enrichAutomationPlanFromConversation(planAutomation({text:'Claro',recentConversation:history}),history);
   const a = act('Claro',{recentConversation:history,plan});
   assert.equal(a.replyContract.offerLiveConsultationSlots,true);
+  t.mock.method(Date, "now", () => Date.parse("2026-12-10T12:00:00Z"));
   const slot = {professional:'Dra. Amanda', room:'Sala 1', day:'segunda-feira', date:'14/12/2026', time:'14:00'};
   const second = {...slot, time:'15:00'};
   const offer = buildLiveConsultationOffer([slot,slot,{...slot,room:'Sala 2'},second]);

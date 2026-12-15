@@ -2360,6 +2360,30 @@ function alinharCabecalhosSelecaoPendente_(sheet, headers) {
   return true;
 }
 
+// Somente leitura. A última escolha do telefone deve continuar pendente e coincidir integralmente.
+function selecaoCadastroAindaPendente_(book, patient) {
+  const request = patient.registration || {};
+  const phone = normalizePhone_(patient.phone);
+  const professional = normalizarProfissionalOportunidade_(patient.professional);
+  if (!phone || !profissionalPermitidoOportunidade_(professional) ||
+      !request.selectionId || !request.opportunityId || !request.scheduledDate || !request.scheduledTime) return false;
+  const sheet = book.getSheetByName("_AGENDAMENTOS_PENDENTES");
+  if (!sheet || sheet.getLastRow() < 2) return false;
+  const rows = sheet.getRange(1, 1, sheet.getLastRow(), 9).getValues();
+  if (rows[0].join("|") !== "Event ID|Opportunity ID|Telefone|Profissional|Data escolhida|Horário escolhido|Estado|Criado em|Confirmado em") return false;
+  const field = (value, format) => value instanceof Date
+    ? Utilities.formatDate(value, "America/Sao_Paulo", format) : String(value || "").trim();
+  for (let i = rows.length - 1; i > 0; i--) {
+    const row = rows[i];
+    if (normalizePhone_(row[2]) !== phone) continue;
+    return row[0] === request.selectionId && row[1] === request.opportunityId &&
+      row[3] === professional && row[6] === "selected_pending_human" && !row[8] &&
+      field(row[4], "yyyy-MM-dd") === request.scheduledDate &&
+      field(row[5], "HH:mm") === request.scheduledTime;
+  }
+  return false;
+}
+
 function registrarSelecaoPendenteAgendamento_(input) {
   const phone = normalizePhone_(input && input.phone);
   const professional = normalizarProfissionalOportunidade_(
@@ -2412,15 +2436,32 @@ function registrarSelecaoPendenteAgendamento_(input) {
     return { ok: false, error: "pending_appointment_schema_mismatch" };
   }
   const eventId = String(input.eventId || "");
-  const duplicate = eventId && sheet.getLastRow() >= 2
-    ? Boolean(
-        sheet
-          .getRange(2, 1, sheet.getLastRow() - 1, 1)
-          .createTextFinder(eventId)
-          .matchEntireCell(true)
-          .findNext(),
-      )
-    : false;
+  const matches = eventId && sheet.getLastRow() >= 2
+    ? sheet.getRange(2, 1, sheet.getLastRow() - 1, 1)
+        .createTextFinder(eventId).matchEntireCell(true).findAll()
+    : [];
+  const duplicate = matches.length > 0;
+  if (duplicate) {
+    const conflict = { ok: false, error: "pending_appointment_receipt_conflict" };
+    if (matches.length !== 1) return conflict;
+    const [row] = sheet.getRange(matches[0].getRow(), 1, 1, headers.length).getValues();
+    const field = (value, format) => value instanceof Date
+      ? Utilities.formatDate(value, "America/Sao_Paulo", format)
+      : String(value || "").trim();
+    if (String(row[0]) !== eventId || !opportunity.opportunityId ||
+        (input.opportunityId && input.opportunityId !== opportunity.opportunityId) ||
+        row[1] !== opportunity.opportunityId || normalizePhone_(row[2]) !== phone ||
+        row[3] !== professional || !input.scheduledDate || !input.scheduledTime ||
+        field(row[4], "yyyy-MM-dd") !== input.scheduledDate ||
+        field(row[5], "HH:mm") !== input.scheduledTime) return conflict;
+    // Only the exact human confirmation receipt can silence a replay.
+    if (row[6] === "confirmed_human" && row[8] instanceof Date &&
+        Number.isFinite(row[8].getTime())) {
+      return { ok: true, created: false, duplicate: true, preservedClosed: true,
+        opportunityId: opportunity.opportunityId, state: "confirmed_human" };
+    }
+    if (row[6] !== "selected_pending_human" || row[8] !== "") return conflict;
+  }
   if (!duplicate) {
     sheet.appendRow([
       eventId,
@@ -2471,7 +2512,7 @@ function registrarSelecaoPendenteAgendamento_(input) {
     opportunityId: opportunity.opportunityId,
     owner: "human",
     expectedParty: "clinic",
-    nextAction: "Confirmar ou recusar o horário escolhido",
+    nextAction: "Conferir nome completo e CPF antes de confirmar o horário escolhido",
   });
 
   return {

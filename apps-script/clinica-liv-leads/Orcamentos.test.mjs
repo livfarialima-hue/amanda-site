@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import vm from "node:vm";
 const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
 const engine=["OrcamentoCalculo.gs","Orcamentos.gs","ReferenciasBruna.gs"].map(read).join("\n");
-function fixture(){
+function fixture({keepStamp=false}={}){
  const sha=x=>crypto.createHash("sha256").update(x).digest();
  const ctx=vm.createContext({CONFIG:{sheetName:"Google Ads - Conversões",spreadsheetId:"sheet"},Utilities:{
  computeDigest:(_,s)=>Array.from(sha(s)),DigestAlgorithm:{},Charset:{},computeHmacSha256Signature:(s,k)=>Array.from(crypto.createHmac("sha256",k).update(s).digest()),
@@ -24,7 +24,8 @@ function fixture(){
  const q=calc.quote(s);
  const req={s,confirmed:true,last:"",previousRev:0,cash:q.cash,card:q.card,hospital:q.h.value};
  ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>props.get(k),setProperty:(k,x)=>props.set(k,x),deleteProperty:k=>props.delete(k)})};
- ctx.livOps_=()=>({});ctx.livBook_=()=>({});ctx.livPriceData_=()=>data;ctx.livLoad_=()=>db;ctx.livVisits_=()=>[v];ctx.livStamp_=()=>{};
+ ctx.livOps_=()=>({});ctx.livBook_=()=>({});ctx.livPriceData_=()=>data;ctx.livLoad_=()=>db;ctx.livVisits_=()=>[v];
+ if(!keepStamp)ctx.livStamp_=()=>{};
  const prepare=(x={})=>ctx.livPrepare_(db,v,{...req,...x},calc);
  const rpc=(r,action,info={},rev=r.rev,digits="0101")=>ctx.pacienteOrcamentoLiv({link:ctx.livLink_(db,r),digits,action,info,rev});
  const send=r=>ctx.equipeOrcamentoLiv({id:r.id,rev:r.rev,action:"enviado",confirmed:true});
@@ -56,6 +57,67 @@ test("valor recalculado, duas etapas, conferência humana, rejeição de replay 
  for(const delta of [{financial:1},{aware:false},{date:"2027-01-07"},{amount:100},{method:"card"},{version:"v0"}])assert.equal(rpc(r,"accepted",{...ac,...delta}).ok,false);
  assert.ok(rpc(r,"accepted",ac).ok);assert.equal(rpc(r,"accepted",ac).ok,false);assert.equal(db.size,5);
  assert.throws(()=>prepare({last:r.id,previousRev:r.rev}));
+});
+test("uma correção mantém o vínculo e não duplica envio, aceite nem sincronização de data",()=>{
+ const {ctx,v,s,calc,q,prepare,send,rpc,db,record}=fixture({keepStamp:true});
+ const headers=["ID da consulta","Telefone (E.164)","Data do orçamento enviado"], dates=[];
+ v.line=2;
+ const sheet={getLastColumn:()=>headers.length,getRange:(line,col)=>{
+   if(line===v.line&&col===3)return {getFormula:()=>"",getValue:()=>dates.at(-1),setValue:d=>dates.push(d)};
+   return {getValues:()=>[line===1?headers:[v.cid,v.phone,dates.at(-1)]]};
+ }};
+ ctx.livOps_=()=>({getSheetByName:name=>name==="Consultas"?sheet:null});
+ const original=prepare();
+ const first=send(original);
+ assert.ok(first.ok&&!first.warning);
+ assert.equal(dates.length,1);
+ assert.equal(dates[0].toISOString().slice(0,10),original.sent.slice(0,10));
+ const changed={...s,discount:40000}, revisedQuote=calc.verify(changed);
+ assert.notEqual(q.cash,revisedQuote.cash);
+ const next=prepare({s:changed,cash:revisedQuote.cash,card:revisedQuote.card,
+   last:original.id,previousRev:original.rev});
+ assert.equal(next.base,original.id);
+ assert.equal(next.baseRev,original.rev);
+ assert.equal(next.cid,v.cid);
+ assert.equal(next.oid,v.oid);
+ const second=send(next);
+ assert.ok(second.ok&&!second.warning);
+ assert.equal(send(next).ok,false);
+ assert.equal(rpc(original,"abrir").ok,false);
+ const version=next.p.number, method="pix", date="2027-01-08";
+ assert.ok(rpc(next,"interest",{version,method,dates:[date],protection:true}).ok);
+ assert.ok(ctx.equipeOrcamentoLiv({id:next.id,rev:next.rev,action:"conferir",confirmed:true,
+   info:{date,method,terms:next.p.terms}}).ok);
+ const consent={version,method,date,amount:revisedQuote.cash,financial:true,aware:true};
+ const prior=next.rev;
+ for(const amount of [q.cash, String(revisedQuote.cash), calc.real(revisedQuote.cash),revisedQuote.cash+0.5]) {
+   assert.equal(rpc(next,"accepted",{...consent,amount}).ok,false);
+ }
+ assert.equal(next.rev,prior);
+ assert.ok(rpc(next,"accepted",consent).ok);
+ for(const rev of [prior,next.rev]) assert.equal(rpc(next,"accepted",consent,rev).ok,false);
+ const size=db.size;
+ const sync=ctx.equipeOrcamentoLiv({id:next.id,rev:next.rev,action:"sincronizar"});
+ assert.ok(sync.ok&&!sync.warning);
+ assert.equal(dates.length,1);
+ assert.equal(db.size,size);
+ const rows=[...record.values()];
+ assert.deepEqual(rows.filter(row=>row[2]==="Envio confirmado pela equipe").map(row=>row[1]),[original.p.number,version]);
+ const approvals=rows.filter(row=>row[2]==="Aceite financeiro");
+ assert.equal(approvals.length,1);
+ assert.equal(approvals[0][9],revisedQuote.cash/100);
+ assert.equal(JSON.parse(approvals[0][16]).base,original.id);
+ assert.equal(ctx.livSent_(db,v.cid).id,next.id);
+});
+test("valores em BRL mantêm centavos e rejeitam entradas ambíguas ou malformadas",()=>{
+ const {calc}=fixture();
+ for(const cents of [1,10,999,100100,1234567,999999999]) {
+   assert.equal(calc.readMoney(calc.real(cents)),cents);
+ }
+ assert.equal(calc.readMoney("R$ 12.345,67"),1234567);
+ for(const text of ["R$ 1,0,0","1.000,009","1.00.000","1,234.56","1e4","-1,00","R$ 10.000.000,00",""]) {
+   assert.equal(calc.readMoney(text),null,text);
+ }
 });
 test("pendência não substitui a versão vigente e decisão impede reutilização",()=>{
  for(const action of ["pausa","recusa"]){

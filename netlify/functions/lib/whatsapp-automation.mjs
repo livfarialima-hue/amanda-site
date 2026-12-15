@@ -1,7 +1,12 @@
 import { PAYMENT_CODE, PAYMENT_REASON, inPersonPaymentQuestion } from "./consultation-payment.mjs";
 import { isReactionMessageType } from "./inbound-message-kind.mjs";
 import { isProfessionalExperienceDetailRequest } from "./professional-fact-review.mjs";
-import { PRICE_SUBJECT_QUESTION, priceChoiceRequest, isClearInformationAcceptance, isAutomatedBusinessReply, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics, latestConsultationModality, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
+import {
+  PRICE_SUBJECT_QUESTION, BOOKING_PAYMENT_REQUEST, priceChoiceRequest, isClearInformationAcceptance,
+  isAutomatedBusinessReply, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics,
+  latestConsultationModality, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions,
+  asksCostToBook, isEvaluationSelection, reportsPersonalPayment, followsPaymentAttempt, needsBookingPaymentReview, declinesPriceWithoutNewRequest,
+} from "./patient-turn-context.mjs";
 import { isAutomaticSurgicalPriceProcedure, containsApprovedSurgicalRange, resolveSurgicalPricePlan, resolveBundledSurgicalPricePlan, earPriceScope } from "./surgical-price-policy.mjs";
 import {
   hasRecentCommercialSolicitationContext,
@@ -99,6 +104,8 @@ function latestNamedConversationProfessional(recentConversation) {
         if (/\b(?:nao|nem|nunca)\s+(?:quero|queria|gostaria|preciso|prefiro|vou|desejo|busco)\b/.test(clause)) continue;
         const target = clause.match(/\b(?:(?:consulta|atendimento)(?:\s+(?:online|presencial|de avaliacao))?\s+(?:com|da|do)|consultar|prefiro|quero|falar com|conversar com)\s+(?:(?:a|o|com)\s+)?(?:(?:dra?|doutora?)\s+)?(amanda|daniel)\b/);
         if (target) requested.add(target[1]);
+        const correction = clause.trim().match(/^(?:(?:agora|na verdade|corrigindo) )?(?:e|seria) (?:para|pra|com) (?:o |a )?(?:dra? |doutora? )?(amanda|daniel|cardiologia)\b/);
+        if (correction) requested.add(correction[1] === "cardiologia" ? "daniel" : correction[1]);
         const availabilityQuestion = clause.match(/^\s*(?:(?:a|o|sera que a|sera que o)\s+)?(?:dra?|doutora?)\s+(amanda|daniel)\s+(?:atende|faz\s+(?:consulta|teleconsulta)|oferece\s+(?:consulta|teleconsulta))\b/);
         if (availabilityQuestion) requested.add(availabilityQuestion[1]);
         if (/\b(?:quero|queria|preciso|gostaria de)\s+(?:(?:uma?|agendar|marcar)\s+)*(?:consulta|atendimento)\s+(?:de|em)\s+cardiologia\b|^\s*cardiologia\s*$/.test(clause)) requested.add('daniel');
@@ -111,9 +118,6 @@ function latestNamedConversationProfessional(recentConversation) {
   }
   return null;
 }
-
-const DECLINED_PRICE_AMOUNT_PATTERN =
-  /\bn[aã]o\s+(?:quero|preciso|gostaria(?:\s+de)?)(?:\s+(?:saber|receber|ver|conhecer|entender))?\s+(?:(?:o|os|a|as|um|uma|sobre|de|dos|das)\s+){0,2}(?:pre[cç]os?|custos?|valor(?:es)?|or[cç]amento|faixa(?:\s+de\s+(?:pre[cç]os?|valores))?)\b/gi;
 
 const PRICE_TERMS_PATTERN =
   /\b(?:parcel(?:am|amento|ar)|quantas?\s+vezes|formas?\s+de\s+pagamento)\b|\b(?:inclu[ií](?:do|da|dos|das)?|inclus[oa]s?)\b.{0,55}\b(?:hospital|anestes(?:ia|ista))\b|\b(?:hospital|anestes(?:ia|ista))\b.{0,55}\b(?:inclu[ií](?:do|da|dos|das)?|inclus[oa]s?)\b/i;
@@ -235,6 +239,8 @@ function matchesAny(text, patterns) {
 }
 
 export function isSchedulingRequest(text) {
+  if (asksCostToBook(text) || isEvaluationSelection(text) || needsBookingPaymentReview(text) ||
+      reportsPersonalPayment(text) || declinesPriceWithoutNewRequest(text)) return false;
   const normalizedText = withoutNegatedSchedulingMentions(text);
   return (
     !isConsultationInformationRequest(normalizedText) &&
@@ -257,6 +263,7 @@ export function isConsultationPriceRequest(text) {
 }
 
 export function isAvailabilityRequest(text) {
+  if (asksCostToBook(text) || needsBookingPaymentReview(text) || reportsPersonalPayment(text)) return false;
   const value = withoutNegatedSchedulingMentions(text);
   return (
     AVAILABILITY_REQUEST_PATTERN.test(value) ||
@@ -298,8 +305,9 @@ export function enrichAutomationPlanFromConversation(
     return {...plan,route:"ignore",reason:"commercial_solicitation_or_partnership",automaticAllowed:false,replyCode:null,professional:null,procedure:null};
   }
 
-  if (["surgical_cardiology_package", "unclear_cardiology_cost", "existing_patient_administrative_followup",
-    "pediatric_review", "liv_professional_correction", "liv_clarification"].includes(plan.reason)) return plan;
+  if (plan.priceDeclined || (!plan.paymentReview && plan.reason === "existing_patient_administrative_followup") ||
+      ["surgical_cardiology_package", "unclear_cardiology_cost", "pediatric_review",
+        "liv_professional_correction", "liv_clarification"].includes(plan.reason)) return plan;
 
   const hasClinicTurn = recentConversation.some(
     (turn) =>
@@ -326,6 +334,19 @@ export function enrichAutomationPlanFromConversation(
   });
   const latestProfessional = latestNamedConversationProfessional(recentConversation);
   if (latestProfessional !== null) context.professional = latestProfessional || null;
+  // Never attach a historical procedure or reply code to a payment report.
+  if (plan.paymentReview === true || (plan.route !== "ignore" && followsPaymentAttempt(plan.currentText, recentConversation))) {
+    return { ...plan, route:"human_review", reason:"existing_patient_administrative_followup",
+      professional:plan.paymentReview ? plan.professional || context.professional || null : context.professional || null,
+      procedure:null, replyCode:null, automaticAllowed:false, paymentReview:true };
+  }
+  if (plan.reason === "price_subject_clarification" && asksCostToBook(plan.currentText)) {
+    if (context.professional === "daniel" || latestProfessional === "") {
+      return {...plan, route:"human_review", reason:"existing_patient_administrative_followup",
+        professional:context.professional, replyCode:null, automaticAllowed:false, paymentReview:true};
+    }
+    return {...plan, professional:context.professional || plan.professional};
+  }
   const currentIdentifiesAmanda = matchesAny(plan.currentText || '', AMANDA_PATTERNS) || Boolean(detectProcedure(plan.currentText || ''));
   if (context.professional === 'daniel' && !currentIdentifiesAmanda &&
       ['consultation_question_bundle','consultation_information_request','price_without_confirmed_procedure','open_question_for_ai'].includes(plan.reason)) {
@@ -342,16 +363,21 @@ export function enrichAutomationPlanFromConversation(
     return {...plan, route:"standard_reply", reason:PAYMENT_REASON, replyCode:PAYMENT_CODE,
       professional:"amanda", procedure:null, automaticAllowed:true};
   }
-  const priceContextEligible = ["price_without_confirmed_procedure", "price_initial_information", "ai_safety_triage",
+  const priceContextEligible = ["price_without_confirmed_procedure", "price_initial_information", "ai_safety_triage", "short_direct_initial_inquiry",
     "open_question_for_ai", "outside_conservative_rules", "known_conversation_continuation"].includes(plan.reason) ||
     /price_range_direct$/.test(plan.reason);
-  const choice = priceContextEligible && context.professional !== "daniel" && latestProfessional !== "" &&
-    priceChoiceRequest(plan.currentText, recentConversation);
-  if (choice === PRICE_SUBJECT_QUESTION) {
+  const choice = priceContextEligible && priceChoiceRequest(plan.currentText, recentConversation);
+  const otherProfessional = context.professional === "daniel" || latestProfessional === "";
+  if (choice && choice !== PRICE_SUBJECT_QUESTION && (otherProfessional ||
+      choice === BOOKING_PAYMENT_REQUEST || (choice.endsWith(BOOKING_PAYMENT_REQUEST) && context.professional !== "amanda"))) {
+    return {...plan, route:"human_review", reason:"existing_patient_administrative_followup",
+      professional:context.professional || null, procedure:null, replyCode:null, automaticAllowed:false, paymentReview:true};
+  }
+  if (!otherProfessional && choice === PRICE_SUBJECT_QUESTION) {
     return {...plan, route:"standard_reply", reason:"price_subject_clarification", replyCode:"CONTEXT-CLARIFY-01",
       procedure:null, automaticAllowed:true, priceClarification:"ambiguous"};
   }
-  if (choice && (context.professional === "amanda" || latestProfessional === "amanda")) {
+  if (choice && !otherProfessional && context.professional === "amanda") {
     const questionTopics = consultationQuestionTopics(choice);
     const bundledPricePlan = resolveBundledSurgicalPricePlan(choice, questionTopics, recentConversation);
     return {...plan, route:"standard_reply", reason:"consultation_question_bundle", replyCode:"AMANDA-CONSULTA-BUNDLE-01",
@@ -731,6 +757,11 @@ function buildAutomationPlan({
     };
   }
 
+  if (["image", "document"].includes(normalizedType) && reportsPersonalPayment(normalizedText) &&
+      !matchesAny(normalizedText, URGENT_PATTERNS)) {
+    return {route:"human_review", reason:"existing_patient_administrative_followup", paymentReview:true,
+      professional:null, procedure:null, replyCode:null, automaticAllowed:false};
+  }
   if (normalizedType !== "text" || !normalizedText) {
     return {
       route: "human_review",
@@ -788,7 +819,7 @@ function buildAutomationPlan({
     };
   }
 
-  if (matchesAny(normalizedText, EXISTING_PATIENT_FOLLOW_UP_PATTERNS)) {
+  if (matchesAny(normalizedText, EXISTING_PATIENT_FOLLOW_UP_PATTERNS) && !reportsPersonalPayment(normalizedText)) {
     return {
       route: "human_review",
       reason: "existing_patient_administrative_followup",
@@ -838,10 +869,18 @@ function buildAutomationPlan({
     }
   }
 
-  if (
-    !siteServicePickerPrefill &&
-    matchesAny(normalizedText, DANIEL_PATTERNS)
-  ) {
+  const mentionsAmanda = matchesAny(normalizedText, AMANDA_PATTERNS);
+  const mentionsDaniel = !siteServicePickerPrefill && matchesAny(normalizedText, DANIEL_PATTERNS);
+  if (declinesPriceWithoutNewRequest(normalizedText)) {
+    return {route:"human_review", reason:"ai_safety_triage", priceDeclined:true, replyCode:null,
+      professional:null, procedure:null, automaticAllowed:false};
+  }
+  if (reportsPersonalPayment(normalizedText) || needsBookingPaymentReview(normalizedText)) {
+    return {route:"human_review", reason:"existing_patient_administrative_followup", paymentReview:true,
+      replyCode:null, professional:mentionsDaniel === mentionsAmanda ? null : mentionsDaniel ? "daniel" : "amanda",
+      procedure:null, automaticAllowed:false};
+  }
+  if (mentionsDaniel) {
     return {
       route: "daniel_greeting_and_alert",
       reason: "cardiology_or_dr_daniel",
@@ -852,12 +891,11 @@ function buildAutomationPlan({
     };
   }
 
-  const mentionsAmanda = matchesAny(normalizedText, AMANDA_PATTERNS);
-  // A declined amount is not a renewed request. Only remove the explicit
-  // refusal clause so another actual price question in the turn survives.
-  const asksPriceAmount = isPriceAmountInquiry(
-    normalizedText.replace(DECLINED_PRICE_AMOUNT_PATTERN, " "),
-  );
+  if (asksCostToBook(normalizedText)) {
+    return {route:"standard_reply", reason:"price_subject_clarification", replyCode:"CONTEXT-CLARIFY-01",
+      professional:null, procedure:null, automaticAllowed:true, priceClarification:"ambiguous"};
+  }
+  const asksPriceAmount = isPriceAmountInquiry(normalizedText);
   const asksPriceTerms = PRICE_TERMS_PATTERN.test(normalizedText);
   const requestsAmountAlongsideTerms = /\bquanto\s+(?:custa|fica|sai|[eé])\b|\bqual\s+(?:[eé]\s+)?(?:o\s+)?(?:valor|pre[cç]o|custo)\b|\b(?:saber|passar|informe|informa|manda|mande)\b.{0,30}\b(?:valor|pre[cç]o|faixa|m[eé]dia)\b/i.test(normalizedText);
   const asksPrice = asksPriceAmount || asksPriceTerms;

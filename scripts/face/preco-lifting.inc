@@ -178,6 +178,7 @@
           </div>
           <div class="v-terms consultation-price">
             <p class="v-fee">Consulta com a Dra. Amanda <b>R$ 500</b></p>
+            <p class="consulta-escopo">Esse valor é da consulta. O orçamento do lifting facial é separado.</p>
             <a class="consultation-link" href="#consulta">Como é a consulta? <span aria-hidden="true">↓</span></a>
           </div>
         </div>

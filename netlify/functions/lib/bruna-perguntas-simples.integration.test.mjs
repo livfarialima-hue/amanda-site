@@ -1,3 +1,4 @@
+import { readBrunaUserInput } from "../../../scripts/bruna-test-input.mjs";
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -50,7 +51,7 @@ test('the shared semantic input receives facts for a fragmented FAQ and preserve
   await runOpenAIShadow({phone:'+5511900000040', text:'Vocês fazem deep plane? E como é a recuperação?',procedure:'lifting_facial',
     recentConversation:[{role:'user',source:'patient',text:'Quero saber sobre lifting facial.',eventId:'synthetic-faq-origin'}]},
   {env:{OPENAI_API_KEY:'synthetic'},fetchImpl:async(_url,options)=>{
-    input=JSON.parse(JSON.parse(options.body).input);return new Response('{}',{status:200});
+    input=readBrunaUserInput(JSON.parse(options.body).input);return new Response('{}',{status:200});
   }});
   assert.ok(input.approvedClinicalFacts?.topics.includes('deep_plane'));
   assert.ok(input.approvedClinicalFacts?.topics.includes('recovery'));
@@ -96,7 +97,7 @@ for (const [index,scenario] of scenarios.entries()) {
           {ok:true,updated:true,duplicate:false,routed:true,routeStatus:'resolved',professional:'amanda',opportunityId:scenario,humanTakeoverToday:false,patientRelationship:{found:false}}),{status:200});
       }
       if(url==='https://api.openai.com/v1/responses'){
-        semanticCalls++;const input=JSON.parse(data.input);semanticInput=input;
+        semanticCalls++;const input=readBrunaUserInput(data.input);semanticInput=input;
         return new Response(JSON.stringify({model:'synthetic',output_text:JSON.stringify({route:unknown?'human_review':'standard_reply',confidence:unknown&&!partial?'low':'high',automaticAllowed:!unknown,urgent:false,
           professional:'amanda',procedure:scenario==='fragmented_correction'?'otoplastia':'lifting_facial',replyCode:scenario==='knowledge_partial_veto'?'KB:KB-PARKING':unknown?'UNKNOWN-REVIEW-01':'LIFTING-FACIAL-INFORMATION-01',
           suggestedReply:unknown?'':'Olá! Eu sou a Bruna, concierge da Clínica LIV Faria Lima.\n\nSim, a Dra. Amanda realiza lifting facial com abordagem deep plane quando há indicação. A escolha depende da avaliação, da anatomia e dos objetivos de cada pessoa.',

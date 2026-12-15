@@ -1,6 +1,8 @@
+import { readBrunaUserInput } from "../../../scripts/bruna-test-input.mjs";
 import test from "node:test";
 import { buildConversationInstructions } from "./conversation-guidelines.mjs";
 import { planAutomation } from "./whatsapp-automation.mjs";
+import { PRICE_SUBJECT_QUESTION, priceSubjectQuestion } from "./patient-turn-context.mjs";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { handleYCloudWebhook } from "../ycloud-webhook.mjs";
@@ -32,6 +34,7 @@ async function turn(
     reference = ref,
     name = "Ana",
     turns = [],
+    newLead = false,
     takeover = false,
     resolved = true,
     omitCodes = false,
@@ -123,7 +126,7 @@ async function turn(
       return Response.json({
         ok: true,
         inserted: true,
-        updated: true,
+        updated: !newLead,
         duplicate: false,
         humanTakeoverToday: takeover,
         patientRelationship: { found: false },
@@ -140,7 +143,7 @@ async function turn(
       return Response.json({ status: "accepted" });
     }
     if (String(url).includes("/v1/responses")) {
-      const ph = JSON.parse(data.input).policyHints || {};
+      const ph = readBrunaUserInput(data.input).policyHints || {};
       return Response.json({
         model: "synthetic",
         output_text: JSON.stringify({
@@ -177,6 +180,7 @@ async function turn(
     { waitUntil: (task) => tasks.push(task), livInboundBackground: true },
     {
       registerInboundRecoveryImpl: async () => ({ status: "completed" }),
+      ensureCareAlertImpl: async (_event, notify) => notify(),
       queueConversationArchiveImpl: async () => ({ ok: true }),
       resolveAttributionImpl: async () =>
         genericPage ? { version: 1, first_touch: { channel: "unknown", page_path: pagePath },
@@ -215,25 +219,60 @@ test("lifting pós-preço responde ao pedido do guia sem qualificar nem reservar
   const tag = render("preco-lifting").match(/<a\s[^>]*data-chat="preco"[^>]*>/)[0];
   const text = new URL(tag.match(/href="([^"]+)"/)[1]).searchParams.get("text");
   assert.equal(text, liftingOpening);
-  const { sent, calls } = await turn(t, text);
+  const { sent, calls } = await turn(t, text, { newLead: true });
   assert.equal(sent.length, 1);
   assert.match(sent[0], /26 mil e R\$ 42 mil/);
   assert.match(sent[0], /não é um orçamento fechado/);
-  assert.match(sent[0], /Incluir o pescoço pode mudar o valor\. Se quiser, posso te explicar/);
+  assert.match(sent[0], /Se quiser, me conta o que te fez pensar no lifting facial/);
+  assert.doesNotMatch(sent[0], /só do rosto|sem incluir o pescoço/);
   assert.doesNotMatch(sent[0], /horários|agendar|confirmado|reservado|\?/i);
+  noBooking(calls);
+});
+
+const faceOnlyOpening = "Olá! Gostaria de uma referência de valores para lifting facial só do rosto.";
+test("a opção só do rosto recebe uma resposta completa e um único convite, sem agenda", async t => {
+  const { sent, calls, lead } = await turn(t, faceOnlyOpening, { newLead:true });
+  assert.equal(sent.length, 1);
+  assert.equal(lead.templateId, templateId);
+  assert.match(sent[0], /lifting facial só do rosto, sem incluir o pescoço.*R\$ 26 mil e R\$ 42 mil/);
+  assert.match(sent[0], /valor global.*orçamento fechado/);
+  assert.match(sent[0], /Se quiser, me conta o que você gostaria de melhorar no rosto\.$/);
+  assert.doesNotMatch(sent[0], /minilifting|agendar|horários|quais dias|pescoço pode mudar|G26LIFT|Ref\.|\?/i);
+  noBooking(calls);
+});
+
+for (const options of [{ takeover: true }, { veto: true }, { shadow: true }]) {
+  test("a abertura só do rosto respeita o controle " + JSON.stringify(options), async t => {
+    const { sent, calls } = await turn(t, faceOnlyOpening, { newLead:true, ...options });
+    assert.deepEqual(sent, []);
+    noBooking(calls);
+  });
+}
+
+test("um sim ao convite para contar mais não aceita uma consulta nem autoriza horários", async t => {
+  const { buildSurgicalPriceSuggestedReply } = await import("./surgical-price-review.mjs");
+  const price = buildSurgicalPriceSuggestedReply({procedure: "lifting_facial", currentText: faceOnlyOpening, directToPatient: true});
+  const { sent, calls } = await turn(t, "Sim", {
+    turns: [{role:"user",source:"paciente",text:faceOnlyOpening}, {role:"assistant",source:"bruna",text:price}],
+    omitCodes:true, resolved:false, calendar:true, syntheticReply:"Pode me contar, fique à vontade.",
+  });
+  assert.doesNotMatch(sent.join(" "), /R\$|horários|agendar|reservad|preferência/i);
   noBooking(calls);
 });
 
 test("lifting pós-preço só oferece opções da agenda depois do aceite da explicação", async t => {
   const { buildSurgicalPriceSuggestedReply } = await import("./surgical-price-review.mjs");
   const { consultationPlanningReply } = await import("./patient-replies.mjs");
+  const priorOpening = "Olá! Gostaria de uma faixa geral de valores para o lifting facial como ponto de partida.";
   const price = buildSurgicalPriceSuggestedReply({
-    procedure: "lifting_facial", currentText: liftingOpening, directToPatient: true,
+    procedure: "lifting_facial", currentText: priorOpening, directToPatient: true,
   });
+  assert.match(price, /posso te explicar como funciona a avaliação/);
   const turns = [
-    { role: "user", source: "paciente", text: liftingOpening },
+    { role: "user", source: "paciente", text: priorOpening },
     { role: "assistant", source: "bruna", text: price },
   ];
+  t.mock.method(Date, "now", () => Date.parse("2026-12-10T12:00:00Z"));
   const slot = { professional: "Dra. Amanda", room: "Sala 1", day: "segunda-feira", date: "14/12/2026", time: "14:00" };
   const { sent, calls } = await turn(t, "Sim", {
     turns, omitCodes: true, resolved: false, calendar: true,
@@ -800,3 +839,164 @@ test("contatos de mamas, corpo, guias e diretório conservam a intenção", asyn
   const manual = "Quero saber sobre a recuperação.\nRef. SITE-mama";
   assert.equal(faceConversationText(manual), manual);
 });
+
+const schedulingCost = "Quanto é pra agendar?";
+const feeQuestion = priceSubjectQuestion(schedulingCost);
+const costTurn = (t, previous, message, options = {}) => turn(t, message, {
+  turns: [
+    { role:"user", source:"paciente", text:"Estou pesquisando otoplastia com a Dra. Amanda." },
+    { role:"assistant", source:"bruna", text:previous },
+  ], omitCodes:true, resolved:false, calendar:true, ...options,
+});
+
+for (const text of [
+  "Qual é o valor do depósito?", "O Pix foi feito. Confere o valor?",
+  "Meu marido pagou esse valor", "Eu já tinha pago esse valor", "Esse valor é pra marcar?",
+  "Já foi pago o valor da consulta.", "Qual o valor da entrada para agendar a consulta?",
+  "Precisa antecipar algum valor?", "A taxa de agendamento", "A reserva do horário",
+  "Do agendamento", "Quero saber se o agendamento é pago.", "Paguei a consulta. Vou pensar.",
+  "Tem que pagar antes de agendar?", "Precisa pagar adiantado pra agendar?",
+  "Tem que pagar pra garantir o horário?", "Se precisar pagar, qual o valor?",
+  "Já assinei o contrato. Vou tentar fazer o pagamento no valor total e, se não liberar, pago o restante quando voltar.",
+  "Transferência feita. O valor está certo?", "Recebeu o valor da consulta?",
+]) {
+  test("conferência financeira sem faixa, convite ou agenda — " + text, async t => {
+    const {sent, calls, result} = await costTurn(t, feeQuestion, text);
+    assert.deepEqual(sent, []);
+    noBooking(calls);
+    assert.equal(tasksFor(calls).length, 1);
+    assert.match(JSON.stringify(tasksFor(calls)[0]), /conferir internamente a dúvida de valor ou pagamento/i);
+    assert.equal(alertsFor(calls).length, 1);
+    assert.equal(result.automaticWorkFinished, true);
+  });
+}
+
+for (const options of [{alertFailure:true}, {commitment:false}, {alertFailure:true,commitment:false}]) {
+  test("conferência financeira sem recibos mantém a recuperação pendente " + JSON.stringify(options), async t => {
+    const {sent, calls, result} = await costTurn(t, feeQuestion, "Já paguei. Receberam?", options);
+    assert.deepEqual(sent, []);
+    assert.equal(tasksFor(calls).length, 1);
+    assert.equal(alertsFor(calls).length, 1);
+    assert.equal(result.automaticWorkFinished, false);
+    if (options.commitment === false) assert.equal(result.commitmentSyncStatus, "receipt_unconfirmed");
+    noBooking(calls);
+  });
+}
+
+for (const text of ["Não me manda valores", "Não quero saber quanto custa a cirurgia", "Não me passe o valor da otoplastia"]) {
+  test("recusa coloquial preserva o silêncio — " + text, async t => {
+    const {sent,calls} = await costTurn(t, PRICE_SUBJECT_QUESTION, text);
+    assert.deepEqual(sent, []);
+    assert.deepEqual(tasksFor(calls), []);
+    noBooking(calls);
+  });
+}
+
+for (const text of ["Qual o valor da consulta, não quero saber o valor da otoplastia",
+  "Quero saber o preço da consulta, sem orçamento da otoplastia", "Qual é o preço da consulta, não o preço da otoplastia?"]) {
+  test("recusa posterior preserva só o valor solicitado — " + text, async t => {
+    const {sent,calls} = await costTurn(t, PRICE_SUBJECT_QUESTION, text);
+    assert.equal(sent.length, 1);
+    assert.match(sent[0], /consulta presencial.*R\$ 500/);
+    assert.doesNotMatch(sent[0], /otoplastia|\bmil\b|agenda|horários/i);
+    noBooking(calls);
+  });
+}
+
+test("conferência financeira não interfere no atendimento humano em andamento", async t => {
+  const {sent,calls} = await costTurn(t, feeQuestion, "Receberam o Pix?", {takeover:true,
+    syntheticReply:"Sim, o pagamento foi confirmado."});
+  assert.deepEqual(sent, []);
+  assert.deepEqual(alertsFor(calls), []);
+  noBooking(calls);
+});
+
+test("conferência financeira sem médico identificado preserva a pergunta dupla", async t => {
+  const turns = [{role:"user",source:"paciente",text:schedulingCost},{role:"assistant",source:"bruna",text:feeQuestion}];
+  const {sent,calls} = await costTurn(t, feeQuestion, "Os dois", {turns,syntheticReply:"Não cobramos sinal de reserva."});
+  assert.deepEqual(sent, []);
+  assert.equal(alertsFor(calls).length, 1);
+  assert.equal(tasksFor(calls).length, 1);
+  noBooking(calls);
+});
+
+test("custo para marcar gera uma pergunta específica mesmo diante de rascunho cirúrgico", async t => {
+  const { sent, calls } = await costTurn(t, "Quais dias e períodos funcionam para você?", schedulingCost,
+    {syntheticReply:"A faixa de valores da otoplastia é de R$ 8 mil a R$ 14 mil."});
+  assert.deepEqual(sent, [feeQuestion]);
+  assert.doesNotMatch(sent[0], /cirurgia|R\$|manhã|tarde/);
+  noBooking(calls);
+});
+
+for (const [question, answer] of [[PRICE_SUBJECT_QUESTION, "Primeiro o da avaliação"],
+  [PRICE_SUBJECT_QUESTION, "Só a avaliação, por favor"], [feeQuestion, "Da consulta, por favor"]]) {
+  test("valor escolhido sem agenda, mesmo depois de uma cirurgia — " + answer, async t => {
+    const { sent, calls } = await costTurn(t, question, answer);
+    assert.equal(sent.length, 1);
+    assert.match(sent[0], /consulta presencial.*R\$ 500/);
+    assert.doesNotMatch(sent[0], /cirurgia|mil|horários|qual período/i);
+    noBooking(calls);
+  });
+}
+
+test("os dois após a pergunta de reserva combina a consulta com a pendência específica", async t => {
+  const { sent, calls } = await costTurn(t, feeQuestion, "Os dois, por favor.");
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /consulta presencial.*R\$ 500/);
+  assert.match(sent[0], /confirmar com a equipe se é preciso algum pagamento/);
+  assert.doesNotMatch(sent[0], /mil|cirurgia/);
+  assert.equal(alertsFor(calls).length, 1);
+  noBooking(calls);
+});
+
+test("pesquisa sem convite não impede a resposta objetiva sobre a consulta", async t => {
+  const { sent, calls } = await costTurn(t, "O que gostaria de entender?", "Quero apenas saber o valor da consulta.");
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /consulta presencial.*R\$ 500/);
+  assert.doesNotMatch(sent[0], /horários?|agend|preferência|quais dias|\?/i);
+  noBooking(calls);
+});
+
+test("recusa de valores encerra o assunto sem ativar cotação ou agendamento", async t => {
+  const { sent, calls } = await costTurn(t, PRICE_SUBJECT_QUESTION, "Não me mandem valores.",
+    {syntheticReply:"A consulta com a Dra. Amanda custa R$ 500."});
+  assert.deepEqual(sent, []);
+  assert.deepEqual(tasksFor(calls), []);
+  noBooking(calls);
+});
+
+test("recusa de valores cirúrgicos permite responder apenas o preço da consulta", async t => {
+  const { sent, calls } = await costTurn(t, PRICE_SUBJECT_QUESTION, "Não me mandem valores da cirurgia. Qual o preço da consulta?");
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /consulta presencial.*R\$ 500/);
+  assert.doesNotMatch(sent[0], /\bmil\b|horários?|agend/i);
+  noBooking(calls);
+});
+
+test("valor escolhido da consulta online não herda o pagamento presencial", async t => {
+  const { sent, calls } = await costTurn(t, "", "O da consulta, por favor.", {
+    turns: [
+      {role:"user",source:"paciente",text:"Quero uma consulta online com a Dra. Amanda."},
+      {role:"assistant",source:"bruna",text:PRICE_SUBJECT_QUESTION},
+    ],
+  });
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /consulta online.*R\$ 500/);
+  assert.doesNotMatch(sent[0], /Pix|parcelamento|presencial|cirurgia|mil/);
+  noBooking(calls);
+});
+
+for (const [answer, options] of [
+  ["Os dois, por favor.", {alertFailure:true}], ["O da consulta", {veto:true}],
+  ["O da consulta", {takeover:true}], ["Do sinal", {}],
+  ["Já fiz o pagamento no valor combinado. Receberam?", {}],
+  ["Quanto é pra agendar?\nPreciso pagar um sinal?", {}],
+  ["Já paguei, pode verificar?", {syntheticReply:"O pagamento foi confirmado."}],
+]) {
+  test("nenhuma saída indevida sobre valores — " + answer + JSON.stringify(options), async t => {
+    const {sent,calls} = await costTurn(t, feeQuestion, answer, options);
+    assert.deepEqual(sent, []);
+    if (!options.alertFailure && !options.veto && !options.takeover) assert.equal(alertsFor(calls).length, 1);
+    noBooking(calls);
+  });
+}

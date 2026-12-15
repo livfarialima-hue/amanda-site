@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Bruna e site da Amanda · lote de 17 pontos · 14/12/2026
+
+Candidato local BRUNA-AMANDA-17-1412 sobre f4d0895c. A integração mantém a Central v193 e o protocolo de agenda vigente como base. As mudanças de cadastro e de confirmação repetida dependem de uma atualização coordenada da Central. Preservar a conferência humana, o controle de contato e a possibilidade de recusa. Nenhuma campanha, reserva ou rotina foi ativada por esta revisão.
+
+Rever os registros de 31/12 e conferir o conjunto em 01/01/2027. Antes de qualquer implantação, conferir os fatos com a Amanda, a versão ativa por destino, a validação do modelo e a cota. O material privativo e os arquivos da Central devem ficar fora do repositório público. Validar a primeira interação natural e os marcos de 24 e 48 horas. Para os guias, comparar em sete dias cliques, conversas, perguntas sobre avaliação, reservas e comparecimentos sem contar a mesma oportunidade duas vezes.
+
 ## Central LIV · agenda, filas e confirmação de contato · 14/12/2026
 
 A versão 193 entrou no ar às 21h33 de Brasília, com o commit 2745717c. A Central mantém o protocolo atual da Bruna (8c302dac). A agenda v2 e a conciliação opcional permanecem desativadas. O módulo de orçamentos da Amanda foi preservado. Não houve publicação no Netlify nesta etapa.

@@ -232,6 +232,10 @@ export function buildPatientCommitment({
   if (reviewed?.urgent === true || plan?.reason === 'possible_urgent_symptoms') {
     kind = 'care_journey';
     summary = 'Revisar imediatamente os sintomas relatados e responder pelo WhatsApp.';
+  } else if (plan?.paymentReview === true) {
+    summary = /\be-?mail\b/i.test(messageText) && /\blink\b/i.test(messageText)
+      ? "Conferir com a equipe o endereço de e-mail solicitado e o link de pagamento pendente. A mensagem não confirma pagamento nem reserva."
+      : "Conferir internamente a dúvida de valor ou pagamento e a quem ela se refere. Verificar comprovantes e restrições de contato antes de responder. A mensagem não confirma pagamento nem reserva.";
   } else if (plan?.reason === "surgical_cardiology_package") {
     summary = "Conferir o preparo cardiológico da cirurgia com a equipe da Dra. Amanda e responder também às demais perguntas.";
   } else if (plan?.reason === "surgical_price_review" && plan.questionTopics?.includes("price_consultation")) {

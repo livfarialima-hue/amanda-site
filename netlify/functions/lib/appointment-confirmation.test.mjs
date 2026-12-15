@@ -777,3 +777,78 @@ test("builds a complete deterministic booking confirmation", () => {
   assert.match(reply, /Clínica LIV Faria Lima/);
   assert.match(reply, /enviaremos um lembrete/);
 });
+
+test("Amanda · retorno da consulta não se confunde com prazo de retorno",()=>{
+  const appointment=type=>detectManualAppointment({currentText:"Comprovante de Agendamento:\nNome: Pessoa Teste\nData: 19/08/2026\nHorário: 13:00\nMédico: Dra. Amanda\n"+type,at:"2026-08-15T10:00:00-03:00"});
+  assert.equal(appointment("Tipo de consulta: Retorno").consultationType,"Retorno");
+  assert.equal(appointment("Retorno: em até 30 dias").consultationType,"Consulta presencial");
+});
+
+test("esclarecimento, recusa e mudança de plano não confirmam presença",()=>{
+  const reply=currentText=>detectPatientAppointmentReply({currentText,appointmentScheduled:true});
+  for(const text of ["Está confirmado?", "Confirmo?", "Não pode confirmar", "Não quero reagendar", "Se der pode confirmar", "Pode confirmar o endereço?","Não quero cancelar"]){
+    assert.equal(reply(text),null,text);
+  }
+  for(const text of ["Não posso comparecer", "Não quero cancelar, preciso remarcar","Posso trocar a data?","Não quero reagendar, prefiro cancelar"]){
+    assert.equal(reply(text)?.state,"reschedule_requested",text);
+  }
+  assert.equal(reply("Pode confirmar, por favor!")?.state,"confirmed");
+});
+test("uma preferência antiga não pode selecionar uma nova oferta",()=>{
+  const offer=day=>({role:"assistant",text:"Dra. Amanda\n1. segunda-feira ("+day+"/12/2026) às 09:00\n2. segunda-feira ("+day+"/12/2026) às 10:30"});
+  const select=(currentText,recentConversation)=>detectPatientAppointmentSelection({currentText,recentConversation,at:"2026-12-13T15:00:00Z",professionalHint:"amanda"});
+  for(const text of ["A primeira opção?", "Não consigo às 10:30", "Talvez a segunda opção", "Quero cancelar a primeira opção","Opção 1 às 10:30"]){
+    assert.equal(select(text,[offer(14)]),null,text);
+  }
+  const history=[offer(14),{role:"user",text:"Opção 2"},offer(21)];
+  assert.equal(select("Obrigada",history),null);
+  assert.equal(select("Obrigada",history.slice(0,2)),null);
+  assert.equal(select("Opção 1",history)?.scheduledDate,"2026-12-21");
+  assert.equal(select("09:00",[offer(21),{role:"user",text:"Opção 2"}])?.scheduledTime,"09:00");
+});
+
+test("o paciente não confirma a própria proposta em nome da clínica",()=>{
+  const reply=recentConversation=>detectPatientAppointmentReply({currentText:"Sim",recentConversation,at:"2026-12-13T15:00:00Z"});
+  const closing={role:"assistant",text:"Consulta confirmada em 21/12/2026 às 09:00."};
+  assert.equal(reply([closing])?.state,"confirmed");
+  assert.equal(reply([{...closing,role:"patient"}]),null);
+  assert.equal(reply([{...closing,text:"Ainda não está confirmada em 21/12/2026 às 09:00."}]),null);
+  assert.equal(reply([closing,{role:"user",text:"Consigo às 10:30"}]),null);
+  assert.equal(reply([closing,{role:"assistant",text:"Quer saber o endereço?"}]),null);
+});
+
+test("lista nova substitui datas antigas e uma escolha contraditória não reserva",()=>{
+  const offer=day=>({role:"assistant",text:"Dra. Amanda\n1. segunda-feira ("+day+"/12/2026) às 09:00\n2. segunda-feira ("+day+"/12/2026) às 10:30"});
+  const select=(currentText,...extra)=>detectPatientAppointmentSelection({currentText,recentConversation:[offer(14),offer(21),...extra],at:"2026-12-13T15:00:00Z",professionalHint:"amanda"});
+  for(const text of ["14/12 às 09:00","22/12 às 10:30","opção 1 dia 14","opção 1 na quarta","opção 2 amanhã","1 ou 2","09:00 ou 10:30","depois das 09:00"]){
+    assert.equal(select(text),null,text);
+  }
+  assert.equal(select("Sim",{role:"user",text:"Não quero a opção 2"}),null);
+  assert.equal(select("Sim",{role:"user",text:"Opção 2"},{role:"assistant",text:"Quer o endereço?"}),null);
+  assert.equal(select("Opção 2, 21/12 às 10:30")?.scheduledDate,"2026-12-21");
+});
+
+test("o menu não reaproveita pergunta, condição ou vaga retirada",()=>{
+ const menu={role:"assistant",text:"Horários para a consulta com a Dra. Amanda:\n1. segunda-feira (21/12/2026) às 09:00\n2. segunda-feira (21/12/2026) às 10:30"};
+ const select=(currentText,...history)=>detectPatientAppointmentSelection({currentText,recentConversation:[menu,...history],at:"2026-12-13T15:00:00Z",professionalHint:"amanda"});
+ for(const text of ["Opção 1, vou ver se consigo","Opção 1 se meu marido puder","Opção 1 tem estacionamento","Opção 1 ainda está disponível","Qual é o valor das 09:00","Opção 1 mas preciso confirmar","O primeiro horário é presencial?","09:00 seria possível","Vou perguntar se posso às 09:00"]){
+   assert.equal(select(text),null,text);
+   assert.equal(select("Sim",{role:"user",text}),null,text);
+ }
+ assert.equal(select("Opção 1",{role:"assistant",text:"Esse horário das 09:00 não está mais disponível."}),null);
+ assert.equal(select("Opção 1",{role:"user",text:"Não quero agendar"}),null);
+ assert.equal(select("Opção 1")?.scheduledTime,"09:00");
+ assert.equal(select("Opção 2")?.scheduledTime,"10:30");
+});
+
+test("após pedir alternativas não é possível escolher por engano no menu anterior", () => {
+  const menu = {role:"assistant",text:"Horários para a consulta presencial com a Dra. Amanda:\n1. segunda-feira (21/12/2026) às 09:00\n2. segunda-feira (21/12/2026) às 10:30\nQual fica melhor para você?"};
+  const select = recentConversation => detectPatientAppointmentSelection({currentText:"Opção 1",
+    at:"2026-12-13T12:00:00Z",recentConversation,professionalHint:"amanda"});
+  assert.equal(select([menu])?.scheduledTime,"09:00");
+  for(const text of ["Tem outro dia de manhã?","Não consigo nesses horários.","Tem outras opções?","Tem outro horário?"]){
+    const history = [menu,{role:"patient",text}];
+    assert.equal(select(history),null,text);
+    assert.equal(select([...history,{...menu,text:menu.text.replaceAll("21/12","28/12")}])?.scheduledDate,"2026-12-28");
+  }
+});

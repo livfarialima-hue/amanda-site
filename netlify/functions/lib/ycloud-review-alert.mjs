@@ -280,7 +280,10 @@ export async function sendYCloudReviewAlert(
   const delivered = (status, details = {}) => result(status, {
     ...details,
     ...(sendEmailCopy && env.GOOGLE_SHEETS_WEBHOOK_URL && env.GOOGLE_SHEETS_WEBHOOK_SECRET
-      ? { emailStatus: emailCopy.status } : {}),
+      ? {
+          emailStatus: emailCopy.status,
+          ...(emailCopy.status === "failed" && emailCopy.httpStatus ? { emailHttpStatus: emailCopy.httpStatus } : {}),
+        } : {}),
   });
 
   if (!apiKey || !sender || !recipient || suppressWhatsAppForTakeover) {

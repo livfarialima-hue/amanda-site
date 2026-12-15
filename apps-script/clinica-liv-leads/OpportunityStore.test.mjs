@@ -12,6 +12,7 @@ function load({
   schemaEnabled = true,
   spreadsheet = null,
   reconcileGoogleAds = null,
+  pendingStubs = null,
 } = {}) {
   const sandbox = {
     Object,
@@ -69,9 +70,10 @@ function load({
     sandbox.reconciliarConversaoGoogleAdsComFase_ = reconcileGoogleAds;
   }
   vm.runInNewContext(
-    `${source}\nglobalThis.__test = { resolverRotaLead_, resolverRotaLeadComContexto_, criarOpportunityId_, resolverLinhaLeadCanonica_, resolverFaseSincronizada_, sincronizarFaseOportunidadeELead_, aplicarAtribuicaoOportunidade_, lerAtribuicaoOportunidade_, atribuicaoLegadaOportunidade_, normalizarAtribuicaoOportunidade_, vincularOportunidadeAoLead_, migrarPseudonimosIdentidadeLead, migrarSchemaAtribuicaoV1, garantirEstruturaIntegradaLead_, alinharCabecalhosSelecaoPendente_, OPPORTUNITY_STORE_CONFIG, OPPORTUNITY_HEADERS, OPPORTUNITY_ALL_HEADERS, OPPORTUNITY_ATTRIBUTION_HEADERS, OPPORTUNITY_STAGE_VALUES, LEAD_INTEGRATION_HEADERS, LEAD_ALL_INTEGRATION_HEADERS, LEAD_PROFILE_HEADERS };`,
+    `${source}\nglobalThis.__test = { registrarSelecaoPendenteAgendamento_, selecaoCadastroAindaPendente_, resolverRotaLead_, resolverRotaLeadComContexto_, criarOpportunityId_, resolverLinhaLeadCanonica_, resolverFaseSincronizada_, sincronizarFaseOportunidadeELead_, aplicarAtribuicaoOportunidade_, lerAtribuicaoOportunidade_, atribuicaoLegadaOportunidade_, normalizarAtribuicaoOportunidade_, vincularOportunidadeAoLead_, migrarPseudonimosIdentidadeLead, migrarSchemaAtribuicaoV1, garantirEstruturaIntegradaLead_, alinharCabecalhosSelecaoPendente_, OPPORTUNITY_STORE_CONFIG, OPPORTUNITY_HEADERS, OPPORTUNITY_ALL_HEADERS, OPPORTUNITY_ATTRIBUTION_HEADERS, OPPORTUNITY_STAGE_VALUES, LEAD_INTEGRATION_HEADERS, LEAD_ALL_INTEGRATION_HEADERS, LEAD_PROFILE_HEADERS };`,
     sandbox,
   );
+  if (pendingStubs) Object.assign(sandbox, pendingStubs);
   return sandbox.__test;
 }
 
@@ -139,6 +141,11 @@ function makeSheet(name, headers, rows) {
           return {
             matchEntireCell() {
               return this;
+            },
+            findAll() {
+              return Array.from({length:rowCount}, (_,i) => row+i)
+                .filter(r => String(data[r-1][column-1]).toLowerCase() === String(search).toLowerCase())
+                .map(r => ({getRow:() => r}));
             },
             findNext() {
               for (let rowOffset = 0; rowOffset < rowCount; rowOffset += 1) {
@@ -1076,6 +1083,111 @@ test("shared service opening with acquisition hints waits for the patient choice
   assert.equal(resolverRotaLead_(opening).routeStatus, "pending");
   const next = resolverRotaLead_({ professional: "daniel", text: "Preciso de avaliação cardiológica." });
   assert.equal(next.professional, "daniel");
+});
+
+test("cadastro exige a última escolha pendente da mesma pessoa, oportunidade, data e hora", () => {
+  const { selecaoCadastroAindaPendente_: pending } = load();
+  const headers = "Event ID|Opportunity ID|Telefone|Profissional|Data escolhida|Horário escolhido|Estado|Criado em|Confirmado em".split("|");
+  const row = ["evt", "opp", "+55000", "amanda", "2026-12-21", "14:00", "selected_pending_human", new Date(), ""];
+  const input = { phone: "+55000", professional: "amanda", registration: {
+    selectionId: "evt", opportunityId: "opp", scheduledDate: "2026-12-21", scheduledTime: "14:00",
+  } };
+  const check = (...rows) => pending({ getSheetByName: () => makeSheet("pending", headers, rows) }, input);
+  assert.equal(check(row), true);
+  for (const i of [0,1,2,3,4,5,6,8]) {
+    const changed = row.slice();
+    changed[i] = "changed";
+    assert.equal(check(changed), false);
+    if (i !== 2) assert.equal(check(row, changed), false);
+  }
+});
+
+
+function replaySelection(rows, changes = {}) {
+  const headers = ["Event ID", "Opportunity ID", "Telefone", "Profissional",
+    "Data escolhida", "Horário escolhido", "Estado", "Criado em", "Confirmado em"];
+  const sheet = makeSheet("_AGENDAMENTOS_PENDENTES", headers, rows);
+  let updates = 0;
+  sheet.appendRow = row => sheet.data.push(row);
+  const api = load({
+    spreadsheet: { getSheetByName: name => name === sheet.getName() ? sheet : null },
+    pendingStubs: {
+      Utilities: {formatDate(date,zone,pattern) {
+        assert.equal(zone,"America/Sao_Paulo");
+        const format = new Intl.DateTimeFormat("sv-SE",{timeZone:zone,
+          year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
+        const [day,time] = format.format(date).split(" ");
+        return pattern === "yyyy-MM-dd" ? day : time;
+      }},
+      resolverOportunidadeCanonica_: () => ({ok:true, found:{values:["opp", "", "", "amanda", "lead"]}}),
+      atualizarOportunidadeClassificada_: () => { updates++; },
+    },
+  });
+  const result = api.registrarSelecaoPendenteAgendamento_({
+    phone:"+55000", professional:"Dra. Amanda", opportunityId:"opp", eventId:"evt",
+    scheduledDate:"2026-12-21", scheduledTime:"14:00", ...changes,
+  });
+  return { result, updates, writes:sheet.getWriteCount(), rows:sheet.data.length - 1 };
+}
+
+const closedSelection = ["evt","opp","+55000","amanda","2026-12-21","14:00",
+  "confirmed_human", new Date(), new Date("2026-12-13T15:00:00Z")];
+
+test("a confirmed selection replay preserves the clinic decision and produces no alert", async () => {
+  const {result,updates,writes,rows} = replaySelection([closedSelection]);
+  assert.equal(result.preservedClosed,true);
+  assert.deepEqual([updates,writes,rows],[0,0,1]);
+  const {completeSelectedAppointment} = await import("../../netlify/functions/ycloud-webhook.mjs");
+  const forbidden = () => assert.fail("unexpected effect");
+  const answer = await completeSelectedAppointment({
+    eventId:"evt", opportunityId:"opp", patientPhone:"+55000", text:"confirmo",
+    selection:{professional:"Dra. Amanda",scheduledDate:"2026-12-21",scheduledTime:"14:00"},
+  }, {
+    deliverSheetsActionImpl:async action => {
+      assert.equal(action,"record_pending_appointment_selection");
+      return {ok:result.ok,responseData:result};
+    },
+    sendAppointmentEmailImpl:forbidden, completeReviewAlertImpl:forbidden, beginRegistrationImpl:forbidden,
+  });
+  assert.equal(answer.status,"preserved_closed");
+  assert.equal(answer.reserved,false);
+});
+
+test("ambiguous, incomplete or conflicting receipts never reopen the lead or suppress review", () => {
+  for (const [i,value] of [[1,"other"],[2,"+55001"],[3,"daniel"],[4,"2026-12-22"],
+    [5,"14:30"],[6,"selected_pending_human"],[6,"unknown"],[8,""],[8,"invalid"]]) {
+    const row = [...closedSelection];
+    row[i] = value;
+    const {result,updates,writes} = replaySelection([row]);
+    assert.equal(result.ok,false, String(i));
+    assert.equal(result.preservedClosed,undefined);
+    assert.deepEqual([updates,writes],[0,0]);
+  }
+  assert.equal(replaySelection([closedSelection,closedSelection]).result.ok,false);
+});
+
+test("a new selection and a still pending retry retain the registration flow", () => {
+  const pending = [...closedSelection.slice(0,6),"selected_pending_human",new Date(),""];
+  const fresh = replaySelection([closedSelection],{eventId:"new"});
+  assert.equal(fresh.result.created,true);
+  assert.equal(fresh.rows,2);
+  const retry = replaySelection([pending]);
+  assert.equal(retry.result.duplicate,true);
+  assert.equal(retry.result.preservedClosed,undefined);
+  assert.equal(retry.rows,1);
+});
+
+
+test("date and time cells are matched in Sao Paulo and never override an explicit conflicting id", () => {
+  const row = [...closedSelection];
+  row[4] = new Date("2026-12-21T03:00:00Z");
+  row[5] = new Date("2026-12-21T17:00:00Z");
+  assert.equal(replaySelection([row]).result.preservedClosed,true);
+  for (const change of [{opportunityId:"other"},{scheduledTime:"17:00"},{scheduledDate:"2026-12-22"}]) {
+    const replay = replaySelection([row],change);
+    assert.equal(replay.result.ok,false);
+    assert.equal(replay.updates,0);
+  }
 });
 
 test("uma resposta não cria colunas nem grava em CRM com destinos divergentes", () => {

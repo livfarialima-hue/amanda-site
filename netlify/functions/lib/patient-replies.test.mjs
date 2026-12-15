@@ -1131,3 +1131,13 @@ test("preço da consulta contextualiza a região uma só vez sem pressionar ou s
     assert.doesNotMatch(buildConsultationInformationReply({...input,consultationNextStep:'answer_only'}), /horário/);
   }
 });
+
+test("o perfil acolhe o contexto informado, sem inventar data, reserva ou resultado", () => {
+  const body = buildOfficialChannelsReply({currentText:"Vocês têm Instagram?\nQueria conhecer o trabalho. Não quero que fique artificial.\nEstou fora do Brasil mas volto em janeiro."});
+  assert.match(body,/resultado natural/);
+  assert.match(body,/voltar em janeiro/);
+  assert.doesNotMatch(body,/garant|agend|\breserv|antes e depois|horário/i);
+  for (const text of ["Talvez eu volte em julho", "Não volto em setembro", "Volto em março ou abril", "Minha filha vai em maio", "Volto em agosto?"]) {
+    assert.doesNotMatch(buildOfficialChannelsReply({currentText:"Qual o Instagram?\n"+text}),/Quando voltar/);
+  }
+});

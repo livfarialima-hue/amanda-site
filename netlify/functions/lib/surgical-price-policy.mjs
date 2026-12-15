@@ -1,7 +1,11 @@
 import { detectNamedProcedure, hasUnresolvedNamedProcedure } from './procedure-context.mjs';
 
-// One disclosure contract for automatic replies and human-reviewed suggestions.
+// The original wording remains in use for follow-ups, compound requests and
+// historical first messages whose full answer is pinned in Retomadas.gs.
 export const SURGICAL_PRICE_DISCLOSURE = 'É uma referência para planejamento do valor global, não é um orçamento fechado. O valor individual é definido após avaliação, conforme o plano cirúrgico, a equipe, o hospital, a anestesia e os materiais. A escolha do hospital pode alterar o valor. O orçamento discrimina esses componentes.';
+
+// Same scope and limits, in plain language. Only the complete text qualifies.
+export const FIRST_PRICE_DISCLOSURE = 'É uma referência do valor global, não é um orçamento fechado. O total depende do plano cirúrgico e do hospital escolhido. Após a avaliação com a Dra. Amanda, o orçamento detalha os custos da equipe, do hospital, da anestesia e dos materiais.';
 
 function normalizedPriceDisclosure(value) {
   return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -12,8 +16,9 @@ function normalizedPriceDisclosure(value) {
 export function hasApprovedGlobalSurgicalPriceDisclosure(value) {
   const text = normalizedPriceDisclosure(value);
   return hasApprovedSurgicalPriceDisclosure(value) &&
-    /e uma referencia para planejamento do valor global nao e um orcamento fechado/.test(text) &&
-    /a escolha do hospital pode alterar o valor o orcamento discrimina esses componentes/.test(text);
+    (String(value).includes(FIRST_PRICE_DISCLOSURE) ||
+      (/e uma referencia para planejamento do valor global nao e um orcamento fechado/.test(text) &&
+       /a escolha do hospital pode alterar o valor o orcamento discrimina esses componentes/.test(text)));
 }
 
 export function hasApprovedSurgicalPriceDisclosure(value) {
@@ -26,7 +31,7 @@ export function hasApprovedSurgicalPriceDisclosure(value) {
   const legacy = /nao e orcamento proposta nem garantia de preco/.test(text) &&
     /valor final e definido apos avaliacao e planejamento e pode ficar fora dessa faixa/.test(text) &&
     /nao representa honorarios isolados/.test(text);
-  return concise || legacy;
+  return String(value).includes(FIRST_PRICE_DISCLOSURE) || concise || legacy;
 }
 // Numeric permission is independent of the internal reference table.
 const AUTOMATIC_PROCEDURES = new Set(['lifting_facial', 'lifting_cervical', 'otoplastia', 'lipo_papada', 'blefaroplastia']);
@@ -206,10 +211,14 @@ export function resolveBundledSurgicalPricePlan(text, topics, recentConversation
   // A bare lifting request does not identify a facial rather than neck surgery.
   if (!named && !unresolved && !/\blifting\b/i.test(text)) {
     for (const turn of [...recentConversation].reverse()) {
-      if (turn?.role !== 'user' && !['patient', 'paciente'].includes(turn?.source)) continue;
+      if (!['user','patient'].includes(turn?.role) && !['patient', 'paciente'].includes(turn?.source)) continue;
+      // A short answer selects a price subject, never a different person's
+      // procedure or a procedure from before a change of topic.
+      const words = String(turn.text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+      if (/\b(?:outr[oa] (?:cirurgia|procedimento|pessoa)|mudei de (?:assunto|ideia)|(?:pra|para) (?:o |a )?(?:meu|minha) (?:filh[oa]|mae|pai|marido|esposa|irm[aã]o?))\b/.test(words)) break;
       if (hasUnresolvedNamedProcedure(turn.text)) break;
       named = detectNamedProcedure(turn.text);
-      if (named) break;
+      if (named || /\blifting\b/i.test(words)) break;
     }
   }
   const procedure = unresolved ? null : named?.key || null;

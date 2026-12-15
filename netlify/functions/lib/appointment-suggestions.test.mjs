@@ -8,21 +8,23 @@ import {
   selectAppointmentSlots,
 } from "./appointment-suggestions.mjs";
 
+test.beforeEach(t => t.mock.method(Date, "now", () => Date.parse("2026-07-20T12:00:00Z")));
+
 test("formats exactly two real appointment options for review", () => {
   const text = buildAppointmentSuggestion({
     patientName: "Maria Silva",
     professional: "amanda",
     procedure: "blefaroplastia",
     slots: [
-      { day: "Segunda-feira", date: "27/07/2026", time: "08:00" },
-      { day: "Segunda-feira", date: "27/07/2026", time: "10:00" },
-      { day: "Quarta-feira", date: "29/07/2026", time: "13:00" },
-      { day: "Quarta-feira", date: "29/07/2026", time: "14:00" },
+      { durationMinutes:90, professional:"amanda", room:"Sala 1", day: "Segunda-feira", date: "27/07/2026", time: "09:00" },
+      { durationMinutes:90, professional:"amanda", room:"Sala 1", day: "Segunda-feira", date: "27/07/2026", time: "10:30" },
+      { durationMinutes:90, professional:"amanda", room:"Sala 1", day: "Quarta-feira", date: "29/07/2026", time: "13:00" },
+      { durationMinutes:90, professional:"amanda", room:"Sala 1", day: "Quarta-feira", date: "29/07/2026", time: "14:00" },
     ],
   });
 
   assert.match(text, /Olá, Maria!/);
-  assert.match(text, /1\. segunda-feira \(27\/07\/2026\) às 08:00/);
+  assert.match(text, /1\. segunda-feira \(27\/07\/2026\) às 09:00/);
   assert.doesNotMatch(text, /quarta-feira \(29\/07\/2026\) às 13:00/);
   assert.doesNotMatch(text, /14:00/);
   assert.match(text, /duas opções reais na agenda/);
@@ -163,15 +165,15 @@ test("includes the captured preference in the reviewer message", () => {
     procedure: "blefaroplastia",
     preferenceText: "Consigo de manhã segunda e quinta",
     slots: [
-      { day: "segunda-feira", date: "27/07/2026", time: "08:00" },
-      { day: "quarta-feira", date: "29/07/2026", time: "13:00" },
-      { day: "quinta-feira", date: "30/07/2026", time: "10:00" },
+      { durationMinutes:90, professional:"amanda", room:"Sala 1", day: "segunda-feira", date: "27/07/2026", time: "09:00" },
+      { durationMinutes:90, professional:"amanda", room:"Sala 1", day: "quarta-feira", date: "29/07/2026", time: "13:00" },
+      { durationMinutes:90, professional:"amanda", room:"Sala 1", day: "segunda-feira", date: "03/08/2026", time: "10:30" },
     ],
   });
 
   assert.match(text, /Preferência: segunda e quinta, período da manhã/);
-  assert.match(text, /1\. segunda-feira \(27\/07\/2026\) às 08:00/);
-  assert.match(text, /2\. quinta-feira \(30\/07\/2026\) às 10:00/);
+  assert.match(text, /1\. segunda-feira \(27\/07\/2026\) às 09:00/);
+  assert.match(text, /2\. segunda-feira \(03\/08\/2026\) às 10:30/);
 });
 
 import { buildLiveConsultationOffer, buildAppointmentPreferenceCollectionReply } from './appointment-suggestions.mjs';
@@ -179,14 +181,14 @@ import { planAutomation, enrichAutomationPlanFromConversation } from './whatsapp
 import { priceChoiceRequest, PRICE_SUBJECT_QUESTION } from './patient-turn-context.mjs';
 
 test('Amanda prioriza a última opção por dia e não preenche com horários incompatíveis', () => {
-  const slot = (date,time) => ({date,time,room:'Sala 1',professional:'amanda'});
-  const a = slot('21/12/2026','17:00'), b = slot('21/12/2026','18:30'), c = slot('22/12/2026','16:30');
+  const slot = (date,time) => ({date,time,room:'Sala 1',professional:'amanda',durationMinutes:90});
+  const a = slot('21/12/2026','17:00'), b = slot('21/12/2026','17:30'), c = slot('23/12/2026','16:30');
   const slots = [a,b,b,c,slot('23/12/2026','09:00'),{...b,time:'19:00',room:'Sala 2'}];
   const offer = buildLiveConsultationOffer(slots,'Qual o último horário durante a semana?');
-  assert.match(offer,/18:30.*\n.*16:30/);
+  assert.match(offer,/17:30.*\n.*16:30/);
   assert.doesNotMatch(offer,/17:00|09:00|19:00|reservad/);
   const only = buildLiveConsultationOffer(slots,'Só consigo depois das 17h');
-  assert.match(only,/18:30/);
+  assert.match(only,/17:30/);
   assert.doesNotMatch(only,/17:00|16:30/);
   assert.equal(buildLiveConsultationOffer(slots,'Depois das 20h'),'');
   assert.equal(buildLiveConsultationOffer(slots,'dia 23/12'),'');
@@ -196,7 +198,7 @@ test('Amanda prioriza a última opção por dia e não preenche com horários in
   assert.equal(buildLiveConsultationOffer(slots,'Só em janeiro'),'');
   assert.equal(buildLiveConsultationOffer(slots,'Não posso de manhã'),'');
   assert.match(buildAppointmentSuggestion({professional:'amanda',slots,preferenceText:'segunda às 17h'}), /uma opção na agenda/);
-  assert.doesNotMatch(buildAppointmentSuggestion({professional:'amanda',slots,preferenceText:'sexta de manhã'}), /17:00|18:30/);
+  assert.doesNotMatch(buildAppointmentSuggestion({professional:'amanda',slots,preferenceText:'sexta de manhã'}), /17:00|17:30/);
 });
 
 test('preço e agenda juntos mantêm preferência anterior sem pedir novamente', () => {
@@ -217,4 +219,122 @@ test('otoplastia e valor isolado depois de pergunta aberta exigem esclarecer o o
   assert.equal(priceChoiceRequest('Valor?',[]),'');
   assert.equal(priceChoiceRequest('Valor?',[{role:'assistant',text:'O que gostaria de entender primeiro sobre lifting facial?'}]),'');
   assert.equal(priceChoiceRequest('Da consulta',[...history,{role:'assistant',text:PRICE_SUBJECT_QUESTION}]),'Qual o valor da consulta?');
+});
+
+test("preço seguido de aceite explícito pede conferência sem escolher vaga", () => {
+  const offer = {role:"assistant",source:"bruna",text:"A consulta custa R$ 500. Posso verificar horários para você?"};
+  for (const text of ["Pode conferir", "Pode ver, por favor!", "Me mande os horários", "Pode olhar os horários."]) {
+    assert.ok(isAppointmentOfferAcceptance(text,[offer]),text);
+    assert.ok(!isAppointmentOfferAcceptance(text,[]));
+    assert.ok(!isAppointmentOfferAcceptance(text,[offer,{role:"user",text:"Ficou caro"}]));
+    assert.ok(!isAppointmentOfferAcceptance(text,[{...offer,text:"Posso enviar o endereço ou verificar horários?"}]));
+    assert.ok(!isAppointmentOfferAcceptance(text,[{...offer,text:"Quer entender a avaliação?"}]));
+  }
+  for (const text of ["Obrigada","Pode ver o preço?", "Quero pensar","Prefiro não","Pode ver, mas só mês que vem"]) {
+    assert.equal(isAppointmentOfferAcceptance(text,[offer]),false);
+  }
+});
+
+test("saudação, objeção e pesquisa não viram preferências ou horários sugeridos", () => {
+  const slots = ["09:00","15:00","16:30"].map(time=>({date:"21/12/2026",time,professional:"amanda",room:"Sala 1",durationMinutes:90}));
+  const history = [{role:"assistant",text:"A consulta custa R$ 500. Posso verificar horários?"}];
+  for(const text of ["Boa tarde!", "Boa noite!", "Queria ter uma ideia do preço"]) {
+    assert.equal(isAppointmentPreferenceReply(text,history),false,text);
+  }
+  assert.equal(isAppointmentPreferenceReply("Ter à tarde",history),true);
+  assert.match(buildLiveConsultationOffer(slots,"Boa tarde, segunda de manhã"),/09:00/);
+  for(const text of ["Estou só pesquisando","Prefiro não", "Vou pensar", "Hoje", "Ficou caro","Fora do meu orçamento", "Pode remarcar?", "Depois das 15:","Entre 15h e 17h","Só 16", "Quero esperar, deixa pra depois", "Não tenho interesse"]) {
+    assert.equal(buildLiveConsultationOffer(slots,text),"",text);
+  }
+  assert.match(buildLiveConsultationOffer(slots,"Segunda depois das 15h"),/16:30/);
+  assert.doesNotMatch(buildLiveConsultationOffer(slots,"Segunda depois das 15h"),/15:00/);
+});
+
+test("a oferta inicial ignora retornos, blocos explícitos e vagas retiradas",()=>{
+  const s={date:"21/12/2026",time:"10:30",professional:"amanda",room:"Sala 1",durationMinutes:90};
+  assert.match(buildLiveConsultationOffer([s]),/10:30/);
+  for(const invalid of [{durationMinutes:60},{durationMinutes:0},{blocked:true},{available:false},{room:"Sala 2"}]){
+    assert.equal(buildLiveConsultationOffer([{...s,...invalid}]),"");
+  }
+});
+
+test("bloqueio prevalece nas duas ordens na oferta e na revisão interna",()=>{
+  const s={date:"21/12/2026",time:"10:30",room:"Sala 1",professional:"amanda",durationMinutes:90};
+  for(const invalid of [{durationMinutes:undefined},{durationMinutes:null},{durationMinutes:"90"},{blocked:true},{available:false},{durationMinutes:60},{available:"false"}]){
+    const bad={...s,...invalid};
+    for(const slots of [[bad,s],[s,bad],[bad]]){
+      assert.equal(buildLiveConsultationOffer(slots),"");
+      assert.doesNotMatch(buildAppointmentSuggestion({professional:"amanda",slots}),/10:30/);
+      assert.match(buildLiveConsultationOffer([...slots,{...s,time:"15:00"}]),/15:00/);
+    }
+  }
+  assert.match(buildLiveConsultationOffer([s,{...s,room:"Sala 2",blocked:true}]),/10:30/);
+  assert.equal(buildLiveConsultationOffer({}),"");
+});
+test("revisão de retorno mantém só janelas de 60 min",()=>{
+  const s={date:"21/12/2026",time:"10:30",room:"Sala 1",professional:"amanda",durationMinutes:60};
+  const review=buildAppointmentSuggestion({professional:"amanda",consultationType:"Retorno",
+    slots:[s,{...s,time:"15:00",durationMinutes:90}]});
+  assert.match(review,/10:30/);assert.doesNotMatch(review,/15:00/);
+});
+
+test("a revisão interna da Amanda não induz promessa de retorno após objeção, pausa ou remarcação",()=>{
+  for(const preferenceText of ["Vou pensar", "Ficou caro", "Não quero agendar", "Quero remarcar","Agora não", "Não me chame"]){
+    for(const slots of [[],[{date:"21/12/2026",time:"10:30"}]]){
+      const result=buildAppointmentSuggestion({professional:"amanda",preferenceText,slots});
+      assert.match(result,/REVISÃO INTERNA/);
+      assert.doesNotMatch(result,/copiar|Vou conferir|10:30|pediu horários/);
+    }
+  }
+});
+
+test("horário precisa estar no futuro e caber na janela autorizada da Amanda",()=>{
+ const s={professional:"amanda",room:"Sala 1",durationMinutes:90,date:"20/07/2026",time:"09:00"};
+ for(const extra of [{},{date:"19/07/2026"},{date:"13/07/2026"},{time:"18:30"},{date:"21/07/2026"},{date:"22/07/2026",time:"12:30"},{date:"25/07/2026",time:"10:00"}]){
+   assert.equal(buildLiveConsultationOffer([{...s,...extra}]),"");
+ }
+ const sat={...s,date:"25/07/2026",time:"10:00",saturdayAuthorized:true};
+ assert.match(buildLiveConsultationOffer([sat]),/10:00/);
+ assert.equal(buildLiveConsultationOffer([{...sat,time:"11:00"}]),"");
+ const later={...s,time:"10:30"};
+ assert.match(buildLiveConsultationOffer([later]),/10:30/);
+ assert.equal(buildLiveConsultationOffer([later],"segunda só depois do almoço"),"");
+});
+
+test("outra data exclui o dia inteiro e outro horário exclui apenas as opções mostradas", () => {
+  const slot = (date,time,extra={}) => ({date,time,professional:"amanda",room:"Sala 1",durationMinutes:90,...extra});
+  const slots = [slot("27/07/2026","09:00"),slot("27/07/2026","10:30"),slot("27/07/2026","14:00"),
+    slot("29/07/2026","14:00"),slot("03/08/2026","09:00"),slot("10/08/2026","10:30")];
+  const offer = {role:"assistant",text:buildLiveConsultationOffer(slots.slice(0,2))};
+  const review = (preferenceText, history=[offer], list=slots) => buildAppointmentSuggestion({
+    professional:"amanda", preferenceText, recentConversation:history, slots:list,
+  });
+  assert.equal(buildLiveConsultationOffer(slots,"Tem outro horário à tarde?"),"");
+  assert.doesNotMatch(review("Tem outro dia de manhã?",[{role:"patient",text:"Só segunda"},offer]),/copiar/);
+  const opening = "Olá! Quais são os horários disponíveis para uma consulta de blefaroplastia com a Dra. Amanda?";
+  const prior = [{role:"patient",text:opening+"\nPrefiro de manhã."},offer];
+  assert.match(review("Tem outro dia de manhã?",prior),/03\/08/);
+  assert.doesNotMatch(review("Tem outro dia à tarde?",prior),/copiar/);
+  assert.doesNotMatch(review("Tem outro horário?",prior),/copiar/);
+  const nextDay = review("Tem outro dia de manhã?");
+  assert.match(nextDay,/03\/08\/2026/);
+  assert.doesNotMatch(nextDay,/27\/07|29\/07/);
+  const nextHour = review("Tem outro horário à tarde?");
+  assert.match(nextHour,/27\/07\/2026\) às 14:00/);
+  assert.doesNotMatch(nextHour,/09:00|10:30/);
+  const repeated = review("Tem outro dia de manhã?", [offer,{role:"patient",text:"Outro dia?"},
+    {role:"assistant",text:buildLiveConsultationOffer([slots[4]])}]);
+  assert.match(repeated,/10\/08/);
+  assert.doesNotMatch(repeated,/27\/07|03\/08/);
+  const blocked = review("Tem outro dia de manhã?",[offer],[...slots,{...slots[4],blocked:true}]);
+  assert.doesNotMatch(blocked,/03\/08/);
+  assert.match(blocked,/10\/08/);
+  for(const history of [[],[{...offer,role:"patient"}],[offer,{role:"assistant",text:"Desconsidere."}],
+      [{...offer,text:offer.text.replace("27/07","32/07")}],[{...offer,text:offer.text.replace("Amanda","Daniel")}],
+      [offer,{role:"patient",text:"Não quero agendar."}]]){
+    assert.doesNotMatch(review("Tem outro horário à tarde?",history),/\d\d:\d\d|copiar/);
+  }
+  assert.doesNotMatch(review("Tem outro dia de manhã?",[offer],slots.slice(0,2)),/27\/07|Vou conferir|copiar/);
+  assert.doesNotMatch(review("Tem outro horário à tarde? Não quero agendar."),/\d\d:\d\d|copiar/);
+  assert.doesNotMatch(review("Tem outro horário depois das 18h?"),/\d\d:\d\d|copiar/);
 });

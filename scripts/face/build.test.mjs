@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -143,6 +144,44 @@ test("Atalhos específicos e segunda opinião", () => {
       assert.ok(ids(pages[route]).includes(id));
     assert.match(pages[route], /href="\/avaliacao-facial\/#resultados"/);
   }
+});
+
+test("Os dois guias separam a consulta de R$ 500 da cirurgia junto ao preço, sem mudar as opções de contato", () => {
+  for (const [name, procedure, intent] of [
+    ["preco-lifting", "do lifting facial", "price_range_reference"],
+    ["preco-blefaroplastia", "da blefaroplastia", "price_planning"],
+  ]) {
+    const opening = pages[routes[name]].split('<section class="hero"')[1].split("</section>")[0];
+    const amount = opening.indexOf('Consulta com a Dra. Amanda <b>R$ 500</b>');
+    const note = opening.indexOf("Esse valor é da consulta. O orçamento " + procedure + " é separado.");
+    assert.ok(amount > 0 && amount < note && note < opening.indexOf("Como é a consulta?"), name);
+    const intents = [...opening.slice(0, amount).matchAll(/data-prefill-intent="([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(intents, [intent, "consultation"]);
+    assert.equal(opening.match(/R\$/g)?.length, 1);
+  }
+});
+
+test("O site identifica a médica que avalia, opera e acompanha os retornos", () => {
+  for (const route of [routes.inicio, routes.amanda, routes["contorno-corporal"], "/conteudos/consulta-cirurgia-plastica/"]) {
+    const html = pages[route] || read(route.slice(1) + "index.html");
+    const copy = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    assert.match(copy, /Dra\. Amanda .{0,180}(?:opera\b|realiza (?:a cirurgia|o procedimento)) e acompanha.{0,40}retornos/, route);
+  }
+});
+
+test("A página de consulta mantém o vídeo de naturalidade e oferece o lifting completo também no celular", () => {
+  const article = read("conteudos/consulta-cirurgia-plastica/index.html");
+  assert.match(article, /Como a Amanda pensa sobre naturalidade[\s\S]+medo-de-resultados-exagerados\.mp4/);
+  const video = article.match(/<article [^>]*aria-labelledby="video-lifting"[^>]*>[\s\S]*?<\/article>/)?.[0];
+  assert.ok(video);
+  const asset = "campanhas/assets/conteudos/videos/lifting-facial-indicacao.mp4";
+  assert.ok(video.includes('href="../../' + asset + '"'));
+  assert.ok(video.includes('<source src="../../' + asset + '" type="video/mp4">'));
+  assert.match(video, /<video [^>]*controls playsinline preload="none"[^>]*lifting-facial-indicacao-poster\.webp/);
+  assert.ok(!video.includes("autoplay"));
+  // Cópia revisada de 64 s. A versão antiga truncada em 50 s tem o mesmo nome.
+  assert.equal(createHash("sha256").update(readFileSync(path.join(root, asset))).digest("hex"),
+    "0975b02fcd7405c5ab9fb92b83a89bc96e9161cfa9de1c527664642b6a0f3ca2");
 });
 
 test("the seven openings use the reviewed copy and keep review-only tools private", () => {

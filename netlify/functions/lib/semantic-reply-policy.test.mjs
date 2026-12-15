@@ -6,11 +6,19 @@ import { selectConfirmedReplyText } from "./semantic-reply-policy.mjs";
 import { normalizeUnroutedInitialInquiryAssessment } from "./semantic-reply-policy.mjs";
 import { buildContextRoutingClarificationReply } from "./patient-replies.mjs";
 import { validateOutboundReply } from "./outbound-reply-gate.mjs";
-import { SURGICAL_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
+import { SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
 
 const approved = { status: "completed", decision: { route: "standard_reply", confidence: "high",
   automaticAllowed: true, urgent: false, professional: "amanda", procedure: "lifting_facial",
   replyCode: "AMANDA-CONSULTA-INFO-01", suggestedReply: "A consulta presencial custa R$ 500." } };
+
+test("uma reescrita contextual não apaga o escopo nem troca o convite por agenda", () => {
+  const range = "Para o lifting facial só do rosto, sem incluir o pescoço, a estimativa fica entre R$ 26 mil e R$ 42 mil.";
+  const decision = { ...approved.decision, replyCode: "LIFTING-PRICE-RANGE-01",
+    suggestedReply: [range, FIRST_PRICE_DISCLOSURE, "Se quiser, me conta o que você gostaria de melhorar no rosto."].join("\n\n") };
+  const draft = { ...decision, replyWording: "contextual", suggestedReply: range + "\n\n" + SURGICAL_PRICE_DISCLOSURE + "\n\nQuer agendar?" };
+  assert.equal(selectConfirmedReplyText({ ...approved, decision: draft }, { ...approved, decision }), decision.suggestedReply);
+});
 
 test("unrouted first greeting uses the neutral clarification contract without assigning a professional", () => {
   const result = { status: "completed", decision: { route: "standard_reply", confidence: "high",
@@ -242,4 +250,13 @@ test("contextual informational continuation requires the original safe direct-an
   assert.notEqual(buildSemanticReplyConversationAction(directAction, decision, { hasPendingHumanObligation: true }).replyContract.informationalContinuationAllowed, true);
   const priorPermission = { ...directAction, replyContract: { ...directAction.replyContract, informationalContinuationAllowed: true } };
   assert.notEqual(buildSemanticReplyConversationAction(priorPermission, decision, { hasPendingHumanObligation: true }).replyContract.informationalContinuationAllowed, true);
+});
+
+test("uma resposta curta não apaga a segunda pergunta ou confunde o número do endereço com preço", async () => {
+  const {missingReplyTopics} = await import("./semantic-reply-policy.mjs");
+  const current = "Quanto custa a consulta? Onde fica a clínica? Tem estacionamento?";
+  assert.deepEqual(missingReplyTopics(current, "A consulta é em Pinheiros, na Rua Pais Leme, 215. Tem estacionamento."), ["valor_da_consulta"]);
+  assert.deepEqual(missingReplyTopics("Vocês têm Instagram? Aceitam convênio?", "Claro! https://www.instagram.com/dra.amanda_plastica/"), ["convenio"]);
+  assert.deepEqual(missingReplyTopics("Quanto custa a consulta e tem estacionamento?", "A consulta com a Dra. Amanda custa R$ 500. Há estacionamento pago."), []);
+  assert.deepEqual(missingReplyTopics("Não quero saber quanto custa a consulta. Onde fica a clínica?", "Em Pinheiros."), []);
 });

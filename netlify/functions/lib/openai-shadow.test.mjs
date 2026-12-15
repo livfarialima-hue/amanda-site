@@ -1,3 +1,4 @@
+import { readBrunaUserInput } from "../../../scripts/bruna-test-input.mjs";
 import policyManifest from "./bruna-policy/manifest.json" with {type:"json"};
 import { PRICE_SUBJECT_QUESTION, priceChoiceRequest } from "./patient-turn-context.mjs";
 import assert from "node:assert/strict";
@@ -50,7 +51,7 @@ test("red-risk catalog input is limited to an exact public question in an eligib
     await runOpenAIShadow({...base, ...overrides}, {
       env: {OPENAI_API_KEY: "synthetic-test-key"}, logImpl: () => {},
       fetchImpl: async (_url, options) => {
-        answers = JSON.parse(JSON.parse(options.body).input).reviewedProcedureAnswers;
+        answers = readBrunaUserInput(JSON.parse(options.body).input).reviewedProcedureAnswers;
         return new Response(null, {status: 503});
       },
     });
@@ -144,7 +145,7 @@ test("the marketing hint is bounded and never rewrites the model's human-review 
         reason: "lifting_price_range_direct", automaticAllowed: true, replyCode: "LIFTING-PRICE-RANGE-01" } }, {
       env: { OPENAI_API_KEY: "synthetic-test-key" }, logImpl: () => {},
       fetchImpl: async (_url, options) => {
-        input = JSON.parse(JSON.parse(options.body).input);
+        input = readBrunaUserInput(JSON.parse(options.body).input);
         return Response.json(validResponse(validDecision({ route: "human_review", automaticAllowed: false,
           procedure: "lifting_facial", replyCode: "LIFTING-PRICE-RANGE-01", suggestedReply: "", reviewReason: "synthetic_context_veto" })));
       },
@@ -308,7 +309,7 @@ test("every model reply loads the scoped full transcript without enlarging opera
   await runOpenAIShadow({ phone: PHONE, opportunityId: "synthetic-opp", professional: "amanda", text: "Quanto custa a consulta?",
     recentConversation: turns.slice(-32) }, { env: { OPENAI_API_KEY: "test-key", WHATSAPP_FULL_HISTORY_ENABLED: "true" },
     getDurableConversationContextImpl: async identity => { request = identity; return { status: "completed", historyMode: "full", turns, coverage: { availableTurns: 80 } }; },
-    fetchImpl: async (_url, options) => { payload = JSON.parse(JSON.parse(options.body).input); return Response.json(validResponse()); } });
+    fetchImpl: async (_url, options) => { payload = readBrunaUserInput(JSON.parse(options.body).input); return Response.json(validResponse()); } });
   assert.deepEqual(request, { phone: PHONE, opportunityId: "synthetic-opp", professional: "amanda", historyMode: "full" });
   assert.equal(payload.fullConversation.turns.length, 80);
   assert.equal(payload.fullConversation.turns[1].text, turns[1].text.trim());
@@ -321,7 +322,7 @@ test("a missing full source is declared and does not erase the latest human corr
   let payload;
   await runOpenAIShadow({ phone: PHONE, text: "Obrigada", recentConversation: [{ role: "assistant", source: "human", text: "Corrigido pela equipe", eventId: "fresh" }] },
     { env: { OPENAI_API_KEY: "test-key", WHATSAPP_FULL_HISTORY_ENABLED: "true" }, getDurableConversationContextImpl: async () => { throw new Error("Unavailable"); },
-      fetchImpl: async (_url, options) => { payload = JSON.parse(JSON.parse(options.body).input); return Response.json(validResponse()); } });
+      fetchImpl: async (_url, options) => { payload = readBrunaUserInput(JSON.parse(options.body).input); return Response.json(validResponse()); } });
   assert.equal(payload.fullConversation.coverage.status, "partial");
   assert.equal(payload.fullConversation.turns.at(-1).text, "Corrigido pela equipe");
 });
@@ -349,7 +350,7 @@ test("full-history reads are default-off and never activated in deploy previews"
     let payload;
     await runOpenAIShadow({ phone: PHONE, opportunityId: "synthetic", professional: "amanda", text: "Endereço?" }, { env,
       getDurableConversationContextImpl: () => { throw new Error("Should not read private ledger"); },
-      fetchImpl: async (_url, options) => { payload = JSON.parse(JSON.parse(options.body).input); return Response.json(validResponse()); } });
+      fetchImpl: async (_url, options) => { payload = readBrunaUserInput(JSON.parse(options.body).input); return Response.json(validResponse()); } });
     assert.equal(payload.fullConversation.coverage.reason, "full_history_disabled");
   }
 });
@@ -835,7 +836,7 @@ test('a necessary style revision receives the same effective clarification contr
       fetchImpl:async(_url,options)=>{
         calls++;
         if(calls===2) {
-          const revision=JSON.parse(JSON.parse(options.body).input).continuityRevision;
+          const revision=readBrunaUserInput(JSON.parse(options.body).input).continuityRevision;
           assert.equal(revision.styleFailure,'too_many_links_for_context');
           assert.equal(revision.replyContract.maxQuestions,1);
           assert.equal(revision.replyContract.maxLinks,0);
@@ -1772,7 +1773,7 @@ test("only OpenAI is called and the request omits the raw phone", async () => {
   assert.equal(body.store, false);
   assert.equal(body.safety_identifier.includes(PHONE), false);
   assert.equal(calls[0].options.body.includes(PHONE), false);
-  const input = JSON.parse(body.input);
+  const input = readBrunaUserInput(body.input);
   assert.equal(input.currentMessage.length, 32_768);
   assert.equal(input.whatsappProfileName, "");
   assert.deepEqual(input.recentConversation, []);
@@ -1791,7 +1792,7 @@ test("model context preserves the final correction, human authorship and prefill
       { role: "assistant", text: "Mensagem com autoria não confirmada" },
     ],
   }, { env: { OPENAI_API_KEY: "test-key" }, fetchImpl: async (_url, options) => {
-    payload = JSON.parse(JSON.parse(options.body).input);
+    payload = readBrunaUserInput(JSON.parse(options.body).input);
     return new Response(JSON.stringify(validResponse()), { status: 200 });
   } });
   assert.match(payload.currentMessage, /Na verdade prefiro pensar mais\.$/);
@@ -1808,7 +1809,7 @@ test("current prefill provenance reaches the model without being inferred from a
     let payload;
     await runOpenAIShadow({ phone: PHONE, text: "Qual o valor da consulta? Ref. G26LIFT", templateId },
       { env: { OPENAI_API_KEY: "test-key" }, fetchImpl: async (_url, options) => {
-        payload = JSON.parse(JSON.parse(options.body).input);
+        payload = readBrunaUserInput(JSON.parse(options.body).input);
         return new Response(JSON.stringify(validResponse()), { status: 200 });
       } });
     assert.equal(payload.currentTemplateId, templateId || "");
@@ -2781,7 +2782,7 @@ test("active mode answers every request in the recent unanswered patient block",
     }
 
     if (url === "https://api.openai.com/v1/responses") {
-      const modelInput = JSON.parse(JSON.parse(options.body).input);
+      const modelInput = readBrunaUserInput(JSON.parse(options.body).input);
       assert.equal(modelInput.policyHints.unansweredPatientBlock, true);
       assert.equal(modelInput.policyHints.unansweredPatientRequestCount, 2);
       assert.equal(
@@ -2987,7 +2988,7 @@ test("the real multi-part lifting question uses the approved complete reply inst
     }
 
     if (url === "https://api.openai.com/v1/responses") {
-      const input = JSON.parse(JSON.parse(options.body).input);
+      const input = readBrunaUserInput(JSON.parse(options.body).input);
       assert.equal(
         input.policyHints.deterministicReplyCode,
         "LIFTING-FACIAL-INFORMATION-01",
@@ -3214,7 +3215,7 @@ test("active AI interprets a colloquial procedure question without punctuation",
       (request) => request.url === "https://api.openai.com/v1/responses",
     );
     assert.ok(openAIRequest);
-    const openAIInput = JSON.parse(
+    const openAIInput = readBrunaUserInput(
       JSON.parse(openAIRequest.options.body).input,
     );
     assert.equal(openAIInput.priorInteractionKnown, true);
@@ -3748,7 +3749,7 @@ test("catalog shadow measures approved identifiers without giving their text to 
       let input;
       await runOpenAIShadow({professional:"amanda",procedure:"avaliacao_facial",text:"Preciso fazer algum exame antes da primeira consulta?"}, {
         env:{WHATSAPP_AUTOMATION_MODE:globalMode,OPENAI_API_KEY:"test"}, logImpl:entry=>events.push(entry),
-        fetchImpl:async (_url,options)=>{input=JSON.parse(JSON.parse(options.body).input);return new Response(null,{status:503});}
+        fetchImpl:async (_url,options)=>{input=readBrunaUserInput(JSON.parse(options.body).input);return new Response(null,{status:503});}
       });
       assert.equal(input.reviewedProcedureAnswers.length > 0, visible);
       const logs = events.filter(entry=>entry.source === "bruna_catalog_shadow");
@@ -3782,3 +3783,29 @@ test("a referência do site fica intacta quando a linha técnica termina com pon
   assert.equal(stripAttributionTransportToken(tagged + "\n" + token + "."), tagged);
   assert.equal(stripAttributionTransportToken(token + ".\nNão quero contato."), "Não quero contato.");
 });
+
+for (const complete of [true, false]) {
+  test("perguntas em sequência exigem preço, endereço e estacionamento — revisão " + (complete ? "completa" : "incompleta"), async () => {
+    const text = "Quanto custa a consulta?\nOnde fica a clínica?\nTem estacionamento?";
+    const first = "A consulta presencial com a Dra. Amanda custa R$ 500.";
+    const second = first + " A clínica fica na R. Pais Leme, 215, em Pinheiros. Há estacionamento pago no local.";
+    let calls = 0;
+    const result = await runOpenAIShadow({ phone: PHONE, professional:"amanda", procedure:"blefaroplastia",
+      text, recentConversation: [], policyHints: {reason:"known_procedure", route:"standard_reply"},
+      replyContract:{experienceVersion:"bruna-conversion-v1", risk:"green", owner:"bruna", allowedResponseKind:"direct_answer",
+        unresolvedIntents:["price_consultation","location"],maxQuestions:0,allowCta:false},
+    }, { env:{OPENAI_API_KEY:"synthetic-test-key", BRUNA_CONVERSION_EXPERIENCE_V1:"enabled"},logImpl:()=>{},
+      fetchImpl:async (_url,options) => {
+        calls++;
+        if (calls === 2) {
+          const correction = readBrunaUserInput(JSON.parse(options.body).input).continuityRevision;
+          assert.match(correction.styleFailure, /endereco_estacionamento/);
+        }
+        return Response.json(validResponse(validDecision({suggestedReply:complete && calls === 2 ? second : first})));
+      }});
+    assert.equal(calls,2);
+    assert.equal(result.decision.automaticAllowed,complete,JSON.stringify(result.decision));
+    assert.equal(result.decision.route, complete ? "standard_reply" : "human_review");
+    if (complete) assert.ok(result.decision.suggestedReply.includes("estacionamento pago"));
+  });
+}

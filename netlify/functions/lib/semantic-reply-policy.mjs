@@ -1,5 +1,5 @@
 import { UNKNOWN_CLARIFICATION_CODE } from "./knowledge-learning.mjs";
-import { hasApprovedSurgicalPriceDisclosure, hasApprovedGlobalSurgicalPriceDisclosure } from "./surgical-price-policy.mjs";
+import { FIRST_PRICE_DISCLOSURE, hasApprovedSurgicalPriceDisclosure, hasApprovedGlobalSurgicalPriceDisclosure } from "./surgical-price-policy.mjs";
 import { preservesProtectedFacts } from "./protected-facts.mjs";
 
 export const CONTEXT_CLARIFICATION_CODE = "CONTEXT-CLARIFY-01";
@@ -42,6 +42,7 @@ export function selectConfirmedReplyText(semanticResult, approvedResult) {
   if (!semanticDecisionConfirmsDeterministicReply(semanticResult, approvedResult) ||
       semanticResult.decision.replyWording !== "contextual" ||
       approvedResult.decision.replyWording === "approved_exact" ||
+      approved.includes(FIRST_PRICE_DISCLOSURE) ||
       approvedResult.decision.replyCode === "MARKETING-PREFILL-OPENING-01" ||
       !draft || draft.length > 1200 || !preservesProtectedFacts(draft, approved)) {
     return approved;
@@ -278,4 +279,25 @@ export function buildSemanticReplyConversationAction(
       ? { ...effectiveContract, informationalContinuationAllowed }
       : effectiveContract,
   };
+}
+
+// In a mixed request, a high-confidence code for just one answer is insufficient.
+// Check explicit questions only. This does not grant permission to send facts.
+export function missingReplyTopics(text, body) {
+  const fold = value => String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const current = fold(text);
+  const reply = fold(body).replace(/\b(dr|dra)\.(?=\s)/g, "$1");
+  const questions = current.split(/[!?\n]+|\s+e\s+(?=(?:qual|onde|quanto|tem|aceita|voces|faz|atende|como)\b)/)
+    .map(part => part.trim()).filter(part => part && !/\bnao (?:quero|preciso|me mande|me passe|gostaria)\b/.test(part));
+  const checks = [
+    ["endereco", /\b(?:onde (?:fica|e a clinica|voces atendem)|qual (?:e )?o endereco|passar o endereco|manda o endereco)\b/, /\b(?:pais leme|pinheiros|endereco (?:da clinica )?e|rua|avenida)\b/],
+    ["estacionamento", /\b(?:tem|ha|possui|oferece[m]?) (?:um )?estacionamento\b/, /\bestacionamento\b/],
+    ["convenio", /\b(?:aceita[m]?|atende[m]?|trabalha[m]?) (?:com |por )?(?:o |meu )?(?:convenio|plano de saude)\b/, /\b(?:particular|convenio|plano de saude|reembolso)\b/],
+    ["consulta_online", /\b(?:faz|tem|oferece|aceita|atende|fazem|e possivel|pode ser) (?:a |uma )?(?:consulta )?(?:online|por video|teleconsulta)\b/, /\b(?:online|vide[o0]|teleconsulta|a distancia)\b/],
+    ["valor_da_consulta", /\b(?:quanto (?:custa|e|fica)|(?:qual )?(?:o )?(?:preco|valor) (?:da|de)) (?:a |uma )?(?:consulta|avaliacao)\b/, /\b(?:consulta|avaliacao)\b[^.!?\n]{0,95}(?:r\$\s*\d|\b\d{2,4}\s*reais\b)|(?:r\$\s*\d+)[^.!?\n]{0,85}(?:consulta|avaliacao)\b/],
+    ["instagram", /\b(?:tem|qual|manda|qual e|passa|passar|enviar) (?:o )?(?:seu )?(?:instagram|insta)\b/, /instagram\.com\/dra\.amanda_plastica\b/],
+  ];
+  const asked = checks.filter(([, request]) => questions.some(part => request.test(part)));
+  if (asked.length < 2) return [];
+  return asked.filter(([, , answer]) => !answer.test(reply)).map(([topic]) => topic);
 }

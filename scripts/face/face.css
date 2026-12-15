@@ -3685,6 +3685,7 @@ body.lab header .brand small{font-size:10px}
 .lab.price .hero .hero-inner{padding-bottom:19px}
 .lab.price .hero .v-terms{padding-top:11px;margin-top:16px}
 .lab.price .hero .v-terms .v-fee{margin-bottom:0}
+.lab.price .hero .v-terms .consulta-escopo{margin-top:6px;text-wrap:pretty}
 .lab.price .hero .buttons .btn.outline,.lab.price .hero .buttons .btn.primary{flex:1;max-width:224px}
 .lab.price .hero .buttons .btn{padding-inline:9px}
 @media(max-width:740px){.lab.price .hero .hero-actions{padding-top:13px}.lab.price .hero .v-note{margin:0 0 9px;min-height:2.85em}.lab.price .hero .choice{margin-bottom:8px}.lab.price .consultation-price .consultation-link{min-height:40px}.lab.price .hero .v-terms{margin-top:13px}.lab.price .hero .portrait{margin-top:7px}}

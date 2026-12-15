@@ -2,24 +2,34 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildMarketingPrefilledOpeningReply } from "./patient-replies.mjs";
 
-test("lifting facial só contextualiza o primeiro pedido exato, sem antecipar agenda", () => {
+test("lifting facial acolhe a primeira dúvida sem antecipar agenda nem inventar o escopo", () => {
   const currentText = "Olá! Gostaria de uma referência de valores para o lifting facial.";
   const quote = overrides => buildSurgicalPriceSuggestedReply({
     procedure: "lifting_facial", directToPatient: true, currentText, ...overrides,
   });
   const body = quote({});
-  assert.match(body, /Incluir o pescoço pode mudar o valor\. Se quiser, posso te explicar/);
+  assert.match(body, /lifting facial, a estimativa fica entre R\$ 26 mil e R\$ 42 mil/);
+  assert.match(body, /Se quiser, me conta o que te fez pensar no lifting facial\.$/);
+  assert.doesNotMatch(body, /só do rosto|sem incluir o pescoço/);
   assert.doesNotMatch(body, /horários|agend|\?/i);
   assert.equal(body.split("Se quiser").length, 2);
   for (const overrides of [
     { currentText: currentText + " Prefiro pensar." },
-    { currentText: "Quanto custa o minilifting?" },
+    { currentText: "Quanto custa o lifting facial? Minha queixa é a flacidez." },
     { currentText: "Olá! Gostaria de uma faixa geral de valores para o lifting facial como ponto de partida." },
     { recentConversation: [{ role: "assistant", source: "bruna", text: body }] },
-    { offerNextStep: false },
-    { procedure: "lifting_cervical", currentText: "Qual o valor do lifting cervical?" },
-  ]) assert.doesNotMatch(quote(overrides), /Incluir o pescoço/);
+    { currentText: currentText + " Só quero saber o valor." },
+    { introduceBruna: false },
+    { includeGreeting: false },
+    { directToPatient: false },
+    { recentConversation: [{ role:"user", text:"Minhas bochechas me incomodam." }] },
+  ]) assert.doesNotMatch(quote(overrides), /Se quiser, me conta|😊/);
+  assert.doesNotMatch(quote({ offerNextStep: false }), /Se quiser|me conta/);
+  assert.doesNotMatch(quote({ currentText: currentText + " Só quero saber o valor." }), /Se quiser|me conta/);
   assert.doesNotMatch(quote({ currentText: currentText + " Não quero marcar." }), /Se quiser/);
+  assert.doesNotMatch(quote({ currentText: "Quanto custa o minilifting?" }), /pescoço|42 mil/);
+  assert.match(quote({ currentText: "Olá! Gostaria de uma referência de valor para o lifting facial. O que está incluído?" }),
+    /Incluir o pescoço pode mudar o valor\. Se quiser, posso te explicar/);
 });
 
 test("after the otoplasty explanation, quote the same approved range without offering the explanation again", () => {

@@ -106,58 +106,19 @@ test("a patient choice is recorded for human confirmation without reserving the 
   assert.equal(alerts.length, 1);
 });
 
-test("an agreement already closed by the human team is recorded without another patient message", async () => {
-  const patientMessages = [];
-  const cancellations = [];
-  const reservations = [];
-  const result = await completeSelectedAppointment(
-    {
-      ...INPUT,
-      selection: {
-        ...INPUT.selection,
-        source:
-          "WhatsApp — confirmação após acordo com a equipe humana",
-        silentConfirmation: true,
-      },
-    },
-    {
-      getHumanResumeControlImpl: async () => ({
-        status: "human_active",
-        generation: "human-agreement",
-      }),
-      deliverSheetsActionImpl: async (action, payload) => {
-        reservations.push({ action, payload });
-        return {
-          ok: true,
-          responseData: {
-            ok: true,
-            reserved: true,
-          },
-        };
-      },
-      cancelPendingHumanResumeImpl: async (phone) => {
-        cancellations.push(phone);
-        return { status: "completed" };
-      },
-      sendControlledPatientReplyImpl: async (message) => {
-        patientMessages.push(message);
-        return { status: "completed" };
-      },
-    },
-  );
-
-  assert.deepEqual(result, {
-    status: "recorded_silently",
-    reserved: true,
-    confirmationSent: false,
-    errorCode: "none",
+test("a patient agreement cannot bypass registration even when marked silent", async () => {
+  const actions = [];
+  const result = await completeSelectedAppointment({
+    ...INPUT, selection: { ...INPUT.selection, silentConfirmation: true },
+  }, {
+    deliverSheetsActionImpl: async action => { actions.push(action); return { ok: true }; },
+    sendAppointmentEmailImpl: async () => {},
+    completeReviewAlertImpl: async () => {},
+    beginRegistrationImpl: async () => assert.fail("no request after an apparent human agreement"),
   });
-  assert.deepEqual(cancellations, [INPUT.patientPhone]);
-  assert.equal(
-    reservations[0].payload.appointment.opportunityId,
-    INPUT.opportunityId,
-  );
-  assert.equal(patientMessages.length, 0);
+  assert.equal(result.reserved, false);
+  assert.equal(result.confirmationSent, false);
+  assert.deepEqual(actions, ["record_pending_appointment_selection"]);
 });
 
 test("a failed pending record still creates a human review alert", async () => {
@@ -184,7 +145,7 @@ test("a failed pending record still creates a human review alert", async () => {
   assert.equal(alerts.length, 1);
   assert.match(
     alerts[0].messageText,
-    /Após conferir e registrar o horário, envie:/,
+    /nome completo e o CPF/,
   );
   assert.match(
     alerts[0].messageText,

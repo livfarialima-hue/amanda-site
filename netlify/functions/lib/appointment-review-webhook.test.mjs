@@ -23,7 +23,8 @@ function requestFor(payload, extraHeaders = {}) {
   });
 }
 
-test("explicit availability request immediately prepares two real slots for review", async () => {
+test("explicit availability request immediately prepares two real slots for review", async t => {
+  t.mock.method(Date, "now", () => Date.parse("2026-07-20T12:00:00Z"));
   const environmentKeys = [
     "YCLOUD_WEBHOOK_SECRET",
     "YCLOUD_API_KEY",
@@ -81,9 +82,9 @@ test("explicit availability request immediately prepares two real slots for revi
           JSON.stringify({
             ok: true,
             slots: [
-              { day: "Segunda-feira", date: "27/07/2026", time: "08:00" },
-              { day: "Segunda-feira", date: "27/07/2026", time: "10:00" },
-              { day: "Quarta-feira", date: "29/07/2026", time: "13:00" },
+              { professional: "Dra. Amanda", room: "Sala 1", day: "Segunda-feira", date: "27/07/2026", time: "09:00" },
+              { professional: "Dra. Amanda", room: "Sala 1", day: "Segunda-feira", date: "27/07/2026", time: "10:00" },
+              { professional: "Dra. Amanda", room: "Sala 1", day: "Quarta-feira", date: "29/07/2026", time: "13:00" },
             ],
           }),
           { status: 200 },
@@ -145,7 +146,7 @@ test("explicit availability request immediately prepares two real slots for revi
     const serializedReview = JSON.stringify(reviewBody);
     assert.equal(reviewBody.to, "+5511967743374");
     assert.match(serializedReview, /duas opções reais na agenda/i);
-    assert.match(serializedReview, /08:00/);
+    assert.match(serializedReview, /09:00/);
     assert.match(serializedReview, /10:00/);
     assert.doesNotMatch(serializedReview, /13:00/);
   } finally {

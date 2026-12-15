@@ -124,7 +124,7 @@
         <div class="intro">
           <div class="eyebrow">Cirurgiã plástica <i></i> São Paulo</div>
           <h1>Dra. Amanda <em>Schroeder</em></h1>
-          <p>A própria Amanda acompanha você da primeira consulta aos retornos depois da cirurgia.</p>
+          <p>Na consulta, a Dra. Amanda ouve o que você gostaria de mudar e o que faz questão de preservar. Se decidirem pela cirurgia, ela opera e acompanha você nos retornos.</p>
           <p>
             Com formação em Cirurgia Geral e Cirurgia Plástica pela Unicamp, atua em cirurgias da face,
             das mamas e do contorno corporal, com especial dedicação à cirurgia facial.
@@ -366,7 +366,7 @@
         </figure>
         <div>
           <div class="eyebrow">Na consulta</div>
-          <h2>O que você quer <em>preservar?</em></h2>
+          <h2>O que a Amanda procura <em>entender?</em></h2>
           <p>
             Duas pessoas podem chegar com a mesma queixa e querer coisas diferentes. A Amanda ouve o que
             você espera, faz o exame e explica as possibilidades e os limites de cada opção.

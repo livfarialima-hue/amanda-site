@@ -4,17 +4,17 @@
     "writerStage": "shadow",
     "claimVerifier": "shadow"
   },
-  "bundleVersion": "2026-12-07.1",
-  "promptVersion": "bruna-concierge-2026-12-07.1",
+  "bundleVersion": "2026-12-14.lote17",
+  "promptVersion": "bruna-concierge-2026-12-14.lote17",
   "schemaVersion": "lead-opportunity-v1",
-  "knowledgeSnapshot": "kb-2026-12-07.1",
+  "knowledgeSnapshot": "kb-2026-12-14.lote17",
   "identityRole": "assistente_virtual_da_clinica_liv",
   "regressionBaselinePath": "netlify/functions/lib/bruna-policy/regression-baseline.json",
   "regressionBaselineVersion": "2026-12-10.1",
-  "runtimeModel": "gpt-6.1-sol",
+  "runtimeModel": "gpt-6.2-sol",
   "runtimeReasoningEffort": "medium",
-  "classifierModel": "gpt-6.1-sol",
-  "classifierReasoningEffort": "medium",
+  "classifierModel": "gpt-6.1-terra",
+  "classifierReasoningEffort": "low",
   "googleAdsWorkbookCount": 1,
   "googleAdsLeadTab": "Google Ads - Conversões",
   "nonAdsLeadTab": "Leads Dr. Daniel",
@@ -45,21 +45,23 @@
     "driveProjectionSha256": "d775394a35325bc7c4e745bdf47be4bf7dd81a7c6c6b1212b889e817fb119622",
     "driveProjectionVerifiedAt": "2026-12-14T22:59:20.126Z",
     "restrictedEvidence": "Archived in the authenticated private workspace; internal folder/document identifiers omitted from public metadata.",
-    "status": "written_verified",
-    "note": "Same existing manual projection verified byte for byte."
+    "status": "pending_local",
+    "note": "Versão local em avaliação. O hash e a data referem-se ao último manual verificado no Drive. A projeção desta revisão aguarda a publicação autorizada."
   },
   "reliabilityContract": "durable-storage-conditional-writes",
   "siteContinuityContract": "website-conversation-continuity",
   "replyContinuityContract": "reply-continuity",
   "followupCopyContract": "followup-message-copy",
   "pendingRelease": {
-    "changeId": "SITES-LIV-AMANDA-1412",
-    "status": "published_verified",
+    "changeId": "BRUNA-AMANDA-17-1412",
+    "status": "tested_local",
     "liveModelCheckRequired": true,
     "audioTranscriptionCheckRequired": true,
     "fullHistoryCheckRequired": true,
     "liveModelScenarioCount": 32,
-    "bundleVersion": "2026-12-07.1",
-    "sourceCommit": "8c302dac4b0a996ccbcbd61f97056ffa6ed04fbf"
-  }
+    "bundleVersion": "2026-12-14.lote17"
+  },
+  "writerModel": "gpt-6.1-terra",
+  "writerReasoningEffort": "low",
+  "cacheMode": "instructions"
 }

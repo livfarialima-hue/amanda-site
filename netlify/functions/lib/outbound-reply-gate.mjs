@@ -20,7 +20,10 @@ import { sendYCloudPatientText } from "./ycloud-patient-message.mjs";
 import { recordDurableConversationTurn, prepareConversationLedgerReceipt,
   markConversationLedgerAccepted, completeConversationLedgerReceipt } from "./conversation-ledger.mjs";
 import { hasInternalReferenceExposure } from "./internal-reference-guard.mjs";
-import { hasClearFacialInterest, mentionsFacialFocus, PRICE_SUBJECT_QUESTION, withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
+import {
+  hasClearFacialInterest, mentionsFacialFocus, priceSubjectQuestion, withoutNegatedSchedulingMentions,
+  hasDeclinedPrice, consultationQuestionTopics,
+} from "./patient-turn-context.mjs";
 import { hasAssertedProtectedClaim } from "./protected-facts.mjs";
 import { APPROVED_SURGICAL_RANGE_PATTERNS, containsApprovedSurgicalRange, containsPreviouslySharedLipoPapadaRange, containsPreviouslySharedBlefaroplastiaRange, hasBlefaroplastiaRangeScope, hasIsolatedLipoPapadaScope, hasOnlyApprovedSurgicalAmounts, hasApprovedGlobalSurgicalPriceDisclosure } from "./surgical-price-policy.mjs";
 import {
@@ -584,6 +587,19 @@ export function validateOutboundReply({
 
   const reply = limited(rawReply, MAX_REPLY_LENGTH);
   if (!reply) return { allowed: false, reason: "empty_reply" };
+  if (hasDeclinedPrice(currentText)) {
+    const topics = consultationQuestionTopics(currentText);
+    const amounts = reply.match(patterns.moneyAmount) || [];
+    const outsideRequest = amounts.some(amount => {
+      const compact = amount.replace(patterns.amountSeparator, "").toLowerCase();
+      const fee = patterns.amandaFee.test(compact) || patterns.danielFee.test(compact);
+      return !topics.includes(fee ? "price_consultation" : "price_surgery");
+    });
+    const residual = reply.replace(patterns.moneyAmount, " ");
+    if (outsideRequest || /\b(?:mil|reais)\b|\b(?:custa|fica|sai|valor|pre[cç]o|cirurgia|consulta)\b[^\d.!?\n]{0,30}\d{3,}/i.test(residual)) {
+      return { allowed:false, reason:"price_declined" };
+    }
+  }
 
   if (mentionsFacialFocus(reply) &&
       !hasClearFacialInterest(currentText, recentConversation, conversationAction?.replyContract?.marketingPrefill)) {
@@ -622,7 +638,7 @@ export function validateOutboundReply({
 
   if (action === CONVERSATION_ACTIONS.RESPOND &&
       conversationAction.replyContract?.sourceReason === "price_subject_clarification" &&
-      reply !== PRICE_SUBJECT_QUESTION) {
+      reply !== priceSubjectQuestion(currentText)) {
     return { allowed: false, reason: "unresolved_price_subject" };
   }
 

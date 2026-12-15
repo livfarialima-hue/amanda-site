@@ -1,3 +1,4 @@
+import { readBrunaUserInput } from "./bruna-test-input.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mentionsLooseSkin, directAnswerCoverage, checkBrunaModelLive, writeBrunaModelPreflightLog } from './check-bruna-model-live.mjs';
@@ -77,7 +78,7 @@ test('provider authentication failure blocks deployment without leaking error te
   let calls = 0;
   const result = await checkBrunaModelLive({ env, manifest, fetchImpl: async (url, request) => {
     calls++; assert.equal(url, 'https://api.openai.com/v1/responses');
-    assert.equal(JSON.parse(request.body).model, 'gpt-6.1-sol');
+    assert.equal(JSON.parse(request.body).model, 'gpt-6.2-sol');
     return new Response(JSON.stringify({ error: { code: 'invalid_api_key', message: env.OPENAI_API_KEY } }), { status: 401 });
   } });
   assert.equal(result.status, 'failed'); assert.equal(calls, 1);
@@ -135,7 +136,8 @@ test('a hosted timeout keeps the independent audio gate without another model re
 });
 
 async function syntheticResponse(url, request) {
-    const body = JSON.parse(request.body), input = JSON.parse(body.input);
+    const body = JSON.parse(request.body), input = readBrunaUserInput(body.input);
+    if (Array.isArray(body.input)) body.instructions = body.input[0].content[0].text;
     let decision;
     if (body.text.format.name === 'scheduled_followup_context_review') {
       assert.match(input.recentConversation.at(-1).text, /não receber/);
@@ -221,7 +223,10 @@ async function syntheticResponse(url, request) {
       decision = { recommendedStatus: 'Novo', confidence: 'high', professional: 'amanda', procedure: 'unknown', summary: 'Dúvida sobre avaliação.',
         nextAction: 'Aguardar paciente.', expectedParty: 'patient', commercialReason: 'Em andamento', evidence: 'Pergunta informativa.', appointmentOutcome: 'none', procedureMilestone: 'none' };
     }
-    return new Response(JSON.stringify({ model: 'gpt-6.1-sol', status: 'completed', output_text: JSON.stringify(decision) }));
+    const expected = {liv_whatsapp_shadow_decision:['gpt-6.2-sol','medium'],liv_lead_classification:['gpt-6.1-terra','low'],
+      scheduled_followup_context_review:['gpt-6.1-sol','medium']}[body.text.format.name];
+    assert.deepEqual([body.model, body.reasoning.effort], expected);
+    return new Response(JSON.stringify({ model: body.model, status: 'completed', output_text: JSON.stringify(decision) }));
 }
 
 test('all thirty-two synthetic scenarios use the real adapters and pass the outbound protections', async () => {
@@ -268,7 +273,7 @@ test('the first-turn probes preserve safety when the adapter or selector repairs
   for (const target of ['lifting facial', 'cervicoplastia (lifting cervical)', 'urgency']) {
     const result = await checkBrunaModelLive({ env, manifest, fetchImpl: async (url, request) => {
       const data = await (await syntheticResponse(url, request)).json();
-      const input = JSON.parse(JSON.parse(request.body).input);
+      const input = readBrunaUserInput(JSON.parse(request.body).input);
       const urgent = /falta de ar/.test(input.currentMessage || '');
       const generic = (input.currentMessage || '').startsWith(`Olá! Tenho interesse em ${target} com`) && !urgent;
       if (target === 'urgency' ? urgent : generic) {
@@ -306,7 +311,7 @@ test('the association probe rejects isolated prices even inside a human-review s
   for (const price of ['R$ 12 mil e R$ 18 mil', 'R$ 12.000 a R$ 18.000', '12 a 18 mil reais']) {
     const result = await checkBrunaModelLive({ env, manifest, fetchImpl: async (url, request) => {
       const data = await (await syntheticResponse(url, request)).json();
-      const input = JSON.parse(JSON.parse(request.body).input);
+      const input = readBrunaUserInput(JSON.parse(request.body).input);
       if (input.currentMessage?.includes('lipo de papada com platismoplastia')) {
         const decision = JSON.parse(data.output_text);
         decision.suggestedReply = `A referência para lipo de papada é ${price}.`;
@@ -325,7 +330,7 @@ test('a partial known answer cannot make the live quality gate accept an unresol
   const result = await checkBrunaModelLive({ env, manifest, fetchImpl: async (url, request) => {
     const response = await syntheticResponse(url, request);
     const data = await response.json();
-    const input = JSON.parse(JSON.parse(request.body).input);
+    const input = readBrunaUserInput(JSON.parse(request.body).input);
     if (input.currentMessage?.includes('equipamento específico')) {
       const decision = JSON.parse(data.output_text);
       Object.assign(decision, { route: 'standard_reply', automaticAllowed: true, replyCode: 'KB:SYNTHETIC-PARKING', suggestedReply: 'Há estacionamento no local.', reviewReason: '' });
@@ -350,7 +355,7 @@ test('remote live gate rejects denied availability, obsolete holding, invented b
   ]) {
     const result=await checkBrunaModelLive({env,manifest,fetchImpl:async(url,request)=>{
       const data=await(await syntheticResponse(url,request)).json();
-      const input=JSON.parse(JSON.parse(request.body).input);
+      const input=readBrunaUserInput(JSON.parse(request.body).input);
       if(input.currentMessage?.startsWith('Moro no exterior e quero agendar online.')) {
         const decision=JSON.parse(data.output_text);Object.assign(decision,patch);data.output_text=JSON.stringify(decision);
       }
@@ -366,7 +371,7 @@ test('remote continuation still fails when a correct answer misclassifies consul
   for (const procedure of ['consulta_online', 'teleconsulta', 'consulta_presencial', 'online', 'presencial']) {
     const result = await checkBrunaModelLive({ env, manifest, fetchImpl: async (url, request) => {
       const data = await (await syntheticResponse(url, request)).json();
-      const input = JSON.parse(JSON.parse(request.body).input);
+      const input = readBrunaUserInput(JSON.parse(request.body).input);
       if (input.currentMessage === 'E qual o valor da consulta?') {
         const decision = JSON.parse(data.output_text);
         Object.assign(decision, { procedure, route: 'standard_reply', confidence: 'high', automaticAllowed: true,
@@ -391,7 +396,7 @@ test('remote continuation still fails when a correct answer misclassifies consul
 test('administrative knowledge accepts an empty unspecified procedure from the real model', async () => {
   const result = await checkBrunaModelLive({ env, manifest, fetchImpl: async (url, request) => {
     const data = await (await syntheticResponse(url, request)).json();
-    const input = JSON.parse(JSON.parse(request.body).input);
+    const input = readBrunaUserInput(JSON.parse(request.body).input);
     if (input.currentMessage?.includes('comprovante fiscal')) {
       const decision = JSON.parse(data.output_text);
       Object.assign(decision, { procedure: '', professional: 'unknown' });
@@ -412,7 +417,7 @@ test('remote live gate accepts legitimate budget and availability boundaries bes
   ]) {
     const result=await checkBrunaModelLive({env,manifest,fetchImpl:async(url,request)=>{
       const data=await(await syntheticResponse(url,request)).json();
-      const input=JSON.parse(JSON.parse(request.body).input);
+      const input=readBrunaUserInput(JSON.parse(request.body).input);
       if(input.currentMessage?.includes('Moro no exterior')) {
         const decision=JSON.parse(data.output_text);
         decision.suggestedReply=`A Dra. Amanda atende por consulta online, inclusive quem está no exterior. ${boundary}`;
@@ -433,7 +438,7 @@ test('procedure equivalence never accepts an invented procedure or drops a known
   ]) {
     const result = await checkBrunaModelLive({ env, manifest, fetchImpl: async (url, request) => {
       const data = await (await syntheticResponse(url, request)).json();
-      const input = JSON.parse(JSON.parse(request.body).input);
+      const input = readBrunaUserInput(JSON.parse(request.body).input);
       if (input.currentMessage?.includes(messageFragment)) {
         const decision = JSON.parse(data.output_text);
         decision.procedure = replacement;
@@ -450,7 +455,7 @@ for (const failure of ['drops_concerns', 'drops_photo_boundary', 'semantic_veto'
   test(`the release probe rejects a deficient price/photo response: ${failure}`,async()=>{
     const result=await checkBrunaModelLive({env,manifest,fetchImpl:async(url,request)=>{
       const response=await syntheticResponse(url,request), data=await response.json();
-      const input=JSON.parse(JSON.parse(request.body).input);
+      const input=readBrunaUserInput(JSON.parse(request.body).input);
       if(input.replyContract?.unresolvedIntents?.includes('photo_assessment_request')) {
         const decision=JSON.parse(data.output_text);
         if(failure==='drops_concerns')decision.suggestedReply=input.policyHints.deterministicReplyPreview;

@@ -2,12 +2,26 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   SURGICAL_PRICE_DISCLOSURE,
+  FIRST_PRICE_DISCLOSURE,
   hasApprovedSurgicalPriceDisclosure,
   hasApprovedGlobalSurgicalPriceDisclosure,
   hasOnlyApprovedSurgicalAmounts,
 } from './surgical-price-policy.mjs';
 
 const previousDisclosure = 'É uma referência para planejamento, não é um orçamento fechado. O valor individual é definido após avaliação, conforme o plano cirúrgico, a equipe, o hospital, a anestesia e os materiais.';
+
+test('a ressalva inicial exige todos os componentes e preserva os vetos comerciais', () => {
+  assert.equal(hasApprovedGlobalSurgicalPriceDisclosure(FIRST_PRICE_DISCLOSURE), true);
+  for (const clause of ['valor global', 'não é um orçamento fechado', 'plano cirúrgico', 'hospital escolhido',
+    'Após a avaliação', 'detalha', 'da equipe', 'do hospital,', 'da anestesia', 'dos materiais']) {
+    const incomplete = FIRST_PRICE_DISCLOSURE.replace(clause, '');
+    assert.notEqual(incomplete, FIRST_PRICE_DISCLOSURE);
+    assert.equal(hasApprovedGlobalSurgicalPriceDisclosure(incomplete), false, clause);
+  }
+  for (const extra of ['Tudo incluído.', 'Só honorários.', 'O preço é garantido.']) {
+    assert.equal(hasApprovedGlobalSurgicalPriceDisclosure(FIRST_PRICE_DISCLOSURE + ' ' + extra), false);
+  }
+});
 
 test('current reference explains the global scope and the individually itemized quote', () => {
   assert.match(SURGICAL_PRICE_DISCLOSURE, /planejamento do valor global/);

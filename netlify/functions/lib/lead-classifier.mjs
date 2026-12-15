@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { sendBrunaResponse } from "./bruna-response-transport.mjs";
 import { normalizeMarketingPrefillTemplateId } from "./marketing-prefill.mjs";
 import { isAutomatedBusinessReply, isPersonalAppearanceConcern, isConsultationCostInquiry } from "./patient-turn-context.mjs";
 import { asksPaymentComparison } from "./consultation-payment.mjs";
@@ -6,7 +7,7 @@ import { isAppointmentOfferAcceptance } from "./appointment-suggestions.mjs";
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 import {
-  BRUNA_MODEL, BRUNA_REASONING_EFFORT, BRUNA_MAX_OUTPUT_TOKENS,
+  BRUNA_CLASSIFIER_MODEL, BRUNA_CLASSIFIER_EFFORT, BRUNA_MAX_OUTPUT_TOKENS,
   BRUNA_TEXT_VERBOSITY, BRUNA_CLASSIFICATION_TIMEOUT_MS,
 } from "./bruna-model-config.mjs";
 const MAX_MESSAGES = 24;
@@ -638,7 +639,7 @@ export async function runLeadClassifier(
     classificationGuidance,
     messages,
   },
-  { env = process.env, fetchImpl = fetch } = {},
+  { env = process.env, fetchImpl = sendBrunaResponse } = {},
 ) {
   const apiKey = env.OPENAI_API_KEY;
 
@@ -648,9 +649,9 @@ export async function runLeadClassifier(
     });
   }
 
-  const model = BRUNA_MODEL;
+  const model = BRUNA_CLASSIFIER_MODEL;
   const sanitizedMessages = sanitizeMessages(messages);
-  const reasoningEffort = BRUNA_REASONING_EFFORT;
+  const reasoningEffort = BRUNA_CLASSIFIER_EFFORT;
   const controller = new AbortController();
   const timeout = setTimeout(
     () => controller.abort(),

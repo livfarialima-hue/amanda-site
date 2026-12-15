@@ -3,6 +3,30 @@ import { withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
 export const BRUNA_CONVERSION_EXPERIENCE_VERSION =
   "bruna-conversion-v1";
 
+// Internal guidance only. Never produce a patient message, change the
+// routing decision, open a task, or authorize a new contact here.
+export function amandaReviewGuidance({ professional, reason, relationship, urgent, text }) {
+  const state = relationship?.state || relationship?.relationshipState ||
+    (relationship?.found === false && relationship.lookupStatus === "completed" ? "unknown" : "");
+  if (professional !== "amanda" || urgent || relationship?.hasPendingHumanTask ||
+      relationship?.neverBotReply || relationship?.neverFollowUp || relationship?.knownPatient ||
+      !["unknown","new_lead","engaged_lead"].includes(state) ||
+      !["ai_safety_triage","deterministic_context_mismatch","short_direct_initial_inquiry"].includes(reason)) return "";
+  const message = String(text || "").normalize("NFD").replace(/\p{M}/gu,"")
+    .trim().toLowerCase().replace(/[.!]+$/,"");
+  if (/^(?:achei caro|ficou caro|esta fora do meu orcamento)$/.test(message))
+    return "Conferir qual valor foi citado. Se houver dúvida, separar consulta e cirurgia. Explicar apenas inclusões confirmadas, sem oferecer desconto ou insistir em agenda.";
+  if (/^(?:estou|so estou) (?:pesquisando|comparando) (?:com )?outros cirurgioes$/.test(message))
+    return "Respeitar a comparação. Se houver interesse, explicar como a Dra. Amanda avalia objetivos e limites e como o acompanhamento é planejado. Evitar comparações de qualidade.";
+  if (/^ja (?:fiz uma avaliacao com outro medico|passei em outra avaliacao)$/.test(message))
+    return "Respeitar a outra avaliação. Se a pessoa quiser uma segunda opinião, perguntar o que deseja esclarecer sem julgar a conduta anterior.";
+  if (message === "tenho medo de ficar artificial")
+    return "Acolher o receio e explicar que a Dra. Amanda discute o que a pessoa gostaria de preservar e os limites do planejamento, sem garantir resultado.";
+  if (/^(?:vou conversar com (?:meu marido|minha esposa|minha familia)|preciso pensar melhor|vou pensar com calma)$/.test(message))
+    return "Respeitar o tempo da pessoa. Não propor horários nem programar novo contato por conta própria.";
+  return "";
+}
+
 export function hasKnownPriorClinicInteraction({ recentConversation = [], delivery = {} } = {}) {
   const history = Array.isArray(recentConversation) ? recentConversation : [];
   if (history.some(turn => turn?.role === "assistant" ||

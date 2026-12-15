@@ -2,7 +2,8 @@
 const STAGES = new Set(["initial", "revision", "writer"]);
 const OUTCOMES = new Set(["completed", "incomplete_response", "invalid_response", "http_error", "timeout", "request_failed"]);
 const COUNTERS = ["input_tokens", "output_tokens", "total_tokens"];
-const DETAILS = [["input_tokens_details", "cached_tokens"], ["output_tokens_details", "reasoning_tokens"]];
+const DETAILS = [["input_tokens_details", "cached_tokens"], ["input_tokens_details", "cache_write_tokens"],
+  ["output_tokens_details", "reasoning_tokens"]];
 
 function count(value) {
   return Number.isSafeInteger(value) && value >= 0;
@@ -13,7 +14,7 @@ export function normalizeAIUsage(value) {
   const usage = {};
   for (const key of COUNTERS) if (count(value[key])) usage[key] = value[key];
   for (const [group, key] of DETAILS) {
-    if (count(value[group]?.[key])) usage[group] = { [key]: value[group][key] };
+    if (count(value[group]?.[key])) (usage[group] ??= {})[key] = value[group][key];
   }
   return Object.keys(usage).length ? usage : null;
 }
@@ -42,7 +43,7 @@ function sumKnown(attempts) {
   }
   for (const [group, key] of DETAILS) {
     const total = sum(attempts.map(attempt => attempt.usage?.[group]?.[key]).filter(count));
-    if (total !== null) combined[group] = { [key]: total };
+    if (total !== null) (combined[group] ??= {})[key] = total;
   }
   return Object.keys(combined).length ? combined : null;
 }

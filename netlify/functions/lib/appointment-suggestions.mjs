@@ -1,3 +1,5 @@
+import { faceTimesRequest } from "./marketing-prefill.mjs";
+import { asksForAppointmentAlternatives } from "./appointment-confirmation.mjs";
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { usableProfileFirstName } from "./profile-name.mjs";
 import { assessBrunaReplyExperience, classifyBrunaCta, BRUNA_CTA_TYPES } from "./bruna-conversion-experience.mjs";
@@ -91,7 +93,10 @@ function periodForMinutes(minutes) {
 }
 
 export function extractAppointmentPreferences(value) {
-  const text = normalize(value).replace(/\bsegunda\s+opiniao\b/g, " ");
+  // Greetings and the infinitive "ter" are not appointment preferences.
+  const text = normalize(value)
+    .replace(/\b(?:segunda\s+opiniao|boa\s+(?:tarde|noite))\b/g, " ")
+    .replace(/\bter (?=(?:uma?|outra|mais|alguma?|como|horarios?|vagas?|consulta|certeza|disponibilidade|opcoes|retorno|ideia|acesso|tempo|que)\b)/g, " ");
   const days = WEEKDAYS.filter((weekday) =>
     weekday.names.some((name) => includesWord(text, name)),
   ).map((weekday) => weekday.value);
@@ -239,14 +244,18 @@ export function isAppointmentOfferAcceptance(
 ) {
   const current = String(value || "").trim();
 
-  if (!APPOINTMENT_ACCEPTANCE_PATTERN.test(current)) return false;
+  // These short replies accept a single invitation to check availability.
+  // They never select a slot or confirm a booking.
+  const acceptsCheck = /^(?:pode (?:ver|verificar|conferir|olhar)(?: (?:os )?horarios?)?|me (?:manda|mande|envie) (?:os )?horarios)(?:,? por favor)?[.!]*$/.test(normalize(current));
+  if (!APPOINTMENT_ACCEPTANCE_PATTERN.test(current) && !acceptsCheck) return false;
   const history = Array.isArray(recentConversation) ? recentConversation : [];
   const lastClinic = history.findLastIndex(turn => turn?.role === "assistant" ||
     ["bruna", "equipe_humana"].includes(turn?.source));
   if (lastClinic < 0) return false;
+  if (acceptsCheck && history.length !== lastClinic + 1) return false;
   // A later informational offer or refusal invalidates an older scheduling offer.
   if (history.slice(lastClinic + 1).some(turn =>
-    /\b(?:nao quero|nao vou|prefiro nao|vou pensar|so estou pesquisando)\b/.test(normalize(turn?.text)))) return false;
+    /\b(?:nao quero|nao vou|prefiro nao|vou pensar|so estou pesquisando|agora nao|ficou caro|fora do meu orcamento|vou esperar|deixa pra depois|desisti)\b/.test(normalize(turn?.text)))) return false;
   const lastOffer = String(history[lastClinic]?.text || "");
   // A short yes cannot select among different offers or answer two questions.
   // Keep CTA detection conservative for the outbound gate, and use that same
@@ -309,18 +318,33 @@ export function selectAppointmentSlots(slots, preferenceText = "") {
 
 // Select only supplied availability. Never infer a closing time or book a slot.
 function compatibleAmandaSlots(slots, preferenceText) {
-  const text = normalize(preferenceText);
+  if (asksForAppointmentAlternatives(preferenceText)) return [];
+  let text = normalize(preferenceText);
+  // Only discard a negated weekday when a different one is explicit.
+  const veto = text.match(/^(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?: feira)? nao\b(.*)$/);
+  if (veto) {
+    const excluded = extractAppointmentPreferences(veto[1]).days[0];
+    const alternative = extractAppointmentPreferences(veto[2]).days;
+    if (alternative.length !== 1 || alternative.includes(excluded)) return [];
+    text = veto[2].trim();
+  } else if (/\b(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?: feira)? nao\b/.test(text)) return [];
+  if (/\b(?:almoco|meio dia|depois do trabalho|antes do trabalho|apos o expediente)\b/.test(text)) return [];
+  // A prior objection or an unsupported time constraint needs a human check.
+  if (/\b(?:vou pensar|vou esperar|desisti|deixa pra depois|prefiro nao|so (?:estou )?pesquisando|ficou caro|fora do meu orcamento|nao tenho interesse|nao me (?:ligue|chame|mande)|sem interesse|nao agora|nao agendar|mais pra frente|outro dia|remarcar)\b/.test(text)) return [];
+  if (/\b(?:menos|exceto|entre(?: as)? (?=\d)|das? \d{1,2}(?:h\d{0,2})? as|hoje|proxim[oa]|nesta|nesse|esta semana|so (?:as )?\d{1,2}(?![\dh:])\b)\b/.test(text)) return [];
   const late = /\b(?:ultimo horario|horario mais tarde|(?:fim|final) (?:do dia|da tarde))\b/.test(text);
   const pref = extractAppointmentPreferences(text.replace(/\bboa (?:tarde|noite)\b/g, ""));
   const after = text.match(/\b(depois das|apos as|a partir das) (\d{1,2})(?:h|:)(\d{2})?\b/);
   if (/\b(?:nao (?:posso|consigo|quero|prefiro)|menos (?:na|de)|exceto|somente em|so em|antes das|ate (?:as )?\d|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/.test(text)) return [];
   if (/\b(?:nao (?:quero|preciso|vou|posso|consigo|gostaria)|agora nao|outro mes|daqui a|cancelar|desmarcar|reagendar)\b/.test(text)) return [];
+  if (/\b(?:depois das|apos as|a partir das) \d{1,2}:(?!\d{2}\b)/.test(text)) return [];
   const limit = after && Number(after[2]) * 60 + Number(after[3] || 0);
   if (after && (Number(after[2]) > 23 || Number(after[3] || 0) > 59 || pref.hours.length !== 1)) return [];
   // A date or a compound restriction needs human interpretation.
   if (/\b(?:dia \d{1,2}|[0-3]?\d\/\d{1,2}|amanha|semana que vem|proxima semana|depois de|exceto|menos|nao quero|nao da)\b/.test(text) ||
       (!after && /\b(?:depois das|apos as|a partir das|ate as)\b/.test(text))) return [];
   const seen = new Set();
+  const now = Date.now();
   const matches = (Array.isArray(slots) ? slots : []).filter(slot => {
     if (!slot?.date || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(slot.time) ||
         (slot.room && slot.room !== "Sala 1") ||
@@ -331,6 +355,13 @@ function compatibleAmandaSlots(slots, preferenceText) {
     const parsed = new Date(iso);
     if (!Number.isFinite(+parsed) || parsed.toISOString().slice(0,10) !== iso ||
         slotWeekday(slot) !== parsed.getUTCDay()) return false;
+    // The source uses São Paulo wall time. Recheck even on a cached response.
+    const start = Date.parse(iso + "T" + slot.time + ":00-03:00");
+    const weekday = parsed.getUTCDay();
+    const window = weekday === 1 ? [9,19] : [3,4].includes(weekday) ? [13,18] :
+      weekday === 6 && slot.saturdayAuthorized === true ? [10,12] : null;
+    if (!window || !Number.isFinite(start) || start <= now || slotMinutes(slot) < window[0]*60 ||
+        slotMinutes(slot) + (slot.durationMinutes ?? 60) > window[1]*60) return false;
     const key = slot.date + " " + slot.time;
     if (seen.has(key)) return false;
     seen.add(key);
@@ -353,14 +384,36 @@ function compatibleAmandaSlots(slots, preferenceText) {
   return [...byDay.values()].slice(0, 2);
 }
 
-export function buildLiveConsultationOffer(slots, preferenceText = "") {
-  const unique = new Map();
-  for (const slot of slots || []) {
-    if (!/\bamanda\b/i.test(slot?.professional) || slot.room !== "Sala 1" ||
-        !/^\d{2}\/\d{2}\/\d{4}$/.test(slot.date) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(slot.time)) continue;
-    unique.set(slot.date + " " + slot.time, slot);
+// A negative record wins over a stale copy, regardless of input order.
+// Patient offers and team drafts require the same scheduling evidence.
+function eligibleAmandaSlots(slots, {consultationType} = {}) {
+  const duration = normalize(consultationType) === "retorno" ? 60 : 90;
+  const rejected = new Set();
+  const eligible = [];
+  const key = slot => slot.date + " " + slot.time;
+  for (const slot of Array.isArray(slots) ? slots : []) {
+    if (!slot?.date || !slot.time) continue;
+    if (slot.room && slot.room !== "Sala 1") continue;
+    if (slot.professional && !/\bamanda\b/i.test(slot.professional)) continue;
+    // Central v193 checks the room for a 60 min interval in v1 and omits the
+    // field. Only use that contract for the original first-consultation offer.
+    // An explicit duration must meet the requested interval. Never use a
+    // v1 record as evidence for a return visit or automatic reservation.
+    const legacyFirstVisit = !Object.hasOwn(slot, 'durationMinutes') && !consultationType;
+    if ((!legacyFirstVisit && slot.durationMinutes !== duration) ||
+        (slot.available != null && slot.available !== true) ||
+        (slot.blocked != null && slot.blocked !== false)) {
+      rejected.add(key(slot));
+      continue;
+    }
+    if (!slot.professional || !slot.room) continue;
+    eligible.push(slot);
   }
-  const options = compatibleAmandaSlots([...unique.values()], preferenceText)
+  return eligible.filter(slot => !rejected.has(key(slot)));
+}
+
+export function buildLiveConsultationOffer(slots, preferenceText = "") {
+  const options = compatibleAmandaSlots(eligibleAmandaSlots(slots), preferenceText)
     .map((slot, index) => (index + 1) + ". " + displaySlot(slot));
   if (!options.length) return "";
   const heading = options.length === 1 ? "Horário disponível" : "Horários";
@@ -387,16 +440,92 @@ function displayPreference(value) {
   return parts.length ? `Preferência: ${parts.join(", ")}.` : "";
 }
 
+// A previous menu can only exclude candidates from a fresh availability
+// read. Never treat dates seen in a conversation as available slots.
+function reviewedAlternatives(request, history, slots) {
+  const match = normalize(request).match(/^(?:(?:tem|teria|ha|pode ser|prefiro|quero) )?(outro dia|outra data|outro horario|outros horarios|outras opcoes)(?: (de manha|pela manha|a tarde|de tarde))?[?!. ]*$/);
+  if (!match || !Array.isArray(history)) return null;
+  const turns = history.slice(-12);
+  if (["patient","user"].includes(turns.at(-1)?.role) &&
+      normalize(turns.at(-1).text) === normalize(request)) turns.pop();
+  const last = turns.at(-1);
+  if (last?.role !== "assistant" || last.messageType === "audio") return null;
+  const excludeDay = ["outro dia","outra data"].includes(match[1]);
+  const requestedPeriod = extractAppointmentPreferences(match[2]).periods[0];
+  const excluded = new Set();
+  const key = (date,time) => excludeDay ? date : date + " " + time;
+  for (const turn of turns) {
+    if (turn?.role !== "assistant") {
+      // Earlier restrictions must be checked by the team before broadening
+      // the search. Don't silently replace a stated day or time constraint.
+      if (turn?.messageType === "audio") return null;
+      const prior = normalize(faceTimesRequest(turn?.text)?.addition ?? turn?.text);
+      const onlyPeriod = /^(?:(?:eu )?prefiro |tem outro dia )?(?:de manha|pela manha|a tarde|de tarde)[.?! ]*$/.test(prior);
+      if (onlyPeriod && requestedPeriod && extractAppointmentPreferences(prior).periods[0] === requestedPeriod) continue;
+      if (hasAppointmentPreference(prior) ||
+          /\b(?:somente|apenas|exceto|nao posso|nao consigo|depois das|antes das|semana que vem|remarcar|retorno)\b/.test(prior)) return null;
+      continue;
+    }
+    const text = String(turn.text || "").trim();
+    const lines = text.split(/\r?\n/);
+    const title = lines.findIndex(line =>
+      /^(Horários|Horário disponível) para a consulta presencial com a Dra\. Amanda:$/.test(line));
+    if (title < 0) {
+      if (turn === last || /\b\d{2}\/\d{2}\/\d{4}\b/.test(text)) return null;
+      continue;
+    }
+    const count = lines[title].startsWith("Horários") ? 2 : 1;
+    if (lines.length !== title + count + 2 ||
+        lines.at(-1) !== (count === 2 ? "Qual fica melhor para você?" : "Esse horário funciona para você?") ||
+        lines.slice(0,title).some(line => /\d{2}\/\d{2}|desconsidere|cancelad|remarcar|indispon[ií]vel/i.test(line))) return null;
+    for (let i=1; i<=count; i++) {
+      const row = lines[title+i].match(/^([12])\. (?:([a-zçáãé-]+) )?\((\d\d\/\d\d\/\d{4})\) às ((?:[01]\d|2[0-3]):[0-5]\d)$/i);
+      if (!row || Number(row[1]) !== i) return null;
+      const [, , day, date, time] = row;
+      const iso = date.split("/").reverse().join("-");
+      const parsed = new Date(iso);
+      if (!Number.isFinite(+parsed) || parsed.toISOString().slice(0,10) !== iso ||
+          (day && !WEEKDAYS.find(w => w.value === parsed.getUTCDay()).names.includes(normalize(day)))) return null;
+      excluded.add(key(date,time));
+    }
+  }
+  return compatibleAmandaSlots(slots.filter(s => !excluded.has(key(s.date,s.time))), match[2] || "");
+}
+
 export function buildAppointmentSuggestion({
   patientName,
   professional,
   procedure,
   slots,
+  consultationType,
+  recentConversation = [],
   preferenceText = "",
 }) {
   const clinician = displayProfessional(professional);
+  if (professional === "amanda") {
+    const text = normalize(preferenceText);
+    if (/\b(?:nao (?:quero|tenho interesse|me (?:chame|ligue|mande)|agendar)|agora nao|prefiro nao|vou pensar|vou esperar|desisti|ficou caro|fora do meu orcamento|so (?:estou )?pesquisando|deixa pra depois|sem interesse)\b/.test(text))
+      return "REVISÃO INTERNA — Dra. Amanda. Há sinal de pausa ou objeção. Confira a conversa e a autorização antes de qualquer contato. Não oferecer horários.";
+    if (/\b(?:remarcar|reagendar|desmarcar|cancelar|trocar (?:o )?horario|nao consigo ir)\b/.test(text))
+      return "REVISÃO INTERNA — Dra. Amanda. Confira a reserva atual e o pedido de alteração com a equipe antes de sugerir outra data.";
+  }
+  const alternative = professional === "amanda" && asksForAppointmentAlternatives(preferenceText);
+  const eligible = professional === "amanda" ? eligibleAmandaSlots(slots, {consultationType}) : [];
+  if (alternative) {
+    const choices = !consultationType || normalize(consultationType) === "consulta nova"
+      ? reviewedAlternatives(preferenceText,recentConversation,eligible) : null;
+    if (!choices?.length) {
+      return ["REVISÃO INTERNA — Dra. Amanda. Pedido de alternativa.",
+        displayPreference(preferenceText),
+        "Conferir as opções anteriores e as restrições na conversa. Confirmar uma nova vaga na Sala 1 antes de sugerir um horário."].filter(Boolean).join("\n");
+    }
+    return ["AGENDAMENTO — Dra. Amanda",displayPreference(preferenceText),
+      "Conferir a preferência e a Sala 1 antes de responder.",
+      "Sugestão para copiar após conferir:",
+      buildLiveConsultationOffer(choices)].filter(Boolean).join("\n");
+  }
   const normalizedSlots = professional === "amanda"
-    ? compatibleAmandaSlots(slots, preferenceText)
+    ? compatibleAmandaSlots(eligible, preferenceText)
     : selectAppointmentSlots(slots, preferenceText);
   const procedureLabel = String(procedure || "").trim();
   const subject = procedureLabel
@@ -417,7 +546,7 @@ export function buildAppointmentSuggestion({
         "AGENDAMENTO — revisão necessária",
         `${patientFirstName || "Paciente"} pediu horários para ${subject} com ${clinician}.`,
         displayPreference(preferenceText),
-        slots?.length ? "Revisar a preferência antes de propor horários." : "Não há horários disponíveis cadastrados em Datas Consulta.",
+        slots?.length ? "Conferir duração, sala e preferência antes de propor horários." : "Não há horários disponíveis cadastrados em Datas Consulta.",
         "Sugestão para copiar ao paciente:",
         fallbackReply,
       ].filter(Boolean).join("\n"),

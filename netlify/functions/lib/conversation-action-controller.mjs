@@ -2,7 +2,11 @@ import { PAYMENT_REASON } from "./consultation-payment.mjs";
 import { liftingFacialInformationTopics } from "./lifting-information.mjs";
 import { isDirectSiteRequest } from "./site-content.mjs";
 import { buildReplyContinuityContext } from "./reply-continuity.mjs";
-import { latestConsultationModality, isClearInformationAcceptance, isPersonalAppearanceConcern, isPatientPhotoAssessmentRequest, isPriceAmountInquiry, isConsultationCostInquiry, isProcedureExplanationInquiry, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
+import {
+  latestConsultationModality, isClearInformationAcceptance, isPersonalAppearanceConcern, isPatientPhotoAssessmentRequest,
+  isPriceAmountInquiry, isConsultationCostInquiry, isProcedureExplanationInquiry, resolveOfferedInformationChoice,
+  withoutNegatedSchedulingMentions, asksCostToBook, declinesPriceWithoutNewRequest, hasDeclinedPrice,
+} from "./patient-turn-context.mjs";
 import {
   BRUNA_CONVERSION_EXPERIENCE_VERSION,
   BRUNA_CTA_TYPES,
@@ -51,6 +55,8 @@ const KNOWN_PROCEDURE_PATTERN =
   /\b(?:lifting|mini[-\s]?lifting|cervicoplastia|lipo(?:aspira[cç][ãa]o)?(?:\s+de\s+papada)?|papada|blefaroplastia|p[áa]lpebra|otoplastia|orelha|rinoplastia|mamoplastia|mastopexia|pr[óo]tese|abdominoplastia|braquioplastia|cruroplastia|ninfoplastia|ginecomastia)\b/i;
 const PAYMENT_PATTERN =
   /\b(?:parcel(?:a|ado|amento|ar)|cart[ãa]o|pix|desconto|[àa]\s+vista|forma(?:s)?\s+de\s+pagamento)\b/i;
+const INFORMATION_ONLY_PATTERN =
+  /\b(?:(?:ainda|s[oó]|apenas) (?:estou|t[oô]) (?:pesquisando|comparando)|(?:estou|t[oô]) (?:s[oó]|apenas) (?:pesquisando|comparando)|(?:s[oó]|apenas|somente) (?:quero|queria|preciso) (?:saber|entender|informa[cç][oõ]es)|(?:quero|queria|preciso) (?:s[oó]|apenas|somente) (?:saber|entender|uma informa[cç][aã]o|informa[cç][oõ]es))\b/i;
 const SCHEDULING_PATTERN =
   /\b(?:agenda|agendar|agendamento|marcar|hor[áa]rios?|disponibilidade|vagas?|data|dia|manh[ãa]|tarde)\b/i;
 const LOCATION_PATTERN =
@@ -399,6 +405,7 @@ export function hasUnresolvedPatientRequest(
 
 export function isPatientDeclineWithoutRequest(text) {
   const value = normalized(text);
+  if (declinesPriceWithoutNewRequest(value)) return true;
   return Boolean(
     value &&
       PATIENT_DECLINE_PATTERN.test(value) &&
@@ -424,6 +431,9 @@ function inferUnresolvedIntents({
   if (plan?.reason === 'consultation_question_bundle') {
     for (const topic of plan.questionTopics || []) add(topic);
   }
+  // The booking verb belongs to the fee question, not to an action request.
+  if (plan?.reason === "price_subject_clarification" && asksCostToBook(value)) return ["payment_terms"];
+  const paymentReport = plan?.reason === "existing_patient_administrative_followup" && plan.paymentReview === true;
 
   if (String(messageType || "").toLowerCase() === "image") add("photo");
   else if (isPatientPhotoAssessmentRequest(value)) {
@@ -433,7 +443,8 @@ function inferUnresolvedIntents({
   const consultationPriceRequest = isConsultationCostInquiry(value);
   if (
     (isPriceAmountInquiry(value) || consultationPriceRequest) &&
-    plan?.priceMentionIsTemplateContext !== true
+    plan?.priceMentionIsTemplateContext !== true && !paymentReport &&
+    !intents.includes("price_consultation")
   ) {
     add(consultationPriceRequest ? "price_consultation" : "price_surgery");
   }
@@ -451,11 +462,11 @@ function inferUnresolvedIntents({
   ) {
     add("price_surgery");
   }
-  if (plan?.reason === PAYMENT_REASON || PAYMENT_PATTERN.test(value)) add("payment_terms");
+  if (paymentReport || plan?.reason === PAYMENT_REASON || PAYMENT_PATTERN.test(value)) add("payment_terms");
   const schedulingText = withoutNegatedSchedulingMentions(valueWithoutSocialGreeting);
   if (
     (schedulingRequest && (schedulingText === valueWithoutSocialGreeting || /\b(?:remarcar|reagendar)\b/i.test(schedulingText))) ||
-    (SCHEDULING_PATTERN.test(schedulingText) &&
+    (!paymentReport && SCHEDULING_PATTERN.test(schedulingText) &&
       (plan?.reason !== 'consultation_question_bundle' || /\b(?:agendar|marcar|hor[aá]rio|disponibilidade)\b/i.test(schedulingText)))
   ) {
     add("scheduling");
@@ -597,7 +608,9 @@ function buildReplyContract({
     withoutNegatedSchedulingMentions(String(turn?.text || "")) !== String(turn?.text || "") ||
     EXPLICIT_DEFERRAL_PATTERN.test(String(turn?.text || "")) ||
     /\b(?:n[aã]o\s+(?:quero|pretendo|vou)\s+(?:agendar|marcar)|s[oó]\s+(?:estou\s+)?pesquisando|sem\s+interesse)\b/i.test(String(turn?.text || "")));
-  const mayOfferAvailability = !declinesAvailability && !declinedEarlier && !priorAvailabilityOffer;
+  const informationOnly = hasDeclinedPrice(value) || INFORMATION_ONLY_PATTERN.test(value) ||
+    history.some(turn => !clinicTurn(turn) && INFORMATION_ONLY_PATTERN.test(turn?.text));
+  const mayOfferAvailability = !informationOnly && !declinesAvailability && !declinedEarlier && !priorAvailabilityOffer;
   const continuity = buildReplyContinuityContext({currentMessage:text,recentConversation:history});
   const personalAnswer = isPersonalAppearanceConcern(continuity.patientAnswer) ||
     (continuity.answeredDiscovery && /\b(?:excesso de pele|flacidez|olhar ca[ií]do|p[aá]lpebras? ca[ií]d[ao]s?)\b/i.test(continuity.patientAnswer));
@@ -807,6 +820,14 @@ export function decideConversationAction({
     return decide(CONVERSATION_ACTIONS.CLOSED, plan.reason || "ignored_by_plan");
   }
 
+  // A payment caption also belongs to the team. Never acknowledge it as
+  // an image for evaluation or turn it into a reservation.
+  if (plan.paymentReview === true && plan.route === "human_review") {
+    return decide(CONVERSATION_ACTIONS.WAIT_TEAM, plan.reason, {
+      unresolvedRequest: true, forceNoHoldingReply: true, humanTakeoverActive,
+    });
+  }
+
   if (type !== "text" || !value) {
     return decide(
       CONVERSATION_ACTIONS.WAIT_TEAM,
@@ -881,7 +902,7 @@ export function decideConversationAction({
     );
   }
 
-  if (isPatientDeclineWithoutRequest(value)) {
+  if (plan.priceDeclined || isPatientDeclineWithoutRequest(value)) {
     return decide(
       CONVERSATION_ACTIONS.WAIT_PATIENT,
       "patient_declined_or_budget_pause",
@@ -909,6 +930,7 @@ export function decideConversationAction({
       plan.reason || "team_action_required",
       {
         unresolvedRequest: true,
+        forceNoHoldingReply: plan.paymentReview === true,
         humanTakeoverActive,
       },
     );

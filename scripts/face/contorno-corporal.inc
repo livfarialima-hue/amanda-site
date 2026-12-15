@@ -282,8 +282,8 @@
         <div class="eyebrow">Dra. Amanda Schroeder</div>
         <h2>Quem vai cuidar <em>de você?</em></h2>
         <p>
-          É a própria Amanda quem faz a avaliação, realiza a cirurgia e acompanha os retornos. A primeira
-          conversa é uma oportunidade de dizer o que você quer mudar e também o que prefere manter.
+          A Dra. Amanda avalia com você quais regiões são prioridade e se faz sentido dividir o tratamento
+          em etapas. Se decidirem pela cirurgia, ela realiza o procedimento e acompanha a recuperação nos retornos.
         </p>
         <p>
           Amanda cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É

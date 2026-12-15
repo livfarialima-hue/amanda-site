@@ -128,7 +128,16 @@ test("GET only displays the review and POST performs the reservation", async () 
     exp: token.expiresAt,
     sig: token.signature,
     action: "confirm",
+    registrationChecked: "yes",
   });
+  const unchecked = new URLSearchParams(form);
+  unchecked.delete("registrationChecked");
+  const blocked = await handleAppointmentReview(new Request("https://example.com/review", {
+    method: "POST", body: unchecked,
+  }), dependencies);
+  assert.equal(blocked.status, 409);
+  assert.equal(fetchCalls, 0);
+  assert.match(await blocked.text(), /nome completo e o CPF/);
   const postResponse = await handleAppointmentReview(
     new Request("https://example.com/review", {
       method: "POST",
@@ -166,6 +175,7 @@ test("POST keeps the review pending when Sala 1 already has another appointment"
     exp: String(Date.now() + 60_000),
     sig: "signature",
     action: "confirm",
+    registrationChecked: "yes",
   });
   const response = await handleAppointmentReview(
     new Request("https://example.com/review", {

@@ -15,6 +15,8 @@ test("conversation enrichment cannot revive a rejected procedure or choose one i
   }
 });
 import test from "node:test";
+import { decideConversationAction } from "./conversation-action-controller.mjs";
+import { buildPatientCommitment } from "./patient-relationship.mjs";
 
 test('remote assessment questions keep semantic routing after an earlier surgical range', () => {
   const history = [{role:'user',text:'Gostaria de informações sobre lifting facial.'},
@@ -1071,6 +1073,74 @@ test("Meta ad context identifies facial evaluation without inventing intent", ()
   assert.equal(plan.replyCode, "M-C01-WA-01");
   assert.equal(plan.procedure, "avaliacao_facial");
   assert.equal(plan.professional, "amanda");
+});
+
+test("relatos financeiros sintéticos não geram cotação, quitação ou confirmação de reserva", () => {
+  const attempt = "Assinei o contrato e vou tentar fazer o pagamento no valor integral. Se não passar, acerto o saldo depois.";
+  const financial = {role:"user", text:attempt};
+  const oldTopic = {role:"user", text:"Quero saber da otoplastia."};
+  for (const [text, messageType, recentConversation] of [
+    [attempt, "text", [oldTopic]],
+    ["Consegui rs", "text", [oldTopic, financial]],
+    ["Consegui rs", "text", [financial, { role:"user", text:"Consegui rs" }]],
+    ["Já enviei o contrato assinado e o comprovante do Pix.", "text", []],
+    ["Estou enviando o comprovante do Pix.", "text", []],
+    ["Comprovante em anexo", "document", []],
+    ["Comprovante de pagamento", "image", []],
+    ["Meu pagamento foi confirmado?", "text", []],
+    ["Aguardo o endereço de e-mail da equipe. Ainda falta o link do pagamento.", "text", [oldTopic]],
+  ]) {
+    const input = {text, messageType, recentConversation};
+    const plan = enrichAutomationPlanFromConversation(planAutomation(input), recentConversation);
+    const action = decideConversationAction({...input, plan});
+    assert.equal(plan.paymentReview, true, text);
+    assert.equal(plan.procedure, null, text);
+    assert.equal(plan.automaticAllowed, false, text);
+    assert.equal(action.action, "wait_team", text);
+    assert.equal(action.allowHoldingReply, false, text);
+    assert.equal(action.allowAlert, true, text);
+    assert.ok(action.replyContract.unresolvedIntents.includes("payment_terms"), text);
+    assert.ok(!action.replyContract.unresolvedIntents.some(topic =>
+      ["price_surgery","price_consultation","scheduling"].includes(topic)), text);
+    const commitment = buildPatientCommitment({ eventId:"synthetic-payment", phone:"synthetic", plan, messageText:text });
+    assert.equal(commitment.kind, "human_review", text);
+    assert.match(commitment.summary, /não confirma pagamento nem reserva/);
+    if (text.includes("e-mail")) assert.match(commitment.summary, /e-mail.*link de pagamento/);
+  }
+  for (const recentConversation of [[], [financial, oldTopic], [financial, {role:"assistant", text:"Abriu o site?"}]]) {
+    const plan = enrichAutomationPlanFromConversation(planAutomation({text:"Consegui rs"}), recentConversation);
+    assert.notEqual(plan.paymentReview, true);
+  }
+  assert.notEqual(planAutomation({text:"Recebi o comprovante de agendamento. Qual o valor da consulta?"}).paymentReview, true);
+});
+
+test("ofertas de catálogo ficam sem resposta e vaga de consulta não equivale a emprego", () => {
+  const history = [{role:"user",text:"Queria informações sobre a consulta da Dra. Amanda."}];
+  for (const text of [
+    "Olá, sou fornecedor de materiais cirúrgicos. Posso enviar meu catálogo?",
+    "Sou representante de implantes. Posso apresentar meus produtos?",
+    "Somos fabricantes de produtos para clínicas. Podemos enviar nossa tabela de preços?",
+    "Tem vagas de emprego na recepção?",
+    "Tem vaga para recepcionista?",
+  ]) {
+    const plan = enrichAutomationPlanFromConversation(planAutomation({text}), history);
+    const action = decideConversationAction({text, plan, recentConversation:history});
+    assert.equal(plan.route, "ignore", text);
+    assert.equal(action.action, "closed", text);
+    assert.equal(action.allowAlert, false, text);
+    assert.equal(action.allowHoldingReply, false, text);
+    assert.equal(buildPatientCommitment({ eventId:"synthetic-sales", phone:"synthetic", plan, messageText:text }), null);
+  }
+  for (const text of [
+    "Tem vagas para uma consulta?",
+    "Tem vaga?",
+    "Tem vaga para amanhã com a Dra. Amanda?",
+    "Sou paciente da clínica. Tem vaga amanhã?",
+    "Sou fornecedor de implantes. Preciso agendar uma consulta para minha esposa.",
+    "Trabalho com marketing digital e gostaria de uma avaliação para mim.",
+  ]) {
+    assert.notEqual(planAutomation({text}).route, "ignore", text);
+  }
 });
 
 test("commercial solicitations are ignored before spending on AI", () => {

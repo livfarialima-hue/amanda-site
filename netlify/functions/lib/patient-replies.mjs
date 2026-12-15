@@ -182,14 +182,30 @@ export function hasConsultationExplanationInConversation(
 }
 
 export function buildOfficialChannelsReply({
-  patientName,
-  introduceBruna = false,
+  patientName, introduceBruna = false, currentText = "",
 }) {
   const opening = introduceBruna
     ? `${greeting(patientName)} ${BRUNA_INTRODUCTION} Claro!`
     : "Claro!";
+  const link = opening + " Este é o Instagram oficial da Dra. Amanda:\n" + AMANDA_INSTAGRAM_URL;
+  const context = officialChannelContext(currentText);
+  const natural = context.natural
+    ? "Entendi que você busca um resultado natural. Na avaliação, a Dra. Amanda conversa com você sobre o que gostaria de mudar e os traços que quer preservar." : "";
+  const timing = context.month
+    ? "Quando voltar em " + context.month + ", estou por aqui para tirar suas dúvidas." : "";
+  return [link, natural, timing].filter(Boolean).join("\n\n");
+}
 
-  return `${opening} Este é o Instagram oficial da Dra. Amanda:\n${AMANDA_INSTAGRAM_URL}`;
+// Only acknowledge an explicit preference or a stated return. Never infer a date,
+// offer an appointment, predict results or promise photos are available.
+export function officialChannelContext(text) {
+  const value = String(text).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const natural = /\b(?:quero|busco|procuro|prefiro|gostaria de) (?:um |algo |ficar )?(?:resultado |efeito |aspecto )?(?:bem |mais )?natural\b|\b(?:nao quero|medo de|receio de)[^.!?\n]{0,45}\bartificial\b/.test(value) &&
+    !/\bnao (?:quero|busco|procuro|prefiro) (?:um )?(?:resultado )?(?:bem )?natural\b/.test(value);
+  const dates = [...value.matchAll(/(?:^|[.!\n,]\s*|\b(?:mas |e ))(?:eu )?(?:volto|retorno)(?: ao brasil| para o brasil| pro brasil)? em (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/g)];
+  const month = dates.length === 1 && !/^\s*(?:\?|ou\b|e em\b|,?\s*talvez)/.test(value.slice(dates[0].index + dates[0][0].length)) && !/\b(?:talvez|nao sei|ou|ainda nao|desisti|na verdade|nao volto|nao quero)\b[^.\n]{0,35}\b(?:volto|retorno|contato|agendar|marcar)\b|\b(?:talvez|na verdade|desisti|nao me chamem|nao entrar em contato)\b/.test(value)
+    ? dates[0][1].replace("marco","março") : "";
+  return {natural, month};
 }
 
 export function buildCampaignReferenceExplanationReply({
@@ -242,6 +258,51 @@ export function buildFaceQuestionReply({ question, patientName, introduceBruna }
   if (!Object.hasOwn(answers, question)) return "";
   const intro = introduceBruna ? greeting(patientName) + " " + BRUNA_INTRODUCTION + " " : "";
   return intro + answers[question];
+}
+
+// Keep the original inbound and template for attribution and eligibility.
+// Only a literal approved opening can supply a removable prefix. Anything
+// else in this campaign needs an answer to the patient's own words.
+const META_LIFTING_ENTRIES = Object.freeze({
+  lifting_facial: {
+    references: ["M26F01W-C06H01", "M26F01W-C06H02"],
+    prefix: "Olá! Quero saber sobre lifting facial com a Dra. Amanda.",
+    opening: "Na consulta de lifting facial, a Dra. Amanda conversa sobre o que você gostaria de mudar e quais traços quer preservar. O que você gostaria de entender primeiro?",
+  },
+  lifting_cervical: {
+    references: ["M26C01W-C07H01", "M26C01W-C07H02"],
+    prefix: "Olá! Quero saber sobre lifting cervical com a Dra. Amanda.",
+    opening: "Na avaliação para o lifting cervical, a Dra. Amanda observa o contorno do pescoço e da mandíbula. O que você gostaria de entender melhor sobre essa região?",
+  },
+});
+
+export function metaLiftingEntry({ procedure, reference, text, patientName }) {
+  if (!Object.hasOwn(META_LIFTING_ENTRIES, procedure)) return null;
+  const entry = META_LIFTING_ENTRIES[procedure];
+  if (!entry.references.includes(reference)) return null;
+  const original = entry.prefix + " Ref. " + reference;
+  const value = String(text || "").trim();
+  const intro = greeting(patientName) + " " + BRUNA_INTRODUCTION + " ";
+  if (value === original) return { opening: intro + entry.opening };
+  if (!value.startsWith(original) || !/\s/.test(value.charAt(original.length))) return {};
+  const addition = value.slice(original.length).trim();
+  const question = addition.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
+    .replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
+  if (/^(?:quais (?:sao )?os horarios(?: disponiveis)?|(?:quero|gostaria de) (?:marcar|agendar)(?: (?:uma |a )?consulta)?|tem horario disponivel)$/.test(question)) {
+    return { times: true };
+  }
+  if (/^(?:(?:a dra\.? amanda |voces? )?(?:faz|fazem|tem|oferece|oferecem) consulta (?:online|on-line)|(?:ela )?atende (?:online|on-line))$/.test(question)) {
+    return { answer: intro + AMANDA_REMOTE_CONSULTATION_REPLY };
+  }
+  if (/^(?:preciso|quero|gostaria de) me (?:planejar|organizar) financeiramente$/.test(question)) {
+    return { answer: intro + "Você pode se planejar com calma. Sua dúvida é sobre o valor da consulta ou sobre uma faixa de valores da cirurgia?" };
+  }
+  // Bind the existing administrative fact to the confirmed procedure.
+  // Otherwise the outbound provenance check cannot match the address.
+  const fact = buildAdministrativeSideAnswer({ text: addition, professional: "amanda" });
+  if (!fact) return {};
+  return { administrative: { ...fact, decision: { ...fact.decision, procedure,
+    suggestedReply: intro + fact.decision.suggestedReply } } };
 }
 
 export function buildMarketingPrefilledOpeningReply({

@@ -62,28 +62,162 @@ export function withoutNegatedSchedulingMentions(value) {
 // Same linguistic signal for planning and the outbound contract. It identifies a
 // question about cost, not consent to a range, a booking, or a price objection.
 const PRICE_AMOUNT_PATTERN = /\b(?:precos?|custos?(?![\s-]*beneficio)|valor(?:es)?|investimento|media|orcamento|faixa|quanto\s+(?:custa|fica|sai|e)(?!\s+(?:(?:o|a|um|uma)\s+)?(?:tempo|prazo|periodo|risco|tamanho|inchaco|inchad[oa]|vermelh[oa]|dolorid[oa]|sensivel|afastad[oa]|internad[oa])\b))\b/i;
+
+// Scope the refusal to the amount and its object. Removing the whole sentence
+// would lose "não me mandem o preço da cirurgia, quanto custa a consulta?".
+const priceRefusal = /(?:nao\s+(?:(?:quero|preciso|desejo|gostaria(?:\s+de)?)(?:\s+(?:saber|receber|ver|conhecer|entender))?|(?:me\s+)?(?:manda|mandem?|envia|enviem?|passa|passem?|informa|informem?)|pedi|(?=o\s+|os\s+))|prefiro\s+nao\s+(?:saber|receber|ver)|sem(?:\s+interesse\s+em)?(?!\s+custos?\b))/;
+const declinedAmount = /(?:(?:o|os|a|as|um|uma|sobre|de|dos|das)\s+){0,2}(?:faixas?(?:\s+de\s+(?:precos?|valor(?:es)?))?|precos?|custos?|valor(?:es)?|orcamentos?|quanto\s+(?:custa|fica|sai|e))/;
+const declinedObject = /(?:\s+(?:da|do|de|a|o|uma|um)\s+(?:cirurgia|procedimento|consulta|teleconsulta|avaliacao|otoplastia|blefaroplastia|rinoplastia|mastopexia|abdominoplastia|mamoplastia|cervicoplastia|(?:mini)?lifting(?:\s+(?:cervical|facial))?|lipo(?:aspiracao)?(?:\s+de\s+papada)?))?/;
+const declinedPrice = new RegExp("\\b" + priceRefusal.source + "\\s*" + declinedAmount.source + declinedObject.source + "\\b","gi");
+
+function priceRequestText(text) {
+  const value = String(text || "").normalize("NFD").replace(/\p{M}/gu, "").replace(/\ba todo custo\b/gi, "");
+  // A refusal separates clauses. A leftover procedure must not become
+  // the second subject of an earlier consultation price question.
+  const active = value.replace(declinedPrice, "\n");
+  // "Não quero o valor da cirurgia, só o da consulta" still asks the fee.
+  if (active === value) return active;
+  return active.replace(/\b(?:so|apenas|somente|e sim) (?:o )?da (consulta|avaliacao|teleconsulta)\b/gi, "valor da $1");
+}
+
+export function declinesPriceWithoutNewRequest(text) {
+  const value = foldMarketingText(text);
+  if (!value.match(declinedPrice)) return false;
+  return !priceRequestText(value)
+    .replace(/\b(?:eu|por favor|por gentileza|obrigad[oa]|agora|por enquanto|no momento|oi|ola|bom dia|boa tarde|boa noite)\b/g, "")
+    .replace(/[\s.,!?]+/g, "");
+}
+
+export function hasDeclinedPrice(text) {
+  return Boolean(foldMarketingText(text).match(declinedPrice));
+}
 const CONSULTATION_COST_PATTERN = new RegExp(
   `(?:${PRICE_AMOUNT_PATTERN.source}|\\b(?:tem\\s+custo|cobr(?:a|am|ado|ada|ados|adas|ar))\\b).{0,45}\\b(?:consulta|teleconsulta|avalia[cç][aã]o)\\b|` +
   `\\b(?:consulta|teleconsulta|avalia[cç][aã]o)\\b.{0,45}(?:${PRICE_AMOUNT_PATTERN.source}|\\b(?:tem\\s+custo|cobr(?:a|am|ado|ada|ados|adas|ar))\\b)`, "i");
 
 export const PRICE_SUBJECT_QUESTION = "Você quer saber o valor da consulta, da cirurgia ou dos dois?";
+const BOOKING_COST_QUESTION = "Você quer saber o valor da consulta ou se é preciso pagar algo para reservar o horário?";
+export const BOOKING_PAYMENT_REQUEST = "É preciso pagar algo para reservar um horário?";
+
+const bookingVerb = "(?:pra|para) (?:agendar|marcar|reservar)(?: (?:a |uma |um |o )?(?:consulta|avaliacao|horario))?";
+const bookingFee = "(?:quanto (?:e|custa|fica|sai)|(?:qual (?:e )?)?(?:o )?(?:valor|preco|custo))";
+const bookingCost = new RegExp("\\b(?:" + bookingFee + " " + bookingVerb + "|" + bookingVerb + "[, ]+" + bookingFee + ")\\b");
+
+// Asking what it costs to book need not mean either a consultation fee or a
+// deposit. Only a standalone question qualifies. Keep independent requests.
+export function asksCostToBook(text) {
+  const question = foldMarketingText(text)
+    .replace(/^(?:oi|ola|bom dia|boa tarde|boa noite)[,! .]+/, "")
+    .replace(/^(?:e |(?:eu )?(?:quero|queria|gostaria de) saber )/, "")
+    .replace(/[?!., ]+$/, "").replace(/[, ]+(?:por favor|por gentileza|pfvr)$/, "");
+  return question.match(bookingCost)?.[0] === question;
+}
+
+// A second question, specific deposit or different service cannot be settled
+// by the single clarification or by a range inherited from an earlier turn.
+export function needsBookingPaymentReview(text) {
+  const value = foldMarketingText(text);
+  if (asksCostToBook(value)) return false;
+  const reserve = /\b(?:taxa (?:de|para) (?:reserva|agendamento)|(?:agendamento|reserva) (?:e |sera )?(?:pag[oa]|cobrad[oa])|(?:esse|este|o) valor (?:e |seria )?(?:pra|para) (?:marcar|agendar|reservar))\b/;
+  const advance = /\b(?:pagar|dar|deixar|depositar|cobram?|pedem|precisa de) (?:algum |um |o |uma |a )?(?:sinal|adiantamento|deposito|entrada|taxa de reserva)\b|\b(?:adiantar|antecipar) (?:algum |um |o )?(?:valor|pagamento)\b/;
+  const beforeBooking = /\b(?:pagar|adiantar|depositar|antecipar) (?:algo |alguma coisa |quanto |antes |adiantado |um valor )?(?:para|pra|de) (?:reservar|agendar|marcar|garantir o horario)\b/;
+  const depositAmount = /\b(?:valor|preco|custo|quanto (?:custa|fica|e|sai)) (?:da |de |do |a |o )?(?:sinal|entrada|deposito|adiantamento|reserva|agendamento)\b|\b(?:sinal|entrada|deposito|adiantamento|taxa de reserva)\b.{0,26}\b(?:quanto|valor|preco|custo)\b/;
+  return bookingCost.test(value) || reserve.test(value) || advance.test(value) ||
+    beforeBooking.test(value) || depositAmount.test(value) || /\bse precisar pagar[, ]+qual (?:o )?valor\b/.test(value);
+}
+
+export function priceSubjectQuestion(text) {
+  return asksCostToBook(text) ? BOOKING_COST_QUESTION : PRICE_SUBJECT_QUESTION;
+}
+
+// A payment being reported or reconciled is an administrative matter. This
+// recognizes the person's account, never a receipt, settlement or permission.
+export function reportsPersonalPayment(text) {
+  const value = foldMarketingText(text)
+    .replace(/\b(?:nunca|jamais) (?:tinha )?(?:paguei|fiz|efetuei|realizei|transferi)\b/g, "");
+  if (/\b(?:link (?:de|do|para) (?:o )?(?:pagamento|pagar|pix)|(?:pix|pagamento|deposito|transferencia) (?:ja )?(?:foi |esta )?confirmad[oa]|(?:estou |to )?(?:enviando|mandando|encaminhando) (?:o |meu )?comprovante|comprovante (?:em anexo|anexado|d[oe] (?:pagamento|pix|deposito|transferencia)))\b/.test(value) ||
+      /\b(?:paguei|pagamos|depositei|transferi)(?=$|[,!?.])/.test(value) ||
+      /^(?:(?:oi|ola|bom dia|boa tarde|boa noite)[!,. ]+)?(?:meu |o )?comprovante[.! ]*$/.test(value) ||
+      /\b(?:vou|vamos|consegui|tentei|tentamos|nao consegui|nao consigo) (?:tentar )?(?:fazer |efetuar |realizar )?(?:o pagamento (?:no valor|do restante|integral|combinado)|pagar (?:o restante|o valor|a parcela|o total))\b/.test(value)) return true;
+  return /\b(?:pix|pagamento|transferencia|deposito|valor|consulta|sinal) (?:ja )?(?:foi |esta )?(?:feit[oa]|efetuad[oa]|realizad[oa]|pag[oa]|transferid[oa])\b/.test(value) ||
+    /\b(?:ja (?:tinha |havia |foi )?pag[oa]|(?:pagou|pagaram|recebeu|receberam|foi pago) (?:esse |este |o |a |um )?(?:valor|sinal|consulta|pix|deposito|entrada))\b/.test(value) ||
+    /\b(?:fiz|fizemos|efetuei|realizei|enviei|mandei|receberam|recebeu|caiu|consta) (?:o |um |meu |esse )?(?:pix|pagamento|deposito|comprovante)\b/.test(value) ||
+    /\b(?:paguei|pagamos|transferi|depositei) (?:hoje|ontem|agora|(?:a |o |esse |essa |um |uma |pelo |por |via |no )?(?:valor|consulta|avaliacao|cirurgia|pix|sinal|entrada|parcela|restante|total|boleto|cartao|(?:r\$\s*)?\d+))\b/.test(value) ||
+    /\b(?:ja paguei|valor que (?:eu )?(?:ja )?paguei|(?:segue|anexei|mandei|enviei) (?:aqui )?(?:o |meu )?comprovante|(?:vou|vamos) (?:fazer |efetuar |realizar )?o pagamento (?:no valor|integral|combinado|do restante))\b/.test(value);
+}
+
+// A short update about an attempted payment is for the team. It is never
+// proof of settlement. Do not carry the context across intervening turns.
+export function followsPaymentAttempt(text, history = []) {
+  const current = foldMarketingText(text);
+  if (!/^(?:(?:agora|ja) )?(?:consegui|deu certo|nao consegui|nao deu certo)(?:[,! .]+(?:rs+|rsrs|kk+|obrigad[oa]))?[.! ]*$/.test(current)) return false;
+  const fromPatient = turn => ["user","patient","paciente"].includes(turn?.role) ||
+    ["patient","paciente"].includes(turn?.source) || turn?.direction === "IN";
+  const tail = history.at(-1);
+  const previous = fromPatient(tail) && foldMarketingText(tail.text) === current ? history.at(-2) : tail;
+  return fromPatient(previous) && reportsPersonalPayment(previous.text);
+}
+
+// Identifying the subject of a question never selects a slot. Strip only
+// conversational framing, leaving negation, additional questions and changes
+// of beneficiary intact so that an incomplete match cannot authorize a price.
+function selectedPriceSubject(text) {
+  const picked = foldMarketingText(text)
+    .replace(/[.!?, ]+$/, "")
+    .replace(/[, ]+(?:por favor|por gentileza|obrigad[ao]|pfvr?)$/, "")
+    .replace(/^(?:eu )?(?:quero saber|queria saber|gostaria de saber|quero) /, "")
+    .replace(/^(?:primeiro|por enquanto)[, ]+|[, ]+(?:primeiro|por enquanto)$/g, "")
+    .replace(/^(?:so|apenas|somente) /, "")
+    .replace(/^(?:o )?(?:valor |preco )?d?a /, "");
+  if (/^(?:consulta|avaliacao)$/.test(picked)) return "consultation";
+  if (/^(?:cirurgia|operacao)$/.test(picked)) return "surgery";
+  if (/^(?:reserva(?: do horario)?|(?:o |do )?(?:agendamento|sinal|adiantamento|deposito|pagamento antecipado))$/.test(picked)) return "deposit";
+  if (/^(?:consulta e (?:o )?(?:sinal|deposito)|(?:o )?(?:sinal|deposito) e (?:a )?consulta)$/.test(picked)) return "consultation_and_deposit";
+  if (/^(?:os (?:dois|2)|ambos|as (?:duas|2)|ambas)$/.test(picked)) return "both";
+  if (/^(?:consulta e (?:o )?(?:d?a )?cirurgia|cirurgia e (?:o )?(?:d?a )?consulta)$/.test(picked)) return "consultation_and_surgery";
+  return "";
+}
+
+export function isEvaluationSelection(text) {
+  const value = foldMarketingText(text);
+  return /\bavaliacao\b/.test(value) && !/\bquero (?!saber\b)/.test(value) &&
+    selectedPriceSubject(value) === "consultation";
+}
 
 export function priceChoiceRequest(text, history = []) {
   const fold = value => String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
   const request = fold(text);
-  const barePrice = /^(?:e\s+)?(?:(?:qual\s+(?:(?:e|seria)\s+)?)?(?:(?:o|os|esse|esses)\s+)?(?:valor(?:es)?|precos?|custo|orcamento)|quanto\s+(?:custa|fica|sai|e))(?:[, ]+por favor)?[?!. ]*$/.test(request);
-  const turns = history.filter(turn => turn?.text?.trim());
-  let last = turns.at(-1);
-  const clinic = turn => turn?.role === "assistant" || ["bruna", "human", "equipe_humana", "human_team"].includes(turn?.source);
-  if (!clinic(last) && fold(last?.text) === request) last = turns.at(-2);
-  if (!clinic(last)) return "";
-  if (fold(last.text) === fold(PRICE_SUBJECT_QUESTION)) {
-    const picked = request.replace(/[.!?,]+$/g, "").trim();
-    if (/^(?:a |da |so (?:a |da )?)?(?:consulta|avaliacao)$/.test(picked)) return "Qual o valor da consulta?";
-    if (/^(?:a |da |so (?:a |da )?)?(?:cirurgia|operacao)$/.test(picked)) return "Qual o valor da cirurgia?";
-    if (/^(?:os dois|ambos|as duas|ambas)$/.test(picked)) return "Qual o valor da consulta e da cirurgia?";
+  const barePrice = /^(?:pode (?:me )?(?:dizer|informar|passar) (?:o )?(?:preco|valor)|qual (?:a )?faixa de (?:preco|valor)(?:es)?)[?!. ]*$/.test(request) || /^(?:e\s+)?(?:(?:qual\s+(?:(?:e|seria)\s+)?)?(?:(?:o|os|esse|esses)\s+)?(?:valor(?:es)?|precos?|custo|orcamento)|quanto\s+(?:custa|fica|sai|e))(?:[, ]+por favor)?[?!. ]*$/.test(request);
+  // A missing turn (including untranscribed media) interrupts the choice.
+  // The ledger can already include the current patient's message.
+  const patient = turn => ["user","patient"].includes(turn?.role) || ["paciente","patient"].includes(turn?.source) || turn?.direction === "IN";
+  const tail = history.at(-1);
+  const index = patient(tail) && request && fold(tail?.text) === request ? -2 : -1;
+  const last = history.at(index);
+  if (!last?.text || patient(last) || last.professional === "daniel" ||
+      !(last.role === "assistant" || ["bruna", "human", "equipe_humana", "human_team"].includes(last.source))) return "";
+  const prior = fold(last.text);
+  const booking = prior === fold(BOOKING_COST_QUESTION);
+  if (booking || prior === fold(PRICE_SUBJECT_QUESTION) || prior === "voce quer saber o valor da consulta ou da cirurgia?") {
+    const picked = selectedPriceSubject(request);
+    const beforeQuestion = history.slice(0, index);
+    if (asksCostToBook(beforeQuestion.at(-1)?.text)) beforeQuestion.pop();
+    const modality = latestConsultationModality("Qual o valor da consulta?", beforeQuestion);
+    const fee = modality === "remote" ? "Qual o valor da consulta online?" : "Qual o valor da consulta?";
+    if (picked === "consultation") return fee;
+    if (booking && picked === "deposit") return BOOKING_PAYMENT_REQUEST;
+    if (booking && ["both","consultation_and_deposit"].includes(picked)) return fee + " " + BOOKING_PAYMENT_REQUEST;
+    if (!booking && picked === "surgery") return "Qual o valor da cirurgia?";
+    if (!booking && ["both","consultation_and_surgery"].includes(picked)) return fee + " Qual o valor da cirurgia?";
+    return "";
   }
-  if (!barePrice) return "";
+  // After a consultation quote or slot menu, a generic request for a
+  // price does not identify the service even if surgery was mentioned earlier.
+  const wantsPriceOnly = /^(?:eu )?(?:queria|quero|gostaria de) (?:so )?saber (?:o )?(?:valor|preco)[?!. ]*$/.test(request);
+  if ((barePrice || wantsPriceOnly) &&
+      /(?:horarios para a consulta|consulta (?:custa|fica em|e de) r\$\s*500\b)/.test(prior) &&
+      !/\b(?:cirurgia|orcamento|mil|retorno|daniel)\b/.test(prior)) return PRICE_SUBJECT_QUESTION;
+  if (!barePrice && !wantsPriceOnly) return "";
   // A generic invitation about otoplasty leaves the price subject unresolved.
   const previous = fold(last.text);
   if (/\botoplastia\b/.test(previous) &&
@@ -97,7 +231,7 @@ export function priceChoiceRequest(text, history = []) {
   const options = offer.split(/,|\b(?:ou|e)\b/);
   // Require a choice or a parallel offer, not a settled price and a new topic.
   if (/^(?:(?:a |sua )?(?:consulta|teleconsulta|avaliacao)\b|(?:posso|podemos) (?:explicar|falar|informar) (?:sobre |o valor d)?a (?:consulta|avaliacao)\b)/.test(offer.trim()) && !/\b(?:cirurgia|cirurgico|procedimento|lifting|otoplastia|blefaroplastia|lipo|mastopexia)\b/.test(offer) && !/\b(?:nao|operar|recuperacao|remedio|exame|retorno)\b/.test(offer)) {
-    return /\b(?:online|teleconsulta|videochamada)\b/.test(offer) ? "Qual o valor da consulta online?" : "Qual o valor da consulta?";
+    return latestConsultationModality(offer) === "remote" ? "Qual o valor da consulta online?" : "Qual o valor da consulta?";
   }
   if (!/\bou\b/.test(offer) && !/\b(?:podemos falar|posso (?:explicar|falar|informar)|quer saber)\b/.test(offer)) return "";
   const consultation = part => /\b(?:consulta|avaliacao|teleconsulta)\b/.test(part);
@@ -107,7 +241,7 @@ export function priceChoiceRequest(text, history = []) {
 }
 
 export function isPriceAmountInquiry(text) {
-  return PRICE_AMOUNT_PATTERN.test(String(text || "").normalize("NFD").replace(/\p{M}/gu, "").replace(/\ba todo custo\b/gi, ""));
+  return PRICE_AMOUNT_PATTERN.test(priceRequestText(text));
 }
 
 // Text about personal photos is not proof that an image was received/reviewed.
@@ -136,7 +270,7 @@ export function isProcedureExplanationInquiry(text) {
 }
 
 export function isConsultationCostInquiry(text) {
-  const value = String(text || "").normalize("NFD").replace(/\p{M}/gu, "").replace(/\ba todo custo\b/gi, "")
+  const value = priceRequestText(text)
     // Asking to obtain an estimate through a consultation does not ask its fee.
     .replace(/\borcamento\s+(?:por|via|com|durante)\s+(?:(?:a|uma)\s+)?(?:teleconsulta|consulta|avaliacao)\b/gi, "");
   // A visit can be the timing of an estimate, rather than the item being priced.
@@ -150,7 +284,7 @@ export function isConsultationCostInquiry(text) {
   return CONSULTATION_COST_PATTERN.test(subject);
 }
 
-const CONSULTATION_MODALITY_MENTION = /\b(?:online|on-line|teleconsulta|videochamada|videoconsulta|presencial|remot[oa]|a distancia|por video)\b/;
+const CONSULTATION_MODALITY_MENTION = /\b(?:online|on-line|teleconsulta|videochamada|videoconsulta|presencial|remot[oa]|a distancia|por video|chamada de video|videoconferencia|virtual)\b/;
 
 // A narrow continuation signal, not permission to answer/book. Negated or
 // ambiguous wording stays with the semantic reader, including online payment
@@ -168,10 +302,15 @@ export function latestConsultationModality(text, recentConversation = []) {
       const before = clause.slice(0, mention.index);
       const after = clause.slice(mention.index + mention[0].length);
       if (/\b(?:nao|nem|nunca|sem)\b/.test(before) || /^\s+(?:nao|nem|nunca)\b/.test(after)) continue;
-      if (/\b(?:pagamento|pagar|pago|pix|cartao|boleto|agend\w*|marc\w*|reserv\w*)\b/.test(clause)) continue;
+      if (/\b(?:pagamento|pagar|pago|pix|cartao|boleto)\b/.test(clause)) continue;
+      // “Agendar online” identifies a channel. “Agendar uma consulta
+      // online” identifies the visit itself.
+      if (/\b(?:agend\w*|marc\w*|reserv\w*)\b/.test(clause) &&
+          !/\b(?:teleconsulta|videoconsulta)\b/.test(mention[0]) &&
+          !/\b(?:consulta|avaliacao|atendimento)\s*$/.test(before)) continue;
       if (/\bpresencial\b/.test(clause) && (consultationSubject || /\b(?:prefiro|quero)\b/.test(clause))) modes.add('presencial');
       if (/\b(?:teleconsulta|videoconsulta)\b/.test(clause) ||
-          (consultationSubject && /\b(?:online|on-line|videochamada|remot[oa]|a distancia|por video)\b/.test(clause))) modes.add('remote');
+          (consultationSubject && /\b(?:online|on-line|videochamada|remot[oa]|a distancia|por video|chamada de video|videoconferencia|virtual)\b/.test(clause))) modes.add('remote');
     }
     return modes.size === 1 ? [...modes][0] : '';
   };
@@ -191,8 +330,7 @@ export function latestConsultationModality(text, recentConversation = []) {
 // not also ask for that surgery's price.
 export function consultationQuestionTopics(text) {
   const value = String(text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  const clauses = value.split(/[\n.!?;]+/).filter(Boolean);
-  const active = clauses.filter(c => !/\b(?:nao quero|nao preciso|sem interesse em)\b.{0,30}\b(?:precos?|custos?|valor(?:es)?|faixa|orcamento)\b/.test(c));
+  const active = priceRequestText(value).split(/[\n.!?;]+/).filter(Boolean);
   const consultationPrice = active.some(isConsultationCostInquiry);
   const surgeryWord = /\b(?:cirurgia|lifting|cervicoplastia|otoplastia|blefaroplastia|rinoplastia|mastopexia|abdominoplastia|lipo(?:aspiracao)?\s+(?:de\s+)?papada|lipoaspiracao|ninfoplastia|mamoplastia|minilifting|procedimento)\b/;
   const surgeryPrice = active.some(c => {
@@ -207,7 +345,9 @@ export function consultationQuestionTopics(text) {
   return [
     consultationPrice && 'price_consultation',
     surgeryPrice && 'price_surgery',
-    /\b(?:convenio|plano de saude|bradesco|unimed|sulamerica|amil)\b/.test(value) && 'insurance',
+    value.endsWith(foldMarketingText(BOOKING_PAYMENT_REQUEST)) && 'payment_terms',
+    (/\b(?:convenio|plano de saude|bradesco|unimed|sulamerica|amil)\b/.test(value) ||
+      (/\bnota fiscal\b/.test(value) && /\breembolso\b/.test(value))) && 'insurance',
     latestConsultationModality(value) === 'remote' && 'remote_consultation',
     /\b(?:relatorio|laudo|documentacao|documentos?)\b[\s\S]{0,120}\breembolso\b|\breembolso\b[\s\S]{0,120}\b(?:relatorio|laudo|documentacao|documentos?)\b/.test(value) && 'reimbursement_document',
   ].filter(Boolean);

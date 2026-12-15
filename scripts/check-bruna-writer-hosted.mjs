@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { BRUNA_WRITER_MODEL, BRUNA_WRITER_EFFORT, BRUNA_CONVERSATION_MODEL, BRUNA_REASONING_EFFORT } from '../netlify/functions/lib/bruna-model-config.mjs';
+import { sendBrunaResponse } from '../netlify/functions/lib/bruna-response-transport.mjs';
 import { runOpenAIShadow } from '../netlify/functions/lib/openai-shadow.mjs';
 import { buildOperationalLogRecord } from '../netlify/functions/lib/operational-log.mjs';
 import { observeAcceptedReply } from '../netlify/functions/lib/bruna-writer.mjs';
@@ -23,10 +25,20 @@ for (const [index,[name,procedure,text]] of cases.entries()) {
       replyContract:{owner:'bruna',stage:'research',risk:'green',allowedResponseKind:'direct_answer',
         maxLinks:0,maxQuestions:1,unresolvedIntents:['procedure_information'],allowCta:false},
     },{env,writerStage:mode,scheduleWriter:fn=>{task=fn},getDurableConversationContextImpl:async()=>({status:'skipped'}),
-      fetchImpl:(url,opts)=>{
+      fetchImpl:async(url,opts)=>{
         assert.equal(url,'https://api.openai.com/v1/responses');
-        if(JSON.parse(opts.body).reasoning.effort==='low') writerStart=Date.now();
-        return fetch(url,opts);
+        const payload=JSON.parse(opts.body);
+        const isConversation=payload.text?.format?.name==='liv_whatsapp_shadow_decision';
+        const expected=isConversation?BRUNA_CONVERSATION_MODEL:BRUNA_WRITER_MODEL;
+        assert.equal(payload.model,expected);
+        assert.equal(payload.reasoning.effort,isConversation?BRUNA_REASONING_EFFORT:BRUNA_WRITER_EFFORT);
+        if(!isConversation) writerStart=Date.now();
+        const response=await sendBrunaResponse(url,opts);
+        if(response.ok){
+          const actual=(await response.clone().json()).model;
+          assert.ok(actual===expected||actual?.startsWith(expected+'-'));
+        }
+        return response;
       },logImpl:input=>{
         const record=buildOperationalLogRecord(input);
         if(record.source==='bruna_writer_shadow') report=record;

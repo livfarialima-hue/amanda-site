@@ -1,3 +1,4 @@
+import { processRegistrationReminders } from "./lib/appointment-registration.mjs";
 import { isReactionMessageType } from "./lib/inbound-message-kind.mjs";
 import { buildConsultationQuestionBundle } from './lib/consultation-question-bundle.mjs';
 import { consultationQuestionTopics } from './lib/patient-turn-context.mjs';
@@ -1189,9 +1190,10 @@ export async function runHumanResumeBatch({
 export default async () => {
   if (isHumanResumeBackgroundEnabled()) {
     await dispatchHumanResume();
-    return;
+  } else {
+    await runLegacyScheduledHumanResumes();
   }
-  await runLegacyScheduledHumanResumes();
+  await processRegistrationReminders();
 };
 
 export const config = {

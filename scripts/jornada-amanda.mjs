@@ -1,5 +1,12 @@
 // Local, read-only analysis of a de-identified export, never a sender.
 // Use opaque per-opportunity and beneficiary identifiers. No phone joins.
+// Run: node scripts/jornada-amanda.mjs <snapshot.json> with {events:[...]}.
+// priceGuides.byPage counts distinct opportunity/beneficiary pairs per stage,
+// not raw clicks. Set page_path on each site click, journey on that click and
+// its linked first WhatsApp conversation, and use consultation_price_question
+// only for a verified WhatsApp question about the appointment fee. A missing
+// stage means no verified evidence in this export, not a loss. Do not sum this
+// view with byAd. heldForReview counts uncertain cases, not extra contacts.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 const stages = ['click','conversation','qualified','booked','attended','surgery'];
@@ -20,6 +27,8 @@ export function review(events){
 }
 function analyze(events){
   const incomplete=new Set(), evidence=new Map(), metrics=conversionMetrics();
+  const priceGuides = {byPage: Object.fromEntries(priceGuidePaths.map(path => [path,
+    {click:0, conversation:0, consultation_price_question:0, booked:0, attended:0}])), heldForReview:0};
   const groups = new Map(), unique = new Map(), conflicts = new Set();
   let rejected=0,duplicates=0;
   for(const e of events){
@@ -61,7 +70,10 @@ function analyze(events){
   }
   const totals=Object.fromEntries(stages.map(s=>[s,0])),byAd={},cases=[];
   for(const [key,rows] of groups){
-    if(conflicts.has(key)){metrics.hold();cases.push({flags:['evento divergente'],stages:[]});continue;}
+    if(conflicts.has(key)){
+      if (rows.some(isGuideClick)) priceGuides.heldForReview++;
+      metrics.hold();cases.push({flags:['evento divergente'],stages:[]});continue;
+    }
     const ordered=[...new Map(rows.map(e=>[e.source+'/'+e.id,e])).values()].sort((a,b)=>
       Date.parse(a.at)-Date.parse(b.at) ||
       // Evaluate simultaneous confirmations before a cancellation. Only
@@ -183,11 +195,51 @@ function analyze(events){
 
       }
     }
+    countPriceGuide(priceGuides, {
+      ordered, clicks, messages, firstAt, origin, uncertain, incomplete:incomplete.has(key),
+      reconciled, bookingOnHold, validAttendance
+    });
     evidence.set(key,{ordered,flags,meetings,reconciled,bookedAt:bookingOnHold?undefined:bookedAt});
     metrics.add(ordered,firstAt,bookingOnHold?undefined:bookedAt,flags);
     cases.push({ad,stages:stages.filter(s=>found.has(s)),flags:[...new Set(flags)]});
   }
-  return {report:{totals,byAd,cases,rejected,duplicates},evidence,metrics:metrics.summary()};
+  return {report:{totals,byAd,cases,rejected,duplicates},evidence,metrics:metrics.summary(),priceGuides};
+}
+
+const priceGuidePaths = [
+  '/conteudos/quanto-custa-lifting-facial-sao-paulo/',
+  '/conteudos/quanto-custa-blefaroplastia-sao-paulo/'
+];
+const isGuideClick = e => e.source === 'site' && e.stage === 'click' && priceGuidePaths.includes(e.page_path);
+
+// The guide may be organic. Never infer a page from an ad, topic or phone.
+// Ignore return visits after the first contact. Conflicting entry pages must
+// not split a single conversion across both guides.
+function countPriceGuide(report, {
+  ordered, clicks, messages, firstAt, origin, uncertain, incomplete,
+  reconciled, bookingOnHold, validAttendance
+}) {
+  if (!ordered.some(isGuideClick)) return;
+  const hold = () => { report.heldForReview++; };
+  const before = clicks.filter(c => !messages.length || Date.parse(c.at) <= firstAt);
+  const pages = new Set(before.map(c => c.page_path));
+  const guide = before.find(isGuideClick);
+  if (incomplete || uncertain || !guide || pages.size !== 1) return hold();
+  const bucket = report.byPage[guide.page_path];
+  bucket.click++;
+  if (!messages.length) return;
+  if (!validKey(origin) || !before.some(c => c.journey === origin) ||
+      messages.some(m => Date.parse(m.at) === firstAt && m.journey !== origin)) return hold();
+  bucket.conversation++;
+  if (ordered.some(e => e.source === 'whatsapp' && e.verified === true &&
+      e.stage === 'consultation_price_question' && Date.parse(e.at) >= firstAt &&
+      (e.journey == null || e.journey === origin))) bucket.consultation_price_question++;
+  if (bookingOnHold) return hold();
+  if ([...reconciled.values()].some(r => r.origin >= firstAt && r.at <= Date.parse(r.slot))) bucket.booked++;
+  if (validAttendance.some(e => {
+    const r = reconciled.get(e.booking);
+    return r.at <= Date.parse(r.slot);
+  })) bucket.attended++;
 }
 
 // Distinct opportunities, never individual messages. Only explicit outcomes.
@@ -256,7 +308,7 @@ export function manualReview(c){
 // The batch can only narrow the set permitted by the manual checklist.
 // Refer to a specific, verified WhatsApp message in the same snapshot.
 export function reviewBatch({events,reviews=[]}){
-  const {report,evidence,metrics}=analyze(events);
+  const {report,evidence,metrics,priceGuides}=analyze(events);
   const requested=new Set(),repeated=new Set();
   for(const c of reviews){
     if(!c)continue;
@@ -317,7 +369,7 @@ export function reviewBatch({events,reviews=[]}){
         (!selection.slot || sameSlot(selection.slot,reservation.slot));
     })) progression.booked_after_selection++;
   }
-  return {review:report,drafts,metrics,discrepancies,progression};
+  return {review:report,drafts,metrics,discrepancies,progression,priceGuides};
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
  const input=JSON.parse(readFileSync(process.argv[2],'utf8'));
