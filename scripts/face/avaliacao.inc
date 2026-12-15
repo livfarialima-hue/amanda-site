@@ -170,10 +170,12 @@
         </div>
       </div>
     </section>
-<nav class="wrap dive d2" aria-label="Atalhos desta página">
+<nav class="wrap dive d4" aria-label="Atalhos desta página">
+      <a href="#antes-e-depois"><span>Antes e depois</span><i aria-hidden="true">↓</i></a>
       <a href="#etapas"><span>Como é a consulta</span><i aria-hidden="true">↓</i></a
       ><a href="#resultados"><span>Segunda opinião</span><i aria-hidden="true">↓</i></a>
     </nav>
+    <!-- fotos avaliacao -->
     <div class="reason">
       <div class="wrap">
         <h2>O que levar <em>à consulta?</em></h2>

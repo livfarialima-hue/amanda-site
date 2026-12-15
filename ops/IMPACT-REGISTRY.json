@@ -2183,7 +2183,14 @@
         "netlify/functions/lib/marketing-prefill.mjs",
         "netlify/functions/lib/face-contact.integration.test.mjs",
         "scripts/face/render.mjs",
-        "campanhas/assets/conteudos/videos/lifting-facial-indicacao.mp4"
+        "campanhas/assets/conteudos/videos/lifting-facial-indicacao.mp4",
+        "campanhas/assets/resultados/face-pescoco-06-perfil.webp",
+        "campanhas/assets/resultados/face-pescoco-06-obliqua.webp",
+        "campanhas/assets/resultados/face-pescoco-07-obliqua.webp",
+        "campanhas/assets/resultados/face-pescoco-07-perfil.webp",
+        "campanhas/galeria.css",
+        "campanhas/galeria.js",
+        "scripts/face/galeria.mjs"
       ],
       "requiredTestFiles": [
         "scripts/face/build.test.mjs",
@@ -2198,7 +2205,8 @@
         "node --check scripts/face/face.js",
         "node --test netlify/functions/lib/face-contact.integration.test.mjs",
         "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
-        "npm.cmd run site:build"
+        "npm.cmd run site:build",
+        "node --check campanhas/galeria.js"
       ],
       "requiresReadOnlyPreflight": true
     },

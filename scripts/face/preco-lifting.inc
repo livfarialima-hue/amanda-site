@@ -12,7 +12,7 @@
       >
       <nav aria-label="Menu principal" id="menu">
         <a href="#orcamento">Orçamento</a><a href="#comparar">Comparar custos</a
-        ><a href="/lifting-facial/#resultados">A cirurgia</a><a href="#equipe">Equipe</a
+        ><a href="#antes-e-depois">Antes e depois</a><a href="#equipe">Equipe</a
         ><a href="#consulta">Consulta</a><a class="mob" href="/">Início</a
         ><a class="mob" href="/avaliacao-facial/">Avaliação facial</a
         ><a class="mob" href="/dra-amanda-schroeder/">Perfil da Amanda</a
@@ -188,6 +188,7 @@
       <a href="#comparar"><span>Comparar propostas</span><i aria-hidden="true">↓</i></a
       ><a href="#pagamento"><span>Pagamento</span><i aria-hidden="true">↓</i></a>
     </nav>
+    <!-- fotos lifting compacto -->
     <div class="reason">
       <div class="wrap">
         <h2>O que inclui um <em>minilifting?</em></h2>

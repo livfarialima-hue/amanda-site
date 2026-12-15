@@ -101,6 +101,7 @@
       ><a href="#pagamento">Pagamento<!-- icone down 17 --></a>
     </nav>
 
+    <!-- fotos corpo compacto -->
     <section class="space wrap duo questions" id="variacao">
       <div>
         <div class="eyebrow">Planejamento</div>

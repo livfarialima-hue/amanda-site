@@ -11,7 +11,7 @@
           ></a
         >
         <div class="footlinks">
-          <a href="/">Início</a><a href="/dra-amanda-schroeder/">Dra. Amanda</a
+          <a href="/">Início</a><a href="/#resultados">Antes e depois</a><a href="/dra-amanda-schroeder/">Dra. Amanda</a
           ><a href="#consulta">Consulta</a><a href="#clinica">Clínica LIV</a>
         </div>
       </div>

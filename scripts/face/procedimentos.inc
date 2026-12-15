@@ -64,6 +64,7 @@
         </div>
       </div>
     </section>
+    <!-- fotos inicio compacto -->
     <section class="space category" id="face">
       <div class="wrap duo">
         <div>

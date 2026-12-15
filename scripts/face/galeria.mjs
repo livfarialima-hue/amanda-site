@@ -1,0 +1,188 @@
+// Comparações que apareciam no HTML publicado em 35dcfb9b e os dois casos
+// autorizados em 15/12. Cada item é UM caso, mesmo quando tem várias vistas.
+const photo = (file, width, height, view) => ({ file, width, height, view });
+const combined = "Lifting facial e cervical";
+const frontal = "De frente";
+const profile = "Perfil";
+const angled = "Vista oblíqua";
+const facial = [
+  { label: combined, views: [
+    photo("face-pescoco-06-perfil.webp", 1440, 925, profile),
+    photo("face-pescoco-06-obliqua.webp", 1440, 841, angled),
+  ] },
+  { label: combined, views: [
+    photo("face-pescoco-07-perfil.webp", 1440, 871, profile),
+    photo("face-pescoco-07-obliqua.webp", 1440, 836, angled),
+  ] },
+  { label: combined, views: [photo("lifting-facial-caso-03-frente.jpg", 720, 231, frontal)] },
+  { label: "Lifting facial", views: [photo("lifting-facial-resultado-02.webp", 1600, 777, frontal)] },
+  { label: "Lifting facial", views: [photo("lifting-facial-caso-04.png", 1653, 1080, profile)] },
+  { label: combined, views: [photo("lifting-facial-resultado-01.webp", 2429, 1121, profile)] },
+];
+// A versão antiga usava outro enquadramento da mesma comparação no lifting.
+const lifting = [...facial.slice(0, -1),
+  { label: "Lifting facial", views: [photo("lifting-facial-caso-05.jpg", 1920, 1080, profile)] },
+];
+const eyelids = [
+  { label: "Blefaroplastia", views: [photo("blefaroplastia-caso-03.png", 725, 228, frontal)] },
+  { label: "Blefaroplastia", views: [photo("blefaroplastia-caso-02.png", 816, 192, frontal)] },
+  { label: "Blefaroplastia superior", views: [photo("blefaro-antes-depois.webp", 539, 613, "Olhos fechados")] },
+];
+const neck = [
+  ...facial.slice(0, 3),
+  { label: "Lifting cervical", views: [photo("lifting-cervical-caso-05.webp", 651, 410, frontal)] },
+  facial.at(-1),
+];
+const body = [{ label: "Cirurgia combinada de mama e abdômen", views: [
+  photo("antes-depois-mama-abdomen-frente.webp", 1920, 738, frontal),
+  photo("antes-depois-mama-abdomen-obliqua.webp", 1926, 677, angled),
+  photo("antes-depois-mama-abdomen-perfil.webp", 1920, 831, profile),
+] }];
+const faceInfo = {
+  title: "Face e pescoço", cases: facial,
+  intro: "Observe a linha da mandíbula e o contorno do pescoço. Na consulta, a Dra. Amanda avalia se vale a pena tratar a flacidez nas duas regiões.",
+  limits: "A anatomia e a cicatrização variam. Pode restar flacidez ou haver assimetria, hematoma e cicatrizes visíveis.",
+};
+const groups = {
+  inicio: { ...faceInfo, other: true },
+  avaliacao: { ...faceInfo, other: true },
+  lifting: { ...faceInfo, title: "Lifting facial", cases: lifting },
+  cervical: { ...faceInfo, title: "Lifting cervical", cases: neck,
+    intro: "De perfil, observe a linha entre o queixo e o pescoço. A Dra. Amanda avalia a pele e os músculos para entender quando tratar o pescoço sozinho ou junto com a face." },
+  palpebras: { title: "Blefaroplastia", cases: eyelids,
+    intro: "Observe a dobra da pálpebra e as bolsas sob os olhos. A Dra. Amanda avalia também a posição das sobrancelhas antes de indicar a cirurgia.",
+    limits: "Mesmo após a cicatrização, podem permanecer rugas e diferenças entre os lados. Há risco de olhos secos e hematoma." },
+  corpo: { title: "Mama e abdômen", cases: body,
+    intro: "Estas fotos mostram uma cirurgia de mama e abdômen em três ângulos. A Dra. Amanda avalia quando é possível tratar as duas regiões juntas.",
+    limits: "As fotos não mostram o efeito de uma técnica isolada. Anatomia e cicatrização variam. Podem persistir assimetrias ou ocorrer complicações e necessidade de revisão." },
+};
+const consultation = "Na consulta, a Dra. Amanda pode mostrar outros resultados e explicar o que se aplica ao seu caso.";
+const more = '<p class="cg-more">' + consultation + '</p>';
+const regions = `<nav class="cg-regions" aria-label="Antes e depois por procedimento">
+  <a href="/lifting-facial/#resultados">Lifting facial</a>
+  <a href="/lifting-cervical/#resultados">Lifting cervical</a>
+  <a href="/blefaroplastia/#resultados">Pálpebras</a>
+  <a href="/lipo-de-papada/#resultados">Papada</a>
+  <a href="/otoplastia/#resultados">Orelhas</a>
+  <a href="/mama/#resultados">Mama e abdômen</a>
+  <a href="/injetaveis/#resultados">Injetáveis</a>
+</nav>`;
+
+function comparison({ label, views }, i) {
+  const images = views.map(({file, width, height, view}) => {
+    const alt = "Antes e depois de " + label.toLowerCase() + ", " + view.toLowerCase();
+    return `<figure class="cg-view" data-format="${height > width ? "vertical" : width > 2.4 * height ? "wide" : "pair"}">
+      <img src="/campanhas/assets/resultados/${file}" alt="${alt}" width="${width}" height="${height}" loading="lazy" decoding="async">
+      ${width > height && !file.startsWith("antes-depois-mama") ? '<div class="cg-labels" aria-hidden="true"><span>Antes</span><span>Depois</span></div>' : ""}
+      <figcaption>${label} · ${view}</figcaption>
+    </figure>`;
+  });
+  const choices = views.map(({view}, j) =>
+    `<button type="button" data-angle="${j}" aria-pressed="${j === 0}">${view}</button>`).join("");
+  return `<div class="cg-case" data-label="${label}">
+    ${images.join("")}
+    <div class="cg-tools" hidden>
+      ${views.length > 1 ? `<div class="cg-angles" role="group" aria-label="Ângulo do mesmo caso">${choices}</div>` : `<span>${views[0].view}</span>`}
+      <button type="button" class="cg-zoom" aria-label="Ampliar comparação ${i + 1}"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg>Ampliar</button>
+    </div>
+  </div>`;
+}
+
+function gallery(key, { id = "antes-e-depois", target = "#consulta", compact = false } = {}) {
+  const group = groups[key];
+  const list = group.cases;
+  const counter = list.length === 1 ? "Caso combinado" : "Caso 1 de " + list.length;
+  const buttons = list.length === 1 ? "" : `<div class="cg-step" hidden>
+    <button type="button" data-dir="-1" aria-label="Caso anterior">←</button>
+    <button type="button" data-dir="1" aria-label="Próximo caso">→</button>
+  </div>`;
+  const content = `<section class="cg" data-group="${key}" aria-labelledby="cg-heading"${compact ? "" : ' id="' + id + '"'}>
+    <div class="cg-grid">
+      <div class="cg-lead">
+        <p class="cg-tag">${group.title}</p>
+        <h2 id="cg-heading">Antes e <em>depois</em></h2>
+        <p>${group.intro}</p>
+      </div>
+      <div class="cg-book">
+        <div class="cg-bar">
+          <div aria-live="polite" aria-atomic="true"><span class="cg-count">${counter}</span>
+            <strong class="cg-title">${list[0].label}</strong></div>
+          ${buttons}
+        </div>
+        <div class="cg-frames">${list.map(comparison).join("")}</div>
+      </div>
+      <div class="cg-info">
+        <p>${group.limits} As fotos não permitem prever seu resultado.</p>
+        ${more}
+        <a class="cg-next" href="${target}">Como é a consulta? <span aria-hidden="true">→</span></a>
+      </div>
+      ${group.other ? regions : ""}
+    </div>
+  </section>`;
+  return compact ? `<details class="cg-fold" id="${id}"${key === "corpo" ? " data-combined-case" : ""}><summary>Ver antes e depois <span>${key === "corpo" ? "Cirurgia combinada de mama e abdômen" : group.title}</span></summary>${content}</details>` : content;
+}
+
+export function insertCases(template) {
+  return template.replace(/<!-- fotos (\w+)( compacto)? -->/g, (_, key, compact) =>
+    gallery(key, { compact: Boolean(compact), id: compact || key === "avaliacao" ? "antes-e-depois" : "resultados" }))
+    .replace("<!-- outros resultados -->", more);
+}
+
+export function galleryAssets(html) {
+  if (!html.includes('class="cg') && !html.includes('class="clinical-case"')) return html;
+  const style = '<link rel="stylesheet" href="/campanhas/galeria.css">';
+  const script = html.includes('class="cg"') ? '<script defer src="/campanhas/galeria.js"></script>' : "";
+  return html.replace("</head>", style + script + "\n</head>");
+}
+
+// Somente os destinos estáticos abaixo. Os demais mantêm o HTML de origem.
+const breast = new Set(["mastopexia", "mamoplastia-redutora", "mastopexia-com-protese", "protese-de-mama"]);
+const legacy = new Set(["otoplastia", "otoplastia-adulto", "otoplastia-infantil",
+  "lipo-de-papada", "injetaveis", ...breast, "abdominoplastia"]);
+const guides = new Map([
+  ["consulta-cirurgia-plastica", "inicio"], ["seguranca-cirurgia-plastica", "inicio"],
+  ["quanto-custa-lifting-cervical-sao-paulo", "cervical"], ["papada-contorno-cervical", "cervical"],
+  ["lipoaspiracao-ou-abdominoplastia", "corpo"], ["mastopexia-com-ou-sem-protese", "corpo"],
+]);
+export function staticCases(file, html) {
+  const page = file.replace(/\/index\.html$/, "");
+  const guide = page === "lipoaspiracao" ? "corpo" : page.startsWith("conteudos/") && guides.get(page.slice("conteudos/".length));
+  if (!guide && !legacy.has(page) && page !== "lifting-cervical") return html;
+  const hero = /<section\b[^>]*data-section="hero"[^>]*>[\s\S]*?<\/section>|<header\b[^>]*class="[^"]*article-hero[^"]*"[^>]*>[\s\S]*?<\/header>/;
+  const existing = /<section\b[^>]*id="resultados"[^>]*>[\s\S]*?<\/section>/;
+  if (!hero.test(html) || (!guide && !existing.test(html)))
+    throw Error("Não foi possível posicionar os resultados de " + file);
+  if (breast.has(page)) {
+    const block = gallery("corpo", { id: "resultados", compact: true });
+    return galleryAssets(html.replace(existing, "").replace(hero, match => match + block)
+      .replace("site-enhancements.js?v=20261014-site-continuity", "site-enhancements.js?v=20261215-casos"));
+  }
+  if (guide) {
+    const target = page === "lipoaspiracao" ? "#consulta" :
+      guide === "corpo" ? "/contorno-corporal/#consulta" :
+      guide === "inicio" ? "/#consulta" : "/avaliacao-facial/#consulta";
+    const block = gallery(guide, { compact: true, target });
+    return galleryAssets(html.replace(hero, match => match + block));
+  }
+  const shortcut = '<div class="cg-jump"><a href="#resultados">Ver antes e depois <span aria-hidden="true">↓</span></a></div>';
+  if (page === "lifting-cervical") {
+    // Preservar as alternativas originais, claramente separadas dos liftings.
+    const alternatives = html.match(existing)[0].replace('id="resultados"', 'id="alternativas"')
+      .replace("Resultados e estratégias", "Outras possibilidades")
+      .replace("Contorno, transição e naturalidade vistos em conjunto.", "Como comparar as opções para o pescoço?")
+      .replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/g, fig =>
+        /lifting-facial-caso-03-frente|lifting-cervical-caso-05/.test(fig) ? "" : fig)
+      .replace("cv-results--neck", "cv-results--two")
+      .replace("Perfil cervical", "Lipo de papada")
+      .replace("Deslize para ver mais resultados →", "Compare as duas opções →")
+      .replace("Os casos mostram anatomias e tratamentos diferentes, incluindo uma alternativa não cirúrgica para indicação selecionada.", "A lipo de papada e a toxina botulínica têm indicações diferentes das do lifting.");
+    const summary = /<section class="cv-quick-answer"[^>]*>[\s\S]*?<\/section>/;
+    if (!summary.test(html)) throw Error("Resumo cervical ausente");
+    html = html.replace(existing, () => alternatives)
+      .replace(summary, part => part + gallery("cervical", { id: "resultados" }))
+      .replace('href="#resultados">Resultados', 'href="#resultados">Antes e depois');
+  } else {
+    html = html.replace(existing, section => section.replace("</section>", more + "</section>"));
+  }
+  return galleryAssets(html.replace(hero, match => match + shortcut));
+}

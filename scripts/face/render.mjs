@@ -3,6 +3,7 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFile
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { insertCases, galleryAssets, staticCases } from "./galeria.mjs";
 import { areaRoutes, renderArea } from "./areas.mjs";
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -91,7 +92,7 @@ export function render(name, root = siteRoot) {
       ].join("\n"),
     );
   const stylesheets = area ? ["institucional", "areas"] : [institutional ? "institucional" : "face"];
-  return headFor(current, stylesheets) + body + "</html>\n";
+  return galleryAssets(headFor(current, stylesheets) + insertCases(body) + "</html>\n");
 }
 
 // Explicit public files only. Templates, source code and local reviews stay private.
@@ -133,7 +134,7 @@ export function planSiteOutput(root, files) {
 export function stylesheetVersioner(root, entries) {
   const versions = new Map();
   for (const [file, entry] of entries) {
-    if (!/^campanhas\/(?:conversion-pages|secondary-conversion|face\/(?:face|institucional))\.css$/.test(file)) continue;
+    if (!/^campanhas\/(?:conversion-pages|secondary-conversion|galeria|face\/(?:face|institucional))\.css$/.test(file)) continue;
     const css = readFileSync(path.join(root, entry.source), "utf8").replace(/\r\n/g, "\n");
     versions.set(file, createHash("sha256").update(css).digest("hex").slice(0, 12));
   }
@@ -149,7 +150,7 @@ export function writeSiteOutput(root, output, entries) {
     const dest = path.join(output, file);
     mkdirSync(path.dirname(dest), { recursive: true });
     if (file.endsWith("index.html")) {
-      const html = entry.name ? render(entry.name, root) : readFileSync(path.join(root, entry.source), "utf8");
+      const html = entry.name ? render(entry.name, root) : staticCases(file, readFileSync(path.join(root, entry.source), "utf8"));
       writeFileSync(dest, versionStyles(html), "utf8");
     } else copyFileSync(path.join(root, entry.source), dest);
   }

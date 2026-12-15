@@ -11,7 +11,7 @@
         ></a
       >
       <nav id="menu" aria-label="Navegação principal">
-        <a href="/dra-amanda-schroeder/">Dra. Amanda</a><a href="#face">Face</a><a href="#mamas">Mamas</a
+        <a href="/dra-amanda-schroeder/">Dra. Amanda</a><a href="#resultados">Antes e depois</a><a href="#face">Face</a><a href="#mamas">Mamas</a
         ><a href="#corpo">Corpo</a><a href="#clinica">Clínica</a>
         <div class="only-small">
           <a class="textlink" href="/procedimentos/"
@@ -177,7 +177,7 @@
                   d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7l-1.7-.8c-.5-.2-.8-.1-1.2.4l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
                 /></svg
               >Pedir horários</a
-            ><a class="textlink" href="#consulta">Como é a consulta?</a>
+            ><a class="textlink" href="#resultados">Ver antes e depois ↓</a>
           </div>
           <p class="location">
             <svg
@@ -257,6 +257,8 @@
           <path d="M3 12h17m-6-6 6 6-6 6" /></svg
       ></a>
     </nav>
+    <span class="legacy-anchor" id="rejuvenescimento-facial"></span>
+    <!-- fotos inicio -->
     <span class="legacy-anchor" id="quem-conduz"></span><span class="legacy-anchor" id="sobre"></span
     ><span class="legacy-anchor" id="trajetoria-amanda"></span>
     <section class="space wrap duo bio" id="medica">
@@ -314,7 +316,6 @@
         </div>
       </div>
     </section>
-    <span class="legacy-anchor" id="resultados"></span>
     <section id="face" class="forest space">
       <div class="wrap duo">
         <div>

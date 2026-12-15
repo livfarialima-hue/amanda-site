@@ -11,7 +11,7 @@
         ></a
       >
       <nav aria-label="Menu principal" id="menu">
-        <a href="#avaliacao">A cirurgia</a><a href="#resultados">O que muda</a
+        <a href="#avaliacao">A cirurgia</a><a href="#resultados">Antes e depois</a
         ><a href="#recuperacao">Recuperação</a><a href="#medica">Quem opera</a
         ><a href="/conteudos/quanto-custa-blefaroplastia-sao-paulo/">Valores</a
         ><a class="mob" href="/">Início</a><a class="mob" href="/avaliacao-facial/">Avaliação facial</a
@@ -160,10 +160,12 @@
         </div>
       </div>
     </section>
-    <nav class="wrap dive d3" aria-label="Atalhos desta página">
+    <nav class="wrap dive d4" aria-label="Atalhos desta página">
+      <a href="#resultados"><span>Antes e depois</span><i aria-hidden="true">↓</i></a>
       <a href="#bolsas"><span>Bolsas sob os olhos</span><i aria-hidden="true">↓</i></a
       ><a href="#superiores"><span>Pálpebra pesada</span><i aria-hidden="true">↓</i></a>
     </nav>
+    <!-- fotos palpebras -->
     <span class="legacy-anchor" id="queixas"></span
     ><span class="legacy-anchor" id="video-blefaroplastia"></span>
     <section class="feature lecture" id="criterio">
@@ -424,7 +426,7 @@
         </div>
       </div>
     </div>
-    <section class="space dark discern" id="resultados">
+    <section class="space dark discern" id="expectativas">
       <div class="wrap duo start">
         <div>
           <span class="eyebrow">Expectativas e limites</span>

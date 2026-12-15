@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "changeId": "BRUNA-AMANDA-17-1412",
-  "title": "Integrar respostas, agenda, cadastro e orientações do site da Amanda",
+  "title": "Integrar respostas, agenda, cadastro e orientações do site da Amanda e incluir os casos nas páginas de destino",
   "status": "tested_local",
   "baseCommit": "f4d0895c5efa2ed484acedd29980717e5a61a25b",
   "authorization": {
@@ -12,7 +12,7 @@
   "risk": {
     "level": "critical",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
@@ -111,7 +111,24 @@
       "scripts/face/rodape.inc",
       "scripts/jornada-amanda.mjs",
       "scripts/jornada-amanda.test.mjs",
-      "scripts/run-tests.mjs"
+      "scripts/run-tests.mjs",
+      "campanhas/assets/resultados/face-pescoco-06-obliqua.webp",
+      "campanhas/assets/resultados/face-pescoco-06-perfil.webp",
+      "campanhas/assets/resultados/face-pescoco-07-obliqua.webp",
+      "campanhas/assets/resultados/face-pescoco-07-perfil.webp",
+      "campanhas/galeria.css",
+      "campanhas/galeria.js",
+      "campanhas/site-enhancements.js",
+      "ops/static-public-paths.json",
+      "scripts/face/avaliacao.inc",
+      "scripts/face/blefaroplastia.inc",
+      "scripts/face/custos-corpo.inc",
+      "scripts/face/custos-mama.inc",
+      "scripts/face/galeria.mjs",
+      "scripts/face/lifting-facial.inc",
+      "scripts/face/mama.inc",
+      "scripts/face/procedimentos.inc",
+      "scripts/face/render.mjs"
     ],
     "contracts": [
       "site-editorial-copy",
@@ -143,6 +160,7 @@
   },
   "impact": {
     "consumers": [
+      ".netlifyignore",
       "AGENTS.md",
       "abdominoplastia/index.html",
       "apps-script/clinica-liv-leads/AgendaCuidados.gs",
@@ -170,6 +188,9 @@
       "avaliacao-facial/index.html",
       "blefaroplastia/index.html",
       "braquioplastia/index.html",
+      "campanhas/GUIA-LINGUAGEM-TRAFEGO-PAGO.md",
+      "campanhas/NORTE-ESTRATEGICO-GOOGLE-ADS.md",
+      "campanhas/REGISTRO-CODIGOS-ATRIBUICAO.md",
       "campanhas/article-conversion.js",
       "campanhas/assets/conteudos/videos/medo-de-resultados-exagerados-poster.webp",
       "campanhas/assets/conteudos/videos/olhar-envelhecido-blefaroplastia-poster.webp",
@@ -187,6 +208,7 @@
       "campanhas/landing-behavior.js",
       "campanhas/lifting-price-page.test.mjs",
       "campanhas/otoplasty-pages.test.mjs",
+      "campanhas/procedure-marketing.js",
       "campanhas/procedure-terra-fixes.js",
       "campanhas/secondary-conversion.css",
       "campanhas/secondary-conversion.js",
@@ -225,6 +247,7 @@
       "conteudos/seguranca-cirurgia-plastica/index.html",
       "contorno-corporal/index.html",
       "docs/ARQUITETURA-JORNADA-PACIENTE.md",
+      "docs/CONTRATO-DE-ALTERACAO-SEGURA.md",
       "docs/GOVERNANCA-OPERACIONAL-LOCAL-E-DRIVE.md",
       "dra-amanda-schroeder/index.html",
       "google-ads-scripts/google-ads-search-review-email.js",
@@ -277,6 +300,7 @@
       "netlify/functions/lib/knowledge-wording.mjs",
       "netlify/functions/lib/lead-classifier.mjs",
       "netlify/functions/lib/lifting-information.mjs",
+      "netlify/functions/lib/marketing-prefill.mjs",
       "netlify/functions/lib/openai-shadow.mjs",
       "netlify/functions/lib/outbound-reply-gate.mjs",
       "netlify/functions/lib/patient-replies.mjs",
@@ -312,8 +336,13 @@
       "scripts/build-static-site.mjs",
       "scripts/check-bruna-model-live.mjs",
       "scripts/check-bruna-writer-hosted.mjs",
+      "scripts/check-change-safety.mjs",
+      "scripts/check-site-technical.mjs",
       "scripts/compare-bruna-models.mjs",
+      "scripts/face/build.mjs",
+      "scripts/face/render.mjs",
       "scripts/run-tests.mjs",
+      "scripts/seo-identity.mjs",
       "scripts/static-site-artifact.mjs"
     ],
     "preservedInvariants": [
@@ -322,13 +351,16 @@
       "Manter preços, autorizações por procedimento e critério de revisão. Um pedido misto não pode virar resposta parcial por troca automática de texto.",
       "Sem ampliar campanhas, duplicar respostas, disparar retomadas ou atribuir consultas a simples cliques.",
       "Preservar o tempo máximo da validação externa e exigir a bateria completa para mudanças funcionais.",
-      "Cada rodapé gerado oferece um único link Lifting cervical para /lifting-cervical/, junto ao lifting facial."
+      "Cada rodapé gerado oferece um único link Lifting cervical para /lifting-cervical/, junto ao lifting facial.",
+      "Somente as comparações presentes no HTML do site antigo publicado e as quatro novas imagens autorizadas. Não contar ângulos ou versões como pessoas distintas. Sem nomes, originais, metadados, cópia de fotos em plataformas de mídia ou uso publicitário externo.",
+      "Manter a correspondência entre região e procedimento, a privacidade das imagens corporais, os avisos de limites e o convite para conhecer outros resultados na consulta.",
+      "Manter navegação sem script, mídias inteiras, âncoras antigas, preço, CTAs, consentimento, atribuição, códigos e integrações. Nenhuma mudança de mídia ou envio."
     ],
     "liveReadOnlyPreflight": [
       {
         "contract": "site-editorial-copy",
-        "system": "Site publico, Google Ads, GA4, LEADS agregado, Google Drive",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "system": "Site, Netlify, Google Ads, registro local da Meta e Google Drive",
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 15/12/2026 BRT. Netlify de produção 6b1e25481d7621d1c495692d (35dcfb9b, 13/12, antes da reformulação) e 6b2071b1fbc43249d57da8af (8c302dac, 14/12). Leituras públicas às 17h24 sem galeria na home, avaliação, lifting facial e pálpebras. Base local 8332bb82 preserva ajustes de janeiro. Google Ads, 12/09 a 15/12, 22 caminhos em Final URL e três adicionais nas 16 configurações. A versão anterior ocultava as comparações em quatro páginas de mama. A mídia é a do único caso combinado já exibido em /mama/. Meta sem acesso pelo conector, rotas de site conforme GUIA-LINGUAGEM-TRAFEGO-PAGO, M26F02S e M26C02S. Drive, quatro fotos com somas conferidas. Daniel confirmou dois casos de lifting facial e cervical e autorização das duas para o site."
       },
       {
         "contract": "appointment-reminders",
@@ -342,8 +374,8 @@
       },
       {
         "contract": "google-ads-acquisition-conversion",
-        "system": "Apps Script, Google Sheets LEADS, Google Ads, Meta Ads, Netlify, Google Drive",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "system": "Site, Netlify, Google Ads, registro local da Meta e Google Drive",
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 15/12/2026 BRT. Netlify de produção 6b1e25481d7621d1c495692d (35dcfb9b, 13/12, antes da reformulação) e 6b2071b1fbc43249d57da8af (8c302dac, 14/12). Leituras públicas às 17h24 sem galeria na home, avaliação, lifting facial e pálpebras. Base local 8332bb82 preserva ajustes de janeiro. Google Ads, 12/09 a 15/12, 22 caminhos em Final URL e três adicionais nas 16 configurações. A versão anterior ocultava as comparações em quatro páginas de mama. A mídia é a do único caso combinado já exibido em /mama/. Meta sem acesso pelo conector, rotas de site conforme GUIA-LINGUAGEM-TRAFEGO-PAGO, M26F02S e M26C02S. Drive, quatro fotos com somas conferidas. Daniel confirmou dois casos de lifting facial e cervical e autorização das duas para o site."
       },
       {
         "contract": "professional-routing",
@@ -412,8 +444,8 @@
       },
       {
         "contract": "face-local",
-        "system": "Bruna, Central, site público da Dra. Amanda",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. Em 15/12/2026, a página inicial pública tinha Lifting facial e Otoplastia no rodapé, sem Lifting cervical. A página pública /lifting-cervical/ abriu normalmente."
+        "system": "Site, Netlify, Google Ads, registro local da Meta e Google Drive",
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. Em 15/12/2026, a página inicial pública tinha Lifting facial e Otoplastia no rodapé, sem Lifting cervical. A página pública /lifting-cervical/ abriu normalmente. 15/12/2026 BRT. Netlify de produção 6b1e25481d7621d1c495692d (35dcfb9b, 13/12, antes da reformulação) e 6b2071b1fbc43249d57da8af (8c302dac, 14/12). Leituras públicas às 17h24 sem galeria na home, avaliação, lifting facial e pálpebras. Base local 8332bb82 preserva ajustes de janeiro. Google Ads, 12/09 a 15/12, 22 caminhos em Final URL e três adicionais nas 16 configurações. A versão anterior ocultava as comparações em quatro páginas de mama. A mídia é a do único caso combinado já exibido em /mama/. Meta sem acesso pelo conector, rotas de site conforme GUIA-LINGUAGEM-TRAFEGO-PAGO, M26F02S e M26C02S. Drive, quatro fotos com somas conferidas. Daniel confirmou dois casos de lifting facial e cervical e autorização das duas para o site."
       },
       {
         "contract": "propostas-cirurgicas-liv",
@@ -429,6 +461,16 @@
         "contract": "appointment-registration",
         "system": "LEADS, Apps Script, Netlify, WhatsApp",
         "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+      },
+      {
+        "contract": "change-governance",
+        "system": "Site, Netlify, Google Ads, registro local da Meta e Google Drive",
+        "reference": "15/12/2026 BRT. Netlify de produção 6b1e25481d7621d1c495692d (35dcfb9b, 13/12, antes da reformulação) e 6b2071b1fbc43249d57da8af (8c302dac, 14/12). Leituras públicas às 17h24 sem galeria na home, avaliação, lifting facial e pálpebras. Base local 8332bb82 preserva ajustes de janeiro. Google Ads, 12/09 a 15/12, 22 caminhos em Final URL e três adicionais nas 16 configurações. A versão anterior ocultava as comparações em quatro páginas de mama. A mídia é a do único caso combinado já exibido em /mama/. Meta sem acesso pelo conector, rotas de site conforme GUIA-LINGUAGEM-TRAFEGO-PAGO, M26F02S e M26C02S. Drive, quatro fotos com somas conferidas. Daniel confirmou dois casos de lifting facial e cervical e autorização das duas para o site."
+      },
+      {
+        "contract": "site-publication",
+        "system": "Site, Netlify, Google Ads, registro local da Meta e Google Drive",
+        "reference": "15/12/2026 BRT. Netlify de produção 6b1e25481d7621d1c495692d (35dcfb9b, 13/12, antes da reformulação) e 6b2071b1fbc43249d57da8af (8c302dac, 14/12). Leituras públicas às 17h24 sem galeria na home, avaliação, lifting facial e pálpebras. Base local 8332bb82 preserva ajustes de janeiro. Google Ads, 12/09 a 15/12, 22 caminhos em Final URL e três adicionais nas 16 configurações. A versão anterior ocultava as comparações em quatro páginas de mama. A mídia é a do único caso combinado já exibido em /mama/. Meta sem acesso pelo conector, rotas de site conforme GUIA-LINGUAGEM-TRAFEGO-PAGO, M26F02S e M26C02S. Drive, quatro fotos com somas conferidas. Daniel confirmou dois casos de lifting facial e cervical e autorização das duas para o site."
       }
     ]
   },
@@ -521,7 +563,11 @@
       "node --check scripts/face/face.js",
       "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
       "node --test apps-script/clinica-liv-leads/AnibalCalendar.test.mjs apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/ConsultasSync.test.mjs apps-script/clinica-liv-leads/ConsultasSync.reserve-slot.test.mjs apps-script/clinica-liv-leads/ConsultasSync.v2.test.mjs apps-script/clinica-liv-leads/ContactPreferences.test.mjs apps-script/clinica-liv-leads/CuidadosProgramados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs apps-script/clinica-liv-leads/OpportunityStore.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs",
-      "node --test apps-script/clinica-liv-leads/OpportunityStore.test.mjs netlify/functions/lib/appointment-registration.test.mjs netlify/functions/lib/appointment-review.test.mjs netlify/functions/lib/appointment-selection-webhook.test.mjs"
+      "node --test apps-script/clinica-liv-leads/OpportunityStore.test.mjs netlify/functions/lib/appointment-registration.test.mjs netlify/functions/lib/appointment-review.test.mjs netlify/functions/lib/appointment-selection-webhook.test.mjs",
+      "node --check campanhas/galeria.js",
+      "node --test campanhas/otoplasty-pages.test.mjs",
+      "node --test campanhas/site-technical-regression.test.mjs",
+      "node --check campanhas/site-enhancements.js"
     ],
     "results": [
       "npm test — 3362 testes locais passaram, sem falhas nem exclusões. Inclui respostas parciais, mensagens sucessivas, atraso, intervenção humana e prevenção de duplicidade.",
@@ -529,12 +575,15 @@
       "Fornecedores, eventos de orçamento e remarcação conferidos com dados simulados. Nenhuma criação ou alteração real na Central ou na agenda.",
       "Validação restrita ao ambiente local. Antes de uma publicação, revalidar a versão ativa, a aprovação dos textos, o modelo, o histórico, o áudio e as dependências com a Central. Cadastro automático permanece desligado por padrão.",
       "Rodapé de 15/12. Os 27 testes focados passaram e o build local confirmou o link nas 12 páginas geradas com destino presente. A validação do artefato encontrou 54 rotas válidas e zero erros.",
-      "Suíte integral repetida após o ajuste do rodapé. 3362 testes passaram, sem falhas ou exclusões."
+      "Suíte integral repetida após o ajuste do rodapé. 3362 testes passaram, sem falhas ou exclusões.",
+      "Galerias de 15/12. A suíte integral passou com 3.365 testes. Após recuperar a âncora de campanhas antigas, passaram os 272 testes focados, inclusive a verificação dos destinos com âncora.",
+      "Chrome local em 76 cenários, sem falhas. As 29 opções da prévia offline carregaram as fotos sem conexões externas. Verificados também os dois endereços documentados da Meta e seus parâmetros.",
+      "O pacote local é idêntico à geração das páginas, com 205 arquivos, 54 URLs no mapa, 57 redirecionamentos, nenhuma página órfã e zero erros de auditoria. Sem publicação."
     ]
   },
   "rollback": {
-    "local": "Reverter o commit isolado do lote mantendo os trabalhos paralelos.",
-    "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações."
+    "local": "Reverter o commit isolado do lote mantendo os trabalhos paralelos. Para voltar só a galeria ao estado de 8332bb82, reverter exclusivamente o commit desta etapa.",
+    "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações. Sem publicação nesta etapa. Se autorizado posteriormente, retirar o conjunto afetado, inclusive os arquivos públicos, reconstruir a última versão permitida e conferir cache, URLs e revogações."
   },
   "monitoring": {
     "owner": "Equipe LIV",
@@ -542,10 +591,22 @@
     "checks": [
       "Verificar cobertura de cada pergunta e demora sem duplicidade. Conferir manualmente pedidos de revisão, agendamento, recusas e pagamentos.",
       "Separar conversas, consultas marcadas e realizadas por guia sem misturar atribuição de mídia.",
-      "Após publicação autorizada, conferir o link Lifting cervical nos dois modelos de rodapé e abrir a página de destino."
+      "Após publicação autorizada, conferir o link Lifting cervical nos dois modelos de rodapé e abrir a página de destino.",
+      "Reabrir destinos e âncoras em celular. Conferir as fotos e interromper a exibição se faltar permissão, privacidade ou contexto clínico.",
+      "Validar consentimento, atribuição, contatos e consultas por origem sem medir navegação na galeria como conversão."
     ]
   },
   "externalChecksPending": [
-    "Revisão de 1º/01. Conferir fatos de acompanhamento com Amanda, histórico e versões ativas de cada destino, cota, autorização, verificações de modelo, compatibilidade de cadastro e sincronização documental. Nenhum envio real autorizado neste lote."
-  ]
+    "Revisão de 1º/01. Conferir fatos de acompanhamento com Amanda, histórico e versões ativas de cada destino, cota, autorização, verificações de modelo, compatibilidade de cadastro e sincronização documental. Nenhum envio real autorizado neste lote.",
+    "Conferir com Amanda anonimato, termos, contexto, quantidade de pacientes distintos por indicação e exemplos de evolução antes de liberar qualquer conjunto. Ver Manual de Publicidade Médica do CFM, capítulo XII. Revalidar destinos e saldo, consolidar mudanças paralelas e exigir autorização específica antes de publicar. Não usar as fotos nos anúncios."
+  ],
+  "siteCases": {
+    "changeId": "AMANDA-CASOS-1512",
+    "baseline": "8332bb823b3c717a39ccf75aecd7a405f0a64e85",
+    "scope": "Apenas a etapa de 15/12 adiciona as galerias, sem mudar o comportamento da Bruna. O contrato do lote anterior segue em vigor.",
+    "mediaConfirmed": "17 imagens já exibidas no site de 13/12 (35dcfb9b) e quatro novas. Daniel confirmou lifting facial e cervical nos dois casos novos e autorização das duas pacientes para o site.",
+    "externalWrites": "Índice de links na biblioteca de mídia do Drive. Mesmo acesso dos originais, sem fotos copiadas. Nenhum anúncio alterado.",
+    "destinations": "25 caminhos do Google Ads, incluindo os dois de site documentados para a Meta. Revalidar os anúncios da Meta quando houver acesso à conta.",
+    "review": "Revisar a preservação do anonimato e o material educativo por indicação com a Dra. Amanda. Há grupos com menos de quatro pacientes diferentes, como blefaroplastia e o caso combinado de mama e abdômen. Diferentes ângulos não aumentam a contagem. Ver https://publicidademedica.cfm.org.br/manual/aplicacao-pratica/capitulo-12"
+  }
 }

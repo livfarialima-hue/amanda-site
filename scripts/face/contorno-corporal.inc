@@ -95,6 +95,7 @@
         ><span><strong>Comparar as opções</strong></span><!-- icone down 21 --></a
       >
     </nav>
+    <div class="cg-jump"><a href="#caso-real">Antes e depois de mama e abdômen <span aria-hidden="true">↓</span></a></div>
     <span class="legacy-anchor" id="queixas"></span
     ><span class="legacy-anchor" id="possibilidades"></span>
     <section class="space wrap duo compare" id="comparar">
@@ -250,9 +251,10 @@
       <div class="wrap">
         <details id="caso-real" class="clinical-case">
           <summary>
-            <span>Ver caso de cirurgia combinada de mama e abdômen</span><!-- icone plus 20 -->
+            <span>Antes e depois de cirurgia combinada de mama e abdômen</span><!-- icone plus 20 -->
           </summary>
           <!-- caso caso-real -->
+          <!-- outros resultados -->
         </details>
       </div>
     </aside>

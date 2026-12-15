@@ -11,7 +11,7 @@
         ></a
       >
       <nav aria-label="Menu principal" id="menu">
-        <a href="#avaliacao">A cirurgia</a><a href="#resultados">O que muda</a
+        <a href="#avaliacao">A cirurgia</a><a href="#resultados">Antes e depois</a
         ><a href="#recuperacao">Recuperação</a><a href="#medica">Quem opera</a
         ><a href="/conteudos/quanto-custa-lifting-facial-sao-paulo/">Valores</a
         ><a class="mob" href="/">Início</a><a class="mob" href="/avaliacao-facial/">Avaliação facial</a
@@ -157,12 +157,13 @@
       </div>
     </section>
 <nav class="wrap dive d4" aria-label="Atalhos desta página">
-      <a href="#avaliacao"><span>Face e pescoço</span><i aria-hidden="true">↓</i></a
+      <a href="#resultados"><span>Antes e depois</span><i aria-hidden="true">↓</i></a
       ><a href="#recuperacao"><span>Recuperação</span><i aria-hidden="true">↓</i></a
       ><a href="#medica"><span>Quem opera</span><i aria-hidden="true">↓</i></a>
     </nav>
+    <!-- fotos lifting -->
 
-    <section class="space dark discern" id="resultados">
+    <section class="space dark discern" id="expectativas">
       <div class="wrap duo start">
         <div>
           <span class="eyebrow">Expectativas e limites</span>
