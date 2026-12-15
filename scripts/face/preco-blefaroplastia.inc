@@ -79,7 +79,7 @@
         <div class="heada">
           <span class="eyebrow">Cirurgia da face <i></i> Pinheiros, SP</span>
           <h1>Quanto custa uma <em>blefaroplastia?</em></h1>
-          <p class="intro">Quer se planejar antes de marcar a consulta? Escolha a região se já souber. O orçamento individual é definido após a avaliação.</p>
+          <p class="intro">Se já souber, escolha a região. Você pode perguntar sobre valores antes de decidir. O orçamento depende da avaliação.</p>
         </div>
         <a
           class="portrait"
@@ -146,7 +146,7 @@
                   d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7-.9-.5-1.4-.8-1.8-.2l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
                 />
               </svg>
-              Pedir valores</a
+              Perguntar sobre valores</a
             ><a
               class="btn outline"
               data-chat="agenda"
@@ -179,16 +179,16 @@
           <div class="v-terms consultation-price">
             <p class="v-fee">Consulta com a Dra. Amanda <b>R$ 500</b></p>
             <p class="consulta-escopo">Esse valor é da consulta. O orçamento da blefaroplastia é separado.</p>
-            <a class="consultation-link" href="#consulta">Como é a consulta? <span aria-hidden="true">↓</span></a>
+            <div class="cg-pair"><a href="#antes-e-depois">Ver antes e depois</a><a class="consultation-link" href="#consulta">Como é a consulta? <span aria-hidden="true">↓</span></a></div>
           </div>
         </div>
       </div>
     </section>
+    <!-- fotos palpebras compacto -->
     <nav class="wrap dive d5" aria-label="Atalhos desta página">
       <a href="#comparar"><span>Comparar propostas</span><i aria-hidden="true">↓</i></a
       ><a href="#pagamento"><span>Pagamento</span><i aria-hidden="true">↓</i></a>
     </nav>
-    <!-- fotos palpebras compacto -->
     <div class="reason">
       <div class="wrap">
         <h2>O valor inclui <em>quais pálpebras?</em></h2>
@@ -860,7 +860,7 @@
         data-cta-location="sticky_price_planning"
         data-prefill-intent="price_planning"
         href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20uma%20refer%C3%AAncia%20de%20valores%20para%20a%20blefaroplastia."
-        >Pedir valores</a
+        >Perguntar sobre valores</a
       ><a
         class="btn outline"
         data-chat="agenda"

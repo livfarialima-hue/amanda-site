@@ -2198,9 +2198,13 @@
         "campanhas/assets/resultados/face-pescoco-07-perfil.webp",
         "campanhas/galeria.css",
         "campanhas/galeria.js",
-        "scripts/face/galeria.mjs"
+        "scripts/face/galeria.mjs",
+        "scripts/face/entradas.css",
+        "scripts/face/entradas.mjs",
+        "scripts/face/entradas.test.mjs"
       ],
       "requiredTestFiles": [
+        "scripts/face/entradas.test.mjs",
         "scripts/face/build.test.mjs",
         "campanhas/site-whatsapp-attribution.test.mjs",
         "netlify/functions/lib/face-contact.integration.test.mjs",

@@ -119,7 +119,9 @@
     }
     var heroCta = document.querySelector('.article-hero [data-track="whatsapp"], .hero[data-section="hero"] [data-track="whatsapp"]');
     if (heroCta) {
-      heroCta.textContent = 'Falar com a equipe';
+      if (!/^(prep_question|neck_comparison|implant_question|scar_question)$/.test(heroCta.dataset.prefillIntent || '')) {
+        heroCta.textContent = 'Falar com a equipe';
+      }
       heroCta.dataset.ctaLocation = 'hero';
     }
     var finalCta = document.querySelector('.cta a.btn[data-track="whatsapp"]');

@@ -22,7 +22,8 @@
     document.querySelectorAll('a[data-track="whatsapp"][data-procedure="' + procedure + '"]').forEach(function (link) {
       try {
         var url = new URL(link.href, window.location.href);
-        if (procedure === 'otoplastia-adulto' && link.dataset.prefillIntent === 'adult_times') {
+        if ((procedure === 'otoplastia-adulto' && /^(adult_times|adult_cost)$/.test(link.dataset.prefillIntent)) ||
+            (procedure === 'otoplastia-infantil' && link.dataset.prefillIntent === 'family_review')) {
           // Keep the authored CTA when an older tracker rewrites the message
           // during capture. Preserve only the tracker's existing reference tail.
           var request = (url.searchParams.get('text') || '').split(/\s+Ref\.\s/)[0];

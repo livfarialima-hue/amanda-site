@@ -23,7 +23,7 @@ test("O pacote padrão e a prévia geram as mesmas doze páginas sem incluir mat
   assert.equal(output, path.join(root, "tmp", "face-jornadas"));
   const { files } = planStaticArtifact({ root });
   const entries = planSiteOutput(root, files);
-  assert.equal(entries.size, files.length + 11);
+  assert.equal(entries.size, files.length + 12);
   for (const file of entries.keys())
     assert.doesNotMatch(file, /^(?:scripts|tmp|ops)\/|\.inc$|\.test\.mjs$/);
   for (const [route, html] of Object.entries(pages)) {
@@ -211,7 +211,7 @@ test("the seven openings use the reviewed copy and keep review-only tools privat
     assert.match(html, /Tirar uma dúvida/);
     assert.doesNotMatch(html, /(?:v-consent|conversa\.js|conversa\.css|pc-data|id="show"|liv-return|\.html\?visita=|simulador|R\$\s*\d+\s*mil|J1_)/i);
     if (name.startsWith("preco-")) {
-      assert.match(opening, /Pedir valores/);
+      assert.match(opening, /Perguntar sobre valores/);
       assert.match(opening, /<small>\(opcional\)<\/small>/);
       assert.match(opening, /Como é a consulta\?/);
       assert.match(opening, /role="status".*class="v-note"/);
@@ -448,5 +448,5 @@ test("Os endereços com âncora dos anúncios preservam a seção de destino", (
     const [route, id] = address.split("#");
     assert.ok(ids(builtPage(route)).includes(id), address);
   }
-  assert.match(pages["/"], /id="rejuvenescimento-facial"><\/span>\s*<section class="cg"[^>]*id="resultados"/);
+  assert.match(pages["/"], /id="rejuvenescimento-facial"><\/span>\s*<section class="cg-pick" id="resultados"/);
 });

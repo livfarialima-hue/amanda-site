@@ -80,6 +80,7 @@
           <span class="eyebrow">Cirurgia da face <i></i> São Paulo</span>
           <h1>Lifting facial <em>E a minha expressão?</em></h1>
           <p class="intro">Você pode querer redefinir o contorno do rosto e manter seu jeito de sorrir. A Dra. Amanda avalia a face e o pescoço em conjunto.</p>
+          <a class="compare-care" href="/conteudos/lifting-facial-ou-injetaveis/">Cirurgia ou outro tratamento? <span aria-hidden="true">→</span></a>
         </div>
         <a
           class="portrait"
@@ -153,11 +154,12 @@
                 <path d="M3 12h17m-7-7 7 7-7 7" /></svg
             ></a>
           </div>
+          <a class="cg-fast" href="#resultados">Ver antes e depois <span aria-hidden="true">↓</span></a>
         </div>
       </div>
     </section>
 <nav class="wrap dive d4" aria-label="Atalhos desta página">
-      <a href="#resultados"><span>Antes e depois</span><i aria-hidden="true">↓</i></a
+      <a href="#consulta"><span>A consulta</span><i aria-hidden="true">↓</i></a
       ><a href="#recuperacao"><span>Recuperação</span><i aria-hidden="true">↓</i></a
       ><a href="#medica"><span>Quem opera</span><i aria-hidden="true">↓</i></a>
     </nav>

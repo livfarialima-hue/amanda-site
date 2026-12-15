@@ -79,7 +79,7 @@
         <div class="heada">
           <span class="eyebrow">Cirurgia da face <i></i> Pinheiros, SP</span>
           <h1>Quanto custa um <em>lifting facial?</em></h1>
-          <p class="intro">Só o rosto ou também o pescoço? Veja o que entra no orçamento e peça uma faixa de valores pelo WhatsApp.</p>
+          <p class="intro">Você pode perguntar sobre valores mesmo sem saber qual técnica escolher. O orçamento individual depende da avaliação.</p>
         </div>
         <a
           class="portrait"
@@ -109,14 +109,14 @@
         <div class="hero-actions">
           <fieldset class="choice">
             <legend>O que você quer avaliar? <small>(opcional)</small></legend>
-            <label><input type="radio" name="scope" value="0" /><span>Minilifting</span></label
-            ><label><input type="radio" name="scope" value="1" /><span>Lifting facial</span></label
-            ><label><input type="radio" name="scope" value="2" /><span>Face e pescoço</span></label
+            <label><input type="radio" name="scope" value="1" /><span>Rosto</span></label
+            ><label><input type="radio" name="scope" value="2" /><span>Rosto e pescoço</span></label
+            ><label><input type="radio" name="scope" value="0" /><span>Minilifting</span></label
             ><label><input type="radio" name="scope" value="3" /><span>Ainda não sei</span></label>
           </fieldset>
           <div role="status" class="v-note">
             <p class="scope-note" hidden></p>
-            <p class="v-explain">A referência geral é para o rosto. Você pode pedir valores mesmo sem saber qual técnica escolher.</p>
+            <p class="v-explain">A referência geral vale para o rosto. Incluir o pescoço pode mudar o orçamento.</p>
           </div>
 
           <div class="buttons">
@@ -146,7 +146,7 @@
                   d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7-.9-.5-1.4-.8-1.8-.2l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
                 />
               </svg>
-              Pedir valores</a
+              Perguntar sobre valores</a
             ><a
               class="btn outline"
               data-chat="agenda"
@@ -179,16 +179,16 @@
           <div class="v-terms consultation-price">
             <p class="v-fee">Consulta com a Dra. Amanda <b>R$ 500</b></p>
             <p class="consulta-escopo">Esse valor é da consulta. O orçamento do lifting facial é separado.</p>
-            <a class="consultation-link" href="#consulta">Como é a consulta? <span aria-hidden="true">↓</span></a>
+            <div class="cg-pair"><a href="#antes-e-depois">Ver antes e depois</a><a class="consultation-link" href="#consulta">Como é a consulta? <span aria-hidden="true">↓</span></a></div>
           </div>
         </div>
       </div>
     </section>
+    <!-- fotos lifting compacto -->
     <nav class="wrap dive d6" aria-label="Atalhos desta página">
       <a href="#comparar"><span>Comparar propostas</span><i aria-hidden="true">↓</i></a
       ><a href="#pagamento"><span>Pagamento</span><i aria-hidden="true">↓</i></a>
     </nav>
-    <!-- fotos lifting compacto -->
     <div class="reason">
       <div class="wrap">
         <h2>O que inclui um <em>minilifting?</em></h2>
@@ -861,7 +861,7 @@
         data-cta-location="sticky_price_range_reference"
         data-prefill-intent="price_range_reference"
         href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20uma%20refer%C3%AAncia%20de%20valores%20para%20o%20lifting%20facial."
-        >Pedir valores</a
+        >Perguntar sobre valores</a
       ><a
         class="btn outline"
         data-chat="agenda"

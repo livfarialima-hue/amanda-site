@@ -153,6 +153,7 @@
                 <path d="M3 12h17m-7-7 7 7-7 7" /></svg
             ></a>
           </div>
+          <a class="cg-fast" href="#resultados">Ver antes e depois <span aria-hidden="true">↓</span></a>
           <details class="consulta-escopo">
             <summary>O que a Dra. Amanda vai avaliar?</summary>
             <p>A Dra. Amanda examina as pálpebras e as sobrancelhas e explica como cada região participa do que incomoda você. Se houver cirurgia, ela também acompanha os retornos.</p>
@@ -161,7 +162,7 @@
       </div>
     </section>
     <nav class="wrap dive d4" aria-label="Atalhos desta página">
-      <a href="#resultados"><span>Antes e depois</span><i aria-hidden="true">↓</i></a>
+      <a href="#consulta"><span>A consulta</span><i aria-hidden="true">↓</i></a>
       <a href="#bolsas"><span>Bolsas sob os olhos</span><i aria-hidden="true">↓</i></a
       ><a href="#superiores"><span>Pálpebra pesada</span><i aria-hidden="true">↓</i></a>
     </nav>

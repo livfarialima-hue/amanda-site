@@ -75,6 +75,7 @@
               >Entender os custos</a
             >
           </div>
+          <a class="cg-fast" href="#resultados">Antes e depois de mama e abdômen ↓</a>
           <p class="location">
             <!-- icone map 17 --><b>Consulta particular · R$ 500</b><span>Pinheiros, SP</span>
           </p>
@@ -95,7 +96,17 @@
         ><span><strong>Comparar as opções</strong></span><!-- icone down 21 --></a
       >
     </nav>
-    <div class="cg-jump"><a href="#resultados">Antes e depois de mama e abdômen <span aria-hidden="true">↓</span></a></div>
+    <aside class="nudge">
+      <div class="wrap">
+        <details id="resultados" class="clinical-case">
+          <summary>
+            <span>Antes e depois de cirurgia combinada de mama e abdômen</span><!-- icone plus 20 -->
+          </summary>
+          <!-- caso resultados -->
+          <!-- outros resultados -->
+        </details>
+      </div>
+    </aside>
     <span class="legacy-anchor" id="queixas"></span
     ><span class="legacy-anchor" id="possibilidades"></span>
     <section class="space wrap duo compare" id="comparar">
@@ -251,17 +262,6 @@
         </details>
       </div>
     </section>
-    <aside class="nudge">
-      <div class="wrap">
-        <details id="resultados" class="clinical-case">
-          <summary>
-            <span>Antes e depois de cirurgia combinada de mama e abdômen</span><!-- icone plus 20 -->
-          </summary>
-          <!-- caso resultados -->
-          <!-- outros resultados -->
-        </details>
-      </div>
-    </aside>
     <div class="prices">
       <div class="wrap">
         <h3>Quanto custa uma cirurgia de mama?</h3>

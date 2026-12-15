@@ -61,12 +61,22 @@ const more = '<p class="cg-more">' + consultation + '</p>';
 const regions = `<nav class="cg-regions" aria-label="Antes e depois por procedimento">
   <a href="/lifting-facial/#resultados">Lifting facial</a>
   <a href="/lifting-cervical/#resultados">Lifting cervical</a>
-  <a href="/blefaroplastia/#resultados">Pálpebras</a>
-  <a href="/lipo-de-papada/#resultados">Papada</a>
-  <a href="/otoplastia/#resultados">Orelhas</a>
-  <a href="/mama/#resultados">Mama e abdômen</a>
+  <a href="/blefaroplastia/#resultados">Blefaroplastia</a>
+  <a href="/lipo-de-papada/#resultados">Lipo de papada</a>
+  <a href="/otoplastia/#resultados">Otoplastia</a>
+  <a href="/mama/#resultados">Mamas <small>com abdômen</small></a>
+  <a href="/contorno-corporal/#caso-real">Abdômen <small>com mamas</small></a>
   <a href="/injetaveis/#resultados">Injetáveis</a>
 </nav>`;
+
+const chooser = `<section class="cg-pick" id="resultados" aria-labelledby="cg-pick-title">
+  <div class="wrap">
+    <h2 id="cg-pick-title">Antes e <em>depois</em></h2>
+    <p>Qual procedimento você gostaria de ver?</p>
+    ${regions}
+    <p class="cg-foot">Em mamas e abdômen, as fotos mostram a mesma cirurgia combinada. Cada pessoa tem um resultado diferente.</p>
+  </div>
+</section>`;
 
 function comparison({ label, views }, i) {
   const images = views.map(({file, width, height, view}) => {
@@ -88,7 +98,7 @@ function comparison({ label, views }, i) {
   </div>`;
 }
 
-function gallery(key, { id = "antes-e-depois", target = "#consulta", compact = false } = {}) {
+function gallery(key, { id = "antes-e-depois", target = "#consulta", compact = false, showRegions = true } = {}) {
   const group = groups[key];
   const list = group.cases;
   const counter = list.length === 1 ? "Caso combinado" : "Caso 1 de " + list.length;
@@ -116,22 +126,62 @@ function gallery(key, { id = "antes-e-depois", target = "#consulta", compact = f
         ${more}
         <a class="cg-next" href="${target}">Como é a consulta? <span aria-hidden="true">→</span></a>
       </div>
-      ${group.other ? regions : ""}
+      ${group.other && showRegions ? regions : ""}
     </div>
   </section>`;
-  return compact ? `<details class="cg-fold" id="${id}"${key === "corpo" ? " data-combined-case" : ""}><summary>Ver antes e depois <span>${key === "corpo" ? "Cirurgia combinada de mama e abdômen" : group.title}</span></summary>${content}</details>` : content;
+  return compact ? `<details class="cg-fold" id="${id}"${key === "corpo" ? " data-combined-case" : ""}><summary>${id === "visao-geral-face" ? "Ver seleção de casos" : "Ver antes e depois"} <span>${key === "corpo" ? "Cirurgia combinada de mama e abdômen" : group.title}</span></summary>${content}</details>` : content;
 }
 
 export function insertCases(template) {
   return template.replace(/<!-- fotos (\w+)( compacto)? -->/g, (_, key, compact) =>
-    gallery(key, { compact: Boolean(compact), id: compact || key === "avaliacao" ? "antes-e-depois" : "resultados" }))
+    key === "inicio" ? chooser + gallery(key, { id: "visao-geral-face", compact: true, showRegions: false }) :
+    gallery(key, { target: key === "avaliacao" ? "#etapas" : "#consulta", compact: Boolean(compact), id: compact || key === "avaliacao" ? "antes-e-depois" : "resultados" }))
     .replace("<!-- outros resultados -->", more);
+}
+
+// Keep the procedure in context. Editorial guides without a local consultation
+// lead to the closest clinical page. Patient choices stay in the URL fragment.
+function nextSteps(html) {
+  if (!html.includes(more)) return html;
+  const bio = /<section\b[^>]*id="(medica|quem-conduz|dra-amanda)"[^>]*>[\s\S]*?<\/section>/;
+  const id = html.match(bio)?.[1];
+  const visit = html.includes('id="etapas"') ? "#etapas" : "#consulta";
+  const route = '<a class="cg-route" href="' + visit + '">Como é a consulta? <span aria-hidden="true">→</span></a>';
+  let destination;
+  if (id) {
+    destination = "#" + id;
+    html = html.replace(bio, section => section.replace("</p>", "</p>" + route));
+  } else if (html.includes('id="consulta"')) {
+    // Individual breast and body pages already have a detailed visit, but
+    // the booking button used to be several sections away.
+    destination = "#medica";
+    const intro = '<section id="medica" class="cg-bio"><h2>Dra. Amanda Schroeder</h2>' +
+      '<p>Cirurgiã plástica com residência na Unicamp. Na consulta, a Dra. Amanda ouve suas prioridades e explica as opções de cirurgia e a recuperação.</p>' +
+      '<p>CRM-SP 191605 · RQE 110472</p>' + route + '</section>';
+    const hero = html.match(/<section\b[^>]*data-section="hero"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    const action = hero?.match(/<a\b[^>]*href="https:\/\/wa\.me\/[^>]*>[\s\S]*?<\/a>/)?.[0];
+    if (!action) throw Error("Faltou o destino de contato do procedimento");
+    html = html.replace(/<section\b[^>]*id="consulta"[^>]*>[\s\S]*?<\/section>/, section => {
+      if (section.includes("wa.me/")) return intro + section;
+      const booking = action.replace(/class="[^"]*"/, 'class="cg-schedule"')
+        .replace("<a ", '<a data-cta-location="consultation" data-prefill-intent="procedure_times" ')
+        .replace(/>[\s\S]*$/, '>Pedir horários pelo WhatsApp</a>');
+      return intro + section.replace("</p>", "</p>" + booking);
+    });
+  } else {
+    const next = html.match(/class="cg-next" href="([^"]+)"/)?.[1];
+    if (!next?.startsWith("/")) throw Error("Guia sem caminho para a consulta");
+    destination = next.replace("#consulta", next.startsWith("/lifting-cervical/") ? "#quem-conduz" : "#medica");
+  }
+  const link = '<a class="cg-meet" href="' + destination + '">Conhecer a Dra. Amanda <span aria-hidden="true">→</span></a>';
+  return html.replace(more, more + link);
 }
 
 export function galleryAssets(html) {
   if (!html.includes('class="cg') && !html.includes('class="clinical-case"')) return html;
+  html = nextSteps(html);
   const style = '<link rel="stylesheet" href="/campanhas/galeria.css">';
-  const script = html.includes('class="cg"') ? '<script defer src="/campanhas/galeria.js"></script>' : "";
+  const script = '<script defer src="/campanhas/galeria.js"></script>';
   return html.replace("</head>", style + script + "\n</head>");
 }
 
@@ -159,8 +209,9 @@ export function staticCases(file, html) {
   }
   if (guide) {
     const target = page === "lipoaspiracao" ? "#consulta" :
+      page.includes("mastopexia") ? "/mama/#consulta" :
       guide === "corpo" ? "/contorno-corporal/#consulta" :
-      guide === "inicio" ? "/#consulta" : "/avaliacao-facial/#consulta";
+      guide === "inicio" ? "/#consulta" : "/lifting-cervical/#consulta";
     const block = gallery(guide, { compact: true, target });
     return galleryAssets(html.replace(hero, match => match + block));
   }
@@ -176,13 +227,13 @@ export function staticCases(file, html) {
       .replace("Perfil cervical", "Lipo de papada")
       .replace("Deslize para ver mais resultados →", "Compare as duas opções →")
       .replace("Os casos mostram anatomias e tratamentos diferentes, incluindo uma alternativa não cirúrgica para indicação selecionada.", "A lipo de papada e a toxina botulínica têm indicações diferentes das do lifting.");
-    const summary = /<section class="cv-quick-answer"[^>]*>[\s\S]*?<\/section>/;
-    if (!summary.test(html)) throw Error("Resumo cervical ausente");
     html = html.replace(existing, () => alternatives)
-      .replace(summary, part => part + gallery("cervical", { id: "resultados" }))
+      .replace(hero, part => part + gallery("cervical", { id: "resultados" }))
       .replace('href="#resultados">Resultados', 'href="#resultados">Antes e depois');
+    return galleryAssets(html);
   } else {
     html = html.replace(existing, section => section.replace("</section>", more + "</section>"));
   }
+  if (page === "lipo-de-papada" || page.startsWith("otoplastia-")) return galleryAssets(html);
   return galleryAssets(html.replace(hero, match => match + shortcut));
 }

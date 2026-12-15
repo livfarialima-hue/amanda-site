@@ -85,10 +85,20 @@
           </div>
         </div>
         <div class="actionBlock">
+          <fieldset class="cg-topic" hidden>
+            <legend>Sobre qual cirurgia? <small>Opcional</small></legend>
+            <div>
+              <label><input type="radio" name="interesse" value="0"><span>Mastopexia</span></label>
+              <label><input type="radio" name="interesse" value="1"><span>Prótese de mama</span></label>
+              <label><input type="radio" name="interesse" value="2"><span>Redução de mama</span></label>
+              <label><input type="radio" name="interesse" value="3"><span>Ainda não sei</span></label>
+            </div>
+          </fieldset>
           <div class="buttons">
             <!-- contato custos price_planning primary --><!-- contato agenda hero outline -->
           </div>
           <p class="consultation-price"><b>Consulta com a Dra. Amanda</b><strong>R$ 500</strong></p>
+          <div class="cg-pair"><a href="#antes-e-depois">Ver caso combinado</a><a href="#consulta">Como é a consulta?</a></div>
           <small
             >A consulta é cobrada à parte. O orçamento cirúrgico é individual e depende da avaliação
             presencial.</small
@@ -96,13 +106,12 @@
         </div>
       </div>
     </section>
+    <!-- fotos corpo compacto -->
     <nav class="quick wrap v-routes" aria-label="Neste guia">
       <a href="#variacao">O que varia<!-- icone down 17 --></a
       ><a href="#comparar">Comparar<!-- icone down 17 --></a
       ><a href="#pagamento">Pagamento<!-- icone down 17 --></a>
     </nav>
-
-    <!-- fotos corpo compacto -->
     <section class="space wrap duo questions" id="variacao">
       <div>
         <div class="eyebrow">Planejamento</div>
@@ -130,7 +139,7 @@
             </p>
           </div>
         </details>
-        <details>
+        <details id="implante">
           <summary>Prótese de mama<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>

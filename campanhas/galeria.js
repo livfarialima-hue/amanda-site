@@ -2,13 +2,18 @@
 // A navegação só altera a exibição local. Não grava nem envia a escolha.
 (() => {
   "use strict";
-  const fold = document.querySelector("details.cg-fold");
-  if (fold) {
+  for (const fold of document.querySelectorAll("details.cg-fold, details.clinical-case, details#implante")) {
     const reveal = () => {
-      if (location.hash === "#" + fold.id) fold.open = true;
+      if (location.hash === "#" + fold.id && !fold.open) fold.open = true;
     };
     reveal();
     window.addEventListener("hashchange", reveal);
+    // Reopen when the visitor closed a panel and taps the same link again.
+    document.addEventListener("click", event => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest("a[href]");
+      if (link?.getAttribute("href") === "#" + fold.id) fold.open = true;
+    });
   }
   for (const book of document.querySelectorAll(".cg-book")) {
     const cases = [...book.querySelectorAll(".cg-case")];

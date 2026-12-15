@@ -12,7 +12,7 @@
       >
       <nav id="menu" aria-label="Navegação principal">
         <a href="/dra-amanda-schroeder/">Dra. Amanda</a><a href="#resultados">Antes e depois</a><a href="#face">Face</a><a href="#mamas">Mamas</a
-        ><a href="#corpo">Corpo</a><a href="#clinica">Clínica</a>
+        ><a href="#corpo">Corpo</a><a href="#clinica-liv">Como chegar</a>
         <div class="only-small">
           <a class="textlink" href="/procedimentos/"
             >Todos os procedimentos<svg
