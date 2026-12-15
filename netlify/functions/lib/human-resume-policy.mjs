@@ -385,6 +385,15 @@ export function classifyHumanResume({
     };
   }
 
+  // A stray question mark in an isolated thank-you is not a request.
+  if (
+    messageType === "text" &&
+    !pendingCommitments?.length &&
+    /^(?:muito\s+)?(?:obrigad[ao]|obg|agrade[cç]o|grata|valeu)[\s!,.?😊🙂🙏❤️]*$/iu.test(normalizedText)
+  ) {
+    return { action: "no_action", reason: "conversation_closing_or_ignored" };
+  }
+
   if (
     (
       isReplyToHumanContextWithoutStandaloneRequest(

@@ -467,3 +467,18 @@ test("overnight handoff is limited to price and scheduling", () => {
     /retoma por aqui amanhã pela manhã/,
   );
 });
+
+test("agradecimento isolado com pontuacao nao gera aviso de espera", () => {
+  const check = (text, extra = {}) => classifyHumanResume({
+    messageType: "text", text, recentConversation: [
+      { direction: "OUT", source: "equipe_humana", text: "Segue o documento solicitado." },
+    ], ...extra,
+  }).action;
+  for (const text of ["Muito obrigado? 😊", "Valeu? 🙏", "Obg! 🙂"]) {
+    assert.equal(check(text), "no_action");
+  }
+  assert.notEqual(check("Obrigado! Posso marcar um retorno?"), "no_action");
+  assert.equal(check("Obrigado?", { preliminaryPlan: { reason: "possible_urgent_symptoms" } }), "sensitive");
+  assert.notEqual(check("Obrigado? Quanto custa?"), "no_action");
+  assert.notEqual(check("Obrigado?", { pendingCommitments: [{status:"pending"}] }), "no_action");
+});

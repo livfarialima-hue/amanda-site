@@ -53,7 +53,7 @@
   "replyContinuityContract": "reply-continuity",
   "followupCopyContract": "followup-message-copy",
   "pendingRelease": {
-    "changeId": "BRUNA-AMANDA-17-1412",
+    "changeId": "BRUNA-GRATIDAO-1512",
     "status": "tested_local",
     "liveModelCheckRequired": true,
     "audioTranscriptionCheckRequired": true,
