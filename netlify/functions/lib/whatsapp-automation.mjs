@@ -3,7 +3,7 @@ import { isReactionMessageType } from "./inbound-message-kind.mjs";
 import { isProfessionalExperienceDetailRequest } from "./professional-fact-review.mjs";
 import {
   PRICE_SUBJECT_QUESTION, BOOKING_PAYMENT_REQUEST, priceChoiceRequest, isClearInformationAcceptance,
-  isAutomatedBusinessReply, needsPapadaStartingPriceReview, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics,
+  isAutomatedBusinessReply, needsMinorReview, needsPapadaStartingPriceReview, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics,
   latestConsultationModality, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions,
   asksCostToBook, isEvaluationSelection, reportsPersonalPayment, followsPaymentAttempt, needsBookingPaymentReview, declinesPriceWithoutNewRequest,
 } from "./patient-turn-context.mjs";
@@ -305,6 +305,11 @@ export function enrichAutomationPlanFromConversation(
     return {...plan,route:"ignore",reason:"commercial_solicitation_or_partnership",automaticAllowed:false,replyCode:null,professional:null,procedure:null};
   }
 
+  if (plan.route !== "ignore" && plan.reason !== "possible_urgent_symptoms" &&
+      (plan.automaticAllowed || ["surgical_price_review", "price_without_confirmed_procedure"].includes(plan.reason)) &&
+      needsPediatricHold(plan.currentText, recentConversation)) {
+    return minorReviewPlan(plan.procedure, plan.professional, plan.currentText);
+  }
   // A previous ad or offer cannot resolve a combined or ambiguous new request.
   if (plan.reason === "surgical_price_review" && needsPapadaStartingPriceReview(plan.currentText)) return plan;
   if (plan.priceDeclined || (!plan.paymentReview && plan.reason === "existing_patient_administrative_followup") ||
@@ -715,6 +720,22 @@ export function planAutomation(input) {
   return {...buildAutomationPlan(input), currentText:String(input.text || '').trim()};
 }
 
+// Leave purely informational questions about a child on the existing
+// clinical handoff path. It can acknowledge receipt after a successful
+// team alert. Price, slot and ad requests must stop before any preview.
+function needsPediatricHold(text, history) {
+  if (!needsMinorReview(text, history)) return false;
+  return !(/\b(?:crian[cç]a|beb[eê])\b/i.test(text) &&
+    !/\b(?:otoplastia|lifting|cervicoplastia|M26\w+|agendar|marcar|hor[aá]rios?)\b/i.test(text) &&
+    isConsultationInformationRequest(text) && !isPriceAmountInquiry(text) &&
+    !PRICE_TERMS_PATTERN.test(text) && !isSchedulingRequest(text));
+}
+
+function minorReviewPlan(procedure, professional, currentText) {
+  return {route:"human_review", reason:"pediatric_review", replyCode:null, professional:professional || null,
+    procedure:procedure || null, automaticAllowed:false, currentText};
+}
+
 function buildAutomationPlan({
   text,
   messageType,
@@ -802,12 +823,15 @@ function buildAutomationPlan({
     };
   }
 
-  // A child's inquiry is never an adult scheduling or price request, even
-  // when someone adds it to the text from the adult otoplasty page.
-  if (/\botoplastia\b/i.test(normalizedText) &&
-      /\b(?:crian[cç]a|adolescente|infantil|menor de idade|(?:tenho|tem|de|com|completei|completou)\s+(?:[1-9]|1[0-7]) anos?)\b/i.test(normalizedText)) {
-    return {route:"human_review", reason:"pediatric_review",
-      replyCode:null, professional:"amanda", procedure:"otoplastia", automaticAllowed:false};
+  // An age supplied after an ad must win over its prefilled adult procedure.
+  // Preserve the original otoplasty protection for indirect age descriptions.
+  const otoplasty = /\botoplastia\b/i.test(normalizedText);
+  if (needsPediatricHold(normalizedText, recentConversation) ||
+      (otoplasty && /\b(?:de|com)\s+(?:[1-9]|1[0-7]) anos?\b/i.test(normalizedText))) {
+    const daniel = matchesAny(normalizedText, DANIEL_PATTERNS);
+    const amanda = Boolean(otoplasty || procedure || matchesAny(normalizedText, AMANDA_PATTERNS));
+    const professional = daniel === amanda ? null : daniel ? "daniel" : "amanda";
+    return minorReviewPlan(otoplasty ? "otoplastia" : procedure?.key, professional, normalizedText);
   }
 
   if (matchesAny(normalizedText, PENDING_HOSPITAL_QUOTE_PATTERNS)) {
@@ -950,7 +974,7 @@ function buildAutomationPlan({
   // An appended fee question is explicit even with the site's attribution.
   // Keep the bundle subject to the same scope, history and outbound checks.
   const combinedFaceRequest = !priceMentionIsTemplateContext &&
-    /\b(?:blefaroplastia|minilifting|lifting facial)\b/i.test(normalizedText) &&
+    /\b(?:blefaroplastia|minilifting|lifting facial|lifting cervical|cervicoplastia)\b/i.test(normalizedText) &&
     questionTopics.includes("price_consultation") && questionTopics.includes("price_surgery");
   if ((!marketingPrefilledMessage || combinedFaceRequest) &&
       !LEGACY_ADMINISTRATIVE_REQUEST_PATTERN.test(normalizedText) && questionTopics.length >= 2) {

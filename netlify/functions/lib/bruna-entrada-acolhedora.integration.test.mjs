@@ -169,6 +169,40 @@ for (const [body, source, detail] of [
     assert.match(patientMessages[0], detail);
     assert.doesNotMatch(patientMessages[0], /R\$|horários?|agendar|Ref\.|M26|preço/i);
   });
+  for (const [question, expected] of [
+    ["Quais são os horários?", /Quais dias da semana e qual período/],
+    ["Onde fica a clínica?", /Pais Leme, 215.*Pinheiros/],
+  ]) test("Meta with mapped ID and deleted suffix answers only the appended FAQ: " + reference + " " + question, async t => {
+    const { result, leads, patientMessages } = await fromAd(t, plain + "\n" + question, { message });
+    assert.equal(leads[0].lead.reference, reference);
+    assert.equal(patientMessages.length, 1);
+    assert.match(patientMessages[0], expected);
+    assert.doesNotMatch(patientMessages[0], /agendad[ao]|confirmad[ao]|R\$|Ref\.|M26|vagas/i);
+    assert.equal(result.appointmentReviewQueued, false);
+  });
+  for (const opening of [plain, body]) {
+    const label = reference + (opening === plain ? " by ad ID" : " with suffix");
+    test("Meta price request from a minor is withheld for the team: " + label, async t => {
+      const { result, patientMessages, leads, previews } = await fromAd(t,
+        opening + "\nTenho 15 anos. Quanto custa a cirurgia?", { message });
+      assert.equal(leads[0].lead.reference, reference);
+      assert.equal(result.automation.reason, "pediatric_review");
+      assert.equal(result.appointmentReviewQueued, false);
+      assert.equal(result.appointmentNeedsPreference, false);
+      assert.equal(result.conversationAction.followupPolicy, "none");
+      assert.ok(!previews.some(p => /PRICE-RANGE/.test(p.deterministicReplyCode || "")));
+      assert.deepEqual(patientMessages, []);
+    });
+    test("Meta answers both requested amounts for an adult: " + label, async t => {
+      const { result, patientMessages } = await fromAd(t,
+        opening + "\nTem como me passar o valor da consulta e da cirurgia?", { message });
+      assert.equal(result.automation.reason, "consultation_question_bundle");
+      assert.equal(patientMessages.length, 1);
+      assert.match(patientMessages[0], /R\$ 500/);
+      assert.match(patientMessages[0], body === facial ? /R\$ 42 mil/ : /R\$ 26 mil/);
+      assert.equal(result.appointmentReviewQueued, false);
+    });
+  }
   test("A complete written variant wins over the original mapped ID: " + reference, async t => {
     const { leads } = await fromAd(t, h02(body), { message });
     assert.equal(leads[0].lead.reference, h02(reference));
@@ -275,7 +309,8 @@ test("Meta code, procedure, template and literal introduction must agree", () =>
   }
   const plain = facial.split(" Ref. ")[0];
   assert.deepEqual(metaLiftingEntry({ ...input, text: plain, reference: h02(input.reference) }), {});
-  for (const text of [plain + " Não quero agendar.", plain + " Estou com dor.", cervical.split(" Ref. ")[0],
+  for (const text of [plain + " Não quero agendar.", plain + " Estou com dor.", plain + " Onde fica a clínica? Não quero agendar.",
+    plain + " Ref. M26F01W-C06H01X Onde fica a clínica?", cervical.split(" Ref. ")[0],
     facial + "X", "Ref. M26F01W-C06H01", facial.replace("saber", "perguntar"),
     facial + " Não quero agendar.", facial + " Quais os horários? Tenho 14 anos.", facial + " Onde fica? Estou com dor."]) {
     assert.deepEqual(metaLiftingEntry({ ...input, text }), {});

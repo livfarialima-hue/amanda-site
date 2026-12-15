@@ -284,13 +284,13 @@ export function metaLiftingEntry({ procedure, reference, text, patientName }) {
   const value = String(text || "").trim();
   const intro = greeting(patientName) + " " + BRUNA_INTRODUCTION + " ";
   // The webhook already requires the Meta template and a matching reference.
-  // Only the two mapped H01 ads can restore an omitted suffix. Never strip
-  // the shorter prefix from a question, refusal or other patient message.
-  if (value === original || (value === entry.prefix && reference.endsWith("H01"))) {
-    return { opening: intro + entry.opening };
-  }
-  if (!value.startsWith(original) || !/\s/.test(value.charAt(original.length))) return {};
-  const addition = value.slice(original.length).trim();
+  // An identified H01 ad can lose its suffix. With no suffix, only a
+  // complete, exact FAQ is eligible. Never strip away extra patient context.
+  const mappedWithoutSuffix = reference.endsWith("H01") && !value.startsWith(original);
+  const prefix = mappedWithoutSuffix ? entry.prefix : original;
+  if (value === prefix) return { opening: intro + entry.opening };
+  if (!value.startsWith(prefix) || !/\s/.test(value.charAt(prefix.length))) return {};
+  const addition = value.slice(prefix.length).trim();
   const question = addition.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
     .replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
   if (/^(?:quais (?:sao )?os horarios(?: disponiveis)?|(?:quero|gostaria de) (?:marcar|agendar)(?: (?:uma |a )?consulta)?|tem horario disponivel)$/.test(question)) {
@@ -302,6 +302,7 @@ export function metaLiftingEntry({ procedure, reference, text, patientName }) {
   if (/^(?:preciso|quero|gostaria de) me (?:planejar|organizar) financeiramente$/.test(question)) {
     return { answer: intro + "Você pode se planejar com calma. Sua dúvida é sobre o valor da consulta ou sobre uma faixa de valores da cirurgia?" };
   }
+  if (mappedWithoutSuffix && !/^(?:onde fica a clinica|qual o endereco|tem estacionamento)$/.test(question)) return {};
   // Bind the existing administrative fact to the confirmed procedure.
   // Otherwise the outbound provenance check cannot match the address.
   const fact = buildAdministrativeSideAnswer({ text: addition, professional: "amanda" });

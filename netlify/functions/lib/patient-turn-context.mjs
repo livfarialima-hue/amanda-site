@@ -5,6 +5,25 @@ import { foldMarketingText, isLikelyMarketingPrefilledMessage } from "./marketin
 export const UNAVAILABLE_PATIENT_TEXT = "[Mensagem de texto indisponível na integração.]";
 export const PENDING_AUDIO_TEXT = "[Áudio recebido; transcrição em andamento.]";
 
+// Only a patient's own words can establish an age for a commercial hold.
+// Do not read a price comparison ("menor valor"), an ad ID or a time since
+// surgery ("há 15 anos") as the age of the person asking for care.
+function statesMinorAge(text) {
+  const value = foldMarketingText(text);
+  return /\b(?:sou (?:de )?menor|menor de idade|menor de 18 anos|crianca|adolescente|infantil|pediatric[ao])\b/.test(value) ||
+    /\b(?:tenho|tem|completei|completou|vou fazer|filh[oa] de|net[oa] de|sobrinh[oa] de|paciente de|idade(?: de)?)\s+(?:[0-9]|1[0-7]|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete)\s*anos?\b(?! de (?:experiencia|carreira|formad[oa]|trabalho|profissao|casamento|pos[- ]?operatorio))/.test(value) ||
+    /(?:^|[.!?,;]\s*|\bm26\w+-\w+\s+)(?:[0-9]|1[0-7])\s*anos?\s*(?:[.!?,;]|$)/.test(value);
+}
+
+export function needsMinorReview(text, history = []) {
+  if (statesMinorAge(text)) return true;
+  return Array.isArray(history) && history.some(turn =>
+    (["user", "patient"].includes(turn?.role) || ["patient", "paciente"].includes(turn?.source)) &&
+    !["assistant", "system"].includes(turn?.role) &&
+    !["bruna", "human", "equipe_humana", "human_team"].includes(turn?.source) &&
+    !/^\[Transcrição incerta de áudio\]/i.test(turn?.text || "") && statesMinorAge(turn?.text));
+}
+
 // A campaign reference, inferred procedure or the clinic's own words are not patient intent.
 function topicText(value) {
   return foldMarketingText(value)

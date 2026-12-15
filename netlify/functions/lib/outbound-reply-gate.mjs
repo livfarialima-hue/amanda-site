@@ -22,7 +22,7 @@ import { recordDurableConversationTurn, prepareConversationLedgerReceipt,
 import { hasInternalReferenceExposure } from "./internal-reference-guard.mjs";
 import {
   hasClearFacialInterest, mentionsFacialFocus, priceSubjectQuestion, withoutNegatedSchedulingMentions,
-  hasDeclinedPrice, needsPapadaStartingPriceReview, consultationQuestionTopics,
+  hasDeclinedPrice, needsMinorReview, needsPapadaStartingPriceReview, consultationQuestionTopics,
 } from "./patient-turn-context.mjs";
 import { hasAssertedProtectedClaim } from "./protected-facts.mjs";
 import { APPROVED_SURGICAL_RANGE_PATTERNS, containsApprovedSurgicalRange, containsPreviouslySharedLipoPapadaRange, containsPreviouslySharedBlefaroplastiaRange, hasBlefaroplastiaRangeScope, hasIsolatedLipoPapadaScope, hasOnlyApprovedSurgicalAmounts, hasApprovedGlobalSurgicalPriceDisclosure } from "./surgical-price-policy.mjs";
@@ -242,6 +242,8 @@ function semanticUnsafeReplyReason(
     hasApprovedGlobalSurgicalPriceDisclosure(raw) && urls(raw).every(url => FACIAL_PRICE_GUIDE_PATTERN.test(url));
   const protectedApprovedRange =
     protectedLiftingRange || protectedCervicalRange || protectedOtoplastyRange || protectedLipoPapadaRange || protectedBlefaroplastiaRange;
+  if ((protectedApprovedRange || /R\$\s*\d|\b\d+(?:[.,]\d+)?\s*(?:mil|reais)\b/i.test(raw)) &&
+      needsMinorReview(currentText, recentConversation)) return "surgical_range_not_authorized";
   if (protectedApprovedRange && needsPapadaStartingPriceReview(currentText)) {
     return "surgical_range_not_authorized";
   }

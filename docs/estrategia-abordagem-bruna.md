@@ -1,5 +1,9 @@
 # Diretrizes ativas da Bruna — atendimento e conversão no WhatsApp
 
+## Revisão antes de preço e horário · candidato local de 15/12/2026
+
+Quando a pessoa informa que é menor de idade ou que a avaliação é para um menor, a equipe deve revisar o contato antes de qualquer oferta comercial. Preservar essa informação nas próximas mensagens, independentemente da origem e de o código do anúncio estar visível. Manter a prioridade das urgências. Se um adulto perguntar pelos dois valores, responder à consulta e à cirurgia na mesma mensagem apenas quando ambos os valores puderem ser informados pelas regras vigentes.
+
 ## Entrada dos anúncios de lifting · candidato local de 15/12/2026
 
 Na primeira conversa, a abertura facial ou cervical só vale quando o anúncio identificado e a frase aprovada correspondem à mesma região. Se a pessoa apagou apenas o código final e a Meta encaminhou o identificador mapeado do anúncio original, preservar a mesma abertura. Não atribuir uma campanha só pela semelhança da frase. Quando a pessoa acrescentar uma dúvida ou recusa, levar em conta as palavras dela. Não usar o texto publicitário como pedido de horário ou orçamento, nem insistir depois da recusa. Preservar o atendimento humano em curso.
@@ -186,7 +190,7 @@ O histórico documental integral anterior foi arquivado em área restrita. Esta 
 
 > **Fonte canônica:** este arquivo versionado é o único manual ativo do comportamento da Bruna. O Drive contém somente uma projeção de leitura deste conteúdo. Estratégia de aquisição e estado vivo seguem suas fontes próprias.
 
-**Versão:** 2026-12-15.meta1
+**Versão:** 2026-12-15.meta2
 
 **Candidato local de 14/12/2026, ainda sem publicação.** O pacote em avaliação usa Sol 6.2 com esforço médio na conversa. A classificação e a redação em observação usam Terra 6.1 com esforço baixo. A redação experimental não chega ao paciente. A revisão das retomadas agendadas, o verificador e o áudio permanecem nas configurações anteriores.
 

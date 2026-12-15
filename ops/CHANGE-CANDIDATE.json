@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "changeId": "BRUNA-META-1512",
-  "title": "Validar a entrada da Meta e conciliar preço e atendimento com o lote de 17 pontos",
+  "title": "Validar as entradas da Meta e proteger a passagem para a equipe antes de preço e agenda",
   "status": "tested_local",
   "baseCommit": "f4d0895c5efa2ed484acedd29980717e5a61a25b",
   "authorization": {
@@ -320,7 +320,8 @@
       "Manter preços, autorizações por procedimento e critério de revisão. Um pedido misto não pode virar resposta parcial por troca automática de texto.",
       "Sem ampliar campanhas, duplicar respostas, disparar retomadas ou atribuir consultas a simples cliques.",
       "Preservar o tempo máximo da validação externa e exigir a bateria completa para mudanças funcionais.",
-      "Abertura da Meta com frase literal e evidência da origem, sem exigir o sufixo quando o ID original é suficiente. Nenhuma qualificação, reserva ou retomada pela simples abertura."
+      "Abertura da Meta com frase literal e evidência da origem, sem exigir o sufixo quando o ID original é suficiente. Nenhuma qualificação, reserva ou retomada pela simples abertura.",
+      "Idade de menor declarada pela pessoa ou responsável prevalece sobre origem comercial e pedidos de valores. Preservar prioridade de urgência, autoria e encaminhamento humano."
     ],
     "liveReadOnlyPreflight": [
       {
@@ -522,11 +523,11 @@
       "node --test apps-script/clinica-liv-leads/OpportunityStore.test.mjs netlify/functions/lib/appointment-registration.test.mjs netlify/functions/lib/appointment-review.test.mjs netlify/functions/lib/appointment-selection-webhook.test.mjs"
     ],
     "results": [
-      "15/12. npm.cmd test com 3.373 testes aprovados, sem falhas ou omissões. O conjunto cobre abertura, qualificação, recusa, preço, revisão de agenda e proteção contra repetição.",
-      "Simulação adicional com oito entradas sintéticas pelo webhook e gravação em memória em duas versões de Code.gs (base f4d0895c e candidata). Dezesseis conferências de origem e estado inicial. Nenhum acesso à planilha operacional, agendamento ou envio real.",
-      "Compilação e verificação locais do site com 54 URLs, 57 redirecionamentos, zero páginas órfãs e nenhum erro. Identificadores da Central conferidos no registro canônico da v193. Nenhum build remoto.",
-      "A verificação sintética utiliza respostas simuladas do modelo e dos provedores. Atendimento real, áudio, histórico completo, publicação e medição de conversão continuam pendentes.",
-      "Doze continuações sintéticas com leitura de histórico simulado após os dois anúncios. Dúvida de orçamento, pesquisa, recusa de agenda ou de contato, recusa de preço e pedido combinado sem disparar faixa, agenda ou retomada proativa. Regras determinísticas verificadas, qualidade de texto livre pendente."
+      "15/12. Versão meta2. A suíte geral passou nos 3.386 testes. A última correção de continuidade também passou no recorte de 1.486 testes com bloqueio local de rede. Sem falhas ou testes ignorados.",
+      "48 de 48 variações da Meta e dez continuações após declaração de idade, com os dois anúncios, com e sem o sufixo. Corrigidas quatro exposições sintéticas de preço e dois casos de preparo indevido antes do bloqueio final. Mantida a prioridade de urgência e a regra de alertar a equipe antes do recibo infantil.",
+      "Exercício local com 32 de 32 cenários e serviços simulados. Incluiu 80 e 81 mensagens de histórico, três arquivos WAV com transcrições fornecidas localmente e seis casos de áudio pelo webhook. Sem uso pago. A validação oficial de modelos, transcrição e redator em observação segue obrigatória.",
+      "22 casos locais de integração do cadastro nas versões f4d0895c e candidata, oito entradas com gravação em memória nas duas versões de LEADS e doze continuações de objeção e recusa. As regras da Central candidata para cadastro exigem instalação compatível. Nenhuma escrita real em LEADS, WhatsApp, agenda ou campanhas.",
+      "Escopo cumulativo e limites de arquitetura conferidos. Permanecem válidas as verificações anteriores das 54 páginas e 57 regras de redirecionamento sem alterações no site nesta etapa."
     ]
   },
   "rollback": {
@@ -539,11 +540,13 @@
     "checks": [
       "Verificar cobertura de cada pergunta e demora sem duplicidade. Conferir manualmente pedidos de revisão, agendamento, recusas e pagamentos.",
       "Separar conversas, consultas marcadas e realizadas por guia sem misturar atribuição de mídia.",
-      "Conferir anúncio e período, com e sem código no texto. Inspecionar se a abertura respeitou a região e a dúvida, e se uma recusa permaneceu respeitada após o histórico."
+      "Conferir anúncio e período, com e sem código no texto. Inspecionar se a abertura respeitou a região e a dúvida, e se uma recusa permaneceu respeitada após o histórico.",
+      "Em casos de idade informada, conferir revisão humana antes de valores e horários, inclusive na mensagem seguinte. Validar no ambiente autorizado as perguntas conjuntas sobre consulta e cirurgia cervical e as perguntas com código removido."
     ]
   },
   "externalChecksPending": [
     "Revisão de 1º/01. Conferir fatos de acompanhamento com Amanda, histórico e versões ativas de cada destino, cota, autorização, verificações de modelo, compatibilidade de cadastro e sincronização documental. Nenhum envio real autorizado neste lote.",
-    "15/12. Confirmar destino de WhatsApp e atribuição na primeira interação consentida com a versão final, sem publicar mídia. O mesmo ID cervical serve aos dois períodos. Sem identificador novo, não inferir H02 a partir do ID nem reclassificar contatos anteriores."
+    "15/12. Confirmar destino de WhatsApp e atribuição na primeira interação consentida com a versão final, sem publicar mídia. O mesmo ID cervical serve aos dois períodos. Sem identificador novo, não inferir H02 a partir do ID nem reclassificar contatos anteriores.",
+    "15/12. Free Legacy com 291 de 300 minutos consumidos e reserva de 15 minutos. Revalidar o saldo no ciclo de janeiro. A v193 não retorna registrationPending. Manter cadastro automático inativo até conferir a Central compatível e obter autorização. Os testes locais não substituem o processo oficial da versão meta2."
   ]
 }

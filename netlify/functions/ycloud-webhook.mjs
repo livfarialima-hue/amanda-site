@@ -9,7 +9,7 @@ import { archiveEnabled, archiveRecordFromEnvelope, queueConversationArchive } f
 import { isReactionMessageType } from "./lib/inbound-message-kind.mjs";
 import { extractInboundText } from "./lib/extract-inbound-text.mjs";
 import { audioTranscriptionEnabled, transcribeYCloudAudio } from "./lib/audio-transcription.mjs";
-import { PENDING_AUDIO_TEXT, latestConsultationModality } from "./lib/patient-turn-context.mjs";
+import { PENDING_AUDIO_TEXT, latestConsultationModality, needsMinorReview } from "./lib/patient-turn-context.mjs";
 export { extractInboundText } from "./lib/extract-inbound-text.mjs";
 import { refreshInboundReplyContext } from "./lib/inbound-reply-context.mjs";
 import { buildConsultationQuestionBundle } from './lib/consultation-question-bundle.mjs';
@@ -4947,7 +4947,7 @@ export async function handleYCloudWebhook(
 
   if (contactAt) lead.contactAt = String(contactAt);
 
-  const preliminaryAutomationPlan = planAutomation({
+  let preliminaryAutomationPlan = planAutomation({
     text,
     messageType: message.type,
     reference: attribution.reference,
@@ -4964,7 +4964,7 @@ export async function handleYCloudWebhook(
 
   // Evaluate these requests before reading a prior offer or attempting an
   // attendance update. A time in the message need not refer to that offer.
-  const reviewBeforeBooking = preliminaryAutomationPlan.route === "human_review" &&
+  let reviewBeforeBooking = preliminaryAutomationPlan.route === "human_review" &&
     ["pediatric_review", "existing_patient_administrative_followup", "liv_professional_correction"]
       .includes(preliminaryAutomationPlan.reason);
   if (preliminaryAutomationPlan.route === "ignore") {
@@ -5224,6 +5224,15 @@ export async function handleYCloudWebhook(
     conversationHistoryWithCurrent = toOpenAIConversation(
       memoryResult.historyAfter,
     );
+    // A prior age declaration can arrive only with the persisted history.
+    // Apply the guard before interpreting a short reply as a slot choice.
+    if (!reviewBeforeBooking && normalizedMessageType === "text" && needsMinorReview("", conversationHistory)) {
+      const contextualPlan = enrichAutomationPlanFromConversation(preliminaryAutomationPlan, conversationHistory);
+      if (contextualPlan.reason === "pediatric_review") {
+        preliminaryAutomationPlan = contextualPlan;
+        reviewBeforeBooking = true;
+      }
+    }
     patientAppointmentSelection =
       reviewBeforeBooking || siteTimes ? null : detectPatientAppointmentSelection({
         currentText: text,

@@ -233,3 +233,29 @@ test('uma pergunta de prazo, recusa ou combinação não libera uma faixa isolad
     assert.doesNotMatch(planFor(text).reason, /price_range_direct$/, text);
   }
 });
+
+test('a idade informada pelo paciente exige revisão antes de preço ou agenda, inclusive após outra mensagem', () => {
+  const {body,action}=replyFor('Quanto custa o lifting cervical?');
+  for (const declaration of ['Tenho 15 anos.', 'Sou menor de idade.', 'É para minha filha de 13 anos.',
+    'Completei dezessete anos.', 'Tenho 16anos.', 'É para um adolescente.']) {
+    const question='Quanto custa o lifting cervical?';
+    const history=[patient(declaration),clinic('Obrigada por explicar.')];
+    for (const [currentText, recentConversation] of [[declaration+' '+question,[]], [question,history]]) {
+      const plan=planFor(currentText,recentConversation);
+      assert.equal(plan.reason,'pediatric_review',declaration);
+      assert.equal(plan.automaticAllowed,false);
+      const held=validateOutboundReply({body,currentText,recentConversation,conversationAction:action});
+      assert.equal(held.allowed,false,declaration);
+    }
+    const afterAd = [patient('Olá! Quero saber sobre lifting cervical com a Dra. Amanda. Ref. M26C01W-C07H01'), ...history];
+    for (const next of ['Quanto custa a cirurgia?', 'Qual o valor?', 'Quero agendar uma consulta com a Dra. Amanda.', 'Opção 1']) {
+      assert.equal(planFor(next,afterAd).reason,'pediatric_review',next);
+    }
+    assert.equal(planFor(declaration+' Estou com falta de ar agora.').reason,'possible_urgent_symptoms');
+  }
+  for (const text of ['Tenho 18 anos.', 'Fiz a cirurgia há 15 anos.', 'Qual o menor valor?', 'Tenho 15 anos de experiência.']) {
+    assert.notEqual(planFor(text+' Quanto custa o lifting facial?').reason,'pediatric_review',text);
+  }
+  assert.equal(planFor('Quanto custa o lifting cervical?', [clinic('A equipe tem 15 anos de experiência.')]).reason,
+    'lifting_price_range_direct');
+});

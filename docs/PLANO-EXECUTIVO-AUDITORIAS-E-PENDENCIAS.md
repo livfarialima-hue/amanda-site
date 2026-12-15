@@ -1,5 +1,15 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Bruna · validação antes de publicar · 15/12/2026
+
+O candidato 2026-12-15.meta2 continua local. Em quatro dos 48 cenários da Meta, a primeira simulação com a idade de 15 anos permitiu preparar uma faixa cirúrgica. A versão corrigida encaminha a mensagem para a equipe. Na continuação, o último bloqueio já impedia o envio, mas a triagem ainda montava o valor ao receber uma pergunta genérica em outra mensagem. A correção antecipou a revisão. As 48 entradas e as dez continuações passaram com os serviços simulados. O lifting cervical também foi testado com a pergunta conjunta sobre consulta e cirurgia. A abertura com o identificador mapeado e sem sufixo permite perguntas administrativas exatas sem ignorar recusas.
+
+Na simulação local, os 32 cenários de validação incluíram os dois históricos de 80 e 81 mensagens. Os três arquivos de áudio foram conferidos com transcrições locais e o tratamento do áudio passou nos seis casos adicionais. Falta o teste oficial com os modelos efetivos, a transcrição e a redação em observação. O projeto exige essas provas no processo de produção. A versão anterior publicada não serve como comprovante desta revisão.
+
+A Central v193 não fornece a verificação necessária ao novo pedido automático de cadastro. Até a atualização compatível da Central e a autorização do recurso, preservar a conferência humana. Os cenários de integração foram executados em memória com duas versões do código, sem alterar a agenda ou a LEADS.
+
+O painel Free Legacy da equipe registrou 291 de 300 minutos consumidos, saldo de nove minutos em 15/12. A reserva operacional é de 15 minutos. A renovação indicada é no primeiro dia do mês. Manter a revisão em 01/01/2027 e conferir o saldo novamente. Nenhum build remoto, publicação, mensagem real ou reativação. Reconciliar o manual e pedir autorização para o pacote exato antes da publicação. A decisão de reativar a mídia continua separada.
+
 ## Bruna · preparação para os anúncios da Meta · 15/12/2026
 
 O candidato local BRUNA-META-1512 reúne o lote de 17 pontos, a entrada de lifting e a pergunta de preço inicial da lipo de papada isolada. A Bruna em produção continua na versão anterior. O site, a Central e o atendimento ao vivo permanecem sem publicação desta revisão.
