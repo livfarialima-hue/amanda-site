@@ -52,3 +52,9 @@ A troca do modelo exige confirmar o modelo retornado, o comportamento em todos o
 ## Retorno à configuração anterior
 
 Para voltar ao formato implícito em nova revisão, usar o valor "default" em BRUNA_CACHE_MODE e em cacheMode do manifesto e ajustar os testes de transporte. Uma reversão total restaura os perfis da base, o comando de validação integral e o transporte anterior, sem reenviar eventos. Antes de qualquer publicação, reconciliar este ramo com o candidato integrado, revalidar a cota da equipe, confirmar o destino e obter autorização para o commit final.
+
+## Piloto local de leitura de aberturas · 15/12/2026
+
+O comando `node scripts/compare-bruna-models.mjs --opening-test` prepara dez casos sintéticos em ordem alternada entre Sol 6.2 médio e Terra 6.1 baixo. Não usa mensagens reais. O gabarito fica no avaliador. O teste compara identificação de temas e evidência literal, sem medir redação final ou conversão. Os dois perfis usam o mesmo esquema. O cache do provedor pode interferir na latência e no preço.
+
+Somente para o ensaio pago, usar a chave exclusiva BRUNA_TEST_API_KEY no processo local e acrescentar `--live-synthetic` ao comando acima. Preservar a opção `--opening-test` para evitar executar o comparador geral. O teto estimado do piloto é US$ 1 por execução conforme a tabela local. Conferir preços antes de executar. O custo real depende do provedor. Falha de transporte, modelo divergente ou consumo desconhecido interrompem o ensaio. Uma omissão ou contradição exige revisão e impede aprovação automática. O teste não troca o modelo ativo.

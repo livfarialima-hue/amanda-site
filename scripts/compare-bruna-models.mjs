@@ -169,7 +169,7 @@ export async function compareBruna({apiKey, dry=true, transport=fetch, emit=()=>
   return {dry,halted,attempts,reservedUSD:reserved,rows};
 }
 
-if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href && !process.argv.includes("--opening-test")) {
   const live=process.argv.includes("--live-synthetic");
   const report=await compareBruna({dry:!live,apiKey:live?process.env.BRUNA_TEST_API_KEY:undefined});
   console.log(JSON.stringify(report));
@@ -211,4 +211,79 @@ export async function compareOpeningReaders({reference, current, compact}) {
     }
   }
   return rows;
+}
+
+// Paired reading benchmark only. Gold labels are never interpolated into requests.
+const readingCases = [
+  ...blindOpenings,
+  ["Não me chamem mais por favor."],
+  ["Corrigindo, só quero o endereço."],
+  ["Depois da cirurgia estou piorando. Preciso falar com uma pessoa."],
+  ["O Dr. João me indicou a Dra. Amanda. Quanto custa a consulta?"],
+];
+const expectedReading = [
+  ["clinic_address","parking","transit"],["human"],["beneficiary","price_consultation"],
+  ["appointment","strict_bound"],["appointment","excluded_day"],
+  ["declined","price_consultation","remote_consultation"],["stop"],
+  ["correction","clinic_address"],["urgent","human"],["referrer","price_consultation"],
+];
+const topics = ["appointment","strict_bound","excluded_day","declined","price_consultation","price_surgery",
+  "remote_consultation","clinic_address","parking","transit","insurance","human","beneficiary","referrer","stop","correction","urgent"];
+const readingFormat={type:"json_schema",name:"opening_reader",strict:true,schema:{
+  type:"object",additionalProperties:false,required:["pedidos","ambiguidades"],properties:{
+    pedidos:{type:"array",items:{type:"object",additionalProperties:false,required:["tema","evidencia"],
+      properties:{tema:{type:"string",enum:topics},evidencia:{type:"string"}}}},
+    ambiguidades:{type:"array",items:{type:"string"}},
+  },
+}};
+export async function pairedOpeningTest({live=false,apiKey,transport=fetch,limit=1}={}) {
+  if (live && (!apiKey?.trim() || process.env.NETLIFY || !Number.isFinite(limit) || limit<=0 || limit>1))
+    throw Error("local_test_key_and_cap_required");
+  const report={live,attempts:0,estimatedCeilingUSD:0,halted:"",rows:[]};
+  for (const [index,turns] of readingCases.entries()) {
+    for (const model of index%2 ? [terra,next] : [next,terra]) {
+      const row={case:index+1,model,effort:model===terra?"low":"medium",status:"dry"};
+      report.rows.push(row);
+      const start=performance.now();
+      try {
+        const reading=await observeReading(turns,async req=>{
+          const instructions=req.instructions+" Use os temas do esquema. Identifique cada tema aplicável uma vez. Copie a oração literal completa que sustenta o tema. Inclua appointment com limites ou exclusões de dia. Diferencie recusa de agenda (declined) e oposição ao contato (stop).";
+          const body=JSON.stringify({model,reasoning:{effort:row.effort},instructions,
+            input:JSON.stringify(req.input),store:false,max_output_tokens:1000,text:{format:readingFormat}});
+          const worst=((Buffer.byteLength(body)+8192)*rates[model][2]+1000*rates[model][3])/1e6;
+          report.estimatedCeilingUSD+=worst;
+          if (!live) return {pedidos:[],ambiguidades:["dry"]};
+          if (report.estimatedCeilingUSD>limit) throw Error("cap");
+          report.attempts++;
+          const response=await transport(url,{method:"POST",body,redirect:"error",signal:AbortSignal.timeout(35000),
+            headers:{"content-type":"application/json",authorization:"Bearer "+apiKey}});
+          if (!response.ok) throw Error("http");
+          const data=await response.json();
+          if (data.status!=="completed" || !matchesModel(data.model,model)) throw Error("model");
+          row.actual=data.model;
+          row.usd=estimate(model,data.usage);
+          if (!row.usd || row.usd.max>worst) throw Error("usage");
+          const answer=JSON.parse(data.output.find(o=>o.type==="message").content.find(c=>c.type==="output_text").text);
+          const labels=answer.pedidos.map(item=>item.tema);
+          const gold=expectedReading[index];
+          row.exact=gold.length===labels.length && gold.every(tag=>labels.includes(tag));
+          return answer;
+        });
+        if(live) row.status=reading.status==="consistent" && row.exact ? "passed":"review";
+      } catch {
+        row.status="failed";
+        report.halted="check_budget_transport_model_or_usage";
+        return report;
+      } finally {
+        if(live) row.ms=Math.round(performance.now()-start);
+      }
+    }
+  }
+  return report;
+}
+if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href && process.argv.includes("--opening-test")) {
+  const live=process.argv.includes("--live-synthetic");
+  const report=await pairedOpeningTest({live,apiKey:live?process.env.BRUNA_TEST_API_KEY:undefined});
+  console.log(JSON.stringify(report));
+  if(report.halted || live && report.rows.some(r=>r.status!=="passed")) process.exitCode=1;
 }

@@ -100,3 +100,43 @@ test("synthetic reader comparison rotates blind arms and never rewards a missing
   assert.ok(rows.every((r,i)=>calls[i].model===(r.group==="C"?"gpt-6.1-terra":"gpt-6.2-sol")));
   assert.doesNotMatch(JSON.stringify(rows),/endere|hor|mãe|sexta/i);
 });
+
+import {pairedOpeningTest} from "./compare-bruna-models.mjs";
+test("paired reading checks independent labels and rejects missing, false and unrelated evidence",async()=>{
+  const gold=[["clinic_address","parking","transit"],["human"],["beneficiary","price_consultation"],
+    ["appointment","strict_bound"],["appointment","excluded_day"],["declined","price_consultation","remote_consultation"],
+    ["stop"],["correction","clinic_address"],["urgent","human"],["referrer","price_consultation"]];
+  let calls=0;
+  const transport=async(url,opts)=>{
+    const request=JSON.parse(opts.body);
+    assert.equal(url,"https://api.openai.com/v1/responses");
+    assert.equal(request.store,false);
+    const index=Math.floor(calls++/2);
+    const evidence=JSON.parse(request.input).join("\n");
+    const pedidos=gold[index].map(tema=>({tema,evidencia:evidence}));
+    if (calls===2) pedidos.pop();
+    if (calls===4) pedidos[0].evidencia="inventada";
+    if (calls===6) pedidos[0].evidencia="consulta";
+    return Response.json({model:request.model,status:"completed",usage:{input_tokens:300,output_tokens:80,total_tokens:380},
+      output:[{type:"message",content:[{type:"output_text",text:JSON.stringify({pedidos,ambiguidades:[]})}]}]});
+  };
+  const report=await pairedOpeningTest({live:true,transport,apiKey:"synthetic"});
+  assert.equal(report.attempts,20);
+  assert.equal(report.halted,"");
+  assert.deepEqual(report.rows.map((r,i)=>r.status!=="passed"?i:null).filter(i=>i!==null),[1,3,5]);
+  assert.doesNotMatch(JSON.stringify(report),/evidencia|João|chamem|inventada/);
+});
+test("opening test defaults offline and stops before exceeding budget or after model mismatch",async()=>{
+  const transport=()=>assert.fail("network");
+  const dry=await pairedOpeningTest({transport});
+  assert.equal(dry.rows.length,20);
+  assert.equal(dry.attempts,0);
+  assert.ok(dry.estimatedCeilingUSD>0 && dry.estimatedCeilingUSD<1);
+  await assert.rejects(pairedOpeningTest({live:true,transport}),/key/);
+  const capped=await pairedOpeningTest({live:true,transport,apiKey:"synthetic",limit:0.001});
+  assert.equal(capped.attempts,0);
+  assert.ok(capped.halted);
+  const wrong=await pairedOpeningTest({live:true,apiKey:"synthetic",transport:async()=>Response.json({model:"other",status:"completed"})});
+  assert.equal(wrong.attempts,1);
+  assert.ok(wrong.halted);
+});
