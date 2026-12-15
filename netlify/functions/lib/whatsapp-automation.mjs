@@ -235,10 +235,25 @@ function matchesAny(text, patterns) {
   return patterns.some((pattern) => pattern.test(text));
 }
 
+// A booking request after a site introduction supersedes the generic invitation.
+// Keep the full text for semantic review. Only the schedule parser may accept the suffix.
+export function bookingAfterIntroduction(text) {
+  const value = foldMarketingText(text);
+  if (/\b(?:nao|sem interesse|desisti|cancelar|remarcar|retorno)\b/.test(value)) return null;
+  const match = /\b(?:como funciona a avaliacao|entender melhor a avaliacao|interesse em [^?!.]{2,90})[.!]\s*(?:ref\.\s*\S+\s+)?(?:eu )?(?:gostaria de|quero|queria|preciso|poderia|posso|vamos) (?:agendar|marcar)\b(?: (?:uma |a )?(?:consulta|avaliacao))?(.*)$/.exec(value);
+  if (!match) return null;
+  return match[1].replace(/(?: por favor)?[.?! ]*$/, "").trim();
+}
+
+export function explicitBookingAddition(text) {
+  return bookingAfterIntroduction(text) === "";
+}
+
 export function isSchedulingRequest(text) {
   if (asksCostToBook(text) || isEvaluationSelection(text) || needsBookingPaymentReview(text) ||
       reportsPersonalPayment(text) || declinesPriceWithoutNewRequest(text)) return false;
   const normalizedText = withoutNegatedSchedulingMentions(text);
+  if (explicitBookingAddition(normalizedText)) return true;
   return (
     !isConsultationInformationRequest(normalizedText) &&
     SCHEDULING_PATTERN.test(normalizedText)
@@ -877,6 +892,12 @@ function buildAutomationPlan({
       replyCode:null, professional:mentionsDaniel === mentionsAmanda ? null : mentionsDaniel ? "daniel" : "amanda",
       procedure:null, automaticAllowed:false};
   }
+  const namesAnotherDoctor = /\b(?:consulta|avaliacao)\s+(?:(?:com|do|da|de)\s+)?(?:a\s+|o\s+)?(?:dra?|doutora?)\.?\s+(?!(?:amanda|daniel|nao|tem|fica|custa|online|hoje|amanha|por|para|que|qual|quanto|atende|aceita)\b)[a-z]{3,}\b/.test(liv) ||
+    /\b(?:Dr[a]?|Doutor[a]?)\.?\s+(?!Amanda\b|Daniel\b)\p{Lu}\p{Ll}{2,}\b/u.test(normalizedText);
+  if (namesAnotherDoctor && /\b(?:consulta|avaliacao)\b/.test(liv) && isPriceAmountInquiry(normalizedText)) {
+    return {route:"human_review", reason:"other_professional_fee", replyCode:null,
+      professional:null, procedure:null, automaticAllowed:false};
+  }
   if (mentionsDaniel) {
     return {
       route: "daniel_greeting_and_alert",
@@ -900,7 +921,7 @@ function buildAutomationPlan({
   const marketingPrefilledMessage =
     isLikelyMarketingPrefilledMessage({
       templateId,
-    });
+    }) && !explicitBookingAddition(normalizedText);
   const prefillTemplateId = normalizeMarketingPrefillTemplateId(templateId);
   const priceMentionIsTemplateContext =
     marketingPrefilledMessage &&

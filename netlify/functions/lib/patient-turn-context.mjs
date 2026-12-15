@@ -276,7 +276,9 @@ export function priceChoiceRequest(text, history = []) {
 }
 
 export function isPriceAmountInquiry(text) {
-  return PRICE_AMOUNT_PATTERN.test(priceRequestText(text));
+  const value = priceRequestText(text);
+  return PRICE_AMOUNT_PATTERN.test(value) ||
+    /\b(?:a\s*partir\s+de\s+(?:quanto|qto|qnt)|(?:qto|qnt)\s+(?:custa|fica|sai))\b(?!\s+(?:tempo|dias?|meses?|anos?|horas?|semanas?|prazo|internad|afastad))/i.test(value);
 }
 
 // Text about personal photos is not proof that an image was received/reviewed.
@@ -306,6 +308,7 @@ export function isProcedureExplanationInquiry(text) {
 
 export function isConsultationCostInquiry(text) {
   const value = priceRequestText(text)
+    .replace(/\b(consulta|avaliacao|teleconsulta)\s+(?:e|fica|custa|sai)\s+(?:r\$\s*)?\d+(?:[.,]\d+)?\s*(?:reais)?\s*[,?]?\s*(?:certo|ne|confere|\?)/gi, "valor da $1")
     // Asking to obtain an estimate through a consultation does not ask its fee.
     .replace(/\borcamento\s+(?:por|via|com|durante)\s+(?:(?:a|uma)\s+)?(?:teleconsulta|consulta|avaliacao)\b/gi, "");
   // A visit can be the timing of an estimate, rather than the item being priced.

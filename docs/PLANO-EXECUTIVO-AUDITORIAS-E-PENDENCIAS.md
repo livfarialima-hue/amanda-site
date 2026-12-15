@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Bruna · revisão das aberturas reais · 15/12/2026
+
+O candidato BRUNA-ABERTURAS-1512 continua 8db49c03. Simulação local das sete aberturas desidentificadas com serviços simulados, sem contato externo. Na revisão de janeiro, validar interpretação do modelo real, mensagens consecutivas, aviso noturno, fila matinal, alerta de outro profissional e ausência de duplicidade. Aguardar autorização específica para publicação e sincronização.
+
 ## Bruna · perguntas fora do roteiro · 15/12/2026
 
 O candidato local BRUNA-PERGUNTA-1512 continua o lote de 17 pontos de e44331f4. A consulta de 15/12 às 07h14 de São Paulo confirmou o deploy 6b2071b1fbc43249d57da8af da Amanda no commit 8c302dac. O trabalho local prioriza a pergunta escrita desde a primeira mensagem e conserva a origem do contato. Os testes usam dados fictícios. Não houve publicação nem mensagem real.

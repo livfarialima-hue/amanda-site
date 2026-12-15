@@ -1,4 +1,4 @@
-import { isConsultationCostInquiry } from "./patient-turn-context.mjs";
+import { isConsultationCostInquiry, consultationQuestionTopics } from "./patient-turn-context.mjs";
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { usableProfileFirstName } from "./profile-name.mjs";
 import {
@@ -13,6 +13,43 @@ export const AMANDA_CONSULTATION_PRICE_REPLY = 'A consulta presencial com a Dra.
 // Daniel confirmed both facts on 2026-10-14; they do not reserve an appointment.
 export const AMANDA_REMOTE_CONSULTATION_REPLY = 'A Dra. Amanda atende por consulta online, inclusive quem está no exterior.';
 export const AMANDA_REMOTE_CONSULTATION_PRICE_REPLY = 'A consulta online com a Dra. Amanda custa R$ 500.';
+// Keep the night receipt (used for duplicate suppression and morning review).
+// Only first-contact, approved administrative facts belong here.
+export function nightConsultationDetails(text) {
+  const topics = consultationQuestionTopics(text);
+  const value = foldMarketingText(text);
+  if (/\b(?:retorno|desconto|promocao|paguei|sinal|urgente|pos operatorio|daniel|cardiolog\w*|nao quero|nao preciso)\b/.test(value)) return "";
+  const remote = !/\b(?:presencial|nao quero online)\b/.test(value) && /\b(?:outro estado|viajar|viagem|ficar em sao paulo|estarei indo|online|on-line|teleconsulta)\b/.test(value);
+  const details = [];
+  if (isConsultationCostInquiry(text)) {
+    const travel = remote && /\b(?:outro estado|viajar|viagem|estarei indo|ficar em sao paulo)\b/.test(value);
+    if (travel) details.push("Para planejar sua viagem, você pode começar pela avaliação online.");
+    details.push(remote ? AMANDA_REMOTE_CONSULTATION_PRICE_REPLY : AMANDA_CONSULTATION_PRICE_REPLY);
+  } else if (topics.includes("remote_consultation")) details.push(AMANDA_REMOTE_CONSULTATION_REPLY);
+  if (topics.includes("insurance")) details.push(AMANDA_PRIVATE_REIMBURSEMENT_REPLY);
+  if (/\b(?:qual (?:e )?o endereco|onde (?:fica|e) a clinica)\b/.test(value)) details.push("A clínica fica em " + CLINIC_ADDRESS + ".");
+  if (/\b(?:tem|ha|possui) estacionamento\b/.test(value)) details.push(CLINIC_PARKING_REPLY);
+  if (!details.length) return "";
+  if (/\b(?:como funciona|como e) a avaliacao\b/.test(value)) {
+    details.push(/\b(?:mamoplastia redutora|reducao)\b/.test(value) && /\bmastopexia\b/.test(value) && /\bsem (?:implantes?|protese)\b/.test(value)
+      ? "Na avaliação, vocês podem conversar sobre a redução com mastopexia sem implantes. A Dra. Amanda examina a região e explica quais opções fazem sentido para você."
+      : "Na avaliação, a Dra. Amanda conversa sobre o que você deseja e explica as opções e os limites para o seu caso.");
+  }
+  if (/\b(?:facelift|lifting|face|rosto)\b/.test(value) && /\bpescoco\b/.test(value) &&
+      /\b(?:investimento|faixa|orcamento|estimativa)\b/.test(value)) {
+    details.push("Para rosto e pescoço juntos, a equipe precisa verificar a faixa de investimento. O valor depende do plano cirúrgico.");
+  }
+  if (/\b(?:quantos dias|quanto tempo|permanencia)\b/.test(value) && /\b(?:ficar|permanencia|permanecer)\b/.test(value) && /\b(?:sao paulo|sp)\b/.test(value) && /cirurgia/.test(value)) {
+    details.push("A Dra. Amanda poderá orientar quanto tempo você precisaria ficar em São Paulo após a cirurgia.");
+  }
+  if (/\b(?:horarios?|datas?|disponibilidade|agendar|marcar)\b/.test(value)) {
+    details.push(/\b(?:segunda|terca|quarta|quinta|sexta|sabado|dia \d+)\b/.test(value)
+      ? "A equipe precisa conferir a disponibilidade nas datas que você indicou."
+      : "A equipe ainda precisa consultar a agenda.");
+  }
+  return details.join("\n\n");
+}
+
 export const AMANDA_CONSULTATION_PAYMENT_REPLY = 'O pagamento pode ser feito por Pix, débito ou parcelamento, com emissão de nota fiscal.';
 export const AMANDA_PRIVATE_REIMBURSEMENT_REPLY = 'O atendimento da Dra. Amanda é particular. Emitimos nota fiscal para solicitar eventual reembolso, que depende das regras e da análise do seu plano.';
 

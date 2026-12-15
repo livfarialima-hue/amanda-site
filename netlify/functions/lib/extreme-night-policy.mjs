@@ -198,6 +198,7 @@ export function hasExtremeNightAcknowledgement(
 }
 
 export function buildExtremeNightAcknowledgement({
+  consultationDetails = "",
   patientName,
   procedure,
   currentText,
@@ -210,6 +211,7 @@ export function buildExtremeNightAcknowledgement({
     return `${opening} Obrigada por compartilhar sua foto e confiar na equipe. Como já é madrugada, podemos continuar por aqui no horário de atendimento.`;
   }
 
+  if (consultationDetails) return `${opening} Eu sou a Bruna, assistente da Clínica LIV Faria Lima.\n\n${consultationDetails}\n\nComo já é madrugada, podemos continuar por aqui no horário de atendimento.`;
   return topic
     ? `${opening} Anotei sua mensagem sobre ${topic}. Como já é madrugada, podemos continuar por aqui no horário de atendimento.`
     : "";

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "changeId": "BRUNA-PERGUNTA-1512",
-  "title": "Preservar a pergunta da pessoa desde o primeiro contato no lote local da Bruna e da Amanda",
+  "changeId": "BRUNA-ABERTURAS-1512",
+  "title": "Aberturas reais, mensagens seguidas, valores, agenda e atendimento de madrugada no lote local",
   "status": "tested_local",
   "baseCommit": "f4d0895c5efa2ed484acedd29980717e5a61a25b",
   "authorization": {
@@ -16,6 +16,8 @@
   },
   "scope": {
     "files": [
+      "netlify/functions/lib/extreme-night-policy.mjs",
+      "netlify/functions/lib/knowledge-learning.mjs",
       "apps-script/clinica-liv-leads/Code.gs",
       "apps-script/clinica-liv-leads/OpportunityStore.gs",
       "apps-script/clinica-liv-leads/OpportunityStore.test.mjs",
@@ -529,14 +531,15 @@
       "node --test netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs netlify/functions/lib/semantic-route-recovery-webhook.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/whatsapp-automation.test.mjs"
     ],
     "results": [
-      "759 testes locais direcionados passaram. As novas simulações cobrem a abertura direta, o texto acrescentado ao botão, a pergunta indireta, o pedido misto e a mudança de assunto. A revisão persistente e a falha de interpretação geraram alertas simulados com a pergunta original.",
-      "npm test — 3373 testes locais passaram sem falhas ou exclusões. As integrações externas usam serviços simulados.",
-      "Arquitetura, escopo conjunto de 95 arquivos e verificações locais do site passaram. Nenhuma alteração na Central, agenda, preços ou parâmetros do modelo nesta etapa.",
+      "15/12, aberturas. npm test passou com 3385 testes, 12 novos, sem falhas ou exclusões. As duas execuções finais das sete aberturas reais desidentificadas tiveram mensagens iguais na saída simulada. Quatro usaram confirmação simulada das prévias, duas usaram a regra da madrugada com fila em memória e uma usou recibo de alerta simulado. Sem validação do modelo real, armazenamento persistente ou envio externo.",
+      "Na etapa anterior, 759 testes locais direcionados passaram. As novas simulações cobrem a abertura direta, o texto acrescentado ao botão, a pergunta indireta, o pedido misto e a mudança de assunto. A revisão persistente e a falha de interpretação geraram alertas simulados com a pergunta original.",
+      "Etapa anterior, npm test — 3373 testes locais passaram sem falhas ou exclusões. As integrações externas usam serviços simulados.",
+      "Etapa anterior, arquitetura, escopo conjunto de 95 arquivos e verificações locais do site passaram. Nenhuma alteração na Central, agenda, preços ou parâmetros do modelo nesta etapa.",
       "Faltam revisão do lote, modelo real, histórico completo, áudio, compatibilidade com a Central, autorização e sincronização documental. O cadastro automático permanece desligado por padrão."
     ]
   },
   "rollback": {
-    "local": "Reverter apenas o commit da pergunta inicial para recuperar e44331f4 e preservar as demais mudanças do lote.",
+    "local": "Reverter apenas o commit das aberturas para recuperar 8db49c03 e preservar as demais mudanças do lote.",
     "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações."
   },
   "monitoring": {

@@ -19,6 +19,8 @@ import {
   isAvailabilityRequest,
   isConsultationInformationRequest,
   isConsultationPriceRequest,
+  explicitBookingAddition,
+  bookingAfterIntroduction,
   isSchedulingRequest,
   planAutomation,
 } from "./lib/whatsapp-automation.mjs";
@@ -55,6 +57,7 @@ import {
   buildAppearanceDistressReviewReply,
   buildCampaignReferenceExplanationReply,
   AMANDA_CONSULTATION_PRICE_REPLY,
+  nightConsultationDetails,
   buildConsultationInformationReply,
   consultationPlanningReply,
   buildContextRoutingClarificationReply,
@@ -2319,7 +2322,12 @@ async function completeOpenAIActive({
       // Facts and the semantic decision must use the same refreshed procedure.
       // An empty/ambiguous refreshed context must not inherit a stale procedure.
       input = { ...input, procedure: plan?.procedure || "" };
-      schedulingRequest = isSchedulingRequestInPatientBlock(input.text);
+      // Re-evaluate the booking intent with the same block the reader will see.
+      appointmentNeedsPreference = !humanContextContinuationCandidate && plan.route === "standard_reply" &&
+        plan.automaticAllowed && plan.professional === "amanda" && input.professional === "amanda" &&
+        !input.hasPendingHumanObligation && !input.pendingCommitments?.length &&
+        explicitBookingAddition(input.text) && !hasAppointmentPreferenceInConversation(input.text, input.recentConversation);
+      schedulingRequest = !appointmentNeedsPreference && isSchedulingRequestInPatientBlock(input.text);
       const refreshedConversationAction = decideConversationAction({
         text: input.text,
         messageType: "text",
@@ -4046,6 +4054,7 @@ export async function handleYCloudWebhook(
     transcribeYCloudAudioImpl = transcribeYCloudAudio,
     markHumanTakeoverImpl = markHumanTakeover,
     getHumanResumeControlImpl = getHumanResumeControl,
+    scheduleMorningImpl = scheduleHumanResume,
     queueConversationArchiveImpl = queueConversationArchive,
   } = {},
 ) {
@@ -4978,7 +4987,7 @@ export async function handleYCloudWebhook(
   // Evaluate these requests before reading a prior offer or attempting an
   // attendance update. A time in the message need not refer to that offer.
   const reviewBeforeBooking = preliminaryAutomationPlan.route === "human_review" &&
-    ["pediatric_review", "existing_patient_administrative_followup", "liv_professional_correction"]
+    ["pediatric_review", "existing_patient_administrative_followup", "liv_professional_correction", "other_professional_fee"]
       .includes(preliminaryAutomationPlan.reason);
   if (preliminaryAutomationPlan.route === "ignore") {
     let appointmentReplySyncStatus = "not_detected";
@@ -5388,6 +5397,7 @@ export async function handleYCloudWebhook(
   );
   const semanticRouteAssessmentEligible =
     pendingSemanticRoute &&
+    preliminaryAutomationPlan.reason !== "other_professional_fee" &&
     !pendingHumanCommitmentAcknowledgement &&
     isSemanticTextAssessmentEligible({
       delivery,
@@ -5762,17 +5772,19 @@ export async function handleYCloudWebhook(
     });
   // Only an affirmative preference added by the patient can start a team
   // review. A missing transport ID cannot by itself select a slot or a price.
-  const facePreference = !reviewBeforeBooking && siteTimes?.addition &&
+  const preferenceText = siteTimes?.addition || (!priorInteractionKnown && !patientRelationship?.knownPatient &&
+    !isConsultationPriceRequest(text) && bookingAfterIntroduction(text));
+  const facePreference = !reviewBeforeBooking && preferenceText &&
     automationMode === "active" && patientAutomationReady && delivery.professional === "amanda" &&
     (!automationPlan.professional || automationPlan.professional === "amanda") &&
     automationPlan.route === "standard_reply" &&
     automationPlan.automaticAllowed && !blocksAutomatedPatientMessages(patientRelationship) &&
     !patientRelationship?.hasPendingHumanTask && !delivery.pendingCommitments?.length &&
     !humanTakeoverActive && !suppressExactDuplicate
-      ? facePreferenceForReview(siteTimes.addition)
+      ? facePreferenceForReview(preferenceText)
       : null;
   const appointmentRequestCandidate = !reviewBeforeBooking && !automationPlan.paymentReview &&
-    (siteTimes ? Boolean(facePreference) : isAppointmentReviewCandidate(
+    (siteTimes || facePreference ? Boolean(facePreference) : isAppointmentReviewCandidate(
       automationPlan,
       text,
       conversationHistory,
@@ -6237,11 +6249,22 @@ export async function handleYCloudWebhook(
 
     if (shouldQueueExtremeNightAcknowledgement) {
       extremeNightAcknowledgementQueued = true;
+      const initialConsultation = normalizedMessageType === "text" && patientAutomationReady &&
+        delivery.professional === "amanda" && automationPlan.professional === "amanda" &&
+        automationPlan.route === "standard_reply" && automationPlan.automaticAllowed &&
+        !priorInteractionKnown && !patientRelationship?.knownPatient &&
+        !patientRelationship?.hasPendingHumanTask && !delivery.pendingCommitments?.length &&
+        !conversationHistory.some(turn => turn.role === "assistant");
+      const block = initialConsultation && coalesceUnansweredPatientBlock({
+        currentText: text, currentEventId: String(eventId), currentAt: contactAt,
+        recentConversation: conversationHistory, currentTemplateId: prefillTemplateId,
+      });
+      const blockPlan = block?.coalesced ? planAutomation({text:block.text, messageType:"text"}) : automationPlan;
+      const consultationDetails = block && blockPlan.route === "standard_reply" &&
+        blockPlan.automaticAllowed && blockPlan.professional === "amanda" ? nightConsultationDetails(block.text) : "";
       acknowledgementBody = buildExtremeNightAcknowledgement({
-        patientName: patientDisplayName,
-        procedure: automationPlan.procedure,
-        currentText: text,
-        messageType: normalizedMessageType,
+        patientName: patientDisplayName, procedure: automationPlan.procedure,
+        currentText: text, messageType: normalizedMessageType, consultationDetails,
       });
       const acknowledgementResult = await sendCurrentInboundReply({
         from: String(message.to || ""),
@@ -6249,6 +6272,7 @@ export async function handleYCloudWebhook(
         eventId: `${String(eventId)}-extreme-night-acknowledgement`,
         revisionEventId: String(eventId),
         body: acknowledgementBody,
+        canonicalReply: consultationDetails ? acknowledgementBody : undefined,
         currentText: text || "A paciente enviou uma foto.",
         recentConversation: conversationHistory,
         conversationAction,
@@ -6289,7 +6313,7 @@ export async function handleYCloudWebhook(
       scheduleBase,
       process.env,
     );
-    const morningSchedule = await scheduleHumanResume(
+    const morningSchedule = await scheduleMorningImpl(
       {
         phone,
         from: String(message.to || ""),
@@ -6471,7 +6495,7 @@ export async function handleYCloudWebhook(
       : notifyTeam();
     reviewAlertQueued = true;
 
-    if (paymentAlert || shouldQueuePriceHolding || examReturn || faceHandoff) {
+    if (paymentAlert || shouldQueuePriceHolding || examReturn || faceHandoff || automationPlan.reason === "other_professional_fee") {
       // A queued promise is not a delivered alert. Do not promise a return
       // until the existing transport has an accepted WhatsApp or email receipt.
       reviewAlertReceipt = await alertPromise;
@@ -6629,13 +6653,20 @@ export async function handleYCloudWebhook(
       ? buildFacePreferenceReceipt({ patientName: patientDisplayName, ...facePreference,
           feeReply: includeConsultationFee ? AMANDA_CONSULTATION_PRICE_REPLY : "" })
       : "";
-  const patientReplyBody = faceReceipt || examReturn?.patientReply || buildPatientReply({
+  const providerReceipt = automationPlan.reason === "other_professional_fee" &&
+    reviewAlertDelivered && automationMode === "active" && !extremeNightDeferral &&
+    !humanTakeoverActive && !suppressExactDuplicate && !alertInput.urgent &&
+    !blocksAutomatedPatientMessages(patientRelationship) && !patientRelationship?.hasPendingHumanTask &&
+    !priorInteractionKnown && !delivery.pendingCommitments?.length && !semanticReviewAssessment?.decision?.urgent
+      ? "Olá! Eu sou a Bruna, assistente da Clínica LIV Faria Lima. Encaminhei sua pergunta à equipe para confirmar se o profissional indicado atende aqui e qual é o valor da consulta."
+      : "";
+  const patientReplyBody = providerReceipt || faceReceipt || examReturn?.patientReply || buildPatientReply({
     currentText: automationPlan.currentText,
     replyCode: automationPlan.replyCode,
     patientName: patientDisplayName,
     procedure: automationPlan.procedure,
   });
-  const shouldQueuePatientReply = Boolean(faceReceipt) || (
+  const shouldQueuePatientReply = Boolean(providerReceipt || faceReceipt) || (
     [
       "daniel_greeting_and_alert",
       "reactivation_notice",
@@ -7152,7 +7183,8 @@ export async function handleYCloudWebhook(
     (
       delivery.routed !== false ||
       delivery.routeStatus === "nonlead" ||
-      semanticRouteClarificationSent
+      semanticRouteClarificationSent ||
+      (automationPlan.reason === "other_professional_fee" && reviewAlertDelivered)
     );
   const automaticWorkFinished =
     leadRoutingFinished &&

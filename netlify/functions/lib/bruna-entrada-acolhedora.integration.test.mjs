@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
 import { handleYCloudWebhook } from "../ycloud-webhook.mjs";
+import { scheduleHumanResume } from "./human-resume-queue.mjs";
+import { refreshInboundReplyContext } from "./inbound-reply-context.mjs";
 import { extractInboundText } from "./extract-inbound-text.mjs";
 import { planAutomation } from "./whatsapp-automation.mjs";
 import { metaLiftingEntry } from "./patient-replies.mjs";
 
 // Signed synthetic inbound -> real webhook/policy/send boundary; no network or patient data.
-async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false, draft, alertTeam = false } = {}) {
+async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false } = {}) {
   const env = {
     YCLOUD_WEBHOOK_SECRET: "synthetic-welcome-secret", YCLOUD_API_KEY: "synthetic-key",
     GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.example.test/webhook", GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic-secret",
@@ -30,6 +32,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
     const body = JSON.parse(options.body);
     if (url === env.GOOGLE_SHEETS_WEBHOOK_URL) {
       if (body.action === "send_review_alert_email") {
+        if (failAlert) return Response.json({ ok: false }, {status:400});
         alerts.push(body);
         return Response.json({ ok: true, sent: true });
       }
@@ -38,6 +41,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
         return Response.json({ ok: true, inserted: false, updated: false, routed: false, routeStatus: "pending",
           professional: "unknown", patientRelationship: { found: false, relationshipState: "unknown" }, ...delivery });
       }
+      if (body.action === "record_patient_commitment") return Response.json({ok:true, created:true});
       return Response.json({ ok: true });
     }
     if (url === "https://api.openai.com/v1/responses") {
@@ -61,7 +65,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
       ] }] });
     }
     assert.equal(url, "https://api.ycloud.com/v2/whatsapp/messages");
-    if (alertTeam && body.to === env.WHATSAPP_ALERT_NUMBER) return Response.json({ status: "accepted" });
+    if (alertTeam && body.to === env.WHATSAPP_ALERT_NUMBER) return failAlert ? Response.json({}, {status:400}) : Response.json({ status: "accepted" });
     assert.equal(body.to, "+5511900000097");
     patientMessages.push(body.text.body);
     return Response.json({ status: "accepted" });
@@ -76,7 +80,18 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
   const signature = createHmac("sha256", env.YCLOUD_WEBHOOK_SECRET).update(`${timestamp}.${rawBody}`).digest("hex");
   const response = await handleYCloudWebhook(new Request("http://localhost/api/ycloud/webhook", {
     method: "POST", body: rawBody, headers: { "YCloud-Signature": `t=${timestamp},s=${signature}` },
-  }));
+  }), {}, {
+    scheduleMorningImpl: (input, options) => scheduleHumanResume(input, {...options, getStoreImpl: () => ({
+      getWithMetadata: async () => null, get: async () => null, setJSON: async () => ({modified:true}),
+    })}),
+    ...(previousText ? {
+    refreshInboundReplyContextImpl: input => refreshInboundReplyContext(input, {
+      readConversationTurnsImpl: async () => ({status:"completed", turns:[{
+        role:"user", source:"patient", text:previousText, eventId:"synthetic-first",
+        at:new Date(Date.parse(input.receivedAt)-13000).toISOString(),
+      }]}),
+    }),
+  } : {}) });
   assert.equal(response.status, 200);
   return { result: await response.json(), patientMessages, leads, previews, alerts };
 }
@@ -362,4 +377,66 @@ test("Meta code, procedure, template and literal introduction must agree", () =>
     facial + " Não quero agendar.", facial + " Quais os horários? Tenho 14 anos.", facial + " Onde fica? Estou com dor."]) {
     assert.deepEqual(metaLiftingEntry({ ...input, text }), {});
   }
+});
+
+for (const [text, expected] of [
+  ["Boa noite! As lipo de papada são a partir de quanto?", true],
+  ["Lipo de papada a partir de qto?", true],
+  ["Qto custa a lipo de papada?", true],
+  ["A partir de quanto tempo depois da lipo de papada posso trabalhar?", false],
+  ["A partir de quanto tempo posso fazer uma consulta?", false],
+]) test("informal amount or duration " + text, () => {
+  assert.equal(planAutomation({text, messageType:"text"}).reason === "lipo_papada_price_range_direct", expected);
+});
+
+test("first night reply keeps travel questions and an independently verified fee", async t => {
+  const {patientMessages, result} = await fromAd(t,
+    "Moro em outro estado e vou viajar. Qual o valor da consulta e quais datas? Qual a faixa para rosto e pescoço juntos? Quantos dias preciso ficar em SP após a cirurgia?",
+    {message:{sendTime:"2026-10-04T05:20:00Z"}});
+  assert.equal(patientMessages.length,1);
+  assert.match(patientMessages[0], /online.*500.*rosto e pescoço.*São Paulo.*agenda.*madrugada/s);
+  assert.doesNotMatch(patientMessages[0], /mil\b|\d+ dias/);
+  assert.equal(result.extremeNightMorningResumeStatus,"scheduled");
+});
+
+test("night price confirmation preserves the preference without reserving", async t => {
+  const {patientMessages, result} = await fromAd(t,
+    "Dra. Amanda, como funciona a avaliação para redução com mastopexia sem implantes? Tenho disponibilidade na quinta. A consulta é R$ 500, certo?",
+    {message:{sendTime:"2026-10-04T04:20:00Z"}});
+  assert.match(patientMessages[0], /500.*mastopexia sem implantes.*datas que você indicou/s);
+  assert.equal(result.appointmentReviewQueued,false);
+});
+
+test("booking added in a separate turn takes priority over the site introduction", async t => {
+  const {patientMessages} = await fromAd(t, "Gostaria de agendar", {
+    previousText:"Olá! Tenho interesse em lifting facial com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação."
+  });
+  assert.equal(patientMessages.length,1);
+  assert.match(patientMessages[0], /dias.*período/);
+  assert.doesNotMatch(patientMessages[0], /entender agora|reservad/);
+});
+
+test("the appended preference is recorded only after the alert and commitment", async t => {
+  const {patientMessages,result} = await fromAd(t,
+    "Olá! Tenho interesse em lifting facial com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação. Gostaria de agendar na quinta de manhã.",
+    {alertTeam:true});
+  assert.equal(result.commitmentSyncStatus,"completed");
+  assert.equal(patientMessages.length,1);
+  assert.match(patientMessages[0], /quinta de manhã.*conferir a agenda/);
+  assert.doesNotMatch(patientMessages[0], /quais dias|reservad|confirmado/i);
+});
+
+test("informal amount after site interest survives the outbound checks", async t => {
+  const {patientMessages} = await fromAd(t, "As lipo de papada são a partir de quanto?", {
+    previousText:"Olá! Gostaria de tirar uma dúvida com a equipe da Dra. Amanda sobre lipo de papada."
+  });
+  assert.match(patientMessages[0], /isolada.*12 mil.*18 mil.*hospital/s);
+});
+
+for (const failAlert of [false,true]) test("another provider requires a confirmed handoff, failed=" + failAlert, async t => {
+  const {patientMessages} = await exercise(t,{alertTeam:true,failAlert,confirmCandidate:true,
+    message:{type:"text",text:{body:"Boa tarde, gostaria de saber o valor da consulta do Dr. Eduardo. Foi uma indicação."}}});
+  assert.equal(patientMessages.length,failAlert ? 0 : 1);
+  if (!failAlert) assert.match(patientMessages[0], /Encaminhei.*profissional indicado/);
+  assert.doesNotMatch(patientMessages.join(" "), /unknown|Amanda|500/);
 });
