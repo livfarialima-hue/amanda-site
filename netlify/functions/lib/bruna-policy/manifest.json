@@ -4,10 +4,10 @@
     "writerStage": "shadow",
     "claimVerifier": "shadow"
   },
-  "bundleVersion": "2026-12-15.validacao",
-  "promptVersion": "bruna-concierge-2026-12-15.validacao",
+  "bundleVersion": "2026-12-15.horarios",
+  "promptVersion": "bruna-concierge-2026-12-15.horarios",
   "schemaVersion": "lead-opportunity-v1",
-  "knowledgeSnapshot": "kb-2026-12-15.validacao",
+  "knowledgeSnapshot": "kb-2026-12-15.horarios",
   "identityRole": "assistente_virtual_da_clinica_liv",
   "regressionBaselinePath": "netlify/functions/lib/bruna-policy/regression-baseline.json",
   "regressionBaselineVersion": "2026-12-10.1",
@@ -59,7 +59,7 @@
     "audioTranscriptionCheckRequired": true,
     "fullHistoryCheckRequired": true,
     "liveModelScenarioCount": 32,
-    "bundleVersion": "2026-12-15.validacao"
+    "bundleVersion": "2026-12-15.horarios"
   },
   "writerModel": "gpt-6.1-terra",
   "writerReasoningEffort": "low",

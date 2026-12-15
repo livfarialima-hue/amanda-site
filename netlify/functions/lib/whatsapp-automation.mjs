@@ -250,6 +250,10 @@ export function explicitBookingAddition(text) {
   return bookingAfterIntroduction(text) === "";
 }
 
+export function asksAmandaConsultationHours(text) {
+  return /^(?:quais (?:sao )?os horarios|que horarios (?:tem|estao disponiveis)) (?:da|para a) consulta com a (?:(?:dra\.?|doutora) )?amanda[?.! ]*$/u.test(foldMarketingText(text));
+}
+
 export function isSchedulingRequest(text) {
   if (asksCostToBook(text) || isEvaluationSelection(text) || needsBookingPaymentReview(text) ||
       reportsPersonalPayment(text) || declinesPriceWithoutNewRequest(text)) return false;
@@ -257,7 +261,8 @@ export function isSchedulingRequest(text) {
   const normalizedText = withoutNegatedSchedulingMentions(text)
     .replace(/\bdepende (?:da|de uma) avalia[çc][aã]o(?: presencial)?\b/gi, "")
     .replace(/\bantes de (?:eu )?(?:agendar|marcar)(?: (?:a |uma )?(?:consulta|avalia[çc][ãa]o))?\b/gi, "");
-  if (explicitBookingAddition(normalizedText) || /^(?:queria marcar|quais os horarios da consulta com a amanda)[?.! ]*$/i.test(foldMarketingText(normalizedText))) return true;
+  if (explicitBookingAddition(normalizedText) || asksAmandaConsultationHours(normalizedText) ||
+      /^queria marcar[?.! ]*$/i.test(foldMarketingText(normalizedText))) return true;
   return (
     !isConsultationInformationRequest(normalizedText) &&
     SCHEDULING_PATTERN.test(normalizedText)

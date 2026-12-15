@@ -20,6 +20,7 @@ import {
   isConsultationInformationRequest,
   isConsultationPriceRequest,
   explicitBookingAddition,
+  asksAmandaConsultationHours,
   bookingAfterIntroduction,
   isSchedulingRequest,
   planAutomation,
@@ -2331,7 +2332,8 @@ async function completeOpenAIActive({
       appointmentNeedsPreference = !humanContextContinuationCandidate && plan.route === "standard_reply" &&
         plan.automaticAllowed && plan.professional === "amanda" && input.professional === "amanda" &&
         !input.hasPendingHumanObligation && !input.pendingCommitments?.length &&
-        explicitBookingAddition(input.text) && !hasAppointmentPreferenceInConversation(input.text, input.recentConversation);
+        (explicitBookingAddition(input.text) || asksAmandaConsultationHours(input.text)) &&
+        !hasAppointmentPreferenceInConversation(input.text, input.recentConversation);
       schedulingRequest = !appointmentNeedsPreference && isSchedulingRequestInPatientBlock(input.text);
       const refreshedConversationAction = decideConversationAction({
         text: input.text,
@@ -2840,7 +2842,20 @@ async function completeOpenAIActive({
       rawSemanticResult?.status === "completed" && semanticDecision?.professional === "amanda" &&
       !semanticDecision.replyCode && semanticDecision.route === "standard_reply" &&
       semanticDecision.confidence === "high" && semanticDecision.automaticAllowed && !semanticDecision.urgent;
-    const semanticResult = useBookingPreference
+    // appointment_review normally consumes a preference already given.
+    // The direct hours question has no preference to review. Ask for one.
+    const askForHoursPreference = appointmentNeedsPreference && asksAmandaConsultationHours(input.text) &&
+      deterministicReplyResult?.decision.replyCode === "AMANDA-AGENDA-PREFERENCE-01" &&
+      input.professional === "amanda" && plan.professional === "amanda" &&
+      conversationAction.allowAutomaticReply && conversationAction.replyContract?.owner === "bruna" &&
+      !unansweredPatientBlock.multipleRequests && !hasPendingHumanObligation && !humanContextContinuationCandidate &&
+      !input.deterministicUrgent && !humanTakeoverToday && !exactDuplicate &&
+      rawSemanticResult?.status === "completed" && semanticDecision?.route === "appointment_review" &&
+      semanticDecision.confidence === "high" && semanticDecision.professional === "amanda" &&
+      !semanticDecision.urgent && !semanticDecision.replyCode && !semanticDecision.procedure;
+    const semanticResult = askForHoursPreference
+      ? {...rawSemanticResult, decision:deterministicReplyResult.decision}
+      : useBookingPreference
       ? {...rawSemanticResult, decision:{...semanticDecision, replyCode:"AMANDA-AGENDA-PREFERENCE-01", replyWording:"approved_exact"}}
       : rawSemanticResult;
     const semanticConfirmedDeterministicReply =
@@ -5867,7 +5882,7 @@ export async function handleYCloudWebhook(
   const appointmentNeedsPreference =
     appointmentRequestCandidate &&
     !facePreference &&
-    (!isAvailabilityRequest(text) || /^quais os hor[áa]rios da consulta com a amanda[?.! ]*$/i.test(text)) &&
+    (!isAvailabilityRequest(text) || asksAmandaConsultationHours(text)) &&
     !isAppointmentOfferAcceptance(text, conversationHistory) &&
     !isAppointmentPreferenceReply(text, conversationHistory) &&
     !hasAppointmentPreferenceInConversation(

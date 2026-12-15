@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Bruna · pergunta direta sobre horários
+
+A rodada com Terra e Sol sobre f9f1078a aprovou 47 dos 48 cenários. O caso restante encaminhava a pergunta por horários sem colher preferência. Se ainda faltar a preferência, colher dias e período. Manter revisão humana, urgência, informações pendentes e confirmação de vaga sob o controle vigente.
+
 ## Bruna · aprovação e resposta final · 15/12/2026
 
 A rodada com API sobre 9422d51d aprovou 34 de 48 cenários e produziu texto em quatro das sete aberturas anonimizadas. A revisão local seguinte testa a redação aprovada após falha de correspondência com a fonte, respeita a intenção explícita de marcar após o botão e pede o profissional se ainda estiver indefinido. Verificar novamente com Terra e Sol antes da publicação.

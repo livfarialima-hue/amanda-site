@@ -823,3 +823,21 @@ test("the explicit booking path preserves a review veto",async t=>{
   assert.equal(r.patientMessages.length,0);
   assert.equal(r.alerts.length,1);
 });
+
+test("B06 asks for a preference when the model sends a bare hours question to appointment review", async t => {
+  const r = await directCase(t, "Quais os horários da consulta com a Amanda?", {
+    draft: () => ({route:"appointment_review", automaticAllowed:false, replyCode:"", suggestedReply:""}),
+  });
+  assert.equal(r.patientMessages.length, 1, r.result.aiActiveReason);
+  assert.match(r.patientMessages[0], /quais dias.*qual período/i);
+  assert.doesNotMatch(r.patientMessages[0], /confirmad|reservad/i);
+  assert.equal(r.alerts.length, 0);
+});
+
+test("B06 preserves human review when the model flags it explicitly", async t => {
+  const r = await directCase(t, "Quais os horários da consulta com a Dra. Amanda?", {
+    draft: () => ({route:"human_review", automaticAllowed:false, replyCode:"", suggestedReply:""}),
+  });
+  assert.equal(r.patientMessages.length, 0);
+  assert.equal(r.alerts.length, 1);
+});

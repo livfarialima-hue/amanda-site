@@ -201,7 +201,7 @@ O histórico documental integral anterior foi arquivado em área restrita. Esta 
 
 > **Fonte canônica:** este arquivo versionado é o único manual ativo do comportamento da Bruna. O Drive contém somente uma projeção de leitura deste conteúdo. Estratégia de aquisição e estado vivo seguem suas fontes próprias.
 
-**Versão:** 2026-12-15.validacao
+**Versão:** 2026-12-15.horarios
 
 No primeiro contato, separar a origem da frase pessoal e manter o beneficiário. Responder às perguntas com fontes aprovadas. Preservar restrições e correções. Com `answer_only`, não oferecer horários. Só declarar encaminhamento com recibo e nunca confundir preferência com reserva. O leitor econômico fica em simulação isolada. Convites da Bruna não comprovam conversão.
 
