@@ -191,7 +191,7 @@
                   aria-hidden="true"
                 >
                   <path stroke="none" fill="currentColor" d="M7 4v16l13-8z" /></svg></span
-              >Ouvir a Amanda
+              >Ouvir a Dra. Amanda
             </button>
           </div>
           <p class="location">
@@ -366,9 +366,9 @@
         </figure>
         <div>
           <div class="eyebrow">Na consulta</div>
-          <h2>O que a Amanda procura <em>entender?</em></h2>
+          <h2>O que a Dra. Amanda procura <em>entender?</em></h2>
           <p>
-            Duas pessoas podem chegar com a mesma queixa e querer coisas diferentes. A Amanda ouve o que
+            Duas pessoas podem chegar com a mesma queixa e querer coisas diferentes. A Dra. Amanda ouve o que
             você espera, faz o exame e explica as possibilidades e os limites de cada opção.
           </p>
           <div class="scenarios">

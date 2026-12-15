@@ -21,12 +21,12 @@
       </div>
       <div>
         <p>
-          Antes de decidir, você conversa com a Amanda sobre seu histórico de saúde, os riscos, a escolha
+          Antes de decidir, você conversa com a Dra. Amanda sobre seu histórico de saúde, os riscos, a escolha
           do hospital e o que será preciso organizar em casa.
         </p>
         <p>
           O preparo envolve a equipe de anestesia e, quando indicada, a avaliação cardiológica. Depois da
-          cirurgia, a Amanda acompanha seus retornos e a equipe mantém um canal para suas dúvidas.
+          cirurgia, a Dra. Amanda acompanha seus retornos e a equipe mantém um canal para suas dúvidas.
         </p>
       </div>
     </div>
@@ -47,7 +47,7 @@
       <div>
         <p>
           Formado em Medicina pela USP, com residência em Clínica Médica no HC-FMUSP e em Cardiologia no
-          InCor, o Dr. Daniel avalia a saúde cardiovascular e conversa com a Amanda e o anestesiologista.
+          InCor, o Dr. Daniel avalia a saúde cardiovascular e conversa com a Dra. Amanda e o anestesiologista.
         </p>
         <p>
           <b
@@ -56,7 +56,7 @@
           >
         </p>
         <small
-          >A primeira consulta com a Amanda é cobrada à parte. A avaliação anestésica é uma etapa
+          >A primeira consulta com a Dra. Amanda é cobrada à parte. A avaliação anestésica é uma etapa
           distinta. Confira no orçamento quais exames estão incluídos.</small
         >
       </div>

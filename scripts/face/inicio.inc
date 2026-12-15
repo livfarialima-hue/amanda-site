@@ -276,7 +276,7 @@
         <div class="eyebrow">Conheça a cirurgiã</div>
         <h2>Dra. Amanda <em>Schroeder</em></h2>
         <p>
-          O que motivou você a marcar a consulta? A Amanda começa ouvindo sua história e procura entender
+          O que motivou você a marcar a consulta? A Dra. Amanda começa ouvindo sua história e procura entender
           como essa questão afeta sua rotina.
         </p>
         <p>
@@ -311,7 +311,7 @@
                 aria-hidden="true"
               >
                 <path stroke="none" fill="currentColor" d="M7 4v16l13-8z" /></svg></span
-            >Ouvir a Amanda
+            >Ouvir a Dra. Amanda
           </button>
         </div>
       </div>
@@ -325,7 +325,7 @@
             Você pode querer mudar o contorno do rosto e gostar do volume das bochechas. Ou se incomodar
             com as pálpebras e querer manter o desenho dos olhos.
           </p>
-          <p>Essas escolhas fazem parte da conversa com a Amanda.</p>
+          <p>Essas escolhas fazem parte da conversa com a Dra. Amanda.</p>
           <a class="textlink" href="/avaliacao-facial/"
             >Conhecer a avaliação facial<svg
               width="15"
@@ -456,7 +456,7 @@
         <h2>Forma, volume <em>ou peso?</em></h2>
         <p>
           Você gostaria de levantar as mamas, recuperar volume ou aliviar o desconforto? Na consulta, a
-          Amanda explica as opções, as cicatrizes e o que muda na recuperação.
+          Dra. Amanda explica as opções, as cicatrizes e o que muda na recuperação.
         </p>
         <div class="paths">
           <a class="row" href="/mastopexia/"
@@ -644,7 +644,7 @@
     <span class="legacy-anchor" id="seguranca-integrada"></span><!-- acompanhamento -->
     <section class="feedback wrap" aria-label="Avaliações públicas">
       <div class="eyebrow">Experiência de quem consultou</div>
-      <h2>Como é ser atendida <em>pela Amanda?</em></h2>
+      <h2>Como é ser atendida <em>pela Dra. Amanda?</em></h2>
       <p>
         Nas avaliações públicas, pacientes falam sobre a clareza das explicações, o cuidado ao discutir as
         opções e a atenção nos retornos.

@@ -15,7 +15,7 @@
         ><a href="#antes-e-depois">Antes e depois</a><a href="#equipe">Equipe</a
         ><a href="#consulta">Consulta</a><a class="mob" href="/">Início</a
         ><a class="mob" href="/avaliacao-facial/">Avaliação facial</a
-        ><a class="mob" href="/dra-amanda-schroeder/">Perfil da Amanda</a
+        ><a class="mob" href="/dra-amanda-schroeder/">Perfil da Dra. Amanda</a
         ><a class="mob" href="#equipe">Cardiologia na LIV</a><a class="mob" href="#consulta">Clínica LIV</a
         ><a
           class="quickask"
@@ -615,7 +615,7 @@
             </summary>
             <div class="answer">
               <p>
-                Uma foto pode ajudar a mostrar o que incomoda. Para definir o plano, a Amanda precisa ouvir as
+                Uma foto pode ajudar a mostrar o que incomoda. Para definir o plano, a Dra. Amanda precisa ouvir as
                 suas prioridades, examinar você e conhecer o seu histórico de saúde.
               </p>
             </div>
@@ -639,7 +639,7 @@
             </summary>
             <div class="answer">
               <p>
-                Preservar os seus traços faz parte do planejamento. A Amanda explica o que a técnica pode
+                Preservar os seus traços faz parte do planejamento. A Dra. Amanda explica o que a técnica pode
                 mudar e discute o risco de alterações indesejadas. Não é possível garantir uma aparência
                 específica.
               </p>
@@ -647,7 +647,7 @@
           </details>
           <details>
             <summary>
-              A Amanda realiza lifting deep plane?
+              A Dra. Amanda realiza lifting deep plane?
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -726,7 +726,7 @@
         <h2>Uma consulta com <em>a Dra. Amanda</em></h2>
         <p>
           Leve uma pergunta que faça diferença para você. Se eu tratar só a face, o que ficará como está? A
-          Amanda examina, explica alternativas e conversa sobre o tempo que você teria para se recuperar.
+          Dra. Amanda examina, explica alternativas e conversa sobre o tempo que você teria para se recuperar.
         </p>
         <p><b>Consulta presencial · R$ 500</b><br />Rua Pais Leme, 215, cj. 710 · Pinheiros, São Paulo</p>
         <a

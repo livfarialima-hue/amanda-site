@@ -15,7 +15,7 @@
         ><a href="#comparar">Comparar</a><a href="#pagamento">Pagamento</a
         ><a href="#consulta">Consulta</a>
         <div class="only-small">
-          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Amanda<!-- icone out 15 --></a
+          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Dra. Amanda<!-- icone out 15 --></a
           ><!-- contato duvida header outline -->
         </div>
       </nav>
@@ -151,7 +151,7 @@
           <summary>Mais de uma região<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Tempo cirúrgico, internação e apoio em casa podem mudar. A Amanda avalia a segurança de
+              Tempo cirúrgico, internação e apoio em casa podem mudar. A Dra. Amanda avalia a segurança de
               combinar os procedimentos antes de discutir o custo do conjunto.
             </p>
           </div>
@@ -240,13 +240,13 @@
           riscos e os cuidados em casa. Você pode decidir com calma se deseja seguir adiante.
         </p>
         <p>
-          Amanda cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
+          A Dra. Amanda cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
           membro da Sociedade Brasileira de Cirurgia Plástica.
         </p>
         <div class="buttons">
-          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Amanda<!-- icone out 15 --></a
+          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Dra. Amanda<!-- icone out 15 --></a
           ><button class="play" data-film="amanda">
-            <span class="playball"><!-- icone play 20 --></span>Ouvir a Amanda
+            <span class="playball"><!-- icone play 20 --></span>Ouvir a Dra. Amanda
           </button>
         </div>
       </div>
@@ -269,7 +269,7 @@
         <div class="eyebrow">Primeira consulta</div>
         <h2>O que está incluído <em>na consulta?</em></h2>
         <p>
-          A Amanda avalia as regiões que incomodam você e conversa sobre as possibilidades, os riscos e a
+          A Dra. Amanda avalia as regiões que incomodam você e conversa sobre as possibilidades, os riscos e a
           recuperação de cada etapa. Se houver indicação de cirurgia, a equipe explica o orçamento
           individual.
         </p>
@@ -293,7 +293,7 @@
           <div class="explain">
             <p>
               Anote o que gostaria de perguntar. Se tiver exames relacionados à sua dúvida ou uma
-              proposta anterior, leve para a conversa com a Amanda.
+              proposta anterior, leve para a conversa com a Dra. Amanda.
             </p>
           </div>
         </details>
@@ -311,7 +311,7 @@
           <summary>Quem acompanha os retornos?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              A Amanda acompanha a recuperação. Antes da cirurgia, você conversa sobre os retornos
+              A Dra. Amanda acompanha a recuperação. Antes da cirurgia, você conversa sobre os retornos
               previstos, os cuidados em casa e como entrar em contato com a equipe.
             </p>
           </div>

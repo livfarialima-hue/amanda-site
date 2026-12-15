@@ -15,7 +15,7 @@
         ><a href="#antes-e-depois">Antes e depois</a><a href="#equipe">Equipe</a
         ><a href="#consulta">Consulta</a><a class="mob" href="/">Início</a
         ><a class="mob" href="/avaliacao-facial/">Avaliação facial</a
-        ><a class="mob" href="/dra-amanda-schroeder/">Perfil da Amanda</a
+        ><a class="mob" href="/dra-amanda-schroeder/">Perfil da Dra. Amanda</a
         ><a class="mob" href="#equipe">Cardiologia na LIV</a><a class="mob" href="#consulta">Clínica LIV</a
         ><a
           class="quickask"
@@ -613,7 +613,7 @@
             </summary>
             <div class="answer">
               <p>
-                Uma foto pode ajudar a mostrar o que incomoda. Para definir o plano, a Amanda precisa ouvir as
+                Uma foto pode ajudar a mostrar o que incomoda. Para definir o plano, a Dra. Amanda precisa ouvir as
                 suas prioridades, examinar você e conhecer o seu histórico de saúde.
               </p>
             </div>
@@ -638,7 +638,7 @@
             <div class="answer">
               <p>
                 Preservar a expressão pode ser um objetivo do planejamento. A técnica, a cicatrização e a
-                posição das pálpebras influenciam o resultado. Converse com a Amanda sobre alterações
+                posição das pálpebras influenciam o resultado. Converse com a Dra. Amanda sobre alterações
                 temporárias ou persistentes que podem ocorrer.
               </p>
             </div>
@@ -724,7 +724,7 @@
         <h2>Uma consulta com <em>a Dra. Amanda</em></h2>
         <p>
           Leve uma pergunta que faça diferença para você. Como ficaria a dobra da pálpebra? Onde seria a
-          cicatriz? A Amanda examina, explica alternativas e conversa sobre o tempo que você teria para se
+          cicatriz? A Dra. Amanda examina, explica alternativas e conversa sobre o tempo que você teria para se
           recuperar.
         </p>
         <p><b>Consulta presencial · R$ 500</b><br />Rua Pais Leme, 215, cj. 710 · Pinheiros, São Paulo</p>

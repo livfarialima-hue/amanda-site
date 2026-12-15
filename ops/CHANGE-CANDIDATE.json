@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "changeId": "BRUNA-AMANDA-17-1412",
-  "title": "Integrar respostas, agenda, cadastro e orientações do site da Amanda e incluir os casos nas páginas de destino e integrar os retratos aprovados",
+  "title": "Integrar respostas, agenda, cadastro e orientações do site da Amanda e incluir os casos nas páginas de destino e integrar os retratos aprovados e padronizar o tratamento da Dra. Amanda no site",
   "status": "tested_local",
   "baseCommit": "f4d0895c5efa2ed484acedd29980717e5a61a25b",
   "authorization": {
@@ -136,7 +136,28 @@
       "campanhas/assets/amanda-hero-720.webp",
       "campanhas/assets/amanda-original-hero-720.webp",
       "campanhas/assets/amanda-hero-480.webp",
-      "campanhas/assets/amanda-original-hero-480.webp"
+      "campanhas/assets/amanda-original-hero-480.webp",
+      "scripts/face/acompanhamento.inc",
+      "scripts/face/consulta.inc",
+      "abdominoplastia/index.html",
+      "braquioplastia/index.html",
+      "conteudos/como-escolher-cirurgiao-plastico/index.html",
+      "conteudos/como-se-preparar-cirurgia-plastica/index.html",
+      "conteudos/index.html",
+      "conteudos/lip-lifting-ou-preenchimento-labial/index.html",
+      "conteudos/minilifting-lifting-facial-deep-plane/index.html",
+      "conteudos/otomodelacao-ou-otoplastia/index.html",
+      "dra-amanda-schroeder/index.html",
+      "index.html",
+      "lipoaspiracao/index.html",
+      "mamoplastia-redutora/index.html",
+      "mastopexia-com-protese/index.html",
+      "ninfoplastia/index.html",
+      "otoplastia-adulto/index.html",
+      "otoplastia-infantil/index.html",
+      "pos-bariatrica/index.html",
+      "procedimentos/index.html",
+      "protese-de-mama/index.html"
     ],
     "contracts": [
       "site-editorial-copy",
@@ -374,13 +395,14 @@
       "Somente as comparações presentes no HTML do site antigo publicado e as quatro novas imagens autorizadas. Não contar ângulos ou versões como pessoas distintas. Sem nomes, originais, metadados, cópia de fotos em plataformas de mídia ou uso publicitário externo.",
       "Manter a correspondência entre região e procedimento, a privacidade das imagens corporais, os avisos de limites e o convite para conhecer outros resultados na consulta.",
       "Manter navegação sem script, mídias inteiras, âncoras antigas, preço, CTAs, consentimento, atribuição, códigos e integrações. Nenhuma mudança de mídia ou envio.",
-      "Manter URLs e dimensões das seis variantes da foto do sofá. Manter o novo jaleco nos locais em que o site já seleciona a foto profissional. Preservar o perfil de blazer, demais fotos, textos, links e rastreamento."
+      "Manter URLs e dimensões das seis variantes da foto do sofá. Manter o novo jaleco nos locais em que o site já seleciona a foto profissional. Preservar o perfil de blazer, demais fotos, textos, links e rastreamento.",
+      "Usar Dra. Amanda nos textos dirigidos aos pacientes em todas as páginas, incluindo perguntas, botões e legendas. Preservar nomes de arquivos, endereços, identificadores técnicos, links, imagens, valores e regras de atendimento."
     ],
     "liveReadOnlyPreflight": [
       {
         "contract": "site-editorial-copy",
         "system": "Site, Netlify, Google Ads, registro local da Meta e Google Drive",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 15/12/2026 BRT. Netlify de produção 6b1e25481d7621d1c495692d (35dcfb9b, 13/12, antes da reformulação) e 6b2071b1fbc43249d57da8af (8c302dac, 14/12). Leituras públicas às 17h24 sem galeria na home, avaliação, lifting facial e pálpebras. Base local 8332bb82 preserva ajustes de janeiro. Google Ads, 12/09 a 15/12, 22 caminhos em Final URL e três adicionais nas 16 configurações. A versão anterior ocultava as comparações em quatro páginas de mama. A mídia é a do único caso combinado já exibido em /mama/. Meta sem acesso pelo conector, rotas de site conforme GUIA-LINGUAGEM-TRAFEGO-PAGO, M26F02S e M26C02S. Drive, quatro fotos com somas conferidas. Daniel confirmou dois casos de lifting facial e cervical e autorização das duas para o site."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 15/12/2026 BRT. Netlify de produção 6b1e25481d7621d1c495692d (35dcfb9b, 13/12, antes da reformulação) e 6b2071b1fbc43249d57da8af (8c302dac, 14/12). Leituras públicas às 17h24 sem galeria na home, avaliação, lifting facial e pálpebras. Base local 8332bb82 preserva ajustes de janeiro. Google Ads, 12/09 a 15/12, 22 caminhos em Final URL e três adicionais nas 16 configurações. A versão anterior ocultava as comparações em quatro páginas de mama. A mídia é a do único caso combinado já exibido em /mama/. Meta sem acesso pelo conector, rotas de site conforme GUIA-LINGUAGEM-TRAFEGO-PAGO, M26F02S e M26C02S. Drive, quatro fotos com somas conferidas. Daniel confirmou dois casos de lifting facial e cervical e autorização das duas para o site. Revisão de tratamento em 2026-12-15T21:13:38.151Z. Leitura pública por rota, status e número de menções sem título no texto: / 200 (12), /dra-amanda-schroeder/ 200 (10), /conteudos/consulta-cirurgia-plastica/ 200 (1), /lifting-facial/ 200 (15), /otoplastia-adulto/ 200 (1). A revisão pedida parte de bbd2268c, com 131 menções sem título em 29 páginas da prévia local."
       },
       {
         "contract": "appointment-reminders",
@@ -465,7 +487,7 @@
       {
         "contract": "face-local",
         "system": "Site, Netlify, Google Ads, registro local da Meta e Google Drive",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. Em 15/12/2026, a página inicial pública tinha Lifting facial e Otoplastia no rodapé, sem Lifting cervical. A página pública /lifting-cervical/ abriu normalmente. 15/12/2026 BRT. Netlify de produção 6b1e25481d7621d1c495692d (35dcfb9b, 13/12, antes da reformulação) e 6b2071b1fbc43249d57da8af (8c302dac, 14/12). Leituras públicas às 17h24 sem galeria na home, avaliação, lifting facial e pálpebras. Base local 8332bb82 preserva ajustes de janeiro. Google Ads, 12/09 a 15/12, 22 caminhos em Final URL e três adicionais nas 16 configurações. A versão anterior ocultava as comparações em quatro páginas de mama. A mídia é a do único caso combinado já exibido em /mama/. Meta sem acesso pelo conector, rotas de site conforme GUIA-LINGUAGEM-TRAFEGO-PAGO, M26F02S e M26C02S. Drive, quatro fotos com somas conferidas. Daniel confirmou dois casos de lifting facial e cervical e autorização das duas para o site. Leitura de retratos no site público em 2026-12-15T21:00:53.715Z. / amanda-profissional-hero.webp | /dra-amanda-schroeder/ amanda-profissional-hero.webp, amanda-hero.webp | /mama/ amanda-profissional-hero.webp, amanda-hero.webp | /mastopexia/ amanda-profissional-hero.webp, amanda-hero.webp, amanda-hero-480.webp, amanda-hero-720.webp | /contorno-corporal/ amanda-profissional-hero.webp, amanda-hero.webp. Conferir novamente antes de publicar."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. Em 15/12/2026, a página inicial pública tinha Lifting facial e Otoplastia no rodapé, sem Lifting cervical. A página pública /lifting-cervical/ abriu normalmente. 15/12/2026 BRT. Netlify de produção 6b1e25481d7621d1c495692d (35dcfb9b, 13/12, antes da reformulação) e 6b2071b1fbc43249d57da8af (8c302dac, 14/12). Leituras públicas às 17h24 sem galeria na home, avaliação, lifting facial e pálpebras. Base local 8332bb82 preserva ajustes de janeiro. Google Ads, 12/09 a 15/12, 22 caminhos em Final URL e três adicionais nas 16 configurações. A versão anterior ocultava as comparações em quatro páginas de mama. A mídia é a do único caso combinado já exibido em /mama/. Meta sem acesso pelo conector, rotas de site conforme GUIA-LINGUAGEM-TRAFEGO-PAGO, M26F02S e M26C02S. Drive, quatro fotos com somas conferidas. Daniel confirmou dois casos de lifting facial e cervical e autorização das duas para o site. Leitura de retratos no site público em 2026-12-15T21:00:53.715Z. / amanda-profissional-hero.webp | /dra-amanda-schroeder/ amanda-profissional-hero.webp, amanda-hero.webp | /mama/ amanda-profissional-hero.webp, amanda-hero.webp | /mastopexia/ amanda-profissional-hero.webp, amanda-hero.webp, amanda-hero-480.webp, amanda-hero-720.webp | /contorno-corporal/ amanda-profissional-hero.webp, amanda-hero.webp. Conferir novamente antes de publicar. Revisão de tratamento em 2026-12-15T21:13:38.151Z. Leitura pública por rota, status e número de menções sem título no texto: / 200 (12), /dra-amanda-schroeder/ 200 (10), /conteudos/consulta-cirurgia-plastica/ 200 (1), /lifting-facial/ 200 (15), /otoplastia-adulto/ 200 (1). A revisão pedida parte de bbd2268c, com 131 menções sem título em 29 páginas da prévia local."
       },
       {
         "contract": "propostas-cirurgicas-liv",
@@ -490,7 +512,7 @@
       {
         "contract": "site-publication",
         "system": "Site, Netlify, Google Ads, registro local da Meta e Google Drive",
-        "reference": "15/12/2026 BRT. Netlify de produção 6b1e25481d7621d1c495692d (35dcfb9b, 13/12, antes da reformulação) e 6b2071b1fbc43249d57da8af (8c302dac, 14/12). Leituras públicas às 17h24 sem galeria na home, avaliação, lifting facial e pálpebras. Base local 8332bb82 preserva ajustes de janeiro. Google Ads, 12/09 a 15/12, 22 caminhos em Final URL e três adicionais nas 16 configurações. A versão anterior ocultava as comparações em quatro páginas de mama. A mídia é a do único caso combinado já exibido em /mama/. Meta sem acesso pelo conector, rotas de site conforme GUIA-LINGUAGEM-TRAFEGO-PAGO, M26F02S e M26C02S. Drive, quatro fotos com somas conferidas. Daniel confirmou dois casos de lifting facial e cervical e autorização das duas para o site. Leitura de retratos no site público em 2026-12-15T21:00:53.716Z. / amanda-profissional-hero.webp | /dra-amanda-schroeder/ amanda-profissional-hero.webp, amanda-hero.webp | /mama/ amanda-profissional-hero.webp, amanda-hero.webp | /mastopexia/ amanda-profissional-hero.webp, amanda-hero.webp, amanda-hero-480.webp, amanda-hero-720.webp | /contorno-corporal/ amanda-profissional-hero.webp, amanda-hero.webp. Conferir novamente antes de publicar."
+        "reference": "15/12/2026 BRT. Netlify de produção 6b1e25481d7621d1c495692d (35dcfb9b, 13/12, antes da reformulação) e 6b2071b1fbc43249d57da8af (8c302dac, 14/12). Leituras públicas às 17h24 sem galeria na home, avaliação, lifting facial e pálpebras. Base local 8332bb82 preserva ajustes de janeiro. Google Ads, 12/09 a 15/12, 22 caminhos em Final URL e três adicionais nas 16 configurações. A versão anterior ocultava as comparações em quatro páginas de mama. A mídia é a do único caso combinado já exibido em /mama/. Meta sem acesso pelo conector, rotas de site conforme GUIA-LINGUAGEM-TRAFEGO-PAGO, M26F02S e M26C02S. Drive, quatro fotos com somas conferidas. Daniel confirmou dois casos de lifting facial e cervical e autorização das duas para o site. Leitura de retratos no site público em 2026-12-15T21:00:53.716Z. / amanda-profissional-hero.webp | /dra-amanda-schroeder/ amanda-profissional-hero.webp, amanda-hero.webp | /mama/ amanda-profissional-hero.webp, amanda-hero.webp | /mastopexia/ amanda-profissional-hero.webp, amanda-hero.webp, amanda-hero-480.webp, amanda-hero-720.webp | /contorno-corporal/ amanda-profissional-hero.webp, amanda-hero.webp. Conferir novamente antes de publicar. Revisão de tratamento em 2026-12-15T21:13:38.151Z. Leitura pública por rota, status e número de menções sem título no texto: / 200 (12), /dra-amanda-schroeder/ 200 (10), /conteudos/consulta-cirurgia-plastica/ 200 (1), /lifting-facial/ 200 (15), /otoplastia-adulto/ 200 (1). A revisão pedida parte de bbd2268c, com 131 menções sem título em 29 páginas da prévia local."
       }
     ]
   },
@@ -601,11 +623,13 @@
       "O pacote local é idêntico à geração das páginas, com 205 arquivos, 54 URLs no mapa, 57 redirecionamentos, nenhuma página órfã e zero erros de auditoria. Sem publicação.",
       "Integração local de 15/12. Passaram 58 testes focados e a suíte completa de 3.366 testes. Pacote de 206 arquivos, 54 URLs no mapa e 57 redirecionamentos, sem erros na auditoria.",
       "A versão integrada foi verificada no navegador em 390 e 1440 px nas 54 páginas. Em servidor local, 76 cenários de navegação passaram após a geração do pacote. As 29 opções da prévia offline carregaram as imagens.",
-      "Os 203 arquivos servidos via HTTP correspondem ao pacote estático. As oito imagens da Amanda coincidem com e7674e6e e as quatro novas comparações com 72a2e51f. Leitura parcial dos 25 vídeos conferida. Sem publicação ou alteração externa nesta integração."
+      "Os 203 arquivos servidos via HTTP correspondem ao pacote estático. As oito imagens da Amanda coincidem com e7674e6e e as quatro novas comparações com 72a2e51f. Leitura parcial dos 25 vídeos conferida. Sem publicação ou alteração externa nesta integração.",
+      "Tratamento em 15/12. Corrigidas 131 menções em 29 páginas. Conferidas as 54 páginas e testadas as alteradas em cinco larguras de 320 a 1440 px. Mantidos endereços, botões de contato e mídias.",
+      "Passaram 30 testes do site, 29 verificações de regressão e a suíte integral de 3.367 testes. Os 206 arquivos locais coincidem com o pacote estático, sem erros na auditoria. Sem publicação nesta etapa."
     ]
   },
   "rollback": {
-    "local": "Reverter o commit isolado do lote mantendo os trabalhos paralelos. Para voltar só a galeria ao estado de 8332bb82, reverter exclusivamente o commit desta etapa. Para desfazer apenas a integração dos retratos, reverter seu commit sobre 72a2e51f.",
+    "local": "Reverter o commit isolado do lote mantendo os trabalhos paralelos. Para voltar só a galeria ao estado de 8332bb82, reverter exclusivamente o commit desta etapa. Para desfazer apenas a integração dos retratos, reverter seu commit sobre 72a2e51f. Para retirar apenas a mudança de tratamento, reverter o commit da etapa sobre bbd2268c.",
     "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações. Sem publicação nesta etapa. Se autorizado posteriormente, retirar o conjunto afetado, inclusive os arquivos públicos, reconstruir a última versão permitida e conferir cache, URLs e revogações."
   },
   "monitoring": {
@@ -617,7 +641,8 @@
       "Após publicação autorizada, conferir o link Lifting cervical nos dois modelos de rodapé e abrir a página de destino.",
       "Reabrir destinos e âncoras em celular. Conferir as fotos e interromper a exibição se faltar permissão, privacidade ou contexto clínico.",
       "Validar consentimento, atribuição, contatos e consultas por origem sem medir navegação na galeria como conversão.",
-      "Conferir perfil, jaleco e blazer em celular e computador, incluindo cache das variantes em URLs já existentes."
+      "Conferir perfil, jaleco e blazer em celular e computador, incluindo cache das variantes em URLs já existentes.",
+      "Conferir tratamento da Dra. Amanda nos textos, cartões de vídeo, botões de áudio e links de navegação, inclusive em telas estreitas."
     ]
   },
   "externalChecksPending": [
@@ -642,5 +667,9 @@
       "e7674e6e"
     ],
     "scope": "Oito arquivos de retrato e atualização da foto na página da médica. Preservar o texto mais recente e as galerias. Somente local, sem envio."
+  },
+  "siteSalutation": {
+    "baseline": "bbd2268c1d76fcffb00f582c43c3f5329f7abe00",
+    "scope": "Somente o tratamento da Dra. Amanda no site. Sem publicação, integração externa ou mudança na Bruna."
   }
 }

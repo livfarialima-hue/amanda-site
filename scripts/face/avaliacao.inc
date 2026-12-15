@@ -376,7 +376,7 @@
           <h2>Já tenho <em>uma indicação</em></h2>
           <p>
             Se quiser, leve a proposta que recebeu. Conte o que fez sentido para você e em que ponto ficou a
-            dúvida. A Amanda examina seu rosto e explica as alternativas que considera para o seu caso.
+            dúvida. A Dra. Amanda examina seu rosto e explica as alternativas que considera para o seu caso.
           </p>
           <p class="aside">Você pode comparar os planos com calma e decidir depois.</p>
           <a

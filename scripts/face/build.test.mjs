@@ -165,6 +165,17 @@ test("Os dois guias separam a consulta de R$ 500 da cirurgia junto ao preço, se
   }
 });
 
+test("Os textos de todas as páginas apresentam a médica como Dra. Amanda", () => {
+  const entries = planSiteOutput(root, planStaticArtifact({ root }).files);
+  for (const [file, entry] of entries) {
+    if (!file.endsWith("index.html")) continue;
+    const html = entry.name ? render(entry.name) : staticCases(file, read(entry.source));
+    const copy = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/\s+/g, " ");
+    assert.doesNotMatch(copy, /(?<!Dra\. )\bAmanda\b|Dra\. Dra\. Amanda/, file);
+  }
+  assert.match(pages["/"], /A primeira consulta com a Dra\. Amanda é cobrada à parte/);
+});
+
 test("O site identifica a médica que avalia, opera e acompanha os retornos", () => {
   for (const route of [routes.inicio, routes.amanda, routes["contorno-corporal"], "/conteudos/consulta-cirurgia-plastica/"]) {
     const html = pages[route] || read(route.slice(1) + "index.html");
@@ -175,7 +186,7 @@ test("O site identifica a médica que avalia, opera e acompanha os retornos", ()
 
 test("A página de consulta mantém o vídeo de naturalidade e oferece o lifting completo também no celular", () => {
   const article = read("conteudos/consulta-cirurgia-plastica/index.html");
-  assert.match(article, /Como a Amanda pensa sobre naturalidade[\s\S]+medo-de-resultados-exagerados\.mp4/);
+  assert.match(article, /Como a Dra\. Amanda pensa sobre naturalidade[\s\S]+medo-de-resultados-exagerados\.mp4/);
   const video = article.match(/<article [^>]*aria-labelledby="video-lifting"[^>]*>[\s\S]*?<\/article>/)?.[0];
   assert.ok(video);
   const asset = "campanhas/assets/conteudos/videos/lifting-facial-indicacao.mp4";
