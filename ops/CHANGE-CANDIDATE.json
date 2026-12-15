@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "changeId": "BRUNA-AMANDA-17-1412",
-  "title": "Integrar respostas, agenda, cadastro e orientações do site da Amanda",
+  "changeId": "BRUNA-PERGUNTA-1512",
+  "title": "Preservar a pergunta da pessoa desde o primeiro contato no lote local da Bruna e da Amanda",
   "status": "tested_local",
   "baseCommit": "f4d0895c5efa2ed484acedd29980717e5a61a25b",
   "authorization": {
@@ -65,6 +65,7 @@
       "netlify/functions/lib/inbound-recovery.mjs",
       "netlify/functions/lib/lead-classifier.mjs",
       "netlify/functions/lib/lead-classifier.test.mjs",
+      "netlify/functions/lib/marketing-prefill.mjs",
       "netlify/functions/lib/missing-text-webhook.test.mjs",
       "netlify/functions/lib/netlify-blobs-contract.test.mjs",
       "netlify/functions/lib/openai-shadow.mjs",
@@ -319,7 +320,8 @@
       "Alterações de cadastro e escolha exigem confirmação humana e Central compatível. Não reservar nem afirmar pagamento com base em relato ou escolha de horário.",
       "Manter preços, autorizações por procedimento e critério de revisão. Um pedido misto não pode virar resposta parcial por troca automática de texto.",
       "Sem ampliar campanhas, duplicar respostas, disparar retomadas ou atribuir consultas a simples cliques.",
-      "Preservar o tempo máximo da validação externa e exigir a bateria completa para mudanças funcionais."
+      "Preservar o tempo máximo da validação externa e exigir a bateria completa para mudanças funcionais.",
+      "A origem, o modelo do anúncio e a ausência de um nome não substituem a dúvida escrita. Manter a aprovação semântica, o profissional, os limites de cada fato e a revisão pela equipe."
     ],
     "liveReadOnlyPreflight": [
       {
@@ -426,6 +428,11 @@
         "contract": "appointment-registration",
         "system": "LEADS, Apps Script, Netlify, WhatsApp",
         "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+      },
+      {
+        "contract": "bruna-conversation-safety",
+        "system": "Netlify",
+        "reference": "15/12/2026, 07h14, São Paulo. O projeto da Amanda indicou a publicação 6b2071b1fbc43249d57da8af, ready, commit 8c302dac. A base conjunta local f4d0895c e o lote e44331f4 incluem trabalho posterior. Leitura de versão, sem acesso a conversas nesta etapa. Revalidar antes de publicar."
       }
     ]
   },
@@ -518,17 +525,18 @@
       "node --check scripts/face/face.js",
       "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
       "node --test apps-script/clinica-liv-leads/AnibalCalendar.test.mjs apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/ConsultasSync.test.mjs apps-script/clinica-liv-leads/ConsultasSync.reserve-slot.test.mjs apps-script/clinica-liv-leads/ConsultasSync.v2.test.mjs apps-script/clinica-liv-leads/ContactPreferences.test.mjs apps-script/clinica-liv-leads/CuidadosProgramados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs apps-script/clinica-liv-leads/OpportunityStore.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs",
-      "node --test apps-script/clinica-liv-leads/OpportunityStore.test.mjs netlify/functions/lib/appointment-registration.test.mjs netlify/functions/lib/appointment-review.test.mjs netlify/functions/lib/appointment-selection-webhook.test.mjs"
+      "node --test apps-script/clinica-liv-leads/OpportunityStore.test.mjs netlify/functions/lib/appointment-registration.test.mjs netlify/functions/lib/appointment-review.test.mjs netlify/functions/lib/appointment-selection-webhook.test.mjs",
+      "node --test netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs netlify/functions/lib/semantic-route-recovery-webhook.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/whatsapp-automation.test.mjs"
     ],
     "results": [
-      "npm test — 3362 testes locais passaram, sem falhas nem exclusões. Inclui respostas parciais, mensagens sucessivas, atraso, intervenção humana e prevenção de duplicidade.",
-      "Site — construção e conferência locais de 54 páginas e 57 redirecionamentos. Vídeo completo na página de consulta.",
-      "Fornecedores, eventos de orçamento e remarcação conferidos com dados simulados. Nenhuma criação ou alteração real na Central ou na agenda.",
-      "Validação restrita ao ambiente local. Antes de uma publicação, revalidar a versão ativa, a aprovação dos textos, o modelo, o histórico, o áudio e as dependências com a Central. Cadastro automático permanece desligado por padrão."
+      "759 testes locais direcionados passaram. As novas simulações cobrem a abertura direta, o texto acrescentado ao botão, a pergunta indireta, o pedido misto e a mudança de assunto. A revisão persistente e a falha de interpretação geraram alertas simulados com a pergunta original.",
+      "npm test — 3373 testes locais passaram sem falhas ou exclusões. As integrações externas usam serviços simulados.",
+      "Arquitetura, escopo conjunto de 95 arquivos e verificações locais do site passaram. Nenhuma alteração na Central, agenda, preços ou parâmetros do modelo nesta etapa.",
+      "Faltam revisão do lote, modelo real, histórico completo, áudio, compatibilidade com a Central, autorização e sincronização documental. O cadastro automático permanece desligado por padrão."
     ]
   },
   "rollback": {
-    "local": "Reverter o commit isolado do lote mantendo os trabalhos paralelos.",
+    "local": "Reverter apenas o commit da pergunta inicial para recuperar e44331f4 e preservar as demais mudanças do lote.",
     "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações."
   },
   "monitoring": {
@@ -536,10 +544,12 @@
     "window": "Primeiro caso, 24 e 48 horas, sete dias e 30 dias após eventual publicação.",
     "checks": [
       "Verificar cobertura de cada pergunta e demora sem duplicidade. Conferir manualmente pedidos de revisão, agendamento, recusas e pagamentos.",
-      "Separar conversas, consultas marcadas e realizadas por guia sem misturar atribuição de mídia."
+      "Separar conversas, consultas marcadas e realizadas por guia sem misturar atribuição de mídia.",
+      "Conferir perguntas próprias atendidas na primeira resposta, pedidos repetidos de esclarecimento, revisão pela equipe e tempo de resposta. Reverter a etapa se houver perda de conteúdo, resposta sem fonte ou contato indevido."
     ]
   },
   "externalChecksPending": [
     "Revisão de 1º/01. Conferir fatos de acompanhamento com Amanda, histórico e versões ativas de cada destino, cota, autorização, verificações de modelo, compatibilidade de cadastro e sincronização documental. Nenhum envio real autorizado neste lote."
-  ]
+  ],
+  "localParent": "e44331f42547a28027dd8da6260ee22fa5c06790"
 }

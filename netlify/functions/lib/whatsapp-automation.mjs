@@ -3,7 +3,7 @@ import { isReactionMessageType } from "./inbound-message-kind.mjs";
 import { isProfessionalExperienceDetailRequest } from "./professional-fact-review.mjs";
 import {
   PRICE_SUBJECT_QUESTION, BOOKING_PAYMENT_REQUEST, priceChoiceRequest, isClearInformationAcceptance,
-  isAutomatedBusinessReply, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics,
+  isAutomatedBusinessReply, isGenericPatientOpening, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics,
   latestConsultationModality, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions,
   asksCostToBook, isEvaluationSelection, reportsPersonalPayment, followsPaymentAttempt, needsBookingPaymentReview, declinesPriceWithoutNewRequest,
 } from "./patient-turn-context.mjs";
@@ -230,9 +230,6 @@ const IRRELEVANT_PERSONAL_PATTERNS = [
   /\b(?:qual\s+(?:[eé]\s+)?(?:o\s+)?seu\s+signo|voc[eê]\s+acredita\s+em\s+astrologia)\b/i,
   /\b(?:como\s+est[aá]\s+o\s+tempo|vai\s+chover|qual\s+a\s+previs[aã]o\s+do\s+tempo)\b/i,
 ];
-
-const GENERIC_CLINIC_INTENT_PATTERN =
-  /\b(?:cl[ií]nica|consulta|atendimento|procedimento|cirurgia|tratamento|avalia[cç][aã]o|m[eé]dic[ao]|doutor[ae]?|dra?\.?|paciente|conv[eê]nio|particular|p[oó]s[- ]operat[oó]rio|recupera[cç][aã]o|cicatriz|endere[cç]o|localiza[cç][aã]o|informa[cç][oõ]es?|saber\s+mais)\b/i;
 
 function matchesAny(text, patterns) {
   return patterns.some((pattern) => pattern.test(text));
@@ -1140,7 +1137,7 @@ function buildAutomationPlan({
   if (
     String(reference || "").startsWith("WHATSAPP-DIRETO") &&
     normalizedText.length <= 80 &&
-    GENERIC_CLINIC_INTENT_PATTERN.test(normalizedText)
+    isGenericPatientOpening(normalizedText)
   ) {
     return {
       route: "standard_reply",

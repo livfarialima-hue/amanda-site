@@ -1,5 +1,5 @@
 import { capabilityMode } from "./automation-mode.mjs";
-import { priceSubjectQuestion } from "./patient-turn-context.mjs";
+import { hasSpecificPatientRequest, priceSubjectQuestion } from "./patient-turn-context.mjs";
 import { SURGICAL_PRICE_DISCLOSURE as literalPriceDisclosure } from './surgical-price-policy.mjs';
 import { selectReviewedProcedureAnswers } from "./procedure-answers.mjs";
 import manifest from "./bruna-policy/manifest.json" with { type: "json" };
@@ -35,6 +35,7 @@ import {
   CONTEXT_REOPEN_CODE,
   buildSemanticReplyConversationAction,
   missingReplyTopics,
+  restartsPatientRequest,
 } from "./semantic-reply-policy.mjs";
 import { CONVERSATION_ACTIONS } from './conversation-action-controller.mjs';
 import { selectProcedureFacts, procedureReplyExample } from "./lifting-information.mjs";
@@ -438,6 +439,9 @@ export function applyAnsweredDiscoveryQuestionGuard(
   if (suggestedReply !== decision.suggestedReply && decision.professional === "amanda" &&
     decision.confidence === "high" && decision.automaticAllowed === true &&
     (!suggestedReply || /^(?:claro[,!.]?\s*)?(?:estamos falando(?:\s+de)?\s+[^.?!]{1,80}|entendi|certo)[.?!\s]*$/iu.test(suggestedReply))) {
+    // A change of subject needs a fresh answer. Replacing a generic question
+    // with the previous procedure's introduction would hide the omission.
+    if (restartsPatientRequest(currentMessage, decision.suggestedReply, decision)) return decision;
     suggestedReply = procedureOpeningMicrovalue(decision.procedure) || suggestedReply;
   }
   if (!suggestedReply) return decision;
@@ -451,6 +455,7 @@ export function applyAnsweredDiscoveryQuestionGuard(
 export function applyFirstReplyGreetingGuard(
   decision,
   {
+    currentMessage = "",
     patientProfileName = "",
     recentConversation = null,
     patientRelationship = null,
@@ -500,7 +505,11 @@ export function applyFirstReplyGreetingGuard(
     body = body.replace(/\b((?:eu\s+sou|aqui\s+[ée])\s+(?:a\s+)?Bruna)\b/iu, "$1, assistente");
   }
 
-  if (!knownPatient && !firstName && replyContract?.maxQuestions !== 0) {
+  const specificRequest = hasSpecificPatientRequest(currentMessage, {
+    procedure: decision.procedure, marketingPrefill: replyContract?.marketingPrefill,
+    conversationState: decision.conversationState,
+  });
+  if (!knownPatient && !firstName && !specificRequest && replyContract?.maxQuestions !== 0) {
     const patientNameQuestion = "Como posso te chamar?";
     const alreadyAsksPatientName =
       /\bComo\s+posso\s+(?:te|lhe)\s+chamar\s*\?/iu.test(body) ||
@@ -956,6 +965,7 @@ export function parseOpenAIShadowResponse(response, fallbackModel, options = {})
             },
           ),
           {
+            currentMessage: options.currentMessage,
             patientProfileName: options.patientProfileName,
             recentConversation: options.recentConversation,
             patientRelationship: options.patientRelationship,
@@ -1294,6 +1304,11 @@ export async function runOpenAIShadow(
         parsed.decision?.route !== "standard_reply" || parsed.decision.confidence !== "high" ||
         !parsed.decision.automaticAllowed || parsed.decision.urgent) return parsed;
 
+    // Keep the original reading across the one revision, including when a
+    // second, generic draft omits the previously identified question.
+    const questionHints = { procedure, marketingPrefill: normalizedPolicyHints?.marketingPrefill,
+      conversationState: parsed.decision.conversationState };
+
     if (normalizedPolicyHints?.reason === "price_subject_clarification" && !deterministicUrgent &&
         !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
         normalizedReplyContract?.allowedResponseKind === "direct_answer") {
@@ -1320,6 +1335,10 @@ export async function runOpenAIShadow(
       replyContract: normalizedReplyContract,
     }, decision, {hasPendingHumanObligation});
     const styleReason = (value, decision) => {
+      if (!deterministicUrgent && !hasPendingHumanObligation && !normalizedPatientRelationship.hasPendingHumanTask &&
+          normalizedReplyContract?.owner === "bruna" && normalizedReplyContract.allowedResponseKind === "direct_answer" &&
+          !["active_care", "pause", "closed"].includes(normalizedReplyContract.stage) &&
+          restartsPatientRequest(text, value, questionHints)) return "pergunta_ja_informada";
       if (!deterministicUrgent && !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
           normalizedReplyContract.allowedResponseKind === "direct_answer" && decision.professional === "amanda") {
         const missing = missingReplyTopics(text, value);

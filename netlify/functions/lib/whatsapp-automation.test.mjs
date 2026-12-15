@@ -1305,6 +1305,17 @@ test("recovery questions containing lunch or leaving remain available for review
   }
 });
 
+test("brief direct questions are not generic greetings just because they mention the clinic", () => {
+  const direct = text => planAutomation({ text, messageType: "text", reference: "WHATSAPP-DIRETO-SEM-CODIGO" });
+  for (const text of ["Qual o diferencial da clínica?", "Posso levar alguém na consulta?",
+    "Dá pra chegar de metrô na clínica", "Queria saber se emitem nota da consulta"]) {
+    const plan = direct(text);
+    assert.notEqual(plan.reason, "short_direct_initial_inquiry", text);
+    assert.equal(plan.currentText, text);
+  }
+  assert.equal(direct("Olá. Preciso de algumas informações.").reason, "short_direct_initial_inquiry");
+});
+
 test("an unrelated short direct message reaches AI triage instead of being assumed to be a clinic inquiry", () => {
   const plan = planAutomation({
     text: "Qual seu time?",

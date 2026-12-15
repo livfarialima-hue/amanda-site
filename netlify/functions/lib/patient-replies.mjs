@@ -7,6 +7,7 @@ import {
 } from "./semantic-reply-policy.mjs";
 import { procedureOpeningMicrovalue } from "./bruna-conversion-experience.mjs";
 import { isOnlyNamedProcedure } from "./procedure-context.mjs";
+import { foldMarketingText } from "./marketing-prefill.mjs";
 
 export const AMANDA_CONSULTATION_PRICE_REPLY = 'A consulta presencial com a Dra. Amanda custa R$ 500.';
 // Daniel confirmed both facts on 2026-10-14; they do not reserve an appointment.
@@ -297,12 +298,27 @@ export function metaLiftingEntry({ procedure, reference, text, patientName }) {
   if (/^(?:preciso|quero|gostaria de) me (?:planejar|organizar) financeiramente$/.test(question)) {
     return { answer: intro + "Você pode se planejar com calma. Sua dúvida é sobre o valor da consulta ou sobre uma faixa de valores da cirurgia?" };
   }
-  // Bind the existing administrative fact to the confirmed procedure.
-  // Otherwise the outbound provenance check cannot match the address.
-  const fact = buildAdministrativeSideAnswer({ text: addition, professional: "amanda" });
-  if (!fact) return {};
-  return { administrative: { ...fact, decision: { ...fact.decision, procedure,
-    suggestedReply: intro + fact.decision.suggestedReply } } };
+  const administrative = openingAdministrativeAnswer({ text: addition, procedure, patientName });
+  return administrative ? { administrative } : {};
+}
+
+// Bind a single confirmed administrative answer to the current procedure so
+// the final check can verify provenance. Compound questions stay with the model.
+export function openingAdministrativeAnswer({ text, procedure, patientName, introduceBruna = true }) {
+  const intro = introduceBruna ? greeting(patientName) + " " + BRUNA_INTRODUCTION + " " : "";
+  const question = foldMarketingText(text).replace(/[.?!]+$/, "")
+    .replace(/^moro (?:bem longe|longe|fora|em outra cidade|no exterior)[.,]?\s+/, "");
+  if (/^(?:(?:da (?:pra|para)|posso|consigo) fazer (?:a |uma )?|(?:a |uma )?)(?:primeira consulta|consulta|avaliacao|primeira)(?: pode ser| e)? (?:online|on-line|por video|a distancia)$/.test(question)) {
+    return { status: "completed", decision: {
+      route: "standard_reply", confidence: "high", automaticAllowed: true, urgent: false,
+      professional: "amanda", procedure, replyCode: "AMANDA-CONSULTA-INFO-01",
+      replyWording: "approved_exact", suggestedReply: intro + AMANDA_REMOTE_CONSULTATION_REPLY, reviewReason: "",
+    } };
+  }
+  const fact = buildAdministrativeSideAnswer({ text, professional: "amanda" });
+  if (!fact) return null;
+  return { ...fact, decision: { ...fact.decision, procedure,
+    suggestedReply: intro + fact.decision.suggestedReply } };
 }
 
 export function buildMarketingPrefilledOpeningReply({

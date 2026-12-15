@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Bruna · perguntas fora do roteiro · 15/12/2026
+
+O candidato local BRUNA-PERGUNTA-1512 continua o lote de 17 pontos de e44331f4. A consulta de 15/12 às 07h14 de São Paulo confirmou o deploy 6b2071b1fbc43249d57da8af da Amanda no commit 8c302dac. O trabalho local prioriza a pergunta escrita desde a primeira mensagem e conserva a origem do contato. Os testes usam dados fictícios. Não houve publicação nem mensagem real.
+
+Na revisão de 1º/01, conferir as perguntas em texto livre, os pedidos após os botões e as mudanças de assunto. Medir quantas perguntas ficaram atendidas na primeira resposta, quantas exigiram esclarecimento ou revisão e o tempo até responder. Revalidar com o modelo real, histórico completo e áudio antes de qualquer publicação autorizada. Uma resposta sem fonte, perda da pergunta ou contato indevido exige revisão e reversão da mudança isolada. Preservar o restante do lote, os recibos e os dados.
+
 ## Bruna e site da Amanda · lote de 17 pontos · 14/12/2026
 
 Candidato local BRUNA-AMANDA-17-1412 sobre f4d0895c. A integração mantém a Central v193 e o protocolo de agenda vigente como base. As mudanças de cadastro e de confirmação repetida dependem de uma atualização coordenada da Central. Preservar a conferência humana, o controle de contato e a possibilidade de recusa. Nenhuma campanha, reserva ou rotina foi ativada por esta revisão.

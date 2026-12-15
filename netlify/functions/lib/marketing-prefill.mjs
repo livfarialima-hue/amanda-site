@@ -108,6 +108,19 @@ const SLOT_REQUESTS = new Set([
 // indication, a quote, a request for surgery or an independent booking.
 const FACE_TEAM_OPENING = /^ola! gostaria de tirar uma duvida com a equipe sobre (?:o atendimento|a primeira consulta|a avaliacao facial|a avaliacao para (?:lifting facial|blefaroplastia)|a blefaroplastia|o lifting facial) com a dra\. amanda\.(?:\s+|$)/;
 
+// Only for matching a complete, reviewed answer. Keep the full text for the
+// model, the safety checks and attribution, including anything after the button.
+export function siteQuestionAddition(text) {
+  const raw = String(text || "").trim();
+  for (const opening of AREA_QUESTIONS.keys()) {
+    if (raw.startsWith(opening) && /\s/.test(raw.charAt(opening.length))) {
+      return raw.slice(opening.length).trim();
+    }
+  }
+  const message = foldMarketingText(raw);
+  return FACE_TEAM_OPENING.test(message) ? message.replace(FACE_TEAM_OPENING, "").trim() : "";
+}
+
 export function faceTeamQuestion(text) {
   const message = foldMarketingText(text);
   if (!FACE_TEAM_OPENING.test(message)) return "";

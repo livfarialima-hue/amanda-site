@@ -23,7 +23,7 @@ import {
   planAutomation,
 } from "./lib/whatsapp-automation.mjs";
 import { isAutomaticSurgicalPriceProcedure, resolveSurgicalPricePlan } from "./lib/surgical-price-policy.mjs";
-import { UNAVAILABLE_PATIENT_TEXT } from "./lib/patient-turn-context.mjs";
+import { hasSpecificPatientRequest, isGenericPatientOpening, UNAVAILABLE_PATIENT_TEXT } from "./lib/patient-turn-context.mjs";
 import {
   normalizeYCloudMessageUpdated,
   normalizeYCloudTemplateEvent,
@@ -35,6 +35,7 @@ import {
   faceConversationText,
   faceQuestionTopic,
   faceTeamQuestion,
+  siteQuestionAddition,
   faceTimesRequest,
   isFaceTimesOpening,
   normalizeMarketingPrefillTemplateId,
@@ -66,6 +67,7 @@ import {
   buildProcedureContinuationReply,
   buildMissingInboundTextClarificationReply,
   buildAdministrativeSideAnswer,
+  openingAdministrativeAnswer,
   buildOfficialChannelsReply,
   buildPatientReply,
   buildDanielExamReturn,
@@ -2399,9 +2401,14 @@ async function completeOpenAIActive({
       professional: plan?.professional || "",
       introduceBruna,
     });
-    const standaloneMarketingPrefilledMessage =
+    const marketingEntry =
       plan?.route === "standard_reply" &&
       plan?.marketingPrefill === true;
+    // A template ID is provenance, not permission to replace a question.
+    const standaloneMarketingPrefilledMessage = marketingEntry && !input.recentConversation?.length &&
+      !unansweredPatientBlock.requiresContextualReply && !hasPendingHumanObligation &&
+      !input.patientRelationship?.knownPatient &&
+      isGenericPatientOpening(input.text, plan.procedure || input.procedure);
     const officialInstagramRequest =
       plan?.reason === "official_instagram_request";
     const campaignReferenceQuestion =
@@ -2444,15 +2451,21 @@ async function completeOpenAIActive({
       !hasPendingHumanObligation && !input.pendingCommitments?.length &&
       !unansweredPatientBlock.requiresContextualReply;
     const teamQuestion = faceTeamQuestion(input.text);
-    const specificAnswer = canUseFaceOpening && plan.automaticAllowed &&
+    const siteQuestionEligible = canUseFaceOpening && plan.automaticAllowed &&
       ["known_procedure", "marketing_prefilled_without_procedure"].includes(plan.reason) &&
-      !input.recentConversation?.length && !input.patientRelationship?.knownPatient
+      !input.recentConversation?.length && !input.patientRelationship?.knownPatient;
+    const specificAnswer = siteQuestionEligible
         ? buildFaceQuestionReply({ question: teamQuestion, patientName: input.patientProfileName, introduceBruna })
         : "";
-    const questionTopic = canUseFaceOpening && !standaloneMarketingPrefilledMessage &&
+    const addedQuestion = siteQuestionEligible && siteQuestionAddition(input.text);
+    const siteAdministrativeAnswer = addedQuestion && openingAdministrativeAnswer({
+      text: addedQuestion, procedure: plan.procedure || input.procedure || "",
+      patientName: input.patientProfileName, introduceBruna,
+    });
+    const questionTopic = canUseFaceOpening && !marketingEntry &&
       plan.reason === "known_procedure" && !input.recentConversation?.length
       ? faceQuestionTopic(input.text) : "";
-    const metaEntry = canUseFaceOpening && standaloneMarketingPrefilledMessage &&
+    const metaEntry = canUseFaceOpening && marketingEntry &&
       plan.automaticAllowed && plan.reason === "known_procedure" &&
       introduceBruna && !input.recentConversation?.length && !input.patientRelationship?.knownPatient &&
       input.platform === "Meta" && input.referenceCategory === "meta_coded" &&
@@ -2503,7 +2516,7 @@ async function completeOpenAIActive({
         introduceBruna,
       });
     const administrativeAnswer = plan?.route === "standard_reply"
-      ? metaEntry?.administrative || buildAdministrativeSideAnswer({ text: input.text,
+      ? metaEntry?.administrative || siteAdministrativeAnswer || buildAdministrativeSideAnswer({ text: input.text,
           professional: plan.professional || input.professional,
           relationship: input.patientRelationship }) : null;
     const paymentAnswer = paymentCandidate({plan, text:input.text, recentConversation:input.recentConversation,
@@ -2674,7 +2687,7 @@ async function completeOpenAIActive({
           professional: "amanda", procedure: plan.procedure, replyCode: "AMANDA-CONSULTA-INFO-01",
           replyWording: "approved_exact", suggestedReply: metaEntry.answer, reviewReason: "",
         }, usage: null }
-      : standaloneMarketingPrefilledMessage && (!metaEntry || metaEntry.opening)
+      : (metaEntry?.opening || (standaloneMarketingPrefilledMessage && !metaEntry))
       ? {
           status: "completed",
           model: "deterministic-marketing-prefill-opening",
@@ -2766,7 +2779,7 @@ async function completeOpenAIActive({
           ...input,
           policyHints: {
             ...plan,
-            ...(administrativeAnswer ? { reason: "administrative_side_question" } : {}),
+            ...(administrativeAnswer?.decision.replyCode?.startsWith("ADMIN-SIDE-") ? { reason: "administrative_side_question" } : {}),
             unansweredPatientBlock:
               unansweredPatientBlock.coalesced,
             unansweredPatientRequestCount:
@@ -5919,7 +5932,7 @@ export async function handleYCloudWebhook(
   );
   const semanticRouteMayAskForContext = Boolean(
     isSafeUnroutedSemanticClarification(semanticRouteAssessment) ||
-      semanticRouteAssessment?.status !== "completed",
+      (semanticRouteAssessment?.status !== "completed" && !hasSpecificPatientRequest(text, automationPlan)),
   );
   const shouldQueueSemanticRouteClarification = Boolean(
     unresolvedSemanticRoute &&

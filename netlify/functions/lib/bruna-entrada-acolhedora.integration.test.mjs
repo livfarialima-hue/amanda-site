@@ -8,13 +8,14 @@ import { planAutomation } from "./whatsapp-automation.mjs";
 import { metaLiftingEntry } from "./patient-replies.mjs";
 
 // Signed synthetic inbound -> real webhook/policy/send boundary; no network or patient data.
-async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false } = {}) {
+async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false, draft, alertTeam = false } = {}) {
   const env = {
     YCLOUD_WEBHOOK_SECRET: "synthetic-welcome-secret", YCLOUD_API_KEY: "synthetic-key",
     GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.example.test/webhook", GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic-secret",
     WHATSAPP_AUTOMATION_MODE: mode, WHATSAPP_HUMAN_REPLY_GUARD_MS: "0",
-    WHATSAPP_REPLY_DEBOUNCE_DETERMINISTIC_MS: "0", WHATSAPP_INBOUND_BACKGROUND_ENABLED: "false",
-    WHATSAPP_ALERT_NUMBER: undefined, OPENAI_API_KEY: confirmCandidate ? "synthetic" : undefined,
+    WHATSAPP_REPLY_DEBOUNCE_DETERMINISTIC_MS: "0", WHATSAPP_REPLY_DEBOUNCE_AI_MS: "0",
+    WHATSAPP_INBOUND_BACKGROUND_ENABLED: "false", BRUNA_CONVERSION_EXPERIENCE_V1: draft ? "1" : undefined,
+    WHATSAPP_ALERT_NUMBER: alertTeam ? "+5511900000099" : undefined, OPENAI_API_KEY: confirmCandidate ? "synthetic" : undefined,
   };
   const previous = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
   for (const [key, value] of Object.entries(env)) {
@@ -24,10 +25,14 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
   } });
   t.mock.method(console, "log", () => {});
-  const patientMessages = [], leads = [], previews = [];
+  const patientMessages = [], leads = [], previews = [], alerts = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     const body = JSON.parse(options.body);
     if (url === env.GOOGLE_SHEETS_WEBHOOK_URL) {
+      if (body.action === "send_review_alert_email") {
+        alerts.push(body);
+        return Response.json({ ok: true, sent: true });
+      }
       if (body.action === "append_lead") {
         leads.push(body);
         return Response.json({ ok: true, inserted: false, updated: false, routed: false, routeStatus: "pending",
@@ -39,7 +44,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
       const input = readBrunaUserInput(body.input);
       const h = input.policyHints;
       previews.push(h);
-      if (!h?.deterministicReplyPreview) return Response.json({}, { status: 503 });
+      if (!draft && !h?.deterministicReplyPreview) return Response.json({}, { status: 503 });
       const decision = {
         route: "standard_reply", confidence: "high", automaticAllowed: true, urgent: false,
         professional: "amanda", procedure: h.deterministicReplyProcedure || "",
@@ -49,12 +54,14 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
         conversationState: { activeTopic: "avaliação", patientAct: "statement", refersToEventId: "",
           lastClinicQuestion: "", lastClinicOffer: "", unresolvedQuestions: [], factsAlreadyProvided: [],
           owner: "bruna", nextExpectedAction: "aguardar", ambiguity: "", contextConfidence: "high" },
+        ...draft?.(input, previews.length, body.instructions ?? body.input[0].content[0].text),
       };
       return Response.json({ model: "synthetic", output: [{ type: "message", content: [
         { type: "output_text", text: JSON.stringify(decision) },
       ] }] });
     }
     assert.equal(url, "https://api.ycloud.com/v2/whatsapp/messages");
+    if (alertTeam && body.to === env.WHATSAPP_ALERT_NUMBER) return Response.json({ status: "accepted" });
     assert.equal(body.to, "+5511900000097");
     patientMessages.push(body.text.body);
     return Response.json({ status: "accepted" });
@@ -71,7 +78,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
     method: "POST", body: rawBody, headers: { "YCloud-Signature": `t=${timestamp},s=${signature}` },
   }));
   assert.equal(response.status, 200);
-  return { result: await response.json(), patientMessages, leads, previews };
+  return { result: await response.json(), patientMessages, leads, previews, alerts };
 }
 
 test("unavailable first contact welcomes once without inventing interest or routing", async t => {
@@ -146,6 +153,126 @@ async function fromAd(t, body, options = {}) {
     message: { type: "text", text: { body }, ...message },
     delivery: { professional: "amanda", routeStatus: "resolved", routed: true, ...delivery } });
 }
+
+const siteIntro = "Olá! Gostaria de tirar uma dúvida com a equipe sobre o lifting facial com a Dra. Amanda.";
+const siteMessage = { template_id: "procedure_evaluation_v1" };
+const reset = "Posso te orientar sobre o lifting facial. Qual é a sua principal dúvida?";
+
+test("a real question after the site button reaches the approved answer in the first turn", async t => {
+  const full = siteIntro + "\nQual é a estação de metrô mais próxima?";
+  const { previews, leads, patientMessages, result } = await fromAd(t, full, { message: siteMessage });
+  assert.equal(leads[0].lead.text, full);
+  assert.equal(leads[0].lead.templateId, siteMessage.template_id);
+  assert.equal(previews.length, 1);
+  assert.equal(previews[0].deterministicReplyCode, "ADMIN-SIDE-TRANSIT-01");
+  assert.equal(patientMessages.length, 1);
+  assert.match(patientMessages[0], /Bruna.*estação Pinheiros do metrô/s);
+  assert.doesNotMatch(patientMessages[0], /dúvida|\?|horário|agend|R\$/i);
+  assert.equal(result.appointmentReviewQueued, false);
+});
+
+test("an indirect question after a site button takes precedence over a generic draft", async t => {
+  const full = siteIntro + " Moro bem longe, dá pra fazer a primeira por vídeo";
+  const inputs = [];
+  const { previews, patientMessages, result } = await fromAd(t, full, {
+    message: { ...siteMessage, customerProfile: { name: "Imoveis" } },
+    draft: (input, n, instructions) => {
+      inputs.push({ input, instructions });
+      return { procedure: "lifting_facial", replyCode: n === 1 ? "MARKETING-PREFILL-OPENING-01" : input.policyHints.deterministicReplyCode,
+        suggestedReply: n === 1 ? reset : input.policyHints.deterministicReplyPreview };
+    },
+  });
+  assert.equal(previews.length, 2, JSON.stringify(result));
+  assert.equal(previews[0].deterministicReplyCode, "AMANDA-CONSULTA-INFO-01");
+  assert.equal(inputs[0].input.currentMessage, full);
+  assert.match(inputs[0].instructions, /o que a pessoa quer resolver agora/);
+  assert.equal(inputs[1].input.continuityRevision.styleFailure, "pergunta_ja_informada");
+  assert.equal(patientMessages.length, 1, JSON.stringify(result));
+  assert.match(patientMessages[0], /Bruna.*consulta online/s);
+  assert.doesNotMatch(patientMessages[0], /Imoveis|chamar|dúvida|agendar|\?/i);
+  assert.equal(result.appointmentReviewQueued, false);
+});
+
+test("a second generic draft stays with the team and never produces a third attempt", async t => {
+  const { previews, patientMessages, alerts } = await fromAd(t, siteIntro + " E se eu já tiver feito outra avaliação?", {
+    alertTeam: true, message: siteMessage, draft: () => ({ procedure: "lifting_facial", replyCode: "", suggestedReply: reset }),
+  });
+  assert.equal(previews.length, 2);
+  assert.equal(alerts.length, 1);
+  assert.match(JSON.stringify(alerts[0]), /outra avaliação/);
+  assert.deepEqual(patientMessages, []);
+});
+
+test("an unlisted question gets the contextual answer without a stock opening or a name request", async t => {
+  const text = siteIntro + " Eu desço em Pinheiros? Vou de metrô, não de carro.";
+  const { patientMessages, previews, leads } = await fromAd(t, text, {
+    message: { ...siteMessage, customerProfile: { name: "Imoveis" } },
+    draft: () => ({ procedure: "lifting_facial", replyCode: "", replyWording: "contextual",
+      suggestedReply: "A clínica fica próxima à estação Pinheiros do metrô." }),
+  });
+  assert.equal(leads[0].lead.text, text);
+  assert.equal(previews.length, 1);
+  assert.equal(previews[0].deterministicReplyCode, undefined);
+  assert.equal(patientMessages.length, 1);
+  assert.match(patientMessages[0], /Bruna.*estação Pinheiros do metrô/s);
+  assert.doesNotMatch(patientMessages[0], /chamar|Imoveis|dúvida|horário|\?/i);
+});
+
+test("an indirect request identified by the reader does not need a matching FAQ or punctuation", async t => {
+  const { previews, patientMessages } = await fromAd(t, "Pra estacionar por aí é tranquilo", {
+    message: { customerProfile: { name: "Imoveis" } },
+    draft: (_input, n) => ({
+      procedure: "", replyCode: "", replyWording: "contextual",
+      suggestedReply: n === 1 ? "Em que posso te ajudar?" : "Há estacionamento pago no local.",
+      conversationState: { activeTopic: "acesso de carro", patientAct: "question", refersToEventId: "",
+        lastClinicQuestion: "", lastClinicOffer: "", unresolvedQuestions: ["Onde posso estacionar?"],
+        factsAlreadyProvided: [], owner: "bruna", nextExpectedAction: "explicar o acesso", ambiguity: "",
+        contextConfidence: "high" },
+    }),
+  });
+  assert.equal(previews.length, 2);
+  assert.equal(patientMessages.length, 1);
+  assert.match(patientMessages[0], /Bruna.*estacionamento pago/s);
+  assert.doesNotMatch(patientMessages[0], /chamar|ajudar|tranquilo|\?/i);
+});
+
+test("a site question plus a second request never gets just the parking answer", async t => {
+  const text = siteIntro + " Tem estacionamento? E qual a estação de metrô mais próxima?";
+  const { patientMessages, previews } = await fromAd(t, text, {
+    message: siteMessage, draft: (_input, n) => ({ procedure: "lifting_facial", replyCode: "",
+      suggestedReply: n === 1 ? "Há estacionamento pago no local."
+        : "Há estacionamento pago no local. A clínica fica próxima à estação Pinheiros do metrô." }),
+  });
+  assert.equal(previews.length, 2);
+  assert.equal(previews[0].deterministicReplyCode, undefined);
+  assert.equal(patientMessages.length, 1);
+  assert.match(patientMessages[0], /estacionamento pago.*estação Pinheiros/s);
+});
+
+test("an unavailable assessment does not ask a person with a clear question to start over", async t => {
+  const { result, patientMessages, alerts } = await exercise(t, {
+    alertTeam: true,
+    message: { type: "text", text: { body: "Dá pra levar acompanhante na primeira consulta?" } },
+  });
+  assert.equal(result.semanticRouteAssessmentEligible, true);
+  assert.equal(result.semanticRouteClarificationSent, false);
+  assert.equal(alerts.length, 1);
+  assert.match(JSON.stringify(alerts[0]), /acompanhante/);
+  assert.deepEqual(patientMessages, []);
+});
+
+test("a targeted first clarification is preserved when the professional is unknown", async t => {
+  const question = "Você quer saber sobre uma primeira consulta ou sobre um retorno?";
+  const { previews, result, patientMessages } = await exercise(t, {
+    confirmCandidate: true, message: { type: "text", text: { body: "Como é a consulta pra quem já foi aí uma vez?" } },
+    draft: () => ({ professional: "unknown", procedure: "", replyCode: "CONTEXT-CLARIFY-01",
+      reviewReason: "context_clarification:tipo_consulta", suggestedReply: question }),
+  });
+  assert.equal(previews.length, 1);
+  assert.equal(result.leadRouted, false);
+  assert.equal(patientMessages.length, 1, JSON.stringify(result));
+  assert.ok(patientMessages[0].endsWith(question), patientMessages[0]);
+});
 
 // The test model confirms the actual server preview. It cannot manufacture
 // a passing message if the candidate is absent or vetoed at the send gate.

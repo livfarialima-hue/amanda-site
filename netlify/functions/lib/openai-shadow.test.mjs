@@ -198,6 +198,29 @@ test("the real adapter sends the procedure versus consultation-topic contract wi
   }
 });
 
+test("a question during scheduling is answered without resuming the offer or repeating the introduction", async () => {
+  const requests = [];
+  const reply = "A clínica fica próxima à estação Pinheiros do metrô.";
+  const incoming = "Antes de escolher, qual é a estação de metrô mais próxima?";
+  const result = await runOpenAIShadow({
+    phone: PHONE, text: incoming, professional: "amanda", procedure: "lifting_facial",
+    recentConversation: [{ role: "assistant", source: "bruna", text: "Quais dias e horários funcionam para você?" }],
+    replyContract: { owner: "bruna", stage: "consideration", risk: "green", allowedResponseKind: "direct_answer",
+      maxQuestions: 0, maxLinks: 0, allowCta: false, unresolvedIntents: ["location"] },
+  }, {
+    env: { OPENAI_API_KEY: "synthetic", BRUNA_CONVERSION_EXPERIENCE_V1: "1" }, logImpl: () => {},
+    fetchImpl: async (_url, options) => {
+      requests.push(readBrunaUserInput(JSON.parse(options.body).input));
+      return Response.json(validResponse(validDecision({ procedure: "lifting_facial",
+        suggestedReply: requests.length === 1 ? "Como posso te ajudar?" : reply })));
+    },
+  });
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].currentMessage, incoming);
+  assert.equal(requests[1].continuityRevision.styleFailure, "pergunta_ja_informada");
+  assert.equal(result.decision.suggestedReply, reply);
+});
+
 test("inference telemetry records all initial and revised usage once, including a rejected revision", async () => {
   for (const revisionOutcome of ["accepted", "invalid", "incomplete", "http", "timeout", "network", "json"]) {
     const logs = [];

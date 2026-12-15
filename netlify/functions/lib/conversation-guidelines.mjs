@@ -1,4 +1,4 @@
-import { hasClearFacialInterest, isConsultationCostInquiry } from "./patient-turn-context.mjs";
+import { hasClearFacialInterest, isGenericPatientOpening, isConsultationCostInquiry } from "./patient-turn-context.mjs";
 import { brunaConversionGuidelinesAppendix } from "./bruna-conversion-experience.mjs";
 import { AMANDA_REMOTE_CONSULTATION_REPLY, AMANDA_REMOTE_CONSULTATION_PRICE_REPLY } from "./patient-replies.mjs";
 import { SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
@@ -363,6 +363,14 @@ export function buildConversationGuidelines({ conversionExperienceEnabled = fals
     if (grouped) parts.push("Leia as mensagens em sequência como uma conversa. Responda cada pergunta em aberto em uma única mensagem, com frases curtas. Aproveite o detalhe que a pessoa já contou. Evite repetir a apresentação e pedir dados que ela já deu. A prévia só serve se cobrir todos os pedidos. Se faltar uma informação que depende da equipe, identifique qual é na revisão humana. Não invente respostas nem prometa prazos.");
   }
   if (conversionExperienceEnabled) parts.push(brunaConversionGuidelinesAppendix());
+  if (context.contract?.owner === "bruna" && context.contract.allowedResponseKind === "direct_answer" &&
+      !context.urgent && !context.humanPending && !context.relationship?.hasPendingHumanTask &&
+      !["active_care", "pause", "closed", "scheduling"].includes(context.contract.stage) &&
+      context.currentText && !isGenericPatientOpening(context.currentText, context.procedure)) {
+    parts.push(`Desde a primeira mensagem, identifique o que a pessoa quer resolver agora. Leia o que ela escreveu além do texto pronto, inclusive se mudou de assunto, contou uma limitação ou fez uma pergunta sem usar “?”. A origem ajuda a situar a conversa. Ela nunca substitui as palavras da pessoa.
+Se a dúvida já veio escrita, responda logo após a apresentação breve, sem pedir nome ou perguntar qual é a dúvida. Use os fatos aprovados que respondem ao pedido, mesmo quando a formulação for diferente da pergunta do catálogo. Em “moro longe, dá pra fazer a primeira por vídeo”, trate da modalidade da consulta. Não comece oferecendo horários. Se a pessoa só disse que quer tirar uma dúvida, dê espaço para ela perguntar.
+Quando faltar um detalhe que realmente muda a resposta, pergunte somente por ele. Se o assunto mudar no meio da conversa, resolva a nova pergunta antes de retomar um passo anterior. Confira se cada ponto ficou atendido. Uma prévia genérica ou incompleta não serve. Se depender da equipe, identifique a dúvida pendente na revisão humana sem inventar fatos, prometer retorno ou anunciar encaminhamento. Preserve segurança, silêncio, autoria e os limites do contrato.`);
+  }
   if (active?.has("care")) {
     parts.push("Em mensagens mistas, mantenha a rota e o responsável definidos pelo contrato. Preserve o pedido financeiro pendente para a equipe. O preço da primeira consulta não estabelece a cobrança de retorno. Não ofereça agenda ou faixa em resposta a uma complicação. Respeite a exceção administrativa pontual apenas quando já autorizada. Se o contrato determinar silêncio, não envie confirmação.");
   }

@@ -1,6 +1,7 @@
 import { UNKNOWN_CLARIFICATION_CODE } from "./knowledge-learning.mjs";
 import { FIRST_PRICE_DISCLOSURE, hasApprovedSurgicalPriceDisclosure, hasApprovedGlobalSurgicalPriceDisclosure } from "./surgical-price-policy.mjs";
 import { preservesProtectedFacts } from "./protected-facts.mjs";
+import { hasSpecificPatientRequest, isGenericPatientOpening } from "./patient-turn-context.mjs";
 
 export const CONTEXT_CLARIFICATION_CODE = "CONTEXT-CLARIFY-01";
 export const CONTEXT_REOPEN_CODE = "CONTEXT-REOPEN-01";
@@ -24,6 +25,7 @@ export function normalizeUnroutedInitialInquiryAssessment(result, {
       !unknown(decision?.procedure) || recentConversation.length !== 0 ||
       plan?.route !== "standard_reply" || plan?.automaticAllowed !== true ||
       !unknown(plan?.professional) || !unknown(plan?.procedure) ||
+      (plan.currentText && !isGenericPatientOpening(plan.currentText)) ||
       !["simple_greeting", "short_direct_initial_inquiry", "marketing_prefilled_without_procedure"].includes(plan?.reason) ||
       !String(clarificationReply).trim()) return result;
 
@@ -281,6 +283,18 @@ export function buildSemanticReplyConversationAction(
   };
 }
 
+// Reuse the bounded revision when an opening asks the patient to repeat a
+// request. A clarification about a missing detail is not a generic opening.
+export function restartsPatientRequest(text, body, hints = {}) {
+  if (!hasSpecificPatientRequest(text, hints)) return false;
+  const reply = String(body || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+    .replace(/\s+/g, " ").trim();
+  return /\b(?:como (?:eu )?posso (?:te |lhe )?ajudar|em que posso (?:te |lhe )?ajudar|qual (?:e )?(?:a )?sua (?:principal )?(?:duvida|pergunta)|o que (?:voce )?(?:gostaria de|quer) (?:entender|saber|esclarecer)(?: (?:melhor|primeiro))?)(?: sobre [^?!.]{1,90})?\s*\?/.test(reply) ||
+    /\b(?:pode (?:me )?(?:contar|dizer)|me (?:conta|diga)) (?:qual (?:e )?)?(?:a )?sua duvida(?: por aqui)?[.!?]*$/.test(reply) ||
+    reply.includes("qual atendimento ou duvida gostaria de tratar conosco") ||
+    /^(?:ola(?:, [^!]+)?! )?(?:eu sou a bruna, assistente da clinica liv faria lima\. )?(?:posso te orientar[^.!?]*\. )?como posso te chamar\?$/.test(reply);
+}
+
 // In a mixed request, a high-confidence code for just one answer is insufficient.
 // Check explicit questions only. This does not grant permission to send facts.
 export function missingReplyTopics(text, body) {
@@ -292,6 +306,7 @@ export function missingReplyTopics(text, body) {
   const checks = [
     ["endereco", /\b(?:onde (?:fica|e a clinica|voces atendem)|qual (?:e )?o endereco|passar o endereco|manda o endereco)\b/, /\b(?:pais leme|pinheiros|endereco (?:da clinica )?e|rua|avenida)\b/],
     ["estacionamento", /\b(?:tem|ha|possui|oferece[m]?) (?:um )?estacionamento\b/, /\bestacionamento\b/],
+    ["metro", /\b(?:qual (?:e )?a estacao(?: de metro)? mais proxima|(?:perto|proxim[oa]) (?:do metro|da estacao)|(?:tem|ha) (?:estacao de )?metro (?:perto|proxim[oa])|(?:chegar|ir) de metro)\b/, /\b(?:metro|estacao pinheiros)\b/],
     ["convenio", /\b(?:aceita[m]?|atende[m]?|trabalha[m]?) (?:com |por )?(?:o |meu )?(?:convenio|plano de saude)\b/, /\b(?:particular|convenio|plano de saude|reembolso)\b/],
     ["consulta_online", /\b(?:faz|tem|oferece|aceita|atende|fazem|e possivel|pode ser) (?:a |uma )?(?:consulta )?(?:online|por video|teleconsulta)\b/, /\b(?:online|vide[o0]|teleconsulta|a distancia)\b/],
     ["valor_da_consulta", /\b(?:quanto (?:custa|e|fica)|(?:qual )?(?:o )?(?:preco|valor) (?:da|de)) (?:a |uma )?(?:consulta|avaliacao)\b/, /\b(?:consulta|avaliacao)\b[^.!?\n]{0,95}(?:r\$\s*\d|\b\d{2,4}\s*reais\b)|(?:r\$\s*\d+)[^.!?\n]{0,85}(?:consulta|avaliacao)\b/],

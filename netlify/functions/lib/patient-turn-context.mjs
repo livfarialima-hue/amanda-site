@@ -1,9 +1,44 @@
-import { foldMarketingText, isLikelyMarketingPrefilledMessage } from "./marketing-prefill.mjs";
+import { faceQuestionTopic, foldMarketingText, isLikelyMarketingPrefilledMessage } from "./marketing-prefill.mjs";
+import { isOnlyNamedProcedure } from "./procedure-context.mjs";
 
 // Pure linguistic signals. Acceptance needs an explicit offer in the caller;
 // it never authorizes a procedure, payment, booking or clinical recommendation.
 export const UNAVAILABLE_PATIENT_TEXT = "[Mensagem de texto indisponível na integração.]";
 export const PENDING_AUDIO_TEXT = "[Áudio recebido; transcrição em andamento.]";
+
+// Only a bare opening can be answered by asking what the person wants.
+// This tests the whole message, not its origin. Never strip a suffix written
+// by the patient or use this signal for qualification, price or scheduling.
+export function isGenericPatientOpening(text, procedure = "") {
+  const spoken = String(text || "").trim()
+    .replace(/(?:\s+(?:ref\.?\s*:?\s*(?:g26|m26|site-)[\w-]+|jid\s*:\s*[\w-]+))+$/i, "").trim();
+  if (!spoken) return false;
+  if (faceQuestionTopic(spoken)) return true;
+  const value = foldMarketingText(spoken)
+    .replace(/^(?:(?:oi+|ola|bom dia|boa tarde|boa noite|tudo bem)(?:[!,.?\s]+|$))+/, "")
+    .replace(/^eu /, "")
+    .replace(/[.!?]+$/, "").trim();
+  if (!value || /^(?:(?:queria saber )?como funciona isso|tenho (?:uma )?(?:duvida|pergunta)|posso (?:te )?(?:tirar uma duvida|fazer uma pergunta)(?: com voces)?|(?:quero|queria|gostaria de|preciso de) (?:saber mais|(?:algumas |mais )?informacoes|tirar uma duvida)|informacoes)(?: sobre (?:a clinica|o atendimento))?$/.test(value)) return true;
+  if (!procedure) return false;
+  const topic = value
+    .replace(/^(?:tenho interesse (?:em|no|na)|(?:quero|queria|gostaria de) (?:saber (?:mais )?sobre|informacoes sobre)|li sobre (?:os )?(?:valores|precos) (?:de|do|da)) /, "")
+    .replace(/ e gostaria de (?:entender (?:melhor )?(?:como funciona )?a avaliacao|(?:consultar|ver) (?:os )?horarios para uma avaliacao com a dra\.? amanda)$/, "")
+    .replace(/ com a dra\.? amanda$/, "")
+    .replace(/^cervicoplastia \(lifting cervical\)$/, "cervicoplastia");
+  return isOnlyNamedProcedure(topic, procedure);
+}
+
+// A writing cue only. A question can be implicit and need not match any FAQ.
+export function hasSpecificPatientRequest(text, { procedure, marketingPrefill = false, conversationState } = {}) {
+  if (!text || isGenericPatientOpening(text, procedure)) return false;
+  // The reader can recognize an indirect request with no usual question words.
+  // It may prevent a reset, never authorize a reply or choose a professional.
+  if (["question", "request"].includes(conversationState?.patientAct) &&
+      conversationState.contextConfidence === "high" &&
+      conversationState.unresolvedQuestions?.some(question => String(question).trim())) return true;
+  const value = foldMarketingText(text).replace(/^(?:oi|ola|bom dia|boa tarde|boa noite)[!,.?\s]+(?:tudo bem[!,.?\s]+)?/, "");
+  return marketingPrefill || /[?？]|\b(?:como|onde|qual|quais|quanto|quantos|quando|por que|da pra|da para|posso|poderia|gostaria de saber|queria saber|preciso saber|minha duvida|voces|tenho medo|tenho receio|me preocupa)\b/.test(value);
+}
 
 // A campaign reference, inferred procedure or the clinic's own words are not patient intent.
 function topicText(value) {

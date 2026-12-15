@@ -3,7 +3,8 @@ import test from "node:test";
 
 import { buildSemanticReplyConversationAction, prepareSemanticContextContinuationAction } from "./semantic-reply-policy.mjs";
 import { selectConfirmedReplyText } from "./semantic-reply-policy.mjs";
-import { normalizeUnroutedInitialInquiryAssessment } from "./semantic-reply-policy.mjs";
+import { normalizeUnroutedInitialInquiryAssessment, restartsPatientRequest } from "./semantic-reply-policy.mjs";
+import { isGenericPatientOpening } from "./patient-turn-context.mjs";
 import { buildContextRoutingClarificationReply } from "./patient-replies.mjs";
 import { validateOutboundReply } from "./outbound-reply-gate.mjs";
 import { SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
@@ -18,6 +19,22 @@ test("uma reescrita contextual não apaga o escopo nem troca o convite por agend
     suggestedReply: [range, FIRST_PRICE_DISCLOSURE, "Se quiser, me conta o que você gostaria de melhorar no rosto."].join("\n\n") };
   const draft = { ...decision, replyWording: "contextual", suggestedReply: range + "\n\n" + SURGICAL_PRICE_DISCLOSURE + "\n\nQuer agendar?" };
   assert.equal(selectConfirmedReplyText({ ...approved, decision: draft }, { ...approved, decision }), decision.suggestedReply);
+});
+
+test("template origin never hides a personal addition or a changed subject", () => {
+  const prefix = "Olá! Tenho interesse em lipo de papada com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação.";
+  const ref = "\nRef. G26LIPO-OT01";
+  assert.ok(isGenericPatientOpening(prefix + ref, "lipo_papada"));
+  for (const extra of ["Tenho medo de ficar artificial", "Posso levar minha irmã?", "Já passei na consulta", "Prefiro não marcar"]) {
+    for (const text of [prefix + ref + "\n" + extra, prefix + " " + extra + ref]) {
+      assert.equal(isGenericPatientOpening(text, "lipo_papada"), false);
+      assert.ok(restartsPatientRequest(text, "Qual é sua principal dúvida?", { marketingPrefill: true }));
+    }
+  }
+  const text = "Queria saber como é a consulta de quem já passou aí";
+  assert.ok(restartsPatientRequest(text, "Olá! O que você gostaria de entender primeiro?"));
+  assert.equal(restartsPatientRequest(text, "Seria uma nova avaliação ou um retorno?"), false);
+  assert.equal(restartsPatientRequest("Posso tirar uma dúvida?", "Qual é sua dúvida?"), false);
 });
 
 test("unrouted first greeting uses the neutral clarification contract without assigning a professional", () => {
@@ -44,6 +61,8 @@ test("unrouted first greeting uses the neutral clarification contract without as
     assert.equal(normalizeUnroutedInitialInquiryAssessment(vetoed, options), vetoed);
   }
   for (const changes of [{ recentConversation: [{ role: "user", text: "Oferta comercial sintética" }] },
+    { plan: { ...options.plan, currentText: "É sobre a consulta, posso levar alguém?" } },
+    { plan: { ...options.plan, reason: "marketing_prefilled_without_procedure", currentText: "A clínica abre sábado?" } },
     { clarificationReply: "" }, { plan: { ...options.plan, reason: "ai_safety_triage" } },
     { plan: { ...options.plan, route: "human_review" } },
     { plan: { ...options.plan, professional: "amanda" } }]) {
