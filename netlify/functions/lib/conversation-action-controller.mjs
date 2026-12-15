@@ -638,7 +638,7 @@ function buildReplyContract({
     }
     if (protectedApprovedRange && !declinesAvailability) {
       allowedCtaTypes.push(BRUNA_CTA_TYPES.INFORMATION);
-      if (mayOfferAvailability) allowedCtaTypes.push(BRUNA_CTA_TYPES.AVAILABILITY);
+      // A surgical range permits information only. Scheduling requires a new request.
     }
     if (approvedLiftingInformation || approvedGeneralInformation) {
       allowedCtaTypes.push(BRUNA_CTA_TYPES.INFORMATION);

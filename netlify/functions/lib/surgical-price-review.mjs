@@ -2,7 +2,7 @@ import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { resolveContactIdentity, usableProfileFirstName } from "./profile-name.mjs";
 import { resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern } from "./patient-turn-context.mjs";
 import { approvedProcedureInformationFacts } from "./lifting-information.mjs";
-import { isAutomaticSurgicalPriceProcedure, hasIsolatedLipoPapadaScope, hasBlefaroplastiaRangeScope, BLEFAROPLASTIA_PRICE_LINE, facialPriceLines, earPriceScope, SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
+import { hasApprovedGlobalSurgicalPriceDisclosure, isAutomaticSurgicalPriceProcedure, hasIsolatedLipoPapadaScope, hasBlefaroplastiaRangeScope, BLEFAROPLASTIA_PRICE_LINE, facialPriceLines, earPriceScope, SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
 import { isDirectSiteRequest } from "./site-content.mjs";
 import {
   buildConsultationInformationReply,
@@ -12,6 +12,12 @@ import {
 
 import { faceConversationText, faceHospitalQuestion } from "./marketing-prefill.mjs";
 
+export function globalCompositionReply(text, history) {
+  const last = history?.at(-1);
+  if (last?.role !== "assistant" || last.source !== "bruna" || !hasApprovedGlobalSurgicalPriceDisclosure(last.text)) return "";
+  if (!/^(?:isso [eé] s[oó] honor[aá]rios?\?\s*)?o hospital (?:entra|est[aá] inclu[ií]do)\??$/i.test(String(text).trim())) return "";
+  return HOSPITAL_REFERENCE;
+}
 const HOSPITAL_REFERENCE = "A referência global considera as despesas hospitalares. O hospital escolhido pode mudar o total. No orçamento individual, a equipe discrimina o que está incluído e o que é cobrado à parte.";
 const CONSULTATION_PRICE = 500;
 const PRICE_GUIDES = Object.freeze({

@@ -39,6 +39,7 @@ const GOOGLE_ADS_SIGNALS = Object.freeze([
   "prefill_only", "replied_to_bruna", "price_inquiry", "information_interest",
   "personal_interest", "appointment_interest", "financial_objection",
   "logistic_objection", "not_interested", "incompatible", "insufficient_evidence",
+  "consultation_price_sent", "surgery_price_sent", "hospital_price_sent", "price_subject_unknown",
   "price_sent", "price_unanswered_48h", "appointment_offered", "offer_accepted",
 ]);
 
@@ -98,11 +99,16 @@ function sinaisHistoricoGoogleAds_(flags, history, now) {
   let shortAcceptance = false;
   let sawBruna = false, offered = false, lastPrice = null, prefill = false, personalTurn = false;
   for (const [at, , direction, origin, template, raw, type] of history) {
-    const t = normalizarTextoAgregadoGoogleAds_(raw);
+    let t = normalizarTextoAgregadoGoogleAds_(raw);
     if (direction === "OUT" && ["bruna", "equipe_humana"].includes(origin)) {
       if (origin === "bruna") sawBruna = true;
       if (/r\s*\$\s*\d/.test(t)) {
         flags.add("price_sent");
+        for (const part of t.split(/[!?\n]|\. (?=[a-z])/)) {
+          if (!/r\s*\$\s*\d/.test(part)) continue;
+          const subjects = [["consultation",/\b(?:consulta|avaliacao|teleconsulta)\b/],["hospital",/\bhospital\b/],["surgery",/\b(?:cirurgia|lifting|lipo|blefaroplastia|honorarios)\b/]].filter(pair => pair[1].test(part));
+          flags.add(subjects.length === 1 ? subjects[0][0] + "_price_sent" : "price_subject_unknown");
+        }
         lastPrice = at;
       }
       const invitation = /\b(?:posso|podemos|quer|gostaria|prefere|vamos|verificar|verificasse)\b.{0,75}\b(?:horarios?|datas?|agendar|marcar (?:a |uma )?consulta)\b/.test(t);
@@ -127,7 +133,10 @@ function sinaisHistoricoGoogleAds_(flags, history, now) {
         /^ola! gostaria de (?:uma faixa geral de valores para (?:o lifting facial|a cervicoplastia \(lifting cervical\)) como ponto de partida|entender como o orcamento da blefaroplastia e montado e como funciona a avaliacao)\. ref\.? g26/.test(t)) {
       prefill = true;
       offered = false;
-      continue;
+      const addition = t.match(/^(?:ola! )?.*?(?:como funciona a avaliacao|como ponto de partida)\.\s*(?:ref\.? (?:g26|m26)[\w-]+\s*)?(.*)$/);
+      if (!addition || !addition[1].trim() || /^ref\.? (?:g26|m26)[\w-]+$/.test(addition[1])) continue;
+      t = addition[1].replace(/^jid:\s*j1_[\w-]{22}\.?(?=\s|$)/,"").trim();
+      if (!t) continue;
     }
     personalTurn = true;
     if (sawBruna) flags.add("replied_to_bruna");

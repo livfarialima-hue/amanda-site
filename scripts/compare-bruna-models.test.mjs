@@ -82,3 +82,21 @@ test("no live run without explicit key, hard cap, no automatic retries or provid
   assert.equal(r.halted,"http_401");assert.equal(calls,1);assert.ok(r.reservedUSD>0);
   assert.ok(!JSON.stringify(r).includes(apiKey));
 });
+
+import {compareOpeningReaders} from "./compare-bruna-models.mjs";
+test("synthetic reader comparison rotates blind arms and never rewards a missing answer or records evidence",async()=>{
+  const calls=[];
+  const fake=async req=>{
+    calls.push(req);
+    assert.equal(req.cache,false);
+    assert.equal(req.esperado,undefined);
+    return {model:"simulated",pedidos:[],ambiguidades:["unknown"],attempts:[{cost:0.01},{cost:0.02}]};
+  };
+  const rows=await compareOpeningReaders({reference:fake,current:fake,compact:fake});
+  assert.equal(rows.length,18);
+  assert.equal(calls.length,18);
+  assert.deepEqual(rows.slice(0,6).map(r=>r.group),["A","B","C","B","C","A"]);
+  assert.ok(rows.every(r=>r.status==="review" && r.cost===0.03));
+  assert.ok(rows.every((r,i)=>calls[i].model===(r.group==="C"?"gpt-6.1-terra":"gpt-6.2-sol")));
+  assert.doesNotMatch(JSON.stringify(rows),/endere|hor|mãe|sexta/i);
+});

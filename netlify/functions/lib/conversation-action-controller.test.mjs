@@ -877,12 +877,12 @@ test("conversion contract separates informational, price-reference and schedulin
   );
   assert.deepEqual(
     cervicalPrice.replyContract.allowedCtaTypes,
-    ["informational_continuation", "availability_exploration"],
+    ["informational_continuation"],
   );
   assert.equal(facialPrice.replyContract.allowCta, true);
   assert.deepEqual(
     facialPrice.replyContract.allowedCtaTypes,
-    ["informational_continuation", "availability_exploration"],
+    ["informational_continuation"],
   );
   assert.deepEqual(
     scheduling.replyContract.allowedCtaTypes,

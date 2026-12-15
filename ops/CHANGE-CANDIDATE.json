@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "changeId": "BRUNA-ABERTURAS-1512",
-  "title": "Aberturas reais, mensagens seguidas, valores, agenda e atendimento de madrugada no lote local",
+  "changeId": "BRUNA-CONVERSAO-1512",
+  "title": "Conversão da Bruna, correções, pedidos conjuntos, agenda, métricas e simulação local",
   "status": "tested_local",
   "baseCommit": "f4d0895c5efa2ed484acedd29980717e5a61a25b",
   "authorization": {
@@ -112,7 +112,16 @@
       "scripts/face/preco-lifting.inc",
       "scripts/jornada-amanda.mjs",
       "scripts/jornada-amanda.test.mjs",
-      "scripts/run-tests.mjs"
+      "scripts/run-tests.mjs",
+      "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
+      "netlify/functions/lib/conversation-action-controller.test.mjs",
+      "netlify/functions/lib/human-resume-policy.mjs",
+      "netlify/functions/lib/inbound-burst-context.mjs",
+      "netlify/functions/lib/inbound-reply-context.mjs",
+      "netlify/functions/lib/bruna-48.json",
+      "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
+      "netlify/functions/lib/bruna-observation.mjs",
+      "netlify/functions/lib/scheduled-followup-context-review.mjs"
     ],
     "contracts": [
       "site-editorial-copy",
@@ -531,6 +540,8 @@
       "node --test netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs netlify/functions/lib/semantic-route-recovery-webhook.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/whatsapp-automation.test.mjs"
     ],
     "results": [
+      "15/12, conversão. npm test passou em 3456 testes, sem falha ou exclusão. Passaram os 48 cenários sintéticos, 45 pelo webhook e três em funções de composição ou retomada. Dez variações com mensagens separadas também passaram. As sete aberturas reais anonimizadas tiveram saídas simuladas com as mesmas mensagens nas duas configurações de conversão. Duas respostas de madrugada mudaram em relação à prévia local anterior. As demais cinco foram mantidas. Nenhum contato externo.",
+      "Comparação de leitores somente com injeção local, incluindo falha, omissão e contradição. Os testes verificam o controle do fluxo, não a qualidade dos modelos reais. Métricas por oportunidade verificadas somente em dados sintéticos. Comparação paga, conciliação operacional e ganhos de conversão continuam pendentes.",
       "15/12, aberturas. npm test passou com 3385 testes, 12 novos, sem falhas ou exclusões. As duas execuções finais das sete aberturas reais desidentificadas tiveram mensagens iguais na saída simulada. Quatro usaram confirmação simulada das prévias, duas usaram a regra da madrugada com fila em memória e uma usou recibo de alerta simulado. Sem validação do modelo real, armazenamento persistente ou envio externo.",
       "Na etapa anterior, 759 testes locais direcionados passaram. As novas simulações cobrem a abertura direta, o texto acrescentado ao botão, a pergunta indireta, o pedido misto e a mudança de assunto. A revisão persistente e a falha de interpretação geraram alertas simulados com a pergunta original.",
       "Etapa anterior, npm test — 3373 testes locais passaram sem falhas ou exclusões. As integrações externas usam serviços simulados.",
@@ -539,7 +550,7 @@
     ]
   },
   "rollback": {
-    "local": "Reverter apenas o commit das aberturas para recuperar 8db49c03 e preservar as demais mudanças do lote.",
+    "local": "Reverter o commit de conversão para recuperar a73ae307 e preservar as demais mudanças do lote. Não repetir envios, gravações ou compromissos.",
     "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações."
   },
   "monitoring": {
@@ -554,5 +565,5 @@
   "externalChecksPending": [
     "Revisão de 1º/01. Conferir fatos de acompanhamento com Amanda, histórico e versões ativas de cada destino, cota, autorização, verificações de modelo, compatibilidade de cadastro e sincronização documental. Nenhum envio real autorizado neste lote."
   ],
-  "localParent": "e44331f42547a28027dd8da6260ee22fa5c06790"
+  "localParent": "a73ae307da873a0e3e4a2e56931a8e0572061bf2"
 }

@@ -1,6 +1,6 @@
 import { PRICE_SUBJECT_QUESTION, consultationQuestionTopics, priceChoiceRequest } from './patient-turn-context.mjs';
 import { resolveBundledSurgicalPricePlan } from './surgical-price-policy.mjs';
-import { AMANDA_CONSULTATION_PRICE_REPLY, AMANDA_CONSULTATION_PAYMENT_REPLY, AMANDA_PRIVATE_REIMBURSEMENT_REPLY, AMANDA_REMOTE_CONSULTATION_REPLY, AMANDA_REMOTE_CONSULTATION_PRICE_REPLY } from './patient-replies.mjs';
+import { CLINIC_ADDRESS, CLINIC_PARKING_REPLY, CLINIC_TRANSIT_REPLY, AMANDA_CONSULTATION_PRICE_REPLY, AMANDA_CONSULTATION_PAYMENT_REPLY, AMANDA_PRIVATE_REIMBURSEMENT_REPLY, AMANDA_REMOTE_CONSULTATION_REPLY, AMANDA_REMOTE_CONSULTATION_PRICE_REPLY } from './patient-replies.mjs';
 import { buildSurgicalPriceSuggestedReply } from './surgical-price-review.mjs';
 import { usableProfileFirstName } from './profile-name.mjs';
 
@@ -17,9 +17,10 @@ export function buildConsultationQuestionBundle({plan, text = '', recentConversa
   const resolvedText = choice && choice !== PRICE_SUBJECT_QUESTION ? choice : text;
   const topics = consultationQuestionTopics(resolvedText);
   if (!topics.length || (topics.length < 2 && resolvedText === text)) return null;
-  const pricePlan = resolveBundledSurgicalPricePlan(resolvedText, topics, recentConversation);
+  const pricePlan = topics.includes("combined_face") ? null : resolveBundledSurgicalPricePlan(resolvedText, topics, recentConversation);
   const pendingDetails = [];
-  const remoteConsultation = topics.includes('remote_consultation');
+  if (topics.includes("combined_face")) pendingDetails.push("a referência para rosto e pescoço juntos");
+  const remoteConsultation = topics.includes('remote_consultation') || (topics.includes("stay") && /moramos longe/i.test(text));
   if (topics.includes('payment_terms')) pendingDetails.push('se é preciso algum pagamento para reservar o horário');
   if (topics.includes('reimbursement_document')) pendingDetails.push('a emissão do relatório para solicitar reembolso, além da nota fiscal');
   const needsPriceClarification = Boolean(pricePlan && !pricePlan.procedure);
@@ -40,10 +41,16 @@ export function buildConsultationQuestionBundle({plan, text = '', recentConversa
       : 'Sobre o valor da cirurgia: qual procedimento você está pesquisando?'
     : '';
   const body = [opening, concern,
+    topics.includes("both_modalities") && AMANDA_CONSULTATION_PRICE_REPLY,
+    (topics.includes("consultation_payment") || topics.includes("invoice")) && !topics.includes("price_consultation") && "Para a consulta presencial, " + AMANDA_CONSULTATION_PAYMENT_REPLY.replace(/^O /, "o "),
+    topics.includes("clinic_address") && "A clínica fica em " + CLINIC_ADDRESS + ".",
+    topics.includes("parking") && CLINIC_PARKING_REPLY,
+    topics.includes("transit") && CLINIC_TRANSIT_REPLY,
+    topics.includes("stay") && "A Dra. Amanda poderá orientar quanto tempo você precisaria ficar em São Paulo após a cirurgia.",
     remoteConsultation && (!topics.includes('price_consultation') || /exterior|fora do (?:país|brasil)|outro país/iu.test(text)) && AMANDA_REMOTE_CONSULTATION_REPLY,
     topics.includes('price_consultation') && (remoteConsultation
       ? AMANDA_REMOTE_CONSULTATION_PRICE_REPLY
-      : `${AMANDA_CONSULTATION_PRICE_REPLY} ${AMANDA_CONSULTATION_PAYMENT_REPLY}`),
+      : topics.includes("clinic_address") && !topics.includes("invoice") && !topics.includes("consultation_payment") ? AMANDA_CONSULTATION_PRICE_REPLY : `${AMANDA_CONSULTATION_PRICE_REPLY} ${AMANDA_CONSULTATION_PAYMENT_REPLY}`),
     (topics.includes('insurance') || topics.includes('reimbursement_document')) && AMANDA_PRIVATE_REIMBURSEMENT_REPLY,
     priceBody, pendingBody, clarification,
   ].filter(Boolean).join('\n\n');

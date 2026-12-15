@@ -1,3 +1,4 @@
+import { requestedWindow } from "./appointment-suggestions.mjs";
 import { usableProfileFirstName } from "./profile-name.mjs";
 import { AMANDA_REMOTE_CONSULTATION_REPLY, AMANDA_REMOTE_CONSULTATION_PRICE_REPLY } from './patient-replies.mjs';
 import { isConsultationCostInquiry, isPriceAmountInquiry, latestConsultationModality } from './patient-turn-context.mjs';
@@ -277,6 +278,17 @@ export function buildMorningResumeOpening({
   const label = procedureLabel(procedure, combined);
   const text = normalized(combined);
   const opening = greeting(patientName, "Bom dia");
+  const last = recentConversation.at(-1);
+  if (["human","human_team","equipe_humana"].includes(last?.source)) return "";
+  const replies = recentConversation.filter(t => t.role === "assistant" || t.source === "bruna");
+  const answered = replies.some(t => /consulta [^\n]{0,75}R\$\s*500/i.test(t.text));
+  if (answered) {
+    const window = requestedWindow(currentText) || requestedWindow(historyText);
+    const online = latestConsultationModality(currentText, recentConversation) === "remote" ||
+      (!/presencial/i.test(currentText) && /consulta online/i.test(replies.at(-1)?.text));
+    if (window?.when) return opening + " Sobre a consulta" + (online ? " online" : "") + ", a equipe precisa conferir a disponibilidade para " + window.when + ".";
+    if (isConsultationCostInquiry(currentText)) return "";
+  }
   const asksConsultationPrice =
     /valor da consulta|consulta.*(?:valor|preco)|quanto.*consulta/.test(
       text,

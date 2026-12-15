@@ -589,3 +589,18 @@ test("personal request for a remote visit survives a price question in the same 
   assert.equal(result.recommendedStatus, "Qualificado");
   assert.equal(result.professional, "amanda");
 });
+
+test("a personal contact refusal following an attributed template overrides commercial evidence",async()=>{
+  let prompt;
+  const result=await runLeadClassifier({phone:PHONE,currentStatus:"Novo",messages:[{
+    direction:"IN",templateId:"procedure_evaluation_v1",text:"Olá! Tenho interesse em otoplastia com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação. Ref. G26OTO\nNão me chamem mais por favor"
+  }]},{env:{OPENAI_API_KEY:"test-key"},fetchImpl:async(_,options)=>{
+    prompt=JSON.stringify(JSON.parse(options.body).input);
+    return Response.json(validResponse());
+  }});
+  assert.match(prompt,/Não me chamem mais/);
+  assert.match(prompt,/procedure_evaluation_v1/);
+  assert.doesNotMatch(prompt,/G26OTO/);
+  assert.match(result.classification.nextAction,/pausa solicitada/);
+  assert.equal(result.classification.recommendedStatus,"Novo");
+});

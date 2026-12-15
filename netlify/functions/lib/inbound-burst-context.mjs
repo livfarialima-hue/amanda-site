@@ -36,6 +36,7 @@ function normalizedTurn(turn, sequence) {
   return {
     role,
     source: normalizedSource(turn, role),
+    professional:turn.professional, opportunityId:turn.opportunityId,
     text,
     eventId: limitedText(turn?.eventId, 200),
     templateId: limitedText(turn?.templateId, 80).toLowerCase(),
@@ -211,7 +212,7 @@ export function coalesceUnansweredPatientBlock({
   currentText,
   currentEventId,
   currentAt,
-  currentTemplateId = "",
+  currentTemplateId = "", professional, opportunityId,
   maximumGapMs = DEFAULT_UNANSWERED_BLOCK_WINDOW_MS,
 }) {
   const currentTurn = {
@@ -257,6 +258,7 @@ export function coalesceUnansweredPatientBlock({
   }
 
   let blockStart = currentIndex;
+  const scope = {professional, opportunityId};
   const allowedGapMs = Math.max(
     0,
     Number(maximumGapMs) || DEFAULT_UNANSWERED_BLOCK_WINDOW_MS,
@@ -265,6 +267,8 @@ export function coalesceUnansweredPatientBlock({
     const earlier = turns[index];
     const later = turns[index + 1];
     const gap = measuredTimeGapMs(earlier, later);
+    if (Object.keys(scope).some(key => scope[key] && earlier[key] && scope[key] !== earlier[key])) break;
+    for (const key of Object.keys(scope)) scope[key] ||= earlier[key];
     const totalGap = measuredTimeGapMs(earlier, turns[currentIndex]);
     if (
       !patientTurn(earlier) ||

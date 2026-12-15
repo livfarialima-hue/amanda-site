@@ -473,3 +473,13 @@ test("as doze páginas geradas separam as escolhas no agregado sem enviar o text
     if (page === "avaliacao") assert.equal(intents.get("second_opinion"), "opiniao");
   }
 });
+
+test("complemento pessoal e objeto do preço sobrevivem à origem",()=>{
+  const prefix="Olá! Tenho interesse em lifting facial com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação. Ref. G26LIFT";
+  const flags=scenario([["paciente",prefix+" Quero agendar","procedure_evaluation_v1"],["bruna","A consulta custa R$ 500."]]);
+  assert.ok(flags.has("appointment_interest") && !flags.has("prefill_only"));
+  assert.ok(flags.has("consultation_price_sent") && !flags.has("surgery_price_sent"));
+  assert.ok(scenario([["bruna","O hospital custa R$ 1000."]]).has("hospital_price_sent"));
+  assert.ok(scenario([["bruna","A cirurgia custa R$ 1000."]]).has("surgery_price_sent"));
+  assert.ok(scenario([["bruna","R$ 1000."]]).has("price_subject_unknown"));
+});

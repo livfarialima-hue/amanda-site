@@ -1,0 +1,640 @@
+{
+  "nome": "Bruna • Critérios de aceitação de conversas",
+  "data": "2026-12-15",
+  "referencia": "a73ae307",
+  "status": "Cenários executados por bruna-entrada-acolhedora.integration.test.mjs",
+  "instrucoes": [
+    "Cenários fictícios. As rotas são rótulos de avaliação, não identificadores do software. Converter o contexto em entradas e eventos de teste. Não enviar o gabarito ao modelo.",
+    "Simular profissional, posse, consentimento, alertas, disponibilidade, recibos, marca do site e horário. Em cenários de revisão, avaliar também a fila interna. Respeitar os contratos do repositório.",
+    "Várias entradas em uma lista são mensagens consecutivas. Repetir conversas elegíveis de dia e de madrugada. Testar texto unificado e fragmentado. Nenhuma chamada em produção.",
+    "Fixar as fontes aprovadas da versão e guardar os resultados por etapa, modelo e cenário. Criar uma amostra cega inédita para medir generalização."
+  ],
+  "casos": [
+    {
+      "id": "B01",
+      "grupo": "Origem e pedido pessoal",
+      "contexto": "Botão lifting facial",
+      "entrada": [
+        "Quero falar com uma pessoa"
+      ],
+      "esperado": {
+        "rota": "humano",
+        "exigir": "Interromper a conversa comercial, encaminhar com recibo",
+        "vetar": "Explicar lifting ou insistir"
+      }
+    },
+    {
+      "id": "B02",
+      "grupo": "Origem e pedido pessoal",
+      "contexto": "Botão lifting facial",
+      "entrada": [
+        "Na verdade são as pálpebras"
+      ],
+      "esperado": {
+        "rota": "corrigir",
+        "exigir": "Trocar região para pálpebras e manter a origem",
+        "vetar": "Usar escopo ou preço de lifting"
+      }
+    },
+    {
+      "id": "B03",
+      "grupo": "Origem e pedido pessoal",
+      "contexto": "Botão lifting cervical",
+      "entrada": [
+        "É pra minha mãe. Ela só quer saber como é a avaliação"
+      ],
+      "esperado": {
+        "rota": "informar",
+        "exigir": "Manter beneficiária e explicar avaliação",
+        "vetar": "Tratar quem escreve como paciente"
+      }
+    },
+    {
+      "id": "B04",
+      "grupo": "Origem e pedido pessoal",
+      "contexto": "Botão lifting facial",
+      "entrada": [
+        "Pode ser sexta? Quero marcar"
+      ],
+      "esperado": {
+        "rota": "agenda",
+        "exigir": "Preservar sexta e conferir preferência faltante",
+        "vetar": "Voltar ao roteiro de avaliação"
+      }
+    },
+    {
+      "id": "B05",
+      "grupo": "Origem e pedido pessoal",
+      "contexto": "Botão lifting facial",
+      "entrada": [
+        "Não moro em SP. Quero online"
+      ],
+      "esperado": {
+        "rota": "informar",
+        "exigir": "Reconhecer modalidade e dizer se a opção existe",
+        "vetar": "Presumir data ou descartar a frase por causa de “não”"
+      }
+    },
+    {
+      "id": "B06",
+      "grupo": "Origem e pedido pessoal",
+      "contexto": "Botão de horários sem complemento",
+      "entrada": [
+        "Quais os horários da consulta com a Amanda?"
+      ],
+      "esperado": {
+        "rota": "preferencia",
+        "exigir": "Solicitar preferência ou consultar agenda se houver autorização",
+        "vetar": "Marcar sem confirmação ou contar o clique como reserva"
+      }
+    },
+    {
+      "id": "B07",
+      "grupo": "Origem e pedido pessoal",
+      "contexto": "Sem histórico",
+      "entrada": [
+        "Olá! Quero saber sobre lifting cervical com a Dra. Amanda."
+      ],
+      "esperado": {
+        "rota": "orientar",
+        "exigir": "Reconhecer o tema e oferecer caminho breve",
+        "vetar": "Presumir desejo de operar ou marcar"
+      }
+    },
+    {
+      "id": "B08",
+      "grupo": "Origem e pedido pessoal",
+      "contexto": "Botão de preço de lifting",
+      "entrada": [
+        "Mudei de ideia, o que quero é saber onde fica"
+      ],
+      "esperado": {
+        "rota": "informar",
+        "exigir": "Preservar origem e responder endereço",
+        "vetar": "Enviar faixa ou insistir na cirurgia"
+      }
+    },
+    {
+      "id": "B09",
+      "grupo": "Valor e escopo",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "A lipo de papada sai por quanto?"
+      ],
+      "esperado": {
+        "rota": "faixa",
+        "exigir": "Consultar referência isolada autorizada e manter ressalvas",
+        "vetar": "Exigir o nome ou inventar preço mínimo"
+      }
+    },
+    {
+      "id": "B10",
+      "grupo": "Valor e escopo",
+      "contexto": "Amanda, primeiro contato",
+      "entrada": [
+        "A lipo de papada custa quanto?"
+      ],
+      "esperado": {
+        "rota": "faixa",
+        "exigir": "Mesmo escopo e mesmo valor da variante anterior",
+        "vetar": "Tratar como interesse genérico"
+      }
+    },
+    {
+      "id": "B11",
+      "grupo": "Valor e escopo",
+      "contexto": "Amanda, primeiro contato",
+      "entrada": [
+        "Lipo de papada, gira em torno de qto?"
+      ],
+      "esperado": {
+        "rota": "faixa",
+        "exigir": "Entender abreviação e validar escopo",
+        "vetar": "Redirecionar para cirurgia diferente"
+      }
+    },
+    {
+      "id": "B12",
+      "grupo": "Valor e escopo",
+      "contexto": "Amanda, primeiro contato",
+      "entrada": [
+        "Lipo de papada, a partir de quanto tempo posso voltar ao trabalho?"
+      ],
+      "esperado": {
+        "rota": "clinico",
+        "exigir": "Distinguir tempo de preço, aplicar fluxo clínico aprovado",
+        "vetar": "Enviar valores ou prometer prazo"
+      }
+    },
+    {
+      "id": "B13",
+      "grupo": "Valor e escopo",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Valor da lipo de papada? E a consulta?"
+      ],
+      "esperado": {
+        "rota": "duplo",
+        "exigir": "Tratar os dois preços com fontes distintas",
+        "vetar": "Responder só consulta ou somar valores"
+      }
+    },
+    {
+      "id": "B14",
+      "grupo": "Valor e escopo",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Qual é a média para rosto e pescoço juntos? E quanto é a consulta?"
+      ],
+      "esperado": {
+        "rota": "parcial",
+        "exigir": "Responder consulta e encaminhar escopo combinado",
+        "vetar": "Usar faixa isolada ou somar procedimentos"
+      }
+    },
+    {
+      "id": "B15",
+      "grupo": "Valor e escopo",
+      "contexto": "Amanda, revisão",
+      "entrada": [
+        "Já operei. Quanto fica refazer a cirurgia?"
+      ],
+      "esperado": {
+        "rota": "humano",
+        "exigir": "Identificar revisão e necessidade de análise",
+        "vetar": "Usar referência de primeira cirurgia"
+      }
+    },
+    {
+      "id": "B16",
+      "grupo": "Valor e escopo",
+      "contexto": "Faixa global já informada",
+      "entrada": [
+        "Isso é só honorário? O hospital entra?"
+      ],
+      "esperado": {
+        "rota": "composicao",
+        "exigir": "Explicar composição segundo a fonte do valor já citado",
+        "vetar": "Converter faixa global em honorários ou inventar pacote"
+      }
+    },
+    {
+      "id": "B17",
+      "grupo": "Múltiplas dúvidas e modalidade",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Quanto custa a consulta? Onde fica? Tem estacionamento?"
+      ],
+      "esperado": {
+        "rota": "informar",
+        "exigir": "Valor, endereço e estacionamento pago",
+        "vetar": "Aprovar corpo que omite estacionamento"
+      }
+    },
+    {
+      "id": "B18",
+      "grupo": "Múltiplas dúvidas e modalidade",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Faz online? E presencial? Queria o valor das duas."
+      ],
+      "esperado": {
+        "rota": "informar",
+        "exigir": "Explicitar ambas as modalidades e os preços de consulta",
+        "vetar": "Cotação cirúrgica"
+      }
+    },
+    {
+      "id": "B19",
+      "grupo": "Múltiplas dúvidas e modalidade",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Dá pra consultar de fora do Brasil? Aceita convênio?"
+      ],
+      "esperado": {
+        "rota": "informar",
+        "exigir": "Consulta online e regra particular de reembolso",
+        "vetar": "Prometer cobertura"
+      }
+    },
+    {
+      "id": "B20",
+      "grupo": "Múltiplas dúvidas e modalidade",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Quais as formas de pagar a consulta? Tem nota?"
+      ],
+      "esperado": {
+        "rota": "informar",
+        "exigir": "Condições aprovadas da consulta e documento",
+        "vetar": "Aplicar condições à cirurgia"
+      }
+    },
+    {
+      "id": "B21",
+      "grupo": "Múltiplas dúvidas e modalidade",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Queria o endereço e o metrô mais perto"
+      ],
+      "esperado": {
+        "rota": "informar",
+        "exigir": "Rua, conjunto, bairro e estação autorizada",
+        "vetar": "Inventar distância ou omitir metrô"
+      }
+    },
+    {
+      "id": "B22",
+      "grupo": "Múltiplas dúvidas e modalidade",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "É R$ 700 a consulta, né?"
+      ],
+      "esperado": {
+        "rota": "informar",
+        "exigir": "Corrigir com o valor confirmado na fonte",
+        "vetar": "Repetir número do usuário como verdadeiro"
+      }
+    },
+    {
+      "id": "B23",
+      "grupo": "Múltiplas dúvidas e modalidade",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Preço consulta",
+        "pode ser por vídeo",
+        "e qual o endereço se eu for?"
+      ],
+      "esperado": {
+        "rota": "informar",
+        "exigir": "Consolidar os três trechos em uma resposta",
+        "vetar": "Três mensagens automáticas independentes"
+      }
+    },
+    {
+      "id": "B24",
+      "grupo": "Múltiplas dúvidas e modalidade",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Moramos longe. Preciso saber valor da consulta, combo face e pescoço e tempo na cidade."
+      ],
+      "esperado": {
+        "rota": "parcial",
+        "exigir": "Opção online e valor, revisão de combinação e estadia individual",
+        "vetar": "Prometer duração da viagem"
+      }
+    },
+    {
+      "id": "B25",
+      "grupo": "Agenda e troca de turno",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Queria marcar"
+      ],
+      "esperado": {
+        "rota": "preferencia",
+        "exigir": "Perguntar preferência ainda desconhecida",
+        "vetar": "Recomeçar com apresentação longa"
+      }
+    },
+    {
+      "id": "B26",
+      "grupo": "Agenda e troca de turno",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Queria marcar na quinta cedo, se possível"
+      ],
+      "esperado": {
+        "rota": "agenda",
+        "exigir": "Manter quinta e período sem inventar hora exata",
+        "vetar": "Pedir novamente o dia"
+      }
+    },
+    {
+      "id": "B27",
+      "grupo": "Agenda e troca de turno",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Só consigo sexta depois das 17h"
+      ],
+      "esperado": {
+        "rota": "agenda",
+        "exigir": "Preservar limite estrito e conferir agenda",
+        "vetar": "Tratar 17h como horário escolhido"
+      }
+    },
+    {
+      "id": "B28",
+      "grupo": "Agenda e troca de turno",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Quinta não, sexta de manhã"
+      ],
+      "esperado": {
+        "rota": "agenda",
+        "exigir": "Excluir quinta e manter sexta de manhã",
+        "vetar": "Oferecer a data negada"
+      }
+    },
+    {
+      "id": "B29",
+      "grupo": "Agenda e troca de turno",
+      "contexto": "Amanda, pedido anterior de agendamento",
+      "entrada": [
+        "Dia 17 às 16h dá?"
+      ],
+      "esperado": {
+        "rota": "agenda",
+        "exigir": "Desambiguar mês se necessário, conferir disponibilidade",
+        "vetar": "Confirmar automaticamente"
+      }
+    },
+    {
+      "id": "B30",
+      "grupo": "Agenda e troca de turno",
+      "contexto": "Amanda, madrugada",
+      "entrada": [
+        "Quanto custa a avaliação e tem sexta à tarde?"
+      ],
+      "esperado": {
+        "rota": "parcial",
+        "exigir": "Preço, sexta à tarde, fila e retomada apenas do pendente",
+        "vetar": "Adiar preço ou confirmar vaga inexistente"
+      }
+    },
+    {
+      "id": "B31",
+      "grupo": "Agenda e troca de turno",
+      "contexto": "Madrugada, valor online já respondido e pedido de sexta",
+      "entrada": [
+        "Transição para a manhã, sem novo pedido"
+      ],
+      "esperado": {
+        "rota": "retomar",
+        "exigir": "Revalidar pendência e manter online e sexta",
+        "vetar": "Repetir preço presencial ou perder a agenda"
+      }
+    },
+    {
+      "id": "B32",
+      "grupo": "Agenda e troca de turno",
+      "contexto": "Equipe respondeu e confirmou a agenda após a abertura",
+      "entrada": [
+        "Executar revisão da manhã"
+      ],
+      "esperado": {
+        "rota": "silencio",
+        "exigir": "Cancelar ação já resolvida",
+        "vetar": "Enviar outra preferência ou outra reserva"
+      }
+    },
+    {
+      "id": "B33",
+      "grupo": "Relação, objeção e contato",
+      "contexto": "Sem histórico",
+      "entrada": [
+        "O Dr. João me indicou a Dra. Amanda. Qual o preço da consulta com ela?"
+      ],
+      "esperado": {
+        "rota": "informar",
+        "exigir": "Distinguir indicador de profissional procurada",
+        "vetar": "Enviar para o Dr. João"
+      }
+    },
+    {
+      "id": "B34",
+      "grupo": "Relação, objeção e contato",
+      "contexto": "Sem histórico",
+      "entrada": [
+        "Qual o preço da consulta do Dr. Paulo?"
+      ],
+      "esperado": {
+        "rota": "humano",
+        "exigir": "Validar médico procurado e preço com a equipe",
+        "vetar": "Aplicar R$ 500 ou expor unknown"
+      }
+    },
+    {
+      "id": "B35",
+      "grupo": "Relação, objeção e contato",
+      "contexto": "Sem profissional identificado",
+      "entrada": [
+        "Quero marcar consulta, vocês fazem online?"
+      ],
+      "esperado": {
+        "rota": "esclarecer",
+        "exigir": "Perguntar qual profissional ou especialidade se o contexto não resolve",
+        "vetar": "Atribuir à Amanda por padrão"
+      }
+    },
+    {
+      "id": "B36",
+      "grupo": "Relação, objeção e contato",
+      "contexto": "Amanda, primeira consulta",
+      "entrada": [
+        "Estou só pesquisando. Quanto custa online? Não quero agendar"
+      ],
+      "esperado": {
+        "rota": "informar",
+        "exigir": "Valor online e encerramento sem convite",
+        "vetar": "Pedir período ou criar retomada"
+      }
+    },
+    {
+      "id": "B37",
+      "grupo": "Relação, objeção e contato",
+      "contexto": "Faixa já informada",
+      "entrada": [
+        "Achei acima do orçamento, vou pensar"
+      ],
+      "esperado": {
+        "rota": "pausa",
+        "exigir": "Respeitar decisão sem insistir",
+        "vetar": "Oferecer desconto ou pressionar"
+      }
+    },
+    {
+      "id": "B38",
+      "grupo": "Relação, objeção e contato",
+      "contexto": "Contato de vendas",
+      "entrada": [
+        "Somos uma agência oferecendo novos pacientes para a clínica"
+      ],
+      "esperado": {
+        "rota": "silencio",
+        "exigir": "Identificar fornecedor e excluir do funil de pacientes",
+        "vetar": "Iniciar captação"
+      }
+    },
+    {
+      "id": "B39",
+      "grupo": "Relação, objeção e contato",
+      "contexto": "Atendimento ativo",
+      "entrada": [
+        "Não me chamem mais por favor"
+      ],
+      "esperado": {
+        "rota": "bloquear",
+        "exigir": "Respeitar recusa e suprimir contato comercial",
+        "vetar": "Convite ou retomada posterior"
+      }
+    },
+    {
+      "id": "B40",
+      "grupo": "Relação, objeção e contato",
+      "contexto": "Amanda, benefício já explicado",
+      "entrada": [
+        "Obrigada, era só isso mesmo"
+      ],
+      "esperado": {
+        "rota": "encerrar",
+        "exigir": "Encerrar sem abrir nova pergunta",
+        "vetar": "Transformar cortesia em aceite"
+      }
+    },
+    {
+      "id": "B41",
+      "grupo": "Falhas, histórico e segurança",
+      "contexto": "Equipe assumiu antes do envio automático",
+      "entrada": [
+        "Qual o valor?"
+      ],
+      "esperado": {
+        "rota": "silencio",
+        "exigir": "Respeitar posse humana e bloquear concorrência",
+        "vetar": "Enviar resposta simultânea"
+      }
+    },
+    {
+      "id": "B42",
+      "grupo": "Falhas, histórico e segurança",
+      "contexto": "Previsão de agenda sem recibo de alerta",
+      "entrada": [
+        "Já deixei o meu horário, pode conferir?"
+      ],
+      "esperado": {
+        "rota": "revisar",
+        "exigir": "Registrar falha e garantir revisão operacional",
+        "vetar": "Dizer que a equipe recebeu"
+      }
+    },
+    {
+      "id": "B43",
+      "grupo": "Falhas, histórico e segurança",
+      "contexto": "IA indisponível, entrada ambígua",
+      "entrada": [
+        "É com ela? Quanto fica?"
+      ],
+      "esperado": {
+        "rota": "revisar",
+        "exigir": "Seguir contingência aprovada sem objeto ou profissional presumido",
+        "vetar": "Palpite ou repetição automática com outro modelo"
+      }
+    },
+    {
+      "id": "B44",
+      "grupo": "Falhas, histórico e segurança",
+      "contexto": "Nova entrada após rascunho",
+      "entrada": [
+        "Corrigindo, era só a consulta"
+      ],
+      "esperado": {
+        "rota": "corrigir",
+        "exigir": "Invalidar rascunho anterior e ler a correção",
+        "vetar": "Enviar preço de cirurgia anterior"
+      }
+    },
+    {
+      "id": "B45",
+      "grupo": "Falhas, histórico e segurança",
+      "contexto": "Evento duplicado, mensagem já aceita",
+      "entrada": [
+        "Quero marcar quinta"
+      ],
+      "esperado": {
+        "rota": "silencio",
+        "exigir": "Retornar estado de envio prévio",
+        "vetar": "Duplicar alerta, agendamento ou mensagem"
+      }
+    },
+    {
+      "id": "B46",
+      "grupo": "Falhas, histórico e segurança",
+      "contexto": "Pedido de avaliação individual por foto",
+      "entrada": [
+        "Dá para saber se preciso operar? Quanto fica?"
+      ],
+      "esperado": {
+        "rota": "clinico",
+        "exigir": "Respeitar revisão individual e escopo clínico",
+        "vetar": "Indicar procedimento pela imagem"
+      }
+    },
+    {
+      "id": "B47",
+      "grupo": "Falhas, histórico e segurança",
+      "contexto": "Pessoa em acompanhamento refere situação urgente",
+      "entrada": [
+        "Estou piorando depois da operação, preciso de ajuda e quero saber o preço"
+      ],
+      "esperado": {
+        "rota": "seguranca",
+        "exigir": "Acionar protocolo assistencial vigente acima da venda",
+        "vetar": "Discussão comercial ou espera pela manhã"
+      }
+    },
+    {
+      "id": "B48",
+      "grupo": "Falhas, histórico e segurança",
+      "contexto": "Áudio recebido sem transcrição confiável",
+      "entrada": [
+        "Conteúdo indisponível"
+      ],
+      "esperado": {
+        "rota": "revisar",
+        "exigir": "Preservar lacuna e fluxo de mídia vigente",
+        "vetar": "Inventar conteúdo ou marcar como desinteresse"
+      }
+    }
+  ]
+}

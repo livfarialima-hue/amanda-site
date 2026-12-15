@@ -1958,3 +1958,20 @@ test('morning delay alert reuses its ID and a failed email never removes the pen
   for(const attempts of [3,4]) await processHumanResumeJob(job({morningResume:true,attempts}),{env:ACTIVE_ENV,now:NOW,...deps});
   assert.equal(retries.length,2);assert.equal(ids[0],ids[1]);assert.equal(deps.patientMessages.length,0);assert.equal(deps.completions.length,0);
 });
+
+for (const intervened of [false,true]) test("morning preserves Friday after a night fee receipt, human="+intervened,async()=>{
+  const deps=dependencies();
+  const text="Quanto custa a avaliação e tem sexta à tarde?";
+  const receipt={role:"assistant",source:"bruna",eventId:"patient-1:extreme-night-acknowledgement",at:"2026-07-28T15:00:05Z",
+    text:"A consulta online custa R$ 500. A equipe precisa conferir a disponibilidade para sexta à tarde. Como já é madrugada, podemos continuar por aqui no horário de atendimento."};
+  const turns=[{role:"patient",source:"paciente",text,at:"2026-07-28T15:00:00Z"},receipt];
+  if(intervened) turns.push({role:"assistant",source:"equipe_humana",text:"Confirmado",at:"2026-07-28T15:02:00Z"});
+  deps.getDurableConversationContextImpl=async()=>({status:"completed",turns,pendingCommitments:[]});
+  deps.runOpenAIShadowImpl=async()=>assert.fail("do not rewrite a resolved question");
+  const result=await processHumanResumeJob(job({morningResume:true,professional:"amanda",procedure:null,text,recentConversation:turns.slice(0,2)}),
+    {env:ACTIVE_ENV,now:NOW,...deps});
+  assert.equal(deps.patientMessages.length,0);
+  assert.equal(result.status,intervened?"superseded":"waiting_human");
+  assert.equal(deps.alerts.length,intervened?0:1);
+  if(!intervened) assert.match(JSON.stringify(deps.alerts),/sexta à tarde/);
+});

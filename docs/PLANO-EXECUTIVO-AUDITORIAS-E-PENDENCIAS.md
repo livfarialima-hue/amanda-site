@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Bruna · conversão e continuidade · 15/12/2026
+
+BRUNA-CONVERSAO-1512 continua a73ae307. Os 48 casos sintéticos passaram e as sete aberturas anonimizadas foram reproduzidas em simulação. Duas mensagens de madrugada ficaram mais específicas. As cinco demais mantiveram a redação da prévia anterior. Na revisão de janeiro, conferir o modelo real, histórico completo, áudio, preferências, filas, recibos, reconciliação do funil e sincronização do manual. Sem publicação autorizada. O comparador local não muda o modelo ativo.
+
 ## Bruna · revisão das aberturas reais · 15/12/2026
 
 O candidato BRUNA-ABERTURAS-1512 continua 8db49c03. Simulação local das sete aberturas desidentificadas com serviços simulados, sem contato externo. Na revisão de janeiro, validar interpretação do modelo real, mensagens consecutivas, aviso noturno, fila matinal, alerta de outro profissional e ausência de duplicidade. Aguardar autorização específica para publicação e sincronização.

@@ -1492,6 +1492,8 @@
         "netlify/functions/lib/bruna-policy/rules.jsonl"
       ],
       "coveredPaths": [
+        "netlify/functions/lib/bruna-48.json",
+        "netlify/functions/lib/bruna-observation.mjs",
         "auditorias/bruna-prefill-preco-2026-10-16/PREFLIGHT.json",
         "auditorias/bruna-prefill-preco-2026-10-16/PUBLICACAO.json",
         "auditorias/bruna-prefill-preco-2026-10-16/RELATORIO.md",

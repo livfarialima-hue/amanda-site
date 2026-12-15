@@ -247,6 +247,7 @@ export function classifyHumanResume({
   if (preliminaryPlan?.reason === "possible_urgent_symptoms") {
     return { action: "sensitive", reason: "possible_urgent_symptoms" };
   }
+  if (["contact_refused","patient_paused","human_requested"].includes(preliminaryPlan?.reason)) return {action:"no_action",reason:preliminaryPlan.reason};
   const normalizedText = String(text || "").trim();
   const scheduling =
     isSchedulingRequest(normalizedText) ||

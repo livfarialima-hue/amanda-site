@@ -660,6 +660,23 @@ export async function processHumanResumeJob(
         )
       : conversationAction;
 
+  if (job.morningResume && !["possible_urgent_symptoms","contact_refused","human_requested"].includes(preliminaryPlan.reason)) {
+    const receipt = job.recentConversation?.findLast(t => t.source==="bruna" &&
+      isExtremeNightAcknowledgement(t.text) && /consulta [^\n]{0,75}R\$\s*500/i.test(t.text) &&
+      (String(t.eventId || "").startsWith(job.eventId) || timeMs(t.at) >= timeMs(job.receivedAt)));
+    if (receipt) {
+      // The fee was already sent. Keep all outstanding decisions with the team.
+      if (/precisa (?:conferir|verificar|consultar)|poderá orientar/i.test(receipt.text)) {
+        return alertOnly(job, "night_pending_details", dependencies, buildMorningResumeOpening({
+          patientName:job.patientName, currentText:job.text, recentConversation:job.recentConversation,
+        }));
+      }
+      if (/^quanto custa a (?:consulta|avalia[çc][ãa]o)\??$/i.test(job.text.trim())) {
+        await finish(job,"human_active",dependencies);
+        return {status:"no_action",reason:"night_fee_answered"};
+      }
+    }
+  }
   if (job.morningResume === true && policy.action === "attempt_reply") {
     const procedureInterestReply =
       buildMorningProcedureInterestOpening({
@@ -1050,7 +1067,7 @@ export async function processHumanResumeJob(
     let sendResult = await sendConfirmed(reply);
     // A source rejection occurs before the send claim. For this complete
     // two-topic bundle, recheck the original copy through the same send gate.
-    if (sendResult.status === "blocked" && ["unapproved_entity:money", "unapproved_monetary_amount"].includes(sendResult.errorCode) &&
+    if (sendResult.status === "blocked" && ["unapproved_entity:money", "unapproved_monetary_amount", "incomplete_question_bundle"].includes(sendResult.errorCode) &&
         reply !== approvedPriceReply && consultationBundle?.topics.length === 2 &&
         consultationBundle.topics.includes("remote_consultation") && consultationBundle.topics.includes("price_consultation")) {
       reply = approvedPriceReply;

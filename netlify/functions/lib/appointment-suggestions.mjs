@@ -149,6 +149,8 @@ export function facePreferenceForReview(addition) {
   if (/^(?:(?:qual (?:e )?|e )?o )?(?:primeiro|ultimo) horario(?: (?:disponivel|da semana|do dia|de atendimento)){0,2}$/.test(request)) {
     return { manual: true, feeQuestion: fee.test(text), detail: "qual é o " + (request.includes("ultimo") ? "último" : "primeiro") + " horário" };
   }
+  const window = requestedWindow(request);
+  if (window && (window.strict || window.excluded || window.monthUnknown || /cedo|se possivel|marcar|consigo/.test(request))) return {...window, feeQuestion:fee.test(text)};
   if (!hasAppointmentPreference(preference)) return null;
   const remaining = preference
     .replace(/\b(?:[01]?\d|2[0-3])(?::[0-5]\d|h(?:[0-5]\d)?|\s+horas?)\b/g, " ")
@@ -160,7 +162,7 @@ export function facePreferenceForReview(addition) {
   return { preference, feeQuestion: fee.test(text) };
 }
 
-export function buildFacePreferenceReceipt({ patientName, preference, feeQuestion, detail, feeReply = "" }) {
+export function buildFacePreferenceReceipt({ patientName, preference, feeQuestion, detail, needsPeriod, feeReply = "" }) {
   const { days, periods, hours } = extractAppointmentPreferences(preference);
   const day = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const period = { morning: "de manhã", afternoon: "à tarde", evening: "à noite" };
@@ -174,6 +176,9 @@ export function buildFacePreferenceReceipt({ patientName, preference, feeQuestio
       : (when ? "Anotei sua preferência para " + when + ". " : "Anotei sua preferência de horário. ") +
         "Pedi à equipe que confira a agenda.";
     return intro + feeReply + " " + handoff;
+  }
+  if (detail?.startsWith("a disponibilidade para ") && !feeQuestion) {
+    return intro + "Pedi à equipe da Dra. Amanda que confira " + detail + "." + (needsPeriod ? " Você prefere de manhã ou à tarde?" : "");
   }
   if (detail) return intro + "Pedi à equipe que confira " + detail +
     " para a consulta com a Dra. Amanda." +
@@ -572,4 +577,33 @@ export function isAppointmentAlertEnabled(env = process.env) {
   return String(env.WHATSAPP_APPOINTMENT_REVIEW_ENABLED || "")
     .trim()
     .toLowerCase() === "true";
+}
+
+// Only return a bounded preference. Never copy arbitrary prose to the receipt.
+export function requestedWindow(value) {
+  const text = normalize(value).replace(/\s+/g," ").replace(/[?.!]+$/, "");
+  const day = "(domingo|segunda|terca|quarta|quinta|sexta|sabado)";
+  const exact = text.match(/^dia ([1-9]|[12]\d|3[01]) as ([01]?\d|2[0-3])h(?: da)?$/);
+  if (exact) return { manual:true, monthUnknown:true, detail:"o mês e a disponibilidade para o dia " + exact[1] + " às " + exact[2] + "h" };
+  const match = text.match(new RegExp("^(?:(?:quinta|sexta|segunda|terca|quarta) nao, |(?:quanto custa a (?:consulta|avaliacao) e )?(?:queria marcar|quero marcar|tem|so consigo|pode ser|prefiro|quero agendar) )?(?:na |pra |para )?" + day + "(?:-feira)?(?: (cedo|de manha|pela manha|a tarde|a noite|(?:depois das|apos as|antes das|a partir das|ate as) (?:[01]?\\d|2[0-3])h(?:[0-5]\\d)?))?(?:,? se possivel|\\? quero marcar)?$"));
+  if (!match) return null;
+  const period = (match[2] || "").replace("manha","manhã").replace(/^a (tarde|noite)/,"à $1").replace(/^apos /,"após ").replace(/^ate /,"até ");
+  const when = [match[1].replace("terca","terça").replace("sabado","sábado"),period].filter(Boolean).join(" ");
+  return { manual:true, when, detail:"a disponibilidade para " + when, needsPeriod:!period,
+    strict:/^(?:depois|após|antes)/.test(period), excluded:text.match(/^(\w+) nao, /)?.[1] };
+}
+
+// Echo only explicit alternatives, without interpreting a date or inferring availability.
+export function datedAlternatives(value) {
+  const clause = normalize(value).match(/\btenho disponibilidade ([^.?!]+)[.?!]/)?.[1];
+  if (!clause) return "";
+  const options = clause.split(/,?\s+(?:e|ou)\s+/);
+  if (options.length < 2 || options.length > 3) return "";
+  const labels = options.map(option=>{
+    const m = option.trim().match(/^(?:na |no )?(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira)?,? ([1-9]|[12]\d|3[01]) de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro),? (pela manha|de manha|a tarde|o dia todo)$/);
+    if (!m) return "";
+    const period = m[4]==="o dia todo" ? "o dia todo" : m[4]==="a tarde" ? "à tarde" : "pela manhã";
+    return m[1].replace("terca","terça").replace("sabado","sábado") + ", " + m[2] + " de " + m[3].replace("marco","março") + ", " + period;
+  });
+  return labels.every(Boolean) ? labels.join(" ou ") : "";
 }

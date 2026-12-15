@@ -15,6 +15,7 @@ import {
   latestInboundIsCommercialSolicitation,
 } from "./commercial-contact.mjs";
 import {
+  openingContext,
   faceHospitalQuestion,
   foldMarketingText,
   isLikelyMarketingPrefilledMessage,
@@ -253,7 +254,7 @@ export function isSchedulingRequest(text) {
   if (asksCostToBook(text) || isEvaluationSelection(text) || needsBookingPaymentReview(text) ||
       reportsPersonalPayment(text) || declinesPriceWithoutNewRequest(text)) return false;
   const normalizedText = withoutNegatedSchedulingMentions(text);
-  if (explicitBookingAddition(normalizedText)) return true;
+  if (explicitBookingAddition(normalizedText) || /^(?:queria marcar|quais os horarios da consulta com a amanda)[?.! ]*$/i.test(foldMarketingText(normalizedText))) return true;
   return (
     !isConsultationInformationRequest(normalizedText) &&
     SCHEDULING_PATTERN.test(normalizedText)
@@ -801,7 +802,10 @@ function buildAutomationPlan({
     };
   }
 
-  if (matchesAny(normalizedText, URGENT_PATTERNS)) {
+  const opening = openingContext(normalizedText);
+  const own = foldMarketingText(opening.addition);
+  if (matchesAny(normalizedText, URGENT_PATTERNS) ||
+      /\bpiorando\b.{0,50}\b(?:operacao|cirurgia|pos operatorio)\b/.test(own)) {
     return {
       route: "human_review",
       reason: "possible_urgent_symptoms",
@@ -812,6 +816,10 @@ function buildAutomationPlan({
     };
   }
 
+  if (opening.stop || opening.human) {
+    return {route:"human_review", reason:opening.stop ? "contact_refused" : "human_requested",
+      replyCode:null, professional:null, procedure:null, automaticAllowed:false};
+  }
   // A child's inquiry is never an adult scheduling or price request, even
   // when someone adds it to the text from the adult otoplasty page.
   if (/\botoplastia\b/i.test(normalizedText) &&
@@ -893,7 +901,7 @@ function buildAutomationPlan({
       procedure:null, automaticAllowed:false};
   }
   const namesAnotherDoctor = /\b(?:consulta|avaliacao)\s+(?:(?:com|do|da|de)\s+)?(?:a\s+|o\s+)?(?:dra?|doutora?)\.?\s+(?!(?:amanda|daniel|nao|tem|fica|custa|online|hoje|amanha|por|para|que|qual|quanto|atende|aceita)\b)[a-z]{3,}\b/.test(liv) ||
-    /\b(?:Dr[a]?|Doutor[a]?)\.?\s+(?!Amanda\b|Daniel\b)\p{Lu}\p{Ll}{2,}\b/u.test(normalizedText);
+    /\b(?:Dr[a]?|Doutor[a]?)\.?\s+(?!Amanda\b|Daniel\b)\p{Lu}\p{Ll}{2,}\b/u.test(opening.referrer ? normalizedText.replace(/\bDr[a]?\.?\s+\p{L}+\s+me indicou a\s+/iu, "") : normalizedText);
   if (namesAnotherDoctor && /\b(?:consulta|avaliacao)\b/.test(liv) && isPriceAmountInquiry(normalizedText)) {
     return {route:"human_review", reason:"other_professional_fee", replyCode:null,
       professional:null, procedure:null, automaticAllowed:false};
@@ -913,6 +921,24 @@ function buildAutomationPlan({
     return {route:"standard_reply", reason:"price_subject_clarification", replyCode:"CONTEXT-CLARIFY-01",
       professional:null, procedure:null, automaticAllowed:true, priceClarification:"ambiguous"};
   }
+  if (/\b(?:vou pensar|era so isso mesmo)\b/.test(own) && !/[?]/.test(own)) {
+    return {route:"ignore",reason:"patient_paused",replyCode:null,professional:null,procedure:null,automaticAllowed:false};
+  }
+  if (/\b(?:ja operei|refazer a cirurgia|preciso operar|voltar ao trabalho)\b/.test(own) &&
+      /\b(?:refazer|preciso operar|quanto tempo)\b/.test(own) && !/preciso operar ou posso esperar\??$/.test(own)) {
+    return {route:"human_review",reason:"individual_assessment",replyCode:null,professional:mentionsAmanda || procedure ? "amanda" : null,procedure:null,automaticAllowed:false};
+  }
+  if (/\bja (?:deixei|informei|passei) (?:o )?(?:meu )?horario\b/.test(own) ||
+      /^e com el[ae]\?? quanto fica\?$/.test(own)) {
+    return {route:"human_review",reason:"existing_patient_administrative_followup",
+      professional:null,procedure:null,replyCode:null,automaticAllowed:false};
+  }
+  if (opening.correction && /\b(?:palpebras?|so a consulta|onde fica)\b/.test(own) &&
+      !isPriceAmountInquiry(own) && !/\b(?:ou|talvez|nao quero)\b/.test(own)) {
+    const eyelids = /\bpalpebras?\b/.test(own);
+    return {route:"standard_reply",reason:"opening_correction",replyCode:null,automaticAllowed:true,
+      professional:mentionsAmanda || procedure ? "amanda" : null,procedure:eyelids ? "blefaroplastia" : null};
+  }
   const asksPriceAmount = isPriceAmountInquiry(normalizedText);
   const asksPriceTerms = PRICE_TERMS_PATTERN.test(normalizedText);
   const requestsAmountAlongsideTerms = /\bquanto\s+(?:custa|fica|sai|[eé])\b|\bqual\s+(?:[eé]\s+)?(?:o\s+)?(?:valor|pre[cç]o|custo)\b|\b(?:saber|passar|informe|informa|manda|mande)\b.{0,30}\b(?:valor|pre[cç]o|faixa|m[eé]dia)\b/i.test(normalizedText);
@@ -921,7 +947,7 @@ function buildAutomationPlan({
   const marketingPrefilledMessage =
     isLikelyMarketingPrefilledMessage({
       templateId,
-    }) && !explicitBookingAddition(normalizedText);
+    }) && !(opening.origin && opening.addition) && !explicitBookingAddition(normalizedText);
   const prefillTemplateId = normalizeMarketingPrefillTemplateId(templateId);
   const priceMentionIsTemplateContext =
     marketingPrefilledMessage &&
@@ -929,6 +955,11 @@ function buildAutomationPlan({
       foldMarketingText(normalizedText),
     );
   const questionTopics = consultationQuestionTopics(normalizedText);
+  if (opening.origin && opening.addition && !asksPrice && !opening.declined &&
+      (opening.beneficiary || /\bquero online\b/.test(own))) {
+    return {route:"standard_reply",reason:"personal_addition",professional:"amanda",procedure:procedure?.key || null,
+      replyCode:null,automaticAllowed:true};
+  }
   // A specific consultation fee is not a surgical quote, even when the
   // person edits a site template from a procedure price guide.
   const onlyConsultationFee = questionTopics.includes("price_consultation") &&

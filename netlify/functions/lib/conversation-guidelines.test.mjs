@@ -701,8 +701,8 @@ test("playbook keeps acknowledged human commitments silent and clarifies generic
 test("full instructions retain the reviewed local opening policy, including the adapter suffix", async () => {
   const { createHash } = await import("node:crypto");
   const { buildConversationInstructions } = await import("./conversation-guidelines.mjs");
-  for (const [enabled, hash] of [[false, "efacecbc239f5d2087c903d6076c017fc79bf90e1f3d4ac87f4ba0808d018ba9"],
-    [true, "6cd1b3d7af7dc7b2f8bb70bfb344ae59c0fde24819361c046fddf96a8ce11778"]]) {
+  for (const [enabled, hash] of [[false, "a729f8105191997e53e731bd1eb8fd79717b243e70c8555c1de81de2422e92a5"],
+    [true, "6fc487e5f47c6ee61d8344fc89429a063ab6c53ce161d7d7b779a549047560d9"]]) {
     const options = { conversionExperienceEnabled: enabled };
     const full = buildConversationInstructions({ ...options, mode: "full" });
     assert.match(full, /Leia o bloco completo antes de responder.*preserve as datas informadas/);

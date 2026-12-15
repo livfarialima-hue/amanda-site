@@ -7,7 +7,9 @@ import {
 } from "./semantic-reply-policy.mjs";
 import { procedureOpeningMicrovalue } from "./bruna-conversion-experience.mjs";
 import { isOnlyNamedProcedure } from "./procedure-context.mjs";
-import { foldMarketingText } from "./marketing-prefill.mjs";
+import { globalCompositionReply } from "./surgical-price-review.mjs";
+import { datedAlternatives, requestedWindow } from "./appointment-suggestions.mjs";
+import { openingContext, foldMarketingText } from "./marketing-prefill.mjs";
 
 export const AMANDA_CONSULTATION_PRICE_REPLY = 'A consulta presencial com a Dra. Amanda custa R$ 500.';
 // Daniel confirmed both facts on 2026-10-14; they do not reserve an appointment.
@@ -23,7 +25,9 @@ export function nightConsultationDetails(text) {
   const details = [];
   if (isConsultationCostInquiry(text)) {
     const travel = remote && /\b(?:outro estado|viajar|viagem|estarei indo|ficar em sao paulo)\b/.test(value);
-    if (travel) details.push("Para planejar sua viagem, você pode começar pela avaliação online.");
+    if (travel && /resultado natural/.test(value) && /seguranca/.test(value)) {
+      details.push("Entendi que você busca um resultado natural e quer se planejar com segurança. Antes de viajar, você pode conversar com a Dra. Amanda por vídeo.");
+    } else if (travel) details.push("Para planejar sua viagem, você pode começar pela avaliação online.");
     details.push(remote ? AMANDA_REMOTE_CONSULTATION_PRICE_REPLY : AMANDA_CONSULTATION_PRICE_REPLY);
   } else if (topics.includes("remote_consultation")) details.push(AMANDA_REMOTE_CONSULTATION_REPLY);
   if (topics.includes("insurance")) details.push(AMANDA_PRIVATE_REIMBURSEMENT_REPLY);
@@ -42,7 +46,11 @@ export function nightConsultationDetails(text) {
   if (/\b(?:quantos dias|quanto tempo|permanencia)\b/.test(value) && /\b(?:ficar|permanencia|permanecer)\b/.test(value) && /\b(?:sao paulo|sp)\b/.test(value) && /cirurgia/.test(value)) {
     details.push("A Dra. Amanda poderá orientar quanto tempo você precisaria ficar em São Paulo após a cirurgia.");
   }
-  if (/\b(?:horarios?|datas?|disponibilidade|agendar|marcar)\b/.test(value)) {
+  const window = requestedWindow(text);
+  const alternatives = datedAlternatives(text);
+  if (alternatives) details.push("Entendi que você tem disponibilidade na " + alternatives + ". A equipe ainda precisa conferir a agenda.");
+  else if (window?.when) details.push("A equipe precisa conferir a disponibilidade para " + window.when + ".");
+  else if (/\b(?:horarios?|datas?|disponibilidade|agendar|marcar)\b/.test(value)) {
     details.push(/\b(?:segunda|terca|quarta|quinta|sexta|sabado|dia \d+)\b/.test(value)
       ? "A equipe precisa conferir a disponibilidade nas datas que você indicou."
       : "A equipe ainda precisa consultar a agenda.");
@@ -104,7 +112,7 @@ export const AMANDA_INSTAGRAM_URL =
   "https://www.instagram.com/dra.amanda_plastica/";
 export const AMANDA_SITE_URL =
   "https://draamandaschroeder.com.br/";
-const CLINIC_ADDRESS =
+export const CLINIC_ADDRESS =
   "R. Pais Leme, 215, cj. 710 — Pinheiros, São Paulo, CEP 05424-150";
 // Confirmed by Daniel on 2026-10-16. No tariff, reservation, accessibility,
 // walking distance or operating hours were approved.
@@ -540,6 +548,7 @@ export function buildConsultationInformationReply({
   procedure,
   availabilityRequested = false,
   consultationNextStep = "",
+  conciseFee = false,
   consultationContextPreviouslyShared = false,
   consultationPriceRequested = false,
   conversionExperienceEnabled = false,
@@ -555,6 +564,10 @@ export function buildConsultationInformationReply({
         BRUNA_INTRODUCTION,
       ].join(" ")
     : "Claro.";
+  if (conciseFee && consultationPriceRequested && !procedure && !locationRequested && !availabilityRequested && !siteRequested) {
+    return [introduction, AMANDA_CONSULTATION_PRICE_REPLY,
+      consultationNextStep === "offer_availability" && "Se quiser, posso verificar opções de horário com a equipe."].filter(Boolean).join(" ");
+  }
   const consultationContext = consultationPriceRequested
     ? consultationContextPreviouslyShared
       ? ""
@@ -947,4 +960,27 @@ export function shouldSendOpenAIPatientReply({
       decision?.confidence === "high" &&
       String(decision?.suggestedReply || "").trim(),
   );
+}
+
+export function personalOpeningCandidate(plan, text, introduce, history) {
+  const opening = openingContext(text);
+  const own = foldMarketingText(opening.addition);
+  let answer = "";
+  if (plan.reason === "global_composition") answer = globalCompositionReply(text,history);
+  else if (plan.reason === "opening_correction") {
+    if (plan.procedure === "blefaroplastia") answer = "Entendi, sua dúvida é sobre as pálpebras. Na avaliação, a Dra. Amanda examina a região e conversa sobre as opções para o seu caso.";
+    else if (/\bonde fica\b/.test(own)) answer = "A clínica fica em " + CLINIC_ADDRESS + ".";
+    else if (/faixa geral de valores/i.test(opening.origin)) answer = "Entendi, é só sobre a consulta. " + AMANDA_CONSULTATION_PRICE_REPLY;
+    else answer = "Entendi, é só sobre a consulta. Qual é a sua dúvida sobre ela?";
+  } else if (plan.reason === "personal_addition") {
+    if (opening.beneficiary) answer = "Na avaliação da sua mãe, a Dra. Amanda conversa com ela sobre o que deseja melhorar, examina a região e explica as opções e os limites para o caso dela.";
+    else if (/\bquero online\b/.test(own)) answer = AMANDA_REMOTE_CONSULTATION_REPLY;
+  } else if (plan.reason === "known_procedure" && plan.procedure === "lifting_cervical" && /^ola[!. ]+quero saber sobre lifting cervical com a dra\.? amanda[.! ]*$/.test(own)) {
+    answer = "O lifting cervical é uma cirurgia voltada ao contorno do pescoço. Você quer saber como funciona a avaliação ou tem uma dúvida específica?";
+  }
+  if (!answer) return null;
+  return {status:"completed",model:"deterministic-personal-opening",decision:{
+    route:"standard_reply",confidence:"high",automaticAllowed:true,urgent:false,professional:"amanda",
+    procedure:plan.procedure || "",replyCode:"AMANDA-OPENING-INFO-01",reviewReason:"",
+    suggestedReply:(introduce ? "Olá! Eu sou a Bruna, assistente da Clínica LIV Faria Lima. " : "") + answer}};
 }

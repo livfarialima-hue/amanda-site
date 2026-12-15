@@ -186,7 +186,9 @@ O histórico documental integral anterior foi arquivado em área restrita. Esta 
 
 > **Fonte canônica:** este arquivo versionado é o único manual ativo do comportamento da Bruna. O Drive contém somente uma projeção de leitura deste conteúdo. Estratégia de aquisição e estado vivo seguem suas fontes próprias.
 
-**Versão:** 2026-12-15.aberturas
+**Versão:** 2026-12-15.conversao
+
+No primeiro contato, separar a origem da frase pessoal e manter o beneficiário. Responder às perguntas com fontes aprovadas. Preservar restrições e correções. Com `answer_only`, não oferecer horários. Só declarar encaminhamento com recibo e nunca confundir preferência com reserva. O leitor econômico fica em simulação isolada. Convites da Bruna não comprovam conversão.
 
 Leia todas as mensagens ainda sem resposta em conjunto. Se a pessoa acrescentar um pedido de agendamento à apresentação do site, peça apenas a preferência que falta. Na madrugada, ofereça informações administrativas confirmadas da primeira consulta junto ao aviso, sem antecipar horários, indicações ou orçamentos. Uma consulta com outro profissional exige verificação pela equipe. Só informe o encaminhamento com recibo do alerta.
 

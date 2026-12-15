@@ -304,9 +304,9 @@ export function missingReplyTopics(text, body) {
   const questions = current.split(/[!?\n]+|\s+e\s+(?=(?:qual|onde|quanto|tem|aceita|voces|faz|atende|como)\b)/)
     .map(part => part.trim()).filter(part => part && !/\bnao (?:quero|preciso|me mande|me passe|gostaria)\b/.test(part));
   const checks = [
-    ["endereco", /\b(?:onde (?:fica|e a clinica|voces atendem)|qual (?:e )?o endereco|passar o endereco|manda o endereco)\b/, /\b(?:pais leme|pinheiros|endereco (?:da clinica )?e|rua|avenida)\b/],
+    ["endereco", /\b(?:onde (?:fica|e a clinica|voces atendem)|(?:queria |qual (?:e )?)?o endereco|passar o endereco|manda o endereco)\b/, /\b(?:pais leme|pinheiros|endereco (?:da clinica )?e|rua|avenida)\b/],
     ["estacionamento", /\b(?:tem|ha|possui|oferece[m]?) (?:um )?estacionamento\b/, /\bestacionamento\b/],
-    ["metro", /\b(?:qual (?:e )?a estacao(?: de metro)? mais proxima|(?:perto|proxim[oa]) (?:do metro|da estacao)|(?:tem|ha) (?:estacao de )?metro (?:perto|proxim[oa])|(?:chegar|ir) de metro)\b/, /\b(?:metro|estacao pinheiros)\b/],
+    ["metro", /\b(?:metro mais perto|qual (?:e )?a estacao(?: de metro)? mais proxima|(?:perto|proxim[oa]) (?:do metro|da estacao)|(?:tem|ha) (?:estacao de )?metro (?:perto|proxim[oa])|(?:chegar|ir) de metro)\b/, /\b(?:metro|estacao pinheiros)\b/],
     ["convenio", /\b(?:aceita[m]?|atende[m]?|trabalha[m]?) (?:com |por )?(?:o |meu )?(?:convenio|plano de saude)\b/, /\b(?:particular|convenio|plano de saude|reembolso)\b/],
     ["consulta_online", /\b(?:faz|tem|oferece|aceita|atende|fazem|e possivel|pode ser) (?:a |uma )?(?:consulta )?(?:online|por video|teleconsulta)\b/, /\b(?:online|vide[o0]|teleconsulta|a distancia)\b/],
     ["valor_da_consulta", /\b(?:quanto (?:custa|e|fica)|(?:qual )?(?:o )?(?:preco|valor) (?:da|de)) (?:a |uma )?(?:consulta|avaliacao)\b/, /\b(?:consulta|avaliacao)\b[^.!?\n]{0,95}(?:r\$\s*\d|\b\d{2,4}\s*reais\b)|(?:r\$\s*\d+)[^.!?\n]{0,85}(?:consulta|avaliacao)\b/],

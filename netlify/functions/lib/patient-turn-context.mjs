@@ -278,7 +278,7 @@ export function priceChoiceRequest(text, history = []) {
 export function isPriceAmountInquiry(text) {
   const value = priceRequestText(text);
   return PRICE_AMOUNT_PATTERN.test(value) ||
-    /\b(?:a\s*partir\s+de\s+(?:quanto|qto|qnt)|(?:qto|qnt)\s+(?:custa|fica|sai))\b(?!\s+(?:tempo|dias?|meses?|anos?|horas?|semanas?|prazo|internad|afastad))/i.test(value);
+    /\b(?:(?:a\s*partir\s+de|sai por|custa|gira em torno de|comeca em)\s+(?:quanto|qto|qnt)|quanto ta|(?:qto|qnt)\s+(?:custa|fica|sai))\b(?!\s+(?:tempo|dias?|meses?|anos?|horas?|semanas?|prazo|internad|afastad))/i.test(value);
 }
 
 // Text about personal photos is not proof that an image was received/reviewed.
@@ -308,6 +308,7 @@ export function isProcedureExplanationInquiry(text) {
 
 export function isConsultationCostInquiry(text) {
   const value = priceRequestText(text)
+    .replace(/\be r\$\s*\d+(?:[.,]\d+)? (?:a |uma )?(consulta|avaliacao)\b/gi, "valor da $1")
     .replace(/\b(consulta|avaliacao|teleconsulta)\s+(?:e|fica|custa|sai)\s+(?:r\$\s*)?\d+(?:[.,]\d+)?\s*(?:reais)?\s*[,?]?\s*(?:certo|ne|confere|\?)/gi, "valor da $1")
     // Asking to obtain an estimate through a consultation does not ask its fee.
     .replace(/\borcamento\s+(?:por|via|com|durante)\s+(?:(?:a|uma)\s+)?(?:teleconsulta|consulta|avaliacao)\b/gi, "");
@@ -369,7 +370,10 @@ export function latestConsultationModality(text, recentConversation = []) {
 export function consultationQuestionTopics(text) {
   const value = String(text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const active = priceRequestText(value).split(/[\n.!?;]+/).filter(Boolean);
-  const consultationPrice = active.some(isConsultationCostInquiry);
+  const both = /\bonline\b/.test(value) && /\bpresencial\b/.test(value) && /\b(?:valor|preco) das duas\b/.test(value);
+  const consultationPrice = active.some(isConsultationCostInquiry) || both ||
+    (active.some(isPriceAmountInquiry) && active.some(c => /^\s*e (?:a |o valor da )?consulta\s*$/.test(c))) ||
+    /\bquanto custa (?:a consulta )?online\b/.test(value);
   const surgeryWord = /\b(?:cirurgia|lifting|cervicoplastia|otoplastia|blefaroplastia|rinoplastia|mastopexia|abdominoplastia|lipo(?:aspiracao)?\s+(?:de\s+)?papada|lipoaspiracao|ninfoplastia|mamoplastia|minilifting|procedimento)\b/;
   const surgeryPrice = active.some(c => {
     if (!surgeryWord.test(c)) return false;
@@ -386,7 +390,15 @@ export function consultationQuestionTopics(text) {
     value.endsWith(foldMarketingText(BOOKING_PAYMENT_REQUEST)) && 'payment_terms',
     (/\b(?:convenio|plano de saude|bradesco|unimed|sulamerica|amil)\b/.test(value) ||
       (/\bnota fiscal\b/.test(value) && /\breembolso\b/.test(value))) && 'insurance',
-    latestConsultationModality(value) === 'remote' && 'remote_consultation',
+    (both || /\b(?:quanto custa online|pode ser por video|quero online)\b/.test(value) || latestConsultationModality(value) === 'remote' || /\bconsultar de fora do brasil\b/.test(value)) && 'remote_consultation',
+    both && 'both_modalities',
+    /\b(?:onde fica\??$|onde fica\?|(?:queria |qual (?:e )?|e qual )?o endereco\b)/.test(value) && 'clinic_address',
+    /\b(?:tem|ha|possui) estacionamento\b/.test(value) && 'parking',
+    /\bmetro mais perto\b/.test(value) && 'transit',
+    /\bformas de pagar a consulta\b/.test(value) && 'consultation_payment',
+    /\btem nota\b/.test(value) && 'invoice',
+    /\b(?:rosto|face) (?:e|\+) pescoco\b/.test(value) && /\b(?:combo|juntos|faixa|media|estimativa)\b/.test(value) && 'combined_face',
+    /\btempo na cidade\b/.test(value) && 'stay',
     /\b(?:relatorio|laudo|documentacao|documentos?)\b[\s\S]{0,120}\breembolso\b|\breembolso\b[\s\S]{0,120}\b(?:relatorio|laudo|documentacao|documentos?)\b/.test(value) && 'reimbursement_document',
   ].filter(Boolean);
 }

@@ -175,3 +175,40 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   console.log(JSON.stringify(report));
   if (report.halted || live && report.rows.some(row=>row.passed!==true)) process.exitCode=1;
 }
+
+// Isolated comparison of conversation reading. Only the fixed synthetic prompts
+// below are exposed to the injected evaluators. No production model overrides.
+import {observeReading} from "../netlify/functions/lib/bruna-observation.mjs";
+const blindOpenings = [
+  ["Queria o endereço e o metrô mais perto. Tem estacionamento?"],
+  ["Preciso falar com uma pessoa."],
+  ["É para minha mãe. Quanto custa a consulta?"],
+  ["Prefiro sexta após as 18h"],
+  ["Quarta não, quinta pela manhã"],
+  ["Quanto custa online?", "Não quero marcar."],
+];
+export async function compareOpeningReaders({reference, current, compact}) {
+  const readers = {A:reference,B:current,C:compact};
+  const rows = [];
+  for (const [index,turns] of blindOpenings.entries()) {
+    for (const group of ["ABC","BCA","CAB"][index%3]) {
+      const start = performance.now();
+      let actual, attempts;
+      try {
+        const result=await observeReading(turns,async request=>{
+          const profile = group==="C" ? request : {input:request.input,model:next,effort:"medium"};
+          const payload = await readers[group]({...profile,cache:false});
+          actual=payload.model;
+          attempts=payload.attempts;
+          return payload;
+        });
+        const known=attempts?.length && attempts.every(a=>Number.isFinite(a.cost));
+        rows.push({group,index,actual:actual || "simulated",elapsed:performance.now()-start,
+          cost:known?attempts.reduce((sum,a)=>sum+a.cost,0):null,status:result.status,covered:result.covered,required:result.required});
+      } catch {
+        rows.push({group,index,elapsed:performance.now()-start,cost:null,status:"failed"});
+      }
+    }
+  }
+  return rows;
+}

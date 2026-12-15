@@ -1,3 +1,5 @@
+import { missingReplyTopics } from "./semantic-reply-policy.mjs";
+import { openingContext } from "./marketing-prefill.mjs";
 import { isAppointmentOfferAcceptance } from "./appointment-suggestions.mjs";
 import {observeGateOutcome} from "./claim-observer-context.mjs";
 import { turnEntityFailure } from "./turn-entity-source.mjs";
@@ -587,6 +589,27 @@ export function validateOutboundReply({
 
   const reply = limited(rawReply, MAX_REPLY_LENGTH);
   if (!reply) return { allowed: false, reason: "empty_reply" };
+  const contract = conversationAction?.replyContract;
+  if (contract?.consultationNextStep === "answer_only" &&
+      classifyBrunaCta(reply) === BRUNA_CTA_TYPES.AVAILABILITY) {
+    return {allowed:false, reason:"cta_type_not_allowed_for_context"};
+  }
+  if (openingContext(currentText).stop && !conversationAction?.urgent) return {allowed:false,reason:"contact_refused"};
+  if ((selectedCopy || contract?.questionBundle) && conversationAction?.action !== CONVERSATION_ACTIONS.WAIT_TEAM &&
+      missingReplyTopics(currentText,reply).length) return {allowed:false,reason:"missing_requested_topics"};
+  if (contract?.questionBundle && conversationAction?.action !== CONVERSATION_ACTIONS.WAIT_TEAM) {
+    const asked = consultationQuestionTopics(currentText);
+    const required = {
+      clinic_address:/pais leme/i, parking:/estacionamento pago/i, transit:/esta[çc][ãa]o pinheiros/i,
+      both_modalities:/presencial/i, remote_consultation:/online|por v[ií]deo|teleconsulta/i,
+      consultation_payment:/pix/i, invoice:/nota fiscal/i, combined_face:/rosto e pesco[çc]o/i,
+      stay:/ficar em s[ãa]o paulo/i,
+    };
+    if (asked.some(topic => required[topic] && !required[topic].test(reply)) ||
+        (asked.includes("combined_face") && Object.values(APPROVED_SURGICAL_RANGE_PATTERNS).some(pattern => pattern.test(reply)))) {
+      return {allowed:false,reason:"incomplete_question_bundle"};
+    }
+  }
   if (hasDeclinedPrice(currentText)) {
     const topics = consultationQuestionTopics(currentText);
     const amounts = reply.match(patterns.moneyAmount) || [];
