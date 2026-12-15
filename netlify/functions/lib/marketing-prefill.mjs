@@ -184,6 +184,8 @@ export function openingContext(text) {
     referrer:/\bdra?\.? [a-z]+ me indicou a dra\.? amanda\b/.test(folded) ? "other" : "",
     human:/\b(?:quero|gostaria de|preciso|posso) falar com (?:uma pessoa|um humano|alguem da equipe|um atendente)\b/.test(folded) && !/\bnao (?:quero|preciso|posso)\b/.test(folded),
     stop:/\b(?:nao me (?:chamem|chame|contatem|mandem mensagens) mais|parem de me mandar mensagens)\b/.test(folded),
+    paused:!folded.includes("?") && (/\b(?:vou pensar|era so isso mesmo)\b/.test(folded) ||
+      /\b(?:preciso pensar|vou avaliar com calma|vou deixar (?:pra|para) depois|ficou (?:acima|fora) do (?:meu )?orcamento)(?: melhor| com calma)?[.! ,]*(?:obrigad[ao][.!]*)?$/.test(folded)),
     declined:/\bnao (?:quero|preciso|vou) (?:marcar|agendar)\b/.test(folded),
   };
 }

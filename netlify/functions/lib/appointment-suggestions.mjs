@@ -141,7 +141,7 @@ export function facePreferenceForReview(addition) {
   if (bound) {
     const minutes = bound[3] || bound[4] || "";
     return { manual: true, feeQuestion: fee.test(text),
-      detail: "sua preferência (" + bound[1] + " " + bound[2] + "h" + minutes + ")" };
+      detail: (/^(?:eu )?so /.test(request) ? "sua restrição de horário (" : "sua preferência (") + bound[1] + " " + bound[2] + "h" + minutes + ")" };
   }
   if (/^(?:tem|ha|atendem|voces atendem|tem horarios?|ha horarios?) (?:aos? |no |de )?sabados?$/.test(request)) {
     return { manual: true, feeQuestion: fee.test(text), detail: "se há atendimento aos sábados" };
@@ -585,12 +585,12 @@ export function requestedWindow(value) {
   const day = "(domingo|segunda|terca|quarta|quinta|sexta|sabado)";
   const exact = text.match(/^dia ([1-9]|[12]\d|3[01]) as ([01]?\d|2[0-3])h(?: da)?$/);
   if (exact) return { manual:true, monthUnknown:true, detail:"o mês e a disponibilidade para o dia " + exact[1] + " às " + exact[2] + "h" };
-  const match = text.match(new RegExp("^(?:(?:quinta|sexta|segunda|terca|quarta) nao, |(?:quanto custa a (?:consulta|avaliacao) e )?(?:queria marcar|quero marcar|tem|so consigo|pode ser|prefiro|quero agendar) )?(?:na |pra |para )?" + day + "(?:-feira)?(?: (cedo|de manha|pela manha|a tarde|a noite|(?:depois das|apos as|antes das|a partir das|ate as) (?:[01]?\\d|2[0-3])h(?:[0-5]\\d)?))?(?:,? se possivel|\\? quero marcar)?$"));
+  const match = text.match(new RegExp("^(?:(?:quinta|sexta|segunda|terca|quarta) nao, |(?:quanto custa a (?:consulta|avaliacao) e )?(?:queria marcar|quero marcar|tem|(?:eu )?(?:so|apenas|somente) (?:consigo|posso)|pode ser|prefiro|quero agendar) )?(?:na |pra |para )?" + day + "(?:-feira)?(?: (cedo|de manha|pela manha|a tarde|a noite|(?:depois das|apos as|antes das|a partir das|ate as) (?:[01]?\\d|2[0-3])h(?:[0-5]\\d)?))?(?:,? se possivel|\\? quero marcar)?$"));
   if (!match) return null;
   const period = (match[2] || "").replace("manha","manhã").replace(/^a (tarde|noite)/,"à $1").replace(/^apos /,"após ").replace(/^ate /,"até ");
   const when = [match[1].replace("terca","terça").replace("sabado","sábado"),period].filter(Boolean).join(" ");
-  return { manual:true, when, detail:"a disponibilidade para " + when, needsPeriod:!period,
-    strict:/^(?:depois|após|antes)/.test(period), excluded:text.match(/^(\w+) nao, /)?.[1] };
+  return { manual:true, when, detail:"a disponibilidade para " + (/(?:so|apenas|somente) (?:consigo|posso) /.test(text) ? "somente " : "") + when, needsPeriod:!period,
+    strict:/^(?:depois|após|antes|a partir|até)/.test(period) || /(?:so|apenas|somente) (?:consigo|posso) /.test(text), excluded:text.match(/^(\w+) nao, /)?.[1] };
 }
 
 // Echo only explicit alternatives, without interpreting a date or inferring availability.

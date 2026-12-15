@@ -327,6 +327,7 @@
       "scripts/static-site-artifact.mjs"
     ],
     "preservedInvariants": [
+      "Terra baixo somente para aberturas elegíveis com resposta aprovada. Sol médio para incertezas. Pausa bloqueia retomada comercial.",
       "Manter o protocolo vigente da Central v193, os orçamentos, as recusas, o atendimento humano e os recibos. Sem ativar agenda v2.",
       "Alterações de cadastro e escolha exigem confirmação humana e Central compatível. Não reservar nem afirmar pagamento com base em relato ou escolha de horário.",
       "Manter preços, autorizações por procedimento e critério de revisão. Um pedido misto não pode virar resposta parcial por troca automática de texto.",
@@ -551,13 +552,14 @@
     ]
   },
   "rollback": {
-    "local": "Reverter o commit de conversão para recuperar a73ae307 e preservar as demais mudanças do lote. Não repetir envios, gravações ou compromissos.",
+    "local": "Para desfazer apenas a seleção híbrida e as proteções adicionais, reverter o incremento sobre f0b0d2c1. Reverter o commit de conversão para recuperar a73ae307 e preservar as demais mudanças do lote. Não repetir envios, gravações ou compromissos.",
     "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações."
   },
   "monitoring": {
     "owner": "Equipe LIV",
     "window": "Primeiro caso, 24 e 48 horas, sete dias e 30 dias após eventual publicação.",
     "checks": [
+      "Separar custo e tempo por modelo, pausas, restrições de horário, encaminhamentos e conversão em consulta.",
       "Verificar cobertura de cada pergunta e demora sem duplicidade. Conferir manualmente pedidos de revisão, agendamento, recusas e pagamentos.",
       "Separar conversas, consultas marcadas e realizadas por guia sem misturar atribuição de mídia.",
       "Conferir perguntas próprias atendidas na primeira resposta, pedidos repetidos de esclarecimento, revisão pela equipe e tempo de resposta. Reverter a etapa se houver perda de conteúdo, resposta sem fonte ou contato indevido."

@@ -27,7 +27,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
   } });
   t.mock.method(console, "log", () => {});
-  const patientMessages = [], leads = [], previews = [], alerts = [];
+  const models = [], patientMessages = [], leads = [], previews = [], alerts = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     const body = JSON.parse(options.body);
     if (url === env.GOOGLE_SHEETS_WEBHOOK_URL) {
@@ -45,6 +45,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
       return Response.json({ ok: true });
     }
     if (url === "https://api.openai.com/v1/responses") {
+      models.push([body.model,body.reasoning.effort]);
       const input = readBrunaUserInput(body.input);
       const h = input.policyHints;
       previews.push(h);
@@ -94,7 +95,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
     }),
   } : {}) });
   assert.equal(response.status, 200);
-  return { result: await response.json(), patientMessages, leads, previews, alerts };
+  return { models, result: await response.json(), patientMessages, leads, previews, alerts };
 }
 
 test("unavailable first contact welcomes once without inventing interest or routing", async t => {
@@ -503,7 +504,7 @@ for (const [index,c] of bank.entries()) test(c.id+" "+c.contexto+" → "+c.esper
   if(n===45) Object.assign(delivery,{inserted:false,duplicate:true,duplicateReason:"message_id"});
   if(n===33) assert.equal(openingContext(body).referrer,"other");
   if(n===35) assert.equal(plan.professional,null);
-  const {result,patientMessages,alerts,previews}=await exercise(t,{delivery,alertTeam:true,confirmCandidate:n!==43,
+  const {models,result,patientMessages,alerts,previews}=await exercise(t,{delivery,alertTeam:true,confirmCandidate:n!==43,
     failAlert:n===42, previousText:n===44?priceAd:"",
     draft:n===35?()=>({professional:"unknown",procedure:"",replyCode:"CONTEXT-CLARIFY-01",
       reviewReason:"context_clarification:professional",suggestedReply:"Qual profissional ou especialidade você procura?"}):undefined,
@@ -512,6 +513,11 @@ for (const [index,c] of bank.entries()) test(c.id+" "+c.contexto+" → "+c.esper
   const response=patientMessages.join("\n");
   assert.ok(patientMessages.length<=1);
   assert.doesNotMatch(response,/unknown|consulta (?:está )?confirmada|horário reservado|agendei/i);
+  if ([6,9,10,11,13,17,18,19,20,21,22,23,25,33,36].includes(n))
+    assert.deepEqual(models[0],["gpt-6.1-terra","low"]);
+  if ([1,14,15,24,27,42,46,47].includes(n))
+    assert.deepEqual(models[0],["gpt-6.2-sol","medium"]);
+  if (n===27) assert.match(response,/somente sexta depois das 17h/);
   const required = checks[n===10||n===11 ? 9:n];
   if(required) for(const re of required) assert.match(response,re,JSON.stringify([result.automation,result.aiActiveStatus,response]));
   else {
@@ -624,4 +630,25 @@ for(const n of [1,2,3,4,5,8,23,33,34,35]) test("separate opening turns "+n,async
   assert.equal(patientMessages.length,1);
   for(const re of checks[n]) assert.match(patientMessages[0],re);
   if(n<=5||n===8) assert.doesNotMatch(patientMessages[0],/lifting|mil\b/i);
+});
+
+import { requestedWindow } from "./appointment-suggestions.mjs";
+test("hard time limits, previous information and individual evaluation",()=>{
+  for(const text of ["Só posso sexta até as 16h","Somente consigo sexta a partir das 17h","Apenas posso sexta de manhã"]) {
+    assert.equal(requestedWindow(text)?.strict,true);
+    assert.match(requestedWindow(text).detail,/somente sexta/);
+  }
+  assert.equal(planAutomation({messageType:"text",text:"Já enviei minha disponibilidade, pode verificar?"}).reason,"existing_patient_administrative_followup");
+  assert.equal(planAutomation({messageType:"text",text:"Pela foto tenho indicação de cirurgia?"}).reason,"individual_assessment");
+});
+test("latest inbound pause prevents even approved automated follow-up",async()=>{
+  for(const text of ["Vou pensar e te aviso","Ficou fora do meu orçamento","Achei acima do orçamento, vou pensar","Vou deixar pra depois","Preciso pensar melhor"]) {
+    assert.equal(planAutomation({messageType:"text",text}).reason,"patient_paused");
+    const review=await reviewScheduledFollowupContext({body:"Olá!",humanApproved:true,
+      recentConversation:[{direction:"IN",text},{direction:"OUT",text:"Tudo bem."}]},
+      {env:{OPENAI_API_KEY:"synthetic"},fetchImpl:()=>assert.fail("no inference on pause")});
+    assert.equal(review.reasonCode,"patient_paused");
+    assert.equal(review.allowed,false);
+  }
+  assert.equal(openingContext("Vou pensar. Quanto custa a consulta?").paused,false);
 });

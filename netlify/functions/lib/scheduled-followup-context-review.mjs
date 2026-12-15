@@ -158,6 +158,11 @@ export async function reviewScheduledFollowupContext(
     return {status:"completed",allowed:false,decision:"cancel_for_review",reasonCode:"contact_refused",confidence:"high"};
   }
 
+  const lastPatient = conversation.findLast(turn => turn.direction === "IN");
+  if (lastPatient && openingContext(lastPatient.text).paused) {
+    return {status:"completed",allowed:false,decision:"cancel_for_review",reasonCode:"patient_paused",confidence:"high"};
+  }
+
   if (!proposedMessage || conversation.length < 2) {
     return {
       status: "completed",

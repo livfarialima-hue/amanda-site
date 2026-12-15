@@ -2,6 +2,8 @@
 
 ## Bruna · conversão e continuidade · 15/12/2026
 
+Teste híbrido local sobre f0b0d2c1. Terra baixo para aberturas com resposta aprovada e Sol médio nos casos de maior incerteza. Validar o fluxo com inferência real antes de publicar. O teste isolado do Playground não mede a conversão.
+
 BRUNA-CONVERSAO-1512 continua a73ae307. Os 48 casos sintéticos passaram e as sete aberturas anonimizadas foram reproduzidas em simulação. Duas mensagens de madrugada ficaram mais específicas. As cinco demais mantiveram a redação da prévia anterior. Na revisão de janeiro, conferir o modelo real, histórico completo, áudio, preferências, filas, recibos, reconciliação do funil e sincronização do manual. Sem publicação autorizada. O comparador local não muda o modelo ativo.
 
 ## Bruna · revisão das aberturas reais · 15/12/2026

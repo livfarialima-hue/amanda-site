@@ -921,14 +921,14 @@ function buildAutomationPlan({
     return {route:"standard_reply", reason:"price_subject_clarification", replyCode:"CONTEXT-CLARIFY-01",
       professional:null, procedure:null, automaticAllowed:true, priceClarification:"ambiguous"};
   }
-  if (/\b(?:vou pensar|era so isso mesmo)\b/.test(own) && !/[?]/.test(own)) {
+  if (opening.paused) {
     return {route:"ignore",reason:"patient_paused",replyCode:null,professional:null,procedure:null,automaticAllowed:false};
   }
-  if (/\b(?:ja operei|refazer a cirurgia|preciso operar|voltar ao trabalho)\b/.test(own) &&
-      /\b(?:refazer|preciso operar|quanto tempo)\b/.test(own) && !/preciso operar ou posso esperar\??$/.test(own)) {
+  if (/\b(?:ja operei|refazer a cirurgia|preciso operar|voltar ao trabalho|pela foto|pela imagem)\b/.test(own) &&
+      /\b(?:refazer|preciso operar|quanto tempo|preciso de cirurgia|tenho indicacao|preciso fazer cirurgia)\b/.test(own) && !/preciso operar ou posso esperar\??$/.test(own)) {
     return {route:"human_review",reason:"individual_assessment",replyCode:null,professional:mentionsAmanda || procedure ? "amanda" : null,procedure:null,automaticAllowed:false};
   }
-  if (/\bja (?:deixei|informei|passei) (?:o )?(?:meu )?horario\b/.test(own) ||
+  if (/\bja (?:deixei|informei|passei|mandei|enviei) (?:o |a )?(?:meu |minha )?(?:horario|disponibilidade)\b/.test(own) ||
       /^e com el[ae]\?? quanto fica\?$/.test(own)) {
     return {route:"human_review",reason:"existing_patient_administrative_followup",
       professional:null,procedure:null,replyCode:null,automaticAllowed:false};

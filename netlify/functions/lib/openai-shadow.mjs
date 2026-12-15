@@ -44,7 +44,7 @@ import { replyStyleRevisionReason } from "./outbound-reply-gate.mjs";
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 import {
-  BRUNA_CONVERSATION_MODEL, BRUNA_WRITER_MODEL, BRUNA_REASONING_EFFORT, BRUNA_MAX_OUTPUT_TOKENS,
+  conversationModelFor, BRUNA_WRITER_MODEL, BRUNA_MAX_OUTPUT_TOKENS,
   BRUNA_TEXT_VERBOSITY, BRUNA_CONVERSATION_TIMEOUT_MS, BRUNA_REVISION_MIN_REMAINING_MS,
   BRUNA_BACKGROUND_DECISION_TIMEOUT_MS,
 } from "./bruna-model-config.mjs";
@@ -1021,8 +1021,7 @@ export async function runOpenAIShadow(
     return result("skipped", { errorCode: "configuration_missing" });
   }
 
-  const model = BRUNA_CONVERSATION_MODEL;
-  const reasoningEffort = BRUNA_REASONING_EFFORT;
+  let {model, effort:reasoningEffort} = conversationModelFor({complex:true});
   const controller = new AbortController();
   const startedAt = Date.now();
   let decisionDeadline = startedAt + BRUNA_CONVERSATION_TIMEOUT_MS;
@@ -1145,6 +1144,24 @@ export async function runOpenAIShadow(
       return result("failed", { errorCode: "timeout" });
     }
     const fullConversation = buildFullConversationContext(durable, recentConversation);
+    const { coverage, turns } = fullConversation;
+    const firstContactVerified = Boolean(eventId && opportunityId && professional === "amanda" &&
+      durable?.opportunityId === opportunityId && durable.professional === professional &&
+      Array.isArray(durable.turns) && durable.coverage?.returnedTurns === durable.turns.length &&
+      durable.coverage.availableTurns === durable.turns.length && durable.coverage.omittedTurns === 0 &&
+      durable.coverage.excludedUnlinkedHumanTurns === 0 && durable.coverage.excludedUnlinkedLedgerTurns === 0 &&
+      coverage.status === "all_available" && !coverage.excludedUnlinkedHumanTurns &&
+      !coverage.excludedUnlinkedLedgerTurns && coverage.availableTurns === turns.length &&
+      turns.length <= 1 && turns.every(turn => turn.role === "patient" && turn.eventId === eventId &&
+        turn.text === text.trim() && ["unknown", "text"].includes(turn.messageType)));
+    ({model, effort:reasoningEffort} = conversationModelFor({
+      contract:normalizedReplyContract, hints:normalizedPolicyHints,
+      complex: deterministicUrgent || hasPendingHumanObligation || priorInteractionKnown ||
+        normalizedPatientRelationship.knownPatient || normalizedPatientRelationship.hasPendingHumanTask ||
+        (!firstContactVerified && (durable.errorCode !== "full_history_disabled" || normalizedConversation.length > 0)) ||
+        Boolean(normalizedConversationState?.ambiguity || normalizedLearningContext.pendingQuestion) ||
+        professional !== "amanda" || /foto|imagem|operad[ao]|refazer|sintoma|dor\b|piorando|cirurgia anterior/i.test(text),
+    }));
     const request = {
       method: "POST",
       headers: {
@@ -1231,16 +1248,6 @@ export async function runOpenAIShadow(
       return result("failed", { errorCode: "timeout" });
     }
     const initialDeadline = () => {
-      const { coverage, turns } = fullConversation;
-      const firstContactVerified = Boolean(eventId && opportunityId && professional === "amanda" &&
-        durable?.opportunityId === opportunityId && durable.professional === professional &&
-        Array.isArray(durable.turns) && durable.coverage?.returnedTurns === durable.turns.length &&
-        durable.coverage.availableTurns === durable.turns.length && durable.coverage.omittedTurns === 0 &&
-        durable.coverage.excludedUnlinkedHumanTurns === 0 && durable.coverage.excludedUnlinkedLedgerTurns === 0 &&
-        coverage.status === "all_available" && !coverage.excludedUnlinkedHumanTurns &&
-        !coverage.excludedUnlinkedLedgerTurns && coverage.availableTurns === turns.length &&
-        turns.length <= 1 && turns.every(turn => turn.role === "patient" && turn.eventId === eventId &&
-          turn.text === text.trim() && ["unknown", "text"].includes(turn.messageType)));
       return result("failed", { errorCode: "timeout", timeoutStage: "initial", firstContactVerified });
     };
     // Reading the ledger can consume most of a synchronous invocation. Only
