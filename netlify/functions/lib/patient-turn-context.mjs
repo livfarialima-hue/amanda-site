@@ -255,6 +255,7 @@ export function priceChoiceRequest(text, history = []) {
   if (!barePrice && !wantsPriceOnly) return "";
   // A generic invitation about otoplasty leaves the price subject unresolved.
   const previous = fold(last.text);
+  if (/na avaliacao.*a dra\. amanda ouve.*o que gostaria de esclarecer\?$/.test(previous)) return PRICE_SUBJECT_QUESTION;
   if (/\botoplastia\b/.test(previous) &&
       /(?:o que (?:voce )?(?:gostaria de|quer) (?:entender|saber)) primeiro(?: sobre (?:a )?otoplastia)?[?!. ]*$/.test(previous) &&
       !/\b(?:consulta|avaliacao|pagamento|valor|preco|cirurgia|daniel|retorno|revisao|lobulo|crianca)\b|r\$/.test(previous)) {

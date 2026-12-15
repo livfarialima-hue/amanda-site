@@ -1027,13 +1027,14 @@ export async function runOpenAIShadow(
   let decisionDeadline = startedAt + BRUNA_CONVERSATION_TIMEOUT_MS;
   let timeout = setTimeout(() => controller.abort(), BRUNA_CONVERSATION_TIMEOUT_MS);
   const attempts = [];
-  // Emitted once here, including calls made by human-resume. A consumer may
+  let inferenceStarted = startedAt;
+  // Emitted once per model, including calls made by human-resume. A consumer may
   // reuse the resulting decision without counting this inference a second time.
   const emitExecution = () => {
     try {
       const logging = logImpl({ source: "openai_inference", category: "ai_usage", reason: "execution_recorded",
         sourceId: randomUUID(),
-        fields: { model, aiExecution: summarizeAIExecution(attempts, Math.max(0, Date.now() - startedAt)) } });
+        fields: { model, aiExecution: summarizeAIExecution(attempts, Math.max(0, Date.now() - inferenceStarted)) } });
       if (logging && typeof logging.catch === "function") logging.catch(() => {});
     } catch { /* Telemetry must never change a decision or retry an inference. */ }
   };
@@ -1180,7 +1181,10 @@ export async function runOpenAIShadow(
           currentText:text, professional, procedure, siteResource, recentConversation:normalizedConversation,
           hasSite: Boolean(siteResource), hasKnowledge: Boolean(normalizedLearningContext.candidates.length || normalizedLearningContext.pendingQuestion),
           urgent: deterministicUrgent, humanPending: hasPendingHumanObligation,
-        }) + (redRisk && procedureAnswers.length
+        }) + (!redRisk && !deterministicUrgent && !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
+          normalizedReplyContract.allowedResponseKind === "direct_answer" && normalizedPolicyHints?.deterministicReplyPreview
+          ? "\nPriorize o complemento escrito pelo paciente sobre o botão do site. Confira se a prévia cobre todas as perguntas, respeita o histórico, os limites clínicos e as regras de preço. Só em caso de plena segurança e correspondência integral, use standard_reply, confidence high, automaticAllowed true, replyWording approved_exact e copie de policyHints os campos deterministicReplyCode, deterministicReplyProcedure e deterministicReplyPreview para replyCode, procedure e suggestedReply. Pedir os dias e o período preferidos sem reservar horário (AMANDA-AGENDA-PREFERENCE-01) é coleta inicial. Use appointment_review quando a preferência já foi dada e precisa de conferência. Preserve pedidos de pausa e revisão humana."
+          : "") + (redRisk && procedureAnswers.length
           ? "\nA pergunta atual corresponde integralmente a uma pergunta geral aprovada. Se o histórico e as regras do turno permitirem, responda com o texto de reviewedProcedureAnswers, mantendo todas as ressalvas. Indicação individual e cuidado ativo seguem para a equipe."
           : ""),
         input: JSON.stringify({
@@ -1265,7 +1269,8 @@ export async function runOpenAIShadow(
       throw error;
     }
     if (controller.signal.aborted && initialAttempt.attempt.outcome === "timeout") return initialDeadline();
-    const { response, data: responseData } = initialAttempt;
+    const { response } = initialAttempt;
+    let responseData = initialAttempt.data;
 
     if (!response.ok) {
       return result("failed", {
@@ -1305,8 +1310,31 @@ export async function runOpenAIShadow(
         normalizedPolicyHints?.humanContextContinuationCandidate === true,
       conversionExperienceEnabled,
     };
-    const parsed = parseOpenAIShadowResponse(responseData, model, parseOptions);
+    let parsed = parseOpenAIShadowResponse(responseData, model, parseOptions);
     initialAttempt.attempt.outcome = parsed.status === "completed" ? "completed" : parsed.errorCode;
+    // A second reader may resolve an uncertain approval, never override a veto.
+    const first = parsed.decision;
+    const baseline = conversationModelFor({complex:true});
+    if (model !== baseline.model && parsed.status === "completed" && first?.route === "standard_reply" &&
+        first.automaticAllowed && !first.urgent && first.professional === "amanda" &&
+        (first.confidence !== "high" || first.replyCode !== normalizedPolicyHints.deterministicReplyCode) &&
+        !controller.signal.aborted && decisionDeadline - Date.now() >= BRUNA_REVISION_MIN_REMAINING_MS) {
+      emitExecution();
+      attempts.length = 0;
+      inferenceStarted = Date.now();
+      model = baseline.model;
+      request.body = JSON.stringify({...JSON.parse(request.body), model, reasoning:{effort:baseline.effort}});
+      const retry = await fetchAttempt(request, "initial");
+      if (controller.signal.aborted || Date.now() >= decisionDeadline) {
+        retry.attempt.outcome = "timeout";
+        return initialDeadline();
+      }
+      if (!retry.response.ok || retry.invalidJson) return result("failed", {httpStatus:retry.response.status,
+        errorCode:retry.invalidJson ? "invalid_response" : "http_error"});
+      responseData = retry.data;
+      parsed = parseOpenAIShadowResponse(responseData, model, parseOptions);
+      retry.attempt.outcome = parsed.status === "completed" ? "completed" : parsed.errorCode;
+    }
     if (!conversionExperienceEnabled || parsed.status !== "completed" ||
         parsed.decision?.route !== "standard_reply" || parsed.decision.confidence !== "high" ||
         !parsed.decision.automaticAllowed || parsed.decision.urgent) return parsed;

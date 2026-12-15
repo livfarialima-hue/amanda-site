@@ -652,3 +652,72 @@ test("latest inbound pause prevents even approved automated follow-up",async()=>
   }
   assert.equal(openingContext("Vou pensar. Quanto custa a consulta?").paused,false);
 });
+
+const directCase = (t, body, options={}) => exercise(t,{delivery:routed, alertTeam:true, confirmCandidate:true,
+  message:{type:"text",text:{body},errors:[]}, ...options});
+for (const [suffix, expected] of [
+  ["",/ouve.*examina.*limites/i],
+  ["Queria melhorar região dos olhos",/região dos olhos/],
+  ["A avaliação é através de uma consulta presencial?",/Sim,.*presencial/],
+  ["Gostaria de agendar",/dias.*período/],
+]) test("site reference keeps the patient's own request "+suffix, async t=>{
+  const r=await directCase(t,ad+"\nRef. SITE-lifting-facial-preco\n"+suffix);
+  assert.equal(r.patientMessages.length,1,JSON.stringify([r.result.aiActiveReason,r.previews[0]?.reason]));
+  assert.match(r.patientMessages[0],expected);
+  assert.ok(r.patientMessages[0].length<300);
+});
+for (const q of ["É endoscópico?","Que tipo de anestesia costuma ser utilizada?"])
+for (const failAlert of [false,true]) test("technique before price, receipt "+q+failAlert,async t=>{
+  const r=await directCase(t,priceAd+"\n"+q,{failAlert});
+  assert.equal(r.patientMessages.length,failAlert?0:1);
+  if(!failAlert){
+    assert.match(r.patientMessages[0],q.startsWith("É")?/endoscópica/:/anestesia/);
+    assert.doesNotMatch(r.patientMessages[0],amounts);
+  }
+});
+for(const veto of [false,true]) test("second reader respects veto "+veto,async t=>{
+  const r=await directCase(t,"Quanto custa a consulta com a Dra. Amanda?",{draft:(_,n)=>n>1?{}:
+    veto?{route:"human_review",automaticAllowed:false,suggestedReply:""}:{confidence:"medium"}});
+  assert.deepEqual(r.models.map(m=>m[0]),veto?["gpt-6.1-terra"]:["gpt-6.1-terra","gpt-6.2-sol"]);
+  assert.equal(r.patientMessages.length,veto?0:1);
+});
+test("agenda review has a trace and reaches the team",async t=>{
+  const r=await directCase(t,"Queria marcar",{draft:()=>({route:"appointment_review",automaticAllowed:false,replyCode:"",suggestedReply:""})});
+  assert.equal(r.result.aiActiveReason,"appointment_review");
+  assert.equal(r.alerts.length,1);
+  assert.equal(r.patientMessages.length,0);
+});
+
+test("price before booking never starts a preference interview",async t=>{
+  const r=await directCase(t,"Quero saber o valor do lifting facial antes de agendar a consulta.");
+  assert.ok(!r.previews.some(p=>p.deterministicReplyCode==="AMANDA-AGENDA-PREFERENCE-01"));
+  assert.doesNotMatch(r.patientMessages.join(" "),/quais dias|qual período/i);
+});
+test("a brief evaluation can be followed by a bare price question", async ()=>{
+  const {priceChoiceRequest,PRICE_SUBJECT_QUESTION}=await import("./patient-turn-context.mjs");
+  const last={role:"assistant",source:"bruna",text:"Na avaliação de otoplastia, a Dra. Amanda ouve o que você gostaria de melhorar, examina as orelhas e explica as opções e os limites. O que gostaria de esclarecer?"};
+  assert.equal(priceChoiceRequest("Valor",[last]),PRICE_SUBJECT_QUESTION);
+});
+
+for(const text of ["Somo é a avaliação?", "Sei que depende da avaliação presencial. Gostaria de saber o valor do lifting facial antes de agendar a consulta.",
+  "Obrigada! Assim que puder vou agendar a consulta (minha mãe é a interessada)",
+  "Gostaria de verificar os horários, mas também preciso falar com algum funcionário. Em que número posso ligar?"]) {
+  test("no premature scheduling for "+text, async t=>{
+    const r=await directCase(t,text);
+    assert.ok(!r.previews.some(p=>p.deterministicReplyCode==="AMANDA-AGENDA-PREFERENCE-01"));
+    if (text.includes("funcionário")) assert.equal(r.alerts.length,1);
+    if (text.includes("puder")) assert.equal(r.patientMessages.length,0);
+  });
+}
+test("fee and requested booking share a single answer",async t=>{
+  const r=await directCase(t,"Gostaria de saber o valor da consulta e marcar uma avaliação");
+  assert.match(r.patientMessages.join(" "),/500.*dias.*período/i,JSON.stringify([r.previews[0]?.reason,r.previews[0]?.deterministicReplyCode,r.result.aiActiveReason]));
+});
+
+test("a cervical mini request cannot inherit the facial mini price",async t=>{
+  const r=await directCase(t,"Tenho interesse apenas no minilifting cervical isolado. Quero uma faixa de valores antes de agendar a consulta.",{
+    draft:()=>({replyCode:"LIFTING-PRICE-RANGE-01",procedure:"lifting_facial",suggestedReply:"O minilifting custa R$ 18 mil."})});
+  assert.doesNotMatch(r.patientMessages.join(" "),amounts);
+  assert.equal(r.alerts.length,1);
+  assert.equal(r.result.automation.reason,"individual_assessment");
+});

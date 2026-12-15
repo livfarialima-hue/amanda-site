@@ -21,7 +21,7 @@ export function conversationModelFor({ contract, hints, complex }) {
       ["green", "yellow"].includes(contract.risk) && !contract.silenceReason &&
       !["pause","closed","active_care"].includes(contract.stage) &&
       routineCodes.has(hints?.deterministicReplyCode) && hints.deterministicReplyPreview?.trim() &&
-      !/com a equipe|confirmar|cirurgias combinadas|individualmente|foto|pós-operatório/i.test(hints.deterministicReplyPreview)) {
+      !/com a equipe|confirmar|cirurgias combinadas|individualmente|foto|pós-operatório/i.test(hints.deterministicReplyPreview.replace(/Se quiser, posso verificar opções de horário com a equipe\.$/u,""))) {
     return {...routineModel};
   }
   return {model:BRUNA_CONVERSATION_MODEL, effort:BRUNA_REASONING_EFFORT};

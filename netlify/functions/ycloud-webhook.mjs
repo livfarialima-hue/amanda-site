@@ -9,7 +9,7 @@ import { archiveEnabled, archiveRecordFromEnvelope, queueConversationArchive } f
 import { isReactionMessageType } from "./lib/inbound-message-kind.mjs";
 import { extractInboundText } from "./lib/extract-inbound-text.mjs";
 import { audioTranscriptionEnabled, transcribeYCloudAudio } from "./lib/audio-transcription.mjs";
-import { PENDING_AUDIO_TEXT, latestConsultationModality } from "./lib/patient-turn-context.mjs";
+import { PENDING_AUDIO_TEXT, priceSubjectQuestion, latestConsultationModality } from "./lib/patient-turn-context.mjs";
 export { extractInboundText } from "./lib/extract-inbound-text.mjs";
 import { refreshInboundReplyContext } from "./lib/inbound-reply-context.mjs";
 import { buildConsultationQuestionBundle } from './lib/consultation-question-bundle.mjs';
@@ -2489,8 +2489,13 @@ async function completeOpenAIActive({
     const siteTimesQuestion = canUseFaceOpening && isFaceTimesOpening(input.text);
     const siteTimesWithFee = canUseFaceOpening && consultationInformationRequest &&
       /^(?:quanto custa a consulta|qual (?:é )?o valor da consulta)[?.!]*$/i.test(faceTimesRequest(input.text)?.addition || "");
+    const feeAndBooking = consultationInformationRequest && isConsultationPriceRequest(input.text) &&
+      /valor da consulta e (?:marcar|agendar) (?:uma )?(?:avaliação|consulta)[.!? ]*$/iu.test(input.text) &&
+      !/\b(?:não|nao|sem|antes de|retorno|online|teleconsulta)\b/i.test(input.text) &&
+      latestConsultationModality(input.text,input.recentConversation) !== "remote";
     const appointmentPreferenceBody = (appointmentNeedsPreference || siteTimesQuestion || metaEntry?.times)
       ? buildAppointmentPreferenceCollectionReply({
+          feeReply: feeAndBooking ? AMANDA_CONSULTATION_PRICE_REPLY : "",
           confirmPriorPreference: siteTimesQuestion &&
             hasAppointmentPreferenceInConversation("", input.recentConversation),
           patientName: input.patientProfileName,
@@ -2539,7 +2544,14 @@ async function completeOpenAIActive({
     const personalOpening = !hasPendingHumanObligation && !humanContextContinuationCandidate &&
       input.professional === "amanda" && plan?.automaticAllowed && plan.professional === "amanda" &&
       personalOpeningCandidate(plan, input.text, introduceBruna, input.recentConversation);
-    const deterministicReplyResult = paymentAnswer || administrativeAnswer || personalOpening || consultationBundle?.candidate || acceptedProcedurePriceReply || (appointmentPreferenceBody
+    const clarifyPrice = !hasPendingHumanObligation && !humanContextContinuationCandidate &&
+      input.professional === "amanda" && plan?.automaticAllowed && plan.reason === "price_subject_clarification" &&
+      {status:"completed", model:"deterministic-price-subject", decision:{
+        route:"standard_reply", confidence:"high", automaticAllowed:true, urgent:false, professional:"amanda",
+        procedure:"", replyCode:CONTEXT_CLARIFICATION_CODE, replyWording:"approved_exact",
+        reviewReason:"context_clarification:price_subject", suggestedReply:priceSubjectQuestion(input.text),
+      }};
+    const deterministicReplyResult = clarifyPrice || paymentAnswer || administrativeAnswer || personalOpening || consultationBundle?.candidate || acceptedProcedurePriceReply || (appointmentPreferenceBody
       ? {
           status: "completed",
           model: "deterministic-appointment-preference",
@@ -2742,7 +2754,7 @@ async function completeOpenAIActive({
               input.procedure ||
               "",
             replyCode: "AMANDA-CONSULTA-INFO-01",
-            suggestedReply: siteTimesWithFee
+            suggestedReply: siteTimesWithFee || feeAndBooking
               ? buildAppointmentPreferenceCollectionReply({
                   patientName: input.patientProfileName,
                   introduceBruna,
@@ -2759,6 +2771,7 @@ async function completeOpenAIActive({
               availabilityRequested,
               consultationNextStep: conversationAction?.replyContract?.consultationNextStep,
               consultationContextPreviouslyShared,
+              briefOpening: introduceBruna,
               conciseFee: Boolean(openingContext(input.text).referrer || /\br\$\s*\d+\s+(?:a )?consulta\b/i.test(input.text)) &&
                 !/como funciona|pagamento|parcel|endere[çc]o|nota fiscal|pix|hor[áa]rio/i.test(input.text),
               consultationPriceRequested:
@@ -2877,7 +2890,7 @@ async function completeOpenAIActive({
     }
 
     if (activeResult.status !== "completed") {
-      await queueAiSafetyFallback(Boolean(pendingDetails.length || personalOpening));
+      await queueAiSafetyFallback(Boolean(pendingDetails.length || personalOpening || appointmentPreferenceBody || clarifyPrice));
       return {
         status: "failed",
         errorCode: activeResult.errorCode || "openai_failed",
@@ -2914,7 +2927,7 @@ async function completeOpenAIActive({
     });
     if (existingPriceTask) {
       return { status: "completed_no_reply", replySent: false,
-        commitmentSyncStatus: "reused_pending", priceHoldingStatus: "existing_commitment_scope_clarification" };
+        errorCode:"existing_price_task", commitmentSyncStatus: "reused_pending", priceHoldingStatus: "existing_commitment_scope_clarification" };
     }
 
     if (deterministicReplyContextMismatch) {
@@ -3008,8 +3021,10 @@ async function completeOpenAIActive({
             activeResult.decision.procedure || plan?.procedure,
           preferenceText: input.text,
         });
+      } else if (appointmentPreferenceBody) {
+        await queueAiSafetyFallback(true);
       }
-      return { status: "reviewed", replySent: false };
+      return { status: "reviewed", replySent: false, errorCode:"appointment_review" };
     }
 
     const unknownClarification =
@@ -3186,8 +3201,8 @@ async function completeOpenAIActive({
           decision: activeResult.decision,
           plan,
           relationship: patientRelationship,
-          gateResult: "passed",
-          gateReason: holdingResult.status,
+          gateResult: holdingResult.status === "blocked" ? "blocked" : "passed",
+          gateReason: holdingResult.errorCode || holdingResult.status,
           model: activeResult.model,
           receivedAt: input.receivedAt,
         }),
@@ -3271,9 +3286,13 @@ async function completeOpenAIActive({
 
     if (!openAIReplyApproved) {
       if (activeResult.decision.route === "standard_reply") {
-        await queueAiSafetyFallback();
+        await queueAiSafetyFallback(Boolean(deterministicReplyResult));
       }
-      return { status: "completed_no_reply", replySent: false };
+      const d = activeResult.decision;
+      const errorCode = d.urgent ? "urgent" : d.route !== "standard_reply" ? "route_review" :
+        !d.automaticAllowed ? "automatic_veto" : d.confidence !== "high" ? "confidence_insufficient" :
+        !d.suggestedReply ? "empty_draft" : schedulingRequest ? "scheduling_guard" : "approval_guard";
+      return { status: "completed_no_reply", replySent: false, errorCode };
     }
 
     const contactPreferenceGuard =
@@ -3290,7 +3309,7 @@ async function completeOpenAIActive({
 
     if (pendingDetails.length && !selectedDeterministicReply) {
       await queueAiSafetyFallback(true);
-      return {status:"completed_no_reply",replySent:false};
+      return {status:"completed_no_reply",replySent:false,errorCode:"pending_details"};
     }
     if (pendingDetails.length && selectedDeterministicReply) {
       const pendingAlert = await completeReviewAlert(prepareReviewAlertInput(alertInput, {
@@ -3364,8 +3383,8 @@ async function completeOpenAIActive({
         decision: activeResult.decision,
         plan,
         relationship: patientRelationship,
-        gateResult: "passed",
-        gateReason: replyResult.status,
+        gateResult: replyResult.status === "blocked" ? "blocked" : "passed",
+        gateReason: replyResult.errorCode || replyResult.status,
         model: activeResult.model,
         receivedAt: input.receivedAt,
       }),
@@ -5001,7 +5020,7 @@ export async function handleYCloudWebhook(
   // Evaluate these requests before reading a prior offer or attempting an
   // attendance update. A time in the message need not refer to that offer.
   const reviewBeforeBooking = preliminaryAutomationPlan.route === "human_review" &&
-    ["pediatric_review", "existing_patient_administrative_followup", "liv_professional_correction", "other_professional_fee", "human_requested", "contact_refused", "individual_assessment"]
+    ["pediatric_review", "existing_patient_administrative_followup", "liv_professional_correction", "other_professional_fee", "human_requested", "contact_refused", "individual_assessment", "technique_question"]
       .includes(preliminaryAutomationPlan.reason);
   if (preliminaryAutomationPlan.route === "ignore") {
     let appointmentReplySyncStatus = "not_detected";
@@ -5411,7 +5430,7 @@ export async function handleYCloudWebhook(
   );
   const semanticRouteAssessmentEligible =
     pendingSemanticRoute &&
-    !["other_professional_fee","human_requested","contact_refused","individual_assessment"].includes(preliminaryAutomationPlan.reason) &&
+    !["other_professional_fee","human_requested","contact_refused","individual_assessment","technique_question"].includes(preliminaryAutomationPlan.reason) &&
     !pendingHumanCommitmentAcknowledgement &&
     isSemanticTextAssessmentEligible({
       delivery,
@@ -6071,6 +6090,7 @@ export async function handleYCloudWebhook(
   let patientReplyStatus = "not_queued";
   let aiActiveQueued = false;
   let aiActiveStatus = "not_queued";
+  let aiActiveReason = "";
   let aiReviewTopic;
   let aiActiveReplySent = false;
   let humanResumeScheduleStatus = "skipped";
@@ -6233,7 +6253,7 @@ export async function handleYCloudWebhook(
   }
 
   // Keep the financial review pending until the team receives an alert.
-  const receiptRequired = ["contact_refused","human_requested"].includes(automationPlan.reason) ||
+  const receiptRequired = ["contact_refused","human_requested","technique_question"].includes(automationPlan.reason) ||
     /j[áa] (?:deixei|informei|passei) (?:o )?(?:meu )?hor[áa]rio/i.test(text);
   const paymentAlert = automationPlan.paymentReview === true && automationMode === "active" &&
     !humanTakeoverActive && !extremeNightDeferral && !suppressExactDuplicate &&
@@ -6688,12 +6708,14 @@ export async function handleYCloudWebhook(
       ? buildFacePreferenceReceipt({ patientName: patientDisplayName, ...facePreference,
           feeReply: includeConsultationFee ? AMANDA_CONSULTATION_PRICE_REPLY : "" })
       : "";
-  const providerReceipt = ["other_professional_fee","human_requested"].includes(automationPlan.reason) &&
+  const providerReceipt = ["other_professional_fee","human_requested","technique_question"].includes(automationPlan.reason) &&
     reviewAlertDelivered && automationMode === "active" && !extremeNightDeferral &&
     !humanTakeoverActive && !suppressExactDuplicate && !alertInput.urgent &&
     !blocksAutomatedPatientMessages(patientRelationship) && !patientRelationship?.hasPendingHumanTask &&
     !priorInteractionKnown && !delivery.pendingCommitments?.length && !semanticReviewAssessment?.decision?.urgent
-      ? automationPlan.reason === "human_requested" ? "Olá! Sou a Bruna, assistente da Clínica LIV. Encaminhei seu pedido de atendimento à equipe."
+      ? automationPlan.reason === "technique_question" ? "Olá! Sou a Bruna, assistente virtual da Clínica LIV. Encaminhei sua dúvida sobre " +
+        (/endosc[oó]pic/i.test(ownText) ? "a técnica endoscópica" : /seda[çc][ãa]o/i.test(ownText) ? "a sedação" : "a anestesia") + " à equipe da Dra. Amanda para confirmar com ela."
+      : automationPlan.reason === "human_requested" ? "Olá! Sou a Bruna, assistente da Clínica LIV. Encaminhei seu pedido de atendimento à equipe."
       : "Olá! Eu sou a Bruna, assistente da Clínica LIV Faria Lima. Encaminhei sua pergunta à equipe para confirmar se o profissional indicado atende aqui e qual é o valor da consulta."
       : "";
   const patientReplyBody = providerReceipt || faceReceipt || examReturn?.patientReply || buildPatientReply({
@@ -7029,6 +7051,10 @@ export async function handleYCloudWebhook(
       });
     const registerActiveOutcome = (outcome) => {
       aiActiveStatus = outcome?.status || "failed";
+      aiActiveReason = /^[a-z][a-z0-9_]{0,63}$/.test(outcome?.errorCode || "") ? outcome.errorCode : "";
+      if (aiActiveReason && !outcome.replySent) writeOperationalLog({
+        source:"openai_active_no_reply", category:"reply_control", reason:aiActiveReason, sourceId:String(eventId),
+      });
       aiReviewTopic = outcome?.reviewTopic;
       aiActiveReplySent = outcome?.replySent === true;
       if (outcome?.commitmentSyncStatus === "reused_pending") {
@@ -7220,7 +7246,7 @@ export async function handleYCloudWebhook(
       delivery.routed !== false ||
       delivery.routeStatus === "nonlead" ||
       semanticRouteClarificationSent ||
-      (["other_professional_fee","human_requested"].includes(automationPlan.reason) && reviewAlertDelivered)
+      (["other_professional_fee","human_requested","technique_question"].includes(automationPlan.reason) && reviewAlertDelivered)
     );
   const automaticWorkFinished =
     leadRoutingFinished &&
@@ -7473,6 +7499,7 @@ export async function handleYCloudWebhook(
     aiAssessmentOnlyQueued,
     aiActiveQueued,
     aiActiveStatus,
+    aiActiveReason,
     aiReviewTopic,
     aiActiveReplySent,
     professionalFactReplySent,

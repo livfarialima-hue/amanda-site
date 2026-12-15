@@ -175,16 +175,17 @@ export function faceTimesRequest(text) {
 // Keep attribution and verbatim text separate from the patient's own addition.
 export function openingContext(text) {
   const original = String(text || "").trim();
-  const prefix = original.match(/^ol[áa][!. ]+[\s]*(?:tenho interesse em [^.!?]{1,90} com a dra\.? amanda e gostaria de entender melhor como funciona a avalia[çc][ãa]o|gostaria de uma faixa geral de valores para [^.!?]{1,90} como ponto de partida)[.!]\s*(?:ref\.\s*(?:g26|m26)[\w-]+\s*)?/iu);
+  const prefix = original.match(/^ol[áa][!. ]+[\s]*(?:tenho interesse em [^.!?]{1,90} com a dra\.? amanda e gostaria de entender melhor como funciona a avalia[çc][ãa]o|gostaria de uma faixa geral de valores para [^.!?]{1,90} como ponto de partida)[.!]\s*(?:ref\.\s*(?:g26|m26|site-)[\w-]+\s*)?/iu);
   const addition = prefix ? original.slice(prefix[0].length).replace(/^JID:\s*J1_[A-Za-z0-9_-]{22}\.?($|(?=\s))/,"").trim() : original;
   const folded = foldMarketingText(addition);
   const correction = /\b(?:na verdade|corrigindo|mudei de ideia|nao e lifting)\b/.test(folded);
   return { original, origin:prefix?.[0].trim() || "", addition, correction,
     beneficiary:/\b(?:pra|para) (?:a )?minha mae\b/.test(folded) ? "mother" : "",
     referrer:/\bdra?\.? [a-z]+ me indicou a dra\.? amanda\b/.test(folded) ? "other" : "",
-    human:/\b(?:quero|gostaria de|preciso|posso) falar com (?:uma pessoa|um humano|alguem da equipe|um atendente)\b/.test(folded) && !/\bnao (?:quero|preciso|posso)\b/.test(folded),
+    human:/\b(?:quero|gostaria de|preciso|posso) falar com (?:uma pessoa|um humano|alguem da equipe|(?:algum|um) funcionario|(?:alguma|uma) funcionaria|um atendente)\b/.test(folded) && !/\bnao (?:quero|preciso|posso)\b/.test(folded),
     stop:/\b(?:nao me (?:chamem|chame|contatem|mandem mensagens) mais|parem de me mandar mensagens)\b/.test(folded),
-    paused:!folded.includes("?") && (/\b(?:vou pensar|era so isso mesmo)\b/.test(folded) ||
+    paused:!folded.includes("?") && (/^(?:entendi[.!, ]+)?(?:(?:muito )?obrigad[ao][.!, ]+)?(?:assim que|quando) (?:eu )?puder (?:eu )?vou (?:marcar|agendar)(?: (?:a |uma )?consulta)?(?:\s*\([^?()]*\))?[!. ]*$/.test(folded) ||
+      /\b(?:vou pensar|era so isso mesmo)\b/.test(folded) ||
       /\b(?:preciso pensar|vou avaliar com calma|vou deixar (?:pra|para) depois|ficou (?:acima|fora) do (?:meu )?orcamento)(?: melhor| com calma)?[.! ,]*(?:obrigad[ao][.!]*)?$/.test(folded)),
     declined:/\bnao (?:quero|preciso|vou) (?:marcar|agendar)\b/.test(folded),
   };

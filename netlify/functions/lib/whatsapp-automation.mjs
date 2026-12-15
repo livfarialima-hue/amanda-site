@@ -156,7 +156,7 @@ const SCHEDULING_PATTERN =
   /\b(?:agend(?:a|ar|amento)|marcar\s+(?:uma\s+)?consulta|hor[aá]rios?|disponibilidade|avalia[cç][aã]o|datas?)\b/i;
 
 const CONSULTATION_INFORMATION_PATTERN =
-  /\b(?:(?:como|de\s+que\s+forma)\s+(?:funciona|[eé])|o\s+que\s+(?:acontece|[eé]\s+feito)|quer(?:o|ia)\s+entender\s+como\s+funciona).{0,50}\b(?:consulta|avalia[cç][aã]o)\b|\b(?:consulta|avalia[cç][aã]o)\b.{0,50}\b(?:como\s+funciona|passo\s+a\s+passo)\b/i;
+  /\b(?:(?:[cs]omo|de\s+que\s+forma)\s+(?:funciona|[eé])|o\s+que\s+(?:acontece|[eé]\s+feito)|quer(?:o|ia)\s+entender\s+como\s+funciona).{0,50}\b(?:consulta|avalia[cç][aã]o)\b|\b(?:consulta|avalia[cç][aã]o)\b.{0,50}\b(?:como\s+funciona|passo\s+a\s+passo)\b/i;
 
 const CONSULTATION_EXPLANATION_REQUEST_PATTERN =
   /\b(?:(?:me\s+)?(?:explica|explique|explicar|explicasse)|explique-me)\s+(?:como\s+(?:funciona|[eé])\s+)?(?:a\s+)?(?:consulta|avalia[cç][aã]o)\b/i;
@@ -253,7 +253,10 @@ export function explicitBookingAddition(text) {
 export function isSchedulingRequest(text) {
   if (asksCostToBook(text) || isEvaluationSelection(text) || needsBookingPaymentReview(text) ||
       reportsPersonalPayment(text) || declinesPriceWithoutNewRequest(text)) return false;
-  const normalizedText = withoutNegatedSchedulingMentions(text);
+  // A price requested before booking is not consent to start scheduling.
+  const normalizedText = withoutNegatedSchedulingMentions(text)
+    .replace(/\bdepende (?:da|de uma) avalia[çc][aã]o(?: presencial)?\b/gi, "")
+    .replace(/\bantes de (?:eu )?(?:agendar|marcar)(?: (?:a |uma )?(?:consulta|avalia[çc][ãa]o))?\b/gi, "");
   if (explicitBookingAddition(normalizedText) || /^(?:queria marcar|quais os horarios da consulta com a amanda)[?.! ]*$/i.test(foldMarketingText(normalizedText))) return true;
   return (
     !isConsultationInformationRequest(normalizedText) &&
@@ -917,6 +920,17 @@ function buildAutomationPlan({
     };
   }
 
+  // The approved facial mini range cannot be extrapolated to a neck-only request.
+  if (/\bmini[ -]?lifting (?:cervical|(?:do |de )?pescoco)\b/.test(own) &&
+      /\b(?:valor(?:es)?|precos?|faixa|custa|custo|orcamento|quanto)\b/.test(foldMarketingText(normalizedText))) {
+    return {route:"human_review",reason:"individual_assessment",professional:"amanda",
+      procedure:null,replyCode:null,automaticAllowed:false};
+  }
+  // A personal question about technique requires a clinician's input even on a price page.
+  if (opening.origin && /\b(?:endoscopic[oa]|anestesia|anestesista|sedacao)\b/.test(own)) {
+    return {route:"human_review",reason:"technique_question",professional:"amanda",
+      procedure:procedure?.key || null,replyCode:null,automaticAllowed:false};
+  }
   if (asksCostToBook(normalizedText)) {
     return {route:"standard_reply", reason:"price_subject_clarification", replyCode:"CONTEXT-CLARIFY-01",
       professional:null, procedure:null, automaticAllowed:true, priceClarification:"ambiguous"};
@@ -956,7 +970,9 @@ function buildAutomationPlan({
     );
   const questionTopics = consultationQuestionTopics(normalizedText);
   if (opening.origin && opening.addition && !asksPrice && !opening.declined &&
-      (opening.beneficiary || /\bquero online\b/.test(own))) {
+      (opening.beneficiary || /^(?:nao moro em (?:sp|sao paulo)[.! ]+)?quero online[!. ]*$/.test(own) ||
+       /^a avaliacao e (?:atraves de uma consulta )?presencial[?.! ]*$/.test(own) ||
+       /^(?:queria|quero|gostaria de) melhorar (?:a )?regiao dos olhos[!. ]*$/.test(own))) {
     return {route:"standard_reply",reason:"personal_addition",professional:"amanda",procedure:procedure?.key || null,
       replyCode:null,automaticAllowed:true};
   }

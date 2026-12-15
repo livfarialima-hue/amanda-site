@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Bruna · ajustes após simulação integrada · 15/12/2026
+
+Incremento sobre 3455945b. No ensaio anterior com modelos reais, 32 de 48 cenários atenderam aos critérios e quatro das sete aberturas tiveram resposta automática. Rever as 16 divergências com registro do motivo do bloqueio, especialmente as duas de agenda sem alerta. O ensaio local deste incremento usa aprovação simulada e serviços isolados. Não atribuir conversão a esse resultado.
+
+Antes de publicar, repetir o comparativo com a chave exclusiva de testes, verificar a chegada à equipe nos casos sem resposta e medir custo e latência da segunda leitura. Manter a revisão de janeiro, a conciliação com a Central e a autorização de publicação separadas.
+
 ## Bruna · conversão e continuidade · 15/12/2026
 
 Teste híbrido local sobre f0b0d2c1. Terra baixo para aberturas com resposta aprovada e Sol médio nos casos de maior incerteza. Validar o fluxo com inferência real antes de publicar. O teste isolado do Playground não mede a conversão.

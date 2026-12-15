@@ -178,7 +178,7 @@ export function buildFacePreferenceReceipt({ patientName, preference, feeQuestio
     return intro + feeReply + " " + handoff;
   }
   if (detail?.startsWith("a disponibilidade para ") && !feeQuestion) {
-    return intro + "Pedi à equipe da Dra. Amanda que confira " + detail + "." + (needsPeriod ? " Você prefere de manhã ou à tarde?" : "");
+    return intro + "Pedi à equipe da Dra. Amanda que confira a agenda para " + detail.slice("a disponibilidade para ".length) + "." + (needsPeriod ? " Você prefere de manhã ou à tarde?" : "");
   }
   if (detail) return intro + "Pedi à equipe que confira " + detail +
     " para a consulta com a Dra. Amanda." +
@@ -220,7 +220,7 @@ export function buildAppointmentPreferenceCollectionReply({
   if (confirmPriorPreference) {
     return greeting + introduction + " Para a consulta com a Dra. Amanda, a preferência de horário que você indicou continua valendo?";
   }
-  return `${greeting}${introduction} Claro, posso te ajudar com o agendamento. Quais dias da semana e qual período — manhã ou tarde — costumam funcionar melhor para você?`;
+  return `${greeting}${introduction} Quais dias da semana e qual período funcionam melhor para você?`;
 }
 
 export function isAppointmentPreferenceReply(

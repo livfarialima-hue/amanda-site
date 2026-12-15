@@ -549,6 +549,7 @@ export function buildConsultationInformationReply({
   availabilityRequested = false,
   consultationNextStep = "",
   conciseFee = false,
+  briefOpening = false,
   consultationContextPreviouslyShared = false,
   consultationPriceRequested = false,
   conversionExperienceEnabled = false,
@@ -567,6 +568,16 @@ export function buildConsultationInformationReply({
   if (conciseFee && consultationPriceRequested && !procedure && !locationRequested && !availabilityRequested && !siteRequested) {
     return [introduction, AMANDA_CONSULTATION_PRICE_REPLY,
       consultationNextStep === "offer_availability" && "Se quiser, posso verificar opções de horário com a equipe."].filter(Boolean).join(" ");
+  }
+  if (briefOpening && !consultationPriceRequested && !locationRequested && !siteRequested &&
+      !availabilityRequested && !consultationNextStep && !consultationContextPreviouslyShared) {
+    const label = procedureLabel && !/^avaliação/i.test(procedureLabel) ? " de " + procedureLabel : "";
+    const privacy = SENSITIVE_PROCEDURES.has(procedure) ? " reservada" : "";
+    const region = procedure === "lifting_facial" ? "o rosto e o pescoço" :
+      procedure === "otoplastia" ? "as orelhas" : "a região";
+    return introduction + " Na avaliação" + privacy + label +
+      ", a Dra. Amanda ouve o que você gostaria de melhorar, examina " + region +
+      " e explica as opções e os limites. O que gostaria de esclarecer?";
   }
   const consultationContext = consultationPriceRequested
     ? consultationContextPreviouslyShared
@@ -973,7 +984,11 @@ export function personalOpeningCandidate(plan, text, introduce, history) {
     else if (/faixa geral de valores/i.test(opening.origin)) answer = "Entendi, é só sobre a consulta. " + AMANDA_CONSULTATION_PRICE_REPLY;
     else answer = "Entendi, é só sobre a consulta. Qual é a sua dúvida sobre ela?";
   } else if (plan.reason === "personal_addition") {
-    if (opening.beneficiary) answer = "Na avaliação da sua mãe, a Dra. Amanda conversa com ela sobre o que deseja melhorar, examina a região e explica as opções e os limites para o caso dela.";
+    if (/^a avaliacao e (?:atraves de uma consulta )?presencial[?.! ]*$/.test(own))
+      answer = "Sim, a Dra. Amanda faz a avaliação presencial na Clínica LIV, em Pinheiros. Também há consulta online.";
+    else if (/^(?:queria|quero|gostaria de) melhorar (?:a )?regiao dos olhos[!. ]*$/.test(own))
+      answer = "Entendi que seu foco é a região dos olhos. Na avaliação, a Dra. Amanda examina a região e explica as possibilidades e os limites para o seu caso.";
+    else if (opening.beneficiary) answer = "Na avaliação da sua mãe, a Dra. Amanda conversa com ela sobre o que deseja melhorar, examina a região e explica as opções e os limites para o caso dela.";
     else if (/\bquero online\b/.test(own)) answer = AMANDA_REMOTE_CONSULTATION_REPLY;
   } else if (plan.reason === "known_procedure" && plan.procedure === "lifting_cervical" && /^ola[!. ]+quero saber sobre lifting cervical com a dra\.? amanda[.! ]*$/.test(own)) {
     answer = "O lifting cervical é uma cirurgia voltada ao contorno do pescoço. Você quer saber como funciona a avaliação ou tem uma dúvida específica?";
