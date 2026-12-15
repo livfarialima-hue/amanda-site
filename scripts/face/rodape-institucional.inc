@@ -18,7 +18,7 @@
       <div>
         <b>Face e pescoço</b><a href="/avaliacao-facial/">Avaliação facial</a
         ><a href="/blefaroplastia/">Blefaroplastia</a><a href="/lifting-facial/">Lifting facial</a
-        ><a href="/otoplastia/">Otoplastia</a>
+        ><a href="/lifting-cervical/">Lifting cervical</a><a href="/otoplastia/">Otoplastia</a>
       </div>
       <div>
         <b>Mamas</b><a href="/mama/">Cirurgias de mama</a><a href="/mastopexia/">Mastopexia</a

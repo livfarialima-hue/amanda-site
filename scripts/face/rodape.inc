@@ -14,6 +14,7 @@
         ><a href="/avaliacao-facial/">Avaliação facial</a><a href="/blefaroplastia/">Blefaroplastia</a
         ><a href="/conteudos/quanto-custa-blefaroplastia-sao-paulo/">Valores da blefaroplastia</a
         ><a href="/lifting-facial/">Lifting facial</a
+        ><a href="/lifting-cervical/">Lifting cervical</a>
         ><a href="/conteudos/quanto-custa-lifting-facial-sao-paulo/">Valores do lifting</a>
       </div>
     </div>

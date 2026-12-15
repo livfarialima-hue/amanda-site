@@ -67,7 +67,9 @@ for (const [route, html] of Object.entries(pages))
     );
     assert.equal(html.match(/<h1\b/g)?.length, 1);
     assert.equal(html.match(/<main\b/g)?.length, 1);
-    assert.equal(html.match(/<footer\b/g)?.length, 1);
+    const footers = html.match(/<footer\b[\s\S]*?<\/footer>/g) || [];
+    assert.equal(footers.length, 1);
+    assert.equal(footers[0].match(/<a href="\/lifting-cervical\/">Lifting cervical<\/a>/g)?.length, 1);
     assert.equal(ids(html).length, new Set(ids(html)).size);
     for (const id of ids(baseline))
       assert.ok(ids(html).includes(id), route + "#" + id);

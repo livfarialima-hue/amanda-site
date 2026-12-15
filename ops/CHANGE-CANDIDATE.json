@@ -107,6 +107,8 @@
       "scripts/face/inicio.inc",
       "scripts/face/preco-blefaroplastia.inc",
       "scripts/face/preco-lifting.inc",
+      "scripts/face/rodape-institucional.inc",
+      "scripts/face/rodape.inc",
       "scripts/jornada-amanda.mjs",
       "scripts/jornada-amanda.test.mjs",
       "scripts/run-tests.mjs"
@@ -319,7 +321,8 @@
       "Alterações de cadastro e escolha exigem confirmação humana e Central compatível. Não reservar nem afirmar pagamento com base em relato ou escolha de horário.",
       "Manter preços, autorizações por procedimento e critério de revisão. Um pedido misto não pode virar resposta parcial por troca automática de texto.",
       "Sem ampliar campanhas, duplicar respostas, disparar retomadas ou atribuir consultas a simples cliques.",
-      "Preservar o tempo máximo da validação externa e exigir a bateria completa para mudanças funcionais."
+      "Preservar o tempo máximo da validação externa e exigir a bateria completa para mudanças funcionais.",
+      "Cada rodapé gerado oferece um único link Lifting cervical para /lifting-cervical/, junto ao lifting facial."
     ],
     "liveReadOnlyPreflight": [
       {
@@ -409,8 +412,8 @@
       },
       {
         "contract": "face-local",
-        "system": "Bruna, Central",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "system": "Bruna, Central, site público da Dra. Amanda",
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. Em 15/12/2026, a página inicial pública tinha Lifting facial e Otoplastia no rodapé, sem Lifting cervical. A página pública /lifting-cervical/ abriu normalmente."
       },
       {
         "contract": "propostas-cirurgicas-liv",
@@ -524,7 +527,9 @@
       "npm test — 3362 testes locais passaram, sem falhas nem exclusões. Inclui respostas parciais, mensagens sucessivas, atraso, intervenção humana e prevenção de duplicidade.",
       "Site — construção e conferência locais de 54 páginas e 57 redirecionamentos. Vídeo completo na página de consulta.",
       "Fornecedores, eventos de orçamento e remarcação conferidos com dados simulados. Nenhuma criação ou alteração real na Central ou na agenda.",
-      "Validação restrita ao ambiente local. Antes de uma publicação, revalidar a versão ativa, a aprovação dos textos, o modelo, o histórico, o áudio e as dependências com a Central. Cadastro automático permanece desligado por padrão."
+      "Validação restrita ao ambiente local. Antes de uma publicação, revalidar a versão ativa, a aprovação dos textos, o modelo, o histórico, o áudio e as dependências com a Central. Cadastro automático permanece desligado por padrão.",
+      "Rodapé de 15/12. Os 27 testes focados passaram e o build local confirmou o link nas 12 páginas geradas com destino presente. A validação do artefato encontrou 54 rotas válidas e zero erros.",
+      "Suíte integral repetida após o ajuste do rodapé. 3362 testes passaram, sem falhas ou exclusões."
     ]
   },
   "rollback": {
@@ -536,7 +541,8 @@
     "window": "Primeiro caso, 24 e 48 horas, sete dias e 30 dias após eventual publicação.",
     "checks": [
       "Verificar cobertura de cada pergunta e demora sem duplicidade. Conferir manualmente pedidos de revisão, agendamento, recusas e pagamentos.",
-      "Separar conversas, consultas marcadas e realizadas por guia sem misturar atribuição de mídia."
+      "Separar conversas, consultas marcadas e realizadas por guia sem misturar atribuição de mídia.",
+      "Após publicação autorizada, conferir o link Lifting cervical nos dois modelos de rodapé e abrir a página de destino."
     ]
   },
   "externalChecksPending": [
