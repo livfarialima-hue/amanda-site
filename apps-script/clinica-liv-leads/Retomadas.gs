@@ -4491,6 +4491,18 @@ function conferirFontesRetomada_(pedido, preparar) {
     const mesmo = v => normalizarTelefonePreferenciaContato_(v) === telefone;
     const agora = new Date();
     const bloqueio = motivo => ({ok:false, error:motivo});
+    const preference = obterPreferenciasContatoLeads_(arquivo,telefone);
+    if (preference.neverBotReply || preference.neverFollowUp || preference.suspendAutomaticFollowUp)
+      return bloqueio("contact_preference");
+    if (pedido.humanApproved === true && !preparar) {
+      if (!telefone || p[9] !== "Automático aprovado" || p[10] !== "Enviando" || !p[3] || !p[8] ||
+          !(p[12] instanceof Date) || !(agora >= p[12] && agora-p[12]<=90000) || p[13] || p[14] ||
+          propriedades.getProperty("LIV_PAUSE_CONTACT")==="true") return bloqueio("plan_changed");
+      const signature = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+        JSON.stringify([pedido.planId,telefone,p[3],String(p[8]).trim()]),Utilities.Charset.UTF_8)).replace(/=+$/,"");
+      if (signature !== pedido.signature) return bloqueio("plan_changed");
+      return {ok:true,allowed:true,checkedAt:agora.toISOString(),signature};
+    }
     if (!telefone || p[9] !== "Automático" || p[10] !== (preparar ? "Programada" : "Enviando") || p[4] !== 1 ||
         !p[3] || !p[8] || !(p[11] instanceof Date) || !Number.isFinite(+p[11]) ||
         (preparar ? (p[12] || planos.indexOf(p)!==preparar.indice || p[3]!==preparar.ancora ||
@@ -4840,7 +4852,7 @@ function processarRetomadasAutomaticasInterno_(
         },
       };
     let resultado;
-    if (trava && !aprovadoPelaEquipe) {
+    if (trava) {
       reler = true;
       trava.releaseLock();
       try {
@@ -5164,6 +5176,15 @@ function validarRetomadaAutomatica_(plano, lead, conversa, agora) {
 }
 
 function enviarRetomadaAutomatica_(payload, segredo, propriedades) {
+  if (!payload.statusOnly) {
+    if (propriedades.getProperty("LIV_PAUSE_CONTACT")==="true")
+      return {ok:false,sent:false,error:"contact_paused"};
+    if (payload.patientPhone) {
+      const preference = obterPreferenciasContatoLeads_(SpreadsheetApp.openById(CONFIG.spreadsheetId),payload.patientPhone);
+      if (preference.neverBotReply || preference.neverFollowUp || preference.suspendAutomaticFollowUp)
+        return {ok:false,sent:false,error:"contact_preference"};
+    }
+  }
   const endpoint =
     propriedades.getProperty(
       RETOMADAS_CONFIG.propriedadeEndpointRetomadaAutomatica,

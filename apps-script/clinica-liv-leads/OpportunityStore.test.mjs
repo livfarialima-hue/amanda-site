@@ -1077,3 +1077,35 @@ test("shared service opening with acquisition hints waits for the patient choice
   const next = resolverRotaLead_({ professional: "daniel", text: "Preciso de avaliação cardiológica." });
   assert.equal(next.professional, "daniel");
 });
+
+test("uma resposta não cria colunas nem grava em CRM com destinos divergentes", () => {
+  const context = vm.createContext({});
+  vm.runInContext(source, context);
+  const headers = vm.runInContext("cabecalhosOportunidadeAtivos_().slice()", context);
+  let row = headers;
+  const sheet = {getLastColumn: () => row.length, getRange: () => ({getDisplayValues: () => [row]})};
+  const book = {getSheetByName: () => sheet};
+  assert.equal(context.planilhaValidaParaResposta_(book), sheet);
+  for (const index of [0, 4, 7, 12, 22, 24]) {
+    row = headers.slice();
+    [row[index], row[index + 1]] = [row[index + 1], row[index]];
+    assert.equal(context.planilhaValidaParaResposta_(book), null);
+  }
+  for (row of [headers.slice(1), headers.concat("  FASE "), headers.filter(h => h !== "Fase")]) {
+    assert.equal(context.resolverOportunidadeCanonica_(book, {verifyResponseHeaders:true}).reason, "opportunity_headers_mismatch");
+  }
+});
+
+test("o CRM real admite somente a coluna histórica conhecida depois do núcleo", () => {
+  const ctx=vm.createContext({attributionSchemaEnabled_:()=>true});
+  vm.runInContext(source,ctx);
+  const headers=vm.runInContext("OPPORTUNITY_ALL_HEADERS.slice()",ctx);
+  const n=vm.runInContext("OPPORTUNITY_HEADERS.length",ctx);
+  const sheet={getLastColumn:()=>headers.length,getRange:()=>({getDisplayValues:()=>[headers]})};
+  const book={getSheetByName:()=>sheet};
+  headers.splice(n,0,"Encerrado em (legado duplicado)");
+  assert.equal(ctx.planilhaValidaParaResposta_(book),sheet);
+  headers[n]="Outra coluna"; assert.equal(ctx.planilhaValidaParaResposta_(book),null);
+  headers[n]="Encerrado em (legado duplicado)";
+  headers.splice(5,0,headers[n]); assert.equal(ctx.planilhaValidaParaResposta_(book),null);
+});

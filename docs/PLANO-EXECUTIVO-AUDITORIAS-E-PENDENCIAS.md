@@ -1,5 +1,14 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Central LIV · agenda, filas e confirmação de contato · 14/12/2026
+
+Candidato local sobre o Google v192, sem implantação. A Bruna em 8c302dac usa as operações atuais. Com LIV_AGENDA_V2 ausente, a Central mantém essas operações e recusa gravações v2. O novo protocolo depende de troca coordenada com a Bruna e de controle de escrita exclusiva. Manter desativados os recursos opcionais de conciliação de recibos. Os orçamentos da Amanda permanecem na versão 192.
+
+Antes de publicar, conferir o projeto vinculado à LEADS, a versão implantada, os 34 arquivos locais e os dois arquivos exclusivos do Google. Preservar appsscript e TransferenciaAuditada e usar o nome Código para Code.gs. Não enviar o histórico privado ao GitHub. Não há mudança de Netlify neste pacote. A verificação adicional pelo provedor depende de atualização futura da Bruna.
+
+O agendamento por si só não comprova autorização para contato. A equipe deve conferir a autorização e o canal na ficha antes de contar com os lembretes. Manter a cadência de um lembrete 24 horas antes. Conferir manualmente reservas incertas, recusas, conflitos e mudanças de horário. Nunca repetir a tentativa nem liberar uma vaga sem consultar a grade, Consultas e o evento do Calendar. Acompanhar o primeiro caso elegível e revisar novamente em 24 e 48 horas.
+
+
 ## Publicação da Amanda e da Bruna · 14/12/2026
 
 O Netlify publicou 8c302dac em 6b2071b1fbc43249d57da8af no projeto da Amanda. Foram 5min05s de produção. A equipe tinha 14 minutos livres e a reserva mínima pedida para esta publicação foi de 5 minutos. Consultar o contador atualizado antes de iniciar outro build. O site passou em 54 páginas e 57 regras de redirecionamento locais. As 54 páginas e 41 recursos consultados responderam com sucesso após a publicação. Em seis páginas, o Netlify normalizou o link da marca para a raiz. A Bruna permaneceu ativa. Passaram 32 cenários sintéticos e três áudios no Netlify, sem contato com pacientes.

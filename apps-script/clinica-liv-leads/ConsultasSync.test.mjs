@@ -529,7 +529,7 @@ test("historical Drive imports require explicit contact permission", () => {
       "",
       "WhatsApp / atendimento atual",
     ),
-    true,
+    false,
   );
 });
 
@@ -568,17 +568,19 @@ test("eligibility accepts only recent due operational records", () => {
     "Pós-consulta elegível em",
     "Pós-consulta enviado",
     "Pós-consulta suprimido em",
+    "Canal preferido",
   ];
   const columns = context.mapearCabecalhosConsultas_(headers);
   const now = new Date("2026-07-30T15:00:00Z");
   const recentRow = [
     "Consulta realizada",
     new Date("2026-07-30T11:00:00Z"),
-    "",
+    "Sim",
     "WhatsApp / atendimento atual",
     new Date("2026-07-30T14:00:00Z"),
     "",
     "",
+    "WhatsApp",
   ];
 
   assert.equal(
@@ -591,6 +593,7 @@ test("eligibility accepts only recent due operational records", () => {
   );
 
   const importedRow = [...recentRow];
+  importedRow[2] = "";
   importedRow[3] = "Prontuário Google Drive";
   assert.equal(
     context.avaliarElegibilidadePosConsulta_(
@@ -652,6 +655,7 @@ test("no-show follow-up is eligible only when due and consented", () => {
     "Origem do registro",
     "Erro na retomada de ausência",
     "Última tentativa de retomada de ausência",
+    "Canal preferido",
   ];
   const columns = context.mapearCabecalhosConsultas_(headers);
   const now = new Date("2026-08-04T15:00:00Z");
@@ -665,6 +669,7 @@ test("no-show follow-up is eligible only when due and consented", () => {
     "WhatsApp / atendimento atual",
     "",
     "",
+    "WhatsApp",
   ];
 
   assert.equal(
@@ -747,6 +752,7 @@ test("sends the first no-show care message only inside the open WhatsApp window"
     "Retomada manual de ausência sugerida em",
     "Última interação humana",
     "Próxima ação",
+    "Canal preferido",
   ];
   const columns = context.mapearCabecalhosConsultas_(headers);
   const row = [
@@ -766,6 +772,7 @@ test("sends the first no-show care message only inside the open WhatsApp window"
     "",
     "",
     "",
+    "WhatsApp",
   ];
   const writes = [];
   const sheet = {
@@ -835,6 +842,7 @@ test("moves a no-show follow-up to the manual email when the WhatsApp window is 
     "Erro na retomada de ausência",
     "Retomada manual de ausência sugerida em",
     "Última interação humana",
+    "Canal preferido",
   ];
   const columns = context.mapearCabecalhosConsultas_(headers);
   const row = [
@@ -853,6 +861,7 @@ test("moves a no-show follow-up to the manual email when the WhatsApp window is 
     "",
     "",
     "",
+    "WhatsApp",
   ];
   const writes = [];
   const sheet = {
@@ -1070,6 +1079,7 @@ test("classified attendance preserves a previously recorded completion and its p
   };
   const spreadsheet = { getSheetByName: () => sheet };
   const classified = {
+    appointmentId: row[0],
     phone: row[1],
     professional: row[2],
     outcome: "attended",
@@ -1117,4 +1127,36 @@ test("iCalUID suffix does not make an existing event conflict with itself", () =
   assert.equal(result.ok, true);
   assert.equal(result.room, "Sala 1");
   assert.equal(result.roomConflict, false);
+});
+
+test("a resposta exige projeção visível única e consistente com o vínculo ativo",()=>{
+  const ctx=vm.createContext({Date,Math,Object,Set,String});
+  vm.runInContext(source,ctx);
+  const input={opportunityId:"op1",phone:"+5511900000001",professional:"amanda"};
+  let active=true, phone=input.phone, ids=["op1"];
+  ctx.resolverOportunidadeCanonica_=(_,request)=>{
+    assert.equal(request.verifyActiveIdentity,true);
+    return active?{ok:true,found:{values:["op1",phone,"","amanda","Leads",2]}}:{ok:false};
+  };
+  ctx.normalizarProfissionalOportunidade_=x=>x;
+  ctx.nomeAbaLeadOportunidade_=()=>"Leads";
+  const book={getSheetByName:()=>({
+    getLastColumn:()=>headers.length,getLastRow:()=>ids.length+1,
+    getRange:(r,c)=>({getDisplayValues:()=>r===1?[headers]:ids.map(id=>[id]),
+      getDisplayValue:()=>c===2 ? phone : c===5 ? provider : state})
+  })};
+  const headers = ["Opportunity ID","Telefone (E.164)","Situação do lead","Data da situação"];
+  let provider="amanda", state="open";
+  const valid=()=>!!ctx.vinculoRespostaConsulta_(book,input);
+  assert.ok(valid());
+  headers.pop();assert.equal(valid(),false);
+  headers.push("Data da situação","Profissional responsável","Status operacional");
+  assert.ok(valid());
+  provider="daniel";assert.equal(valid(),false);
+  provider="amanda";state="closed";assert.equal(valid(),false);
+  state="open";assert.ok(valid());
+  phone="+5511900000002";assert.equal(valid(),false);
+  phone=input.phone;ids.push("op1");assert.equal(valid(),false);
+  ids=["op2"];assert.equal(valid(),false);
+  ids=["op1"];active=false;assert.equal(valid(),false);
 });

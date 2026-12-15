@@ -1551,9 +1551,42 @@ function faseOportunidadeValida_(value) {
   return OPPORTUNITY_STAGE_VALUES.indexOf(String(value || "")) >= 0;
 }
 
+// A patient reply must not initialize, extend or repair a CRM sheet.
+function planilhaValidaParaResposta_(book) {
+  const sheet = book.getSheetByName(OPPORTUNITY_STORE_CONFIG.sheetName);
+  const expected = cabecalhosOportunidadeAtivos_();
+  const width = sheet && sheet.getLastColumn();
+  if (!width || width < expected.length) return null;
+  const key = label => String(label || "").trim().toLowerCase().normalize("NFC");
+  const headers = sheet.getRange(1, 1, 1, width).getDisplayValues()[0].map(key);
+  // A LEADS preserva uma coluna histórica entre o núcleo e a atribuição.
+  // Os índices do núcleo permanecem inalterados. Nunca deslocar a planilha.
+  const boundary = OPPORTUNITY_HEADERS.length;
+  if (headers[boundary] === key("Encerrado em (legado duplicado)") &&
+      headers.filter(h=>h===headers[boundary]).length===1)
+    headers.splice(boundary,1);
+  const names = headers.filter(Boolean);
+  if (new Set(names).size !== names.length ||
+      !expected.every((label, index) => headers[index] === key(label))) return null;
+  return sheet;
+}
 function resolverOportunidadeCanonica_(spreadsheet, input) {
-  const sheet = obterOuCriarPlanilhaOportunidades_(spreadsheet);
+  const sheet = input.verifyResponseHeaders
+    ? planilhaValidaParaResposta_(spreadsheet)
+    : obterOuCriarPlanilhaOportunidades_(spreadsheet);
+  if (!sheet) return {ok:false, reason:"opportunity_headers_mismatch"};
   if (input.opportunityId) {
+    if (input.verifyActiveIdentity) {
+      const rows = sheet.getLastRow()<2 ? [] : sheet.getRange(2,1,sheet.getLastRow()-1,OPPORTUNITY_HEADERS.length).getDisplayValues();
+      const matches = rows.filter(row=>String(row[0]).trim()===String(input.opportunityId).trim());
+      const row = matches[0];
+      if (matches.length!==1 || !normalizePhone_(input.phone) || normalizePhone_(row[1])!==normalizePhone_(input.phone) ||
+          !profissionalPermitidoOportunidade_(normalizarProfissionalOportunidade_(input.professional)) ||
+          normalizarProfissionalOportunidade_(row[3])!==normalizarProfissionalOportunidade_(input.professional) ||
+          !/^(active|ativa|aberta|open)$/i.test(String(row[6]||"").trim()))
+        return {ok:false,reason:"opportunity_identity_mismatch"};
+      return {ok:true,sheet,found:{values:row,row:rows.indexOf(row)+2},matchedBy:"opportunity_id"};
+    }
     const found = localizarOportunidadePorId_(sheet, input.opportunityId);
     return found
       ? { ok: true, sheet, found, matchedBy: "opportunity_id" }
@@ -1578,7 +1611,9 @@ function resolverOportunidadeCanonica_(spreadsheet, input) {
     if (
       normalizePhone_(row[1]) === phone &&
       normalizarProfissionalOportunidade_(row[3]) === professional &&
-      !/^(?:closed|voided|encerrada)$/i.test(String(row[6] || ""))
+      (input.verifyActiveIdentity
+        ? String(row[0] || "").trim() && /^(active|ativa|aberta|open)$/i.test(String(row[6] || "").trim())
+        : !/^(?:closed|voided|encerrada)$/i.test(String(row[6] || "")))
     ) {
       matches.push({ row: index + 2, values: row });
     }

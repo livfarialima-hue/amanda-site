@@ -283,15 +283,23 @@ function doPost(e, internalOptions) {
       return json_({ ok: false, error: "invalid_administrative_action" });
     }
 
+    // Read only. The sender can be holding the script lock while waiting
+    // for the endpoint, so this verification must never acquire it again.
+    if (body.action === "verify_consultation_dispatch") {
+      stage = "verify_consultation_dispatch";
+      return json_(verificarDisparoConsulta_(body.kind,body.dispatch,new Date()));
+    }
     if (
       body.action !== "append_lead" &&
       body.action !== "mark_human_takeover" &&
       body.action !== "upsert_appointment" &&
       body.action !== "touch_appointment" &&
       body.action !== "update_appointment_status" &&
+      body.action !== "update_appointment_status_v2" &&
       body.action !== "get_available_slots" &&
       body.action !== "get_appointment" &&
       body.action !== "reserve_appointment_slot" &&
+      body.action !== "reserve_appointment_slot_v2" &&
       body.action !== "record_pending_appointment_selection" &&
       body.action !== "send_review_alert_email" &&
       body.action !== "claim_due_classifications" &&
@@ -489,7 +497,11 @@ function doPost(e, internalOptions) {
 
     if (body.action === "get_available_slots") {
       stage = "get_available_slots";
+      if (PropertiesService.getScriptProperties().getProperty("LIV_PAUSE_APPOINTMENTS")==="true")
+        return json_({ok:true,slots:[],availabilityStatus:"manual_review"});
       const slotsResult = getAvailableAppointmentSlots_({
+        consultationType:body.consultationType,
+        useV2:PropertiesService.getScriptProperties().getProperty("LIV_AGENDA_V2")==="ATIVO",
         professional: body.professional,
         limit: body.limit,
       });
@@ -497,6 +509,54 @@ function doPost(e, internalOptions) {
       return json_({
         ok: true,
         slots: slotsResult,
+      });
+    }
+
+    // A migração da agenda é independente das ofertas e dos lembretes.
+    // Enquanto a Bruna atual estiver ativa, só o protocolo original pode escrever.
+    if (["reserve_appointment_slot","reserve_appointment_slot_v2","upsert_appointment",
+         "update_appointment_status","update_appointment_status_v2","touch_appointment"].includes(body.action)) {
+      const properties = PropertiesService.getScriptProperties();
+      const v2 = properties.getProperty("LIV_AGENDA_V2") === "ATIVO";
+      if (properties.getProperty("LIV_PAUSE_APPOINTMENTS") === "true")
+        return json_({ok:false,error:"appointment_paused",needsReview:true});
+      if (body.action !== "touch_appointment" && v2 !== body.action.endsWith("_v2"))
+        return json_({ok:false,error:"appointment_protocol_inactive",needsReview:true});
+      const appointmentId = body.appointment?.appointmentId || body.appointment?.eventId;
+      if (!v2 && appointmentId && properties.getProperty("LIV_RESERVATION_"+appointmentId))
+        return json_({ok:false,error:"reservation_verification_pending",needsReview:true});
+    }
+    // Only explicit pre-claim refusals for this exact request can release
+    // the review to a human. An unknown result must stay in reconciliation.
+    const deniedReservation = error => {
+      const appointmentId=body.appointment?.appointmentId || "";
+      // A previous call may have committed before its HTTP response was lost.
+      // A refusal of this retry cannot retire an existing reservation receipt.
+      const prior=appointmentId && PropertiesService.getScriptProperties()
+        .getProperty("LIV_RESERVATION_"+appointmentId);
+      if (!appointmentId || prior) return {
+        ok:false, error:"reservation_verification_pending", needsReview:true, appointmentId,
+      };
+      return {ok:false, error, reserved:false, noWrite:true, appointmentId};
+    };
+    if (body.action === "reserve_appointment_slot_v2") {
+      stage = "reserve_appointment_slot_v2";
+
+      if (!lock.tryLock(5000)) {
+        return json_(deniedReservation("busy_retry"));
+      }
+
+      const reservationResult =
+        reservarHorarioEAgendarConsultaV2_(
+          body.appointment || {},
+        );
+
+      if (reservationResult.ok===false && !reservationResult.recorded && !reservationResult.needsReview &&
+          ["slot_not_available","duplicate_schedule_slot","appointment_paused","opportunity_identity_required"].includes(reservationResult.error))
+        return json_(deniedReservation(reservationResult.error));
+      return json_({
+        ...reservationResult,
+        ok: reservationResult.ok === true,
       });
     }
 
@@ -550,6 +610,23 @@ function doPost(e, internalOptions) {
       return json_({
         ok: touchResult.ok === true,
         ...touchResult,
+      });
+    }
+
+    if (body.action === "update_appointment_status_v2") {
+      stage = "update_appointment_status_v2";
+
+      if (!lock.tryLock(5000)) {
+        return json_({ ok: false, error: "busy_retry" });
+      }
+
+      const statusResult = registrarRespostaPacienteDaConsultaV2_(
+        body.appointment || {},
+      );
+
+      return json_({
+        ok: statusResult.ok === true,
+        ...statusResult,
       });
     }
 
@@ -1260,9 +1337,12 @@ function doPost(e, internalOptions) {
       "upsert_appointment",
       "touch_appointment",
       "update_appointment_status",
+      "update_appointment_status_v2",
+      "verify_consultation_dispatch",
       "get_available_slots",
       "get_appointment",
       "reserve_appointment_slot",
+      "reserve_appointment_slot_v2",
       "record_pending_appointment_selection",
       "send_review_alert_email",
       "get_bot_knowledge_context",
@@ -1684,7 +1764,10 @@ function getAvailableAppointmentSlots_(input) {
       const roomSelection = escolherSalaDisponivelConsulta_({
         professional:
           String(row[columns.professional] || "").trim(),
-        consultationType: "Consulta presencial",
+        consultationType: input.useV2 && input.consultationType || "Consulta presencial",
+        durationMinutes: input.useV2 ? duracaoNovaConsultaLiv_({
+          professional:row[columns.professional],consultationType:input.consultationType
+        }) : undefined,
         location: "Clínica LIV Faria Lima",
         scheduledDate: String(row[columns.date] || "").trim(),
         scheduledTime: String(row[columns.time] || "").trim(),

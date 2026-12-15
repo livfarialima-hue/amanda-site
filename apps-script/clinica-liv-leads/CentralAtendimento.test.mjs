@@ -2552,3 +2552,154 @@ test("revisão aceita páginas oficiais e mantém a lista alinhada ao site e ao 
   assert.ok(paths.every(url=>ctx.riscoTextoAmanda_(url)===""));
   assert.equal(ctx.riscoTextoAmanda_(base+"/pagina-nao-existente/"),"malformed_clinic_url");
 });
+
+test("Aviso da madrugada permanece pendente mesmo com agradecimento",()=>{
+  const {run,push}=amandaReviewFixture();
+  push("IN","Qual o valor?");push("OUT","Como já é madrugada, podemos continuar por aqui no horário de atendimento.");push("IN","Obrigada");
+  assert.match(run()[0].action,/Retorno da manhã/);assert.equal(run()[0].draft,"");
+  push("OUT","A consulta custa R$ 500.");assert.equal(run()[0].later,true);
+});
+
+function exemploReciboAmanda(price=false) {
+  const ctx=loadContext(), phone="+5511000000000";
+  const time=h=>new Date("2026-12-11T"+h+":00Z");
+  const now=time("15:00");
+  const decision={phone,uniqueContact:true,professional:"amanda",opportunityId:"op",stage:"Novo",
+    relationship:"new_lead",state:"open",expectedParty:"clinic",updatedAt:time("05:00"),owner:"bruna",
+    nextAction:"Retomar pela manhã",version:7};
+  const question=price?"Olá! Gostaria de uma faixa geral de valores para o lifting facial como ponto de partida.":
+    "Olá! Tenho interesse em lifting facial com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação.";
+  const text=price?"O lifting facial tem uma referência entre R$ 26 mil e R$ 42 mil. O orçamento é individual.":
+    "Na avaliação para o lifting facial, a Dra. Amanda explica limites e recuperação.";
+  const row={opportunityId:"op",professional:"amanda",direcao:"IN",messageId:"m1",dataHora:time("04:00"),texto:question};
+  const log=[row,{...row,messageId:"m2",direcao:"OUT",dataHora:time("04:01"),source:"bruna",
+    texto:"Como já é madrugada, retomaremos por aqui pela manhã."}];
+  const base={schemaVersion:2,phone,messageType:"text",textTruncated:false};
+  const anchor={...base,eventId:"in",direction:"IN",author:"patient",messageId:"m1",at:time("04:00").toISOString(),text:question+"\nRef. G26LIFT-123"};
+  const out={...base,direction:"OUT",messageId:"morning",providerMessageId:"p",eventId:"reply",
+    author:"bruna",text,at:time("11:00").toISOString(),deliveryState:"accepted_not_delivered"};
+  const delivered={...out,author:"clinic_unspecified",eventId:"status",deliveryState:"delivered"};
+  const records=[anchor,out,delivered];
+  const check=(r=records)=>ctx.evidenciaFilaAmanda_(decision,log,r,now);
+  const run=(read=()=>records)=>{
+    const items={},ds={[phone]:decision},history={[phone]:log};
+    ctx.projetarDecisoesCanonicasCentral_(items,ds,history,{},{},now);
+    const status=ctx.conciliarFilaAmanda_(items,ds,history,now,read);
+    return {item:items[phone],status};
+  };
+  return {ctx,phone,now,decision,log,anchor,out,delivered,records,check,run};
+}
+
+for(const price of [true,false]) test("retorno da manhã entregue encerra apenas a pendência visual · "+(price?"valor":"avaliação"),()=>{
+  const {check,run,decision,log,records}=exemploReciboAmanda(price);
+  const before=JSON.stringify([decision,log,records]);
+  assert.equal(check().closed,true);
+  const {item}=run();
+  assert.equal(item.status,"Concluído");
+  assert.equal(item.approvalBrunaEligible,false);
+  assert.equal(item.finalMessage,"");
+  assert.equal(item.mode,"Silêncio");
+  assert.equal(JSON.stringify([decision,log,records]),before);
+  assert.equal(run(()=>[]).item.queue,"Resposta agora");
+  assert.equal(run(()=>{throw Error("quota")}).status,"read_incomplete");
+});
+
+test("vínculo, recibo, conteúdo, versão e entrada posterior protegem a fila",()=>{
+  const {check,run,decision,log,anchor,out,delivered}=exemploReciboAmanda();
+  assert.equal(check([anchor,out]).closed,false);
+  assert.equal(run(()=>[anchor,out]).item.queue,"Revisão técnica");
+  for(const change of [{deliveryState:"sent"},{deliveryState:"failed"},{deliveryState:"provider_rejected"},
+      {textTruncated:true},{messageType:"template"},{providerMessageId:"different"},{phone:"+5511999999999"},
+      {text:"Vou confirmar"},{at:"2027-01-01T00:00:00Z"}])
+    assert.ok(!check([anchor,out,{...delivered,...change}])?.closed);
+  for(const change of [{messageId:"other"},{text:anchor.text+" Tenho outra dúvida"},{at:""},{textTruncated:true}])
+    assert.ok(!check([{...anchor,...change},out,delivered])?.closed);
+  assert.equal(check([anchor,out,delivered,{...anchor,messageId:"later",at:"2026-12-11T13:00Z"}]),null);
+  assert.equal(check([anchor,out,delivered,{...anchor,messageType:"reaction",messageId:"rx",at:"2026-12-11T13:00Z"}]).closed,true);
+  assert.ok(!check([anchor,out,delivered,{...out,eventId:"pending",deliveryState:"prepared_not_sent",at:""}])?.closed);
+  for(const patch of [{state:"closed"},{professional:"daniel"},{uniqueContact:false},{ambiguous:true},
+    {stage:"Consulta agendada"},{relationship:"active_postop"},{updatedAt:new Date(0)}]){
+    const old={...decision};Object.assign(decision,patch);assert.equal(check(),null);Object.assign(decision,old);
+  }
+  log.push({...log[0],messageId:"new",texto:"Tenho outra dúvida",dataHora:new Date("2026-12-11T12:00Z")});
+  assert.equal(check(),null);
+});
+
+test("uma saída humana sobre o horário vai para conferência, sem marcar entrega",()=>{
+  const {decision,log,anchor,out,check,run}=exemploReciboAmanda();
+  decision.nextAction="Informar o último horário disponível";
+  log[0].texto=anchor.text="Qual o último horário para consulta?";
+  log.pop();
+  const r=[anchor,{...out,author:"human",deliveryState:"",text:"Atendemos até 18h."}];
+  assert.equal(check(r).closed,false);
+  assert.equal(run(()=>r).item.queue,"Revisão técnica");
+  assert.equal(check([anchor,{...r[1],text:"Vou confirmar se atende até 18h."}]),null);
+});
+
+test("arquivo privado limitado, sem usar resultados parciais ou registros adulterados",()=>{
+  const {ctx,phone,now,anchor}=exemploReciboAmanda();
+  const hash="a".repeat(64);
+  ctx.hashArquivoConversas_=()=>hash;
+  ctx.DriveApp={Access:{PRIVATE:1}};
+  let count=2,access=1;
+  const meta={kind:"backup_metadata",schemaVersion:2,revision:hash};
+  const file={getName:()=>"conversa_"+hash+".jsonl",getSharingAccess:()=>access,
+    getBlob:()=>({getDataAsString:()=>JSON.stringify(meta)+"\n"+JSON.stringify(anchor)+"\n"})};
+  ctx.pastaPrivadaArquivoConversas_=()=>({searchFiles:q=>{
+    assert.match(q,/trashed = false/);assert.ok(q.includes(phone.slice(1)));
+    return {hasNext:()=>count>0,next:()=>{count--;return file;}};
+  }});
+  const read=()=>ctx.lerRecibosCentralAmanda_([phone],now);
+  assert.equal(read().length,1);
+  count=81;assert.throws(read,/partial_archive/);
+  count=1;access=0;assert.throws(read,/archive_access/);
+  count=1;access=1;meta.revision="invalid";assert.throws(read,/integrity/);
+});
+
+test("pergunta de preço seguida de certo preserva prazo e responsável sem criar tarefa externa",()=>{
+  const {push,run,data,ctx}=amandaReviewFixture();
+  push("IN","Qual é o valor da otoplastia?");
+  push("OUT","Vou confirmar o valor com a equipe.");
+  push("IN","Certo");
+  const card=run()[0];
+  assert.equal(card.intent,"Pesquisa inicial");
+  assert.equal(card.tasks[0].overdue,true);
+  assert.equal(card.tasks[0].owner,"Equipe");
+  assert.equal(data.tasks.length,0);
+  assert.match(ctx.painelFilasAmanda_([card],false),/prazo vencido/);
+  push("OUT","Vou verificar a agenda.");
+  assert.match(ctx.painelFilasAmanda_(run(),false),/Promessa anterior/);
+});
+
+test("a intenção separa pesquisa, avaliação e agenda, inclusive sem cadastro de fase nova",()=>{
+  for(const [q,expected] of [
+    ["Olá! Tenho interesse em lifting facial com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação.","Pesquisa inicial"],
+    ["Quanto custa a consulta?","Interesse na avaliação"],["Tem avaliação online?","Interesse na avaliação"],
+    ["Quero agendar","Interesse em horários"],["Em janeiro eu vejo. Obrigada","Pausa ou decisão da pessoa"]]){
+    const {push,run,data}=amandaReviewFixture();push("IN",q);
+    assert.equal(run()[0].intent,expected);
+    data.queue[0].Fila="Aguardando paciente";
+    assert.equal(run()[0].draft,"");assert.equal(run()[0].recovery,false);
+  }
+  const {push,run}=amandaReviewFixture();
+  push("IN","Quero agendar se o horário funcionar");
+  assert.equal(run()[0].draft,"");
+});
+
+test("compromisso hospitalar mantém prazo e mostra a resposta da equipe sem liberar contato",()=>{
+  const {data,run,push,phone,op}=amandaReviewFixture();
+  data.tasks.push({...op,Telefone:phone,Status:"Pendente",Tipo:"hospital_quote",line:7,
+    "Criado em":new Date("2026-12-11T10:59Z"),Prazo:new Date("2026-12-11T15:00Z")});
+  data.queue.unshift({...data.queue[0],"Chave operacional":"commitment:old",Fila:"Pendência vencida"});
+  push("IN","O hospital pode mudar o orçamento?");
+  push("OUT","O valor do hospital depende da avaliação.");
+  data.messages.at(-1).Origem="equipe_humana";
+  const cards=run();
+  assert.equal(cards.length,1);
+  assert.match(cards[0].action,/resposta humana/);
+  assert.equal(cards[0].tasks[0].overdue,true);
+  assert.equal(cards[0].draft,"");
+  assert.equal(data.tasks[0].Status,"Pendente");
+  data.tasks[0]["Criado em"]=new Date("2026-12-11T11:03Z");
+  assert.doesNotMatch(run()[0].action,/resposta humana/);
+});

@@ -80,26 +80,25 @@ function criarAgendaCuidadosConsultas_(planilha, agora, options) {
 
   const planosLiv = typeof livPlanos_ === "function" ? livPlanos_(planilha) : undefined;
   const valores = planilha.getDataRange().getValues();
+  if (!cabecalhosConsultaUnicos_(valores[0])) return [];
   const colunas = mapearCabecalhosAgendaCuidados_(valores[0]);
   const hoje = formatarDataRetomadas_(agora, "yyyy-MM-dd");
   const inicioHoje = new Date(`${hoje}T09:00:00-03:00`);
   const fimHoje = new Date(`${hoje}T19:00:00-03:00`);
   const itens = [];
   const chaves = new Set();
-  let preferencesByPhone = {};
-
-  if (
-    typeof carregarPreferenciasContatoPorTelefone_ ===
-      "function" &&
-    typeof planilha.getParent === "function"
-  ) {
-    const parent = planilha.getParent();
-    const leadsSheet = parent
-      ? parent.getSheetByName(RETOMADAS_CONFIG.planilhaLeads)
-      : null;
-    preferencesByPhone =
-      carregarPreferenciasContatoPorTelefone_(leadsSheet);
+  let preferencesByPhone;
+  try {
+    preferencesByPhone = mapaPreferenciasClinica_(planilha.getParent());
+  } catch (error) {
+    console.warn("contact_preference_review_required");
+    return [];
   }
+  const ids = valores.slice(1).map(row=>[
+    valorAgendaCuidados_(row,colunas,["id da consulta"]),
+    valorAgendaCuidados_(row,colunas,["id do evento google","id do evento na agenda","id do evento","calendar event id"])
+  ]);
+  const duplicates = identificadoresDuplicadosConsulta_([[],...ids],0,1);
 
   function adicionar(item) {
     const chave = item.sourceKey || [
@@ -131,7 +130,7 @@ function criarAgendaCuidadosConsultas_(planilha, agora, options) {
     }
   }
 
-  valores.slice(1).forEach(function (linha) {
+  valores.slice(1).forEach(function (linha,index) {
     const telefone = normalizarTelefoneRetomadas_(
       valorAgendaCuidados_(linha, colunas, [
         "telefone e 164",
@@ -157,6 +156,7 @@ function criarAgendaCuidadosConsultas_(planilha, agora, options) {
       colunas,
       ["consentimento para contato"],
     );
+    const canal = valorAgendaCuidados_(linha,colunas,["canal preferido"]);
     const motivoSupressao = textoAgendaCuidados_(
       valorAgendaCuidados_(linha, colunas, [
         "motivo de supressao",
@@ -241,6 +241,9 @@ function criarAgendaCuidadosConsultas_(planilha, agora, options) {
       adicionar: adicionarDaLinha,
     });
 
+    if (!telefone || !ids[index][0] || ids[index].some(v=>duplicates.has(String(v).trim())) ||
+        normalizarTextoRetomadas_(canal)!=="whatsapp" || normalizarTextoRetomadas_(consentimento)!=="sim" ||
+        contactPreferences.neverBotReply || recusaWhatsAppAtiva_(telefone)) return;
     if (
       !contatoPermitidoAgendaCuidados_(consentimento) ||
       (motivoSupressao && !naoCompareceu)

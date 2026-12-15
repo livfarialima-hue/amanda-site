@@ -277,10 +277,19 @@ function atualizarCentralAtendimentoInterno_(
     adicionarItemCentral_(itemsByPatient, item);
   });
 
+  const decisions = carregarDecisoesCanonicasCentral_(spreadsheet, conversations);
   const canonicalProjection = projetarDecisoesCanonicasCentral_(
-    itemsByPatient, carregarDecisoesCanonicasCentral_(spreadsheet, conversations),
+    itemsByPatient, decisions,
     conversations, leads, profiles, now,
   );
+  // Optional read-only enrichment. Never make Central availability depend on Drive.
+  canonicalProjection.receipts = "disabled";
+  try {
+    if (PropertiesService.getScriptProperties().getProperty("CENTRAL_RECIBOS_AMANDA") === "true" &&
+        spreadsheet.getId() === CENTRAL_ATENDIMENTO_CONFIG.spreadsheetId) {
+      canonicalProjection.receipts = conciliarFilaAmanda_(itemsByPatient, decisions, conversations, now, lerRecibosCentralAmanda_);
+    }
+  } catch (_) { canonicalProjection.receipts = "unavailable"; }
   const items = Object.keys(itemsByPatient)
     .map(function (key) {
       return aplicarControleCentral_(
@@ -338,12 +347,14 @@ function carregarDecisoesCanonicasCentral_(spreadsheet, conversations) {
   const required = ["Opportunity ID", "Telefone (E.164)", "Profissional", "Estado", "Fase",
     "Relacionamento", "Responsável atual", "Aguardando ação de", "Próxima ação automática", "Atualizado em"];
   if (required.some(function (header) { return index[header] === undefined; })) return unavailable();
-  const grouped = {};
+  const grouped = {}, idCounts = new Map(), phoneCounts = new Map();
   rows.forEach(function (row) {
     const get = function (header) { return row[index[header]]; };
     const phone = normalizarTelefoneCentral_(get("Telefone (E.164)"));
     const opportunityId = textoCentral_(get("Opportunity ID"), 120);
     const professional = String(get("Profissional") || "");
+    idCounts.set(opportunityId,(idCounts.get(opportunityId)||0)+1);
+    phoneCounts.set(phone,(phoneCounts.get(phone)||0)+1);
     if (!phone || !opportunityId || !["amanda", "daniel", "nonpatient"].includes(professional)) return;
     (grouped[phone] || (grouped[phone] = [])).push({ phone, opportunityId, professional,
       state: String(get("Estado") || ""), stage: String(get("Fase") || ""),
@@ -365,6 +376,7 @@ function carregarDecisoesCanonicasCentral_(spreadsheet, conversations) {
     const open = candidates.filter(function (item) { return item.state === "open"; });
     const selected = exact && exact.length === 1 ? exact[0] : open.length === 1 ? open[0] : candidates[0];
     result[phone] = Object.assign({}, selected, {
+      uniqueContact: phoneCounts.get(phone) === 1 && idCounts.get(selected.opportunityId) === 1,
       ambiguous: Boolean(last.opportunityId && (!exact || exact.length !== 1)) ||
         !(exact && exact.length === 1) && open.length > 1,
     });
@@ -4594,22 +4606,24 @@ function auditarAgendaAmanda_(crm, visits, events, calendarId, now, end) {
       notes.push(label + "vínculo com CRM ausente ou divergente");
     } else {
       linked.add(id);
+      if (status !== "realizada" && c.Fase === "Consulta realizada") notes.push(label + "verificar comparecimento antes de manter realizada no CRM");
       if (status === "realizada" && c.Fase === "Consulta agendada") notes.push(label + "comparecimento pendente no CRM");
     }
     const key = v["ID do evento Google"];
-    const matches = events.filter(e => key && e.id === key);
+    const eventKey = s=>String(s||"").replace(/@google\.com$/,"");
+    const matches = events.filter(e => key && eventKey(e.id) === eventKey(key));
     if (v["ID da agenda Google"] !== calendarId || matches.length !== 1 ||
-        visits.filter(other => key && other["ID do evento Google"] === key).length > 1) {
+        visits.filter(other => key && eventKey(other["ID do evento Google"]) === eventKey(key)).length > 1) {
       notes.push(label + "conferir vínculo único com Sala 1");
     } else if (+date !== +matches[0].at) notes.push(label + "horário divergente da Sala 1");
   }
   for (const c of crm) {
     const when = dataCentralValida_(c["Atualizado em"]);
-    if (c.Profissional === "amanda" && c.Fase === "Consulta agendada" && when && when >= now && when < end &&
+    if (c.Profissional === "amanda" && ["Consulta agendada","Consulta realizada"].includes(c.Fase) && when && when >= now && when < end &&
         !linked.has(c["Opportunity ID"])) notes.push("CRM · linha " + c.line + " — sem consulta vinculada nesta janela");
   }
   for (const e of events) {
-    if (!visits.some(v => e.id && v["ID do evento Google"] === e.id && v["ID da agenda Google"] === calendarId &&
+    if (!visits.some(v => e.id && String(v["ID do evento Google"]||"").replace(/@google\.com$/,"") === String(e.id).replace(/@google\.com$/,"") && v["ID da agenda Google"] === calendarId &&
       /^(agendada|confirmada|realizada|aguardando confirmacao)$/.test(normalizarTextoCentral_(v.Status)))) {
       notes.push("Sala 1 · " + formatarDataCentral_(e.at, "dd/MM HH:mm") + " — evento sem consulta ativa vinculada. Verificar se é atendimento.");
     }
@@ -4678,7 +4692,7 @@ function revisarAgendaAmandaCentral() {
     const id = CONSULTAS_SYNC_CONFIG.roomCalendars["Sala 1"];
     const now = Date.now(), start = new Date(now - 30 * 86400000), end = new Date(now + 45 * 86400000);
     const events = CalendarApp.getCalendarById(id).getEvents(start, end)
-      .filter(e => !e.isAllDayEvent()).map(e => ({ id: e.getId(), at: e.getStartTime() }));
+      .filter(e => !e.isAllDayEvent() && (typeof TITULO_VAGA_LIV_ === "undefined" || e.getTitle()!==TITULO_VAGA_LIV_)).map(e => ({ id: e.getId(), at: e.getStartTime() }));
     const notes = auditarAgendaAmanda_(crm, visits, events, id, start, end);
     return "Últimos 30 e próximos 45 dias · " + notes.length + " sinais para revisão. Eventos podem ser bloqueios ou de outros profissionais.\n" +
       notes.slice(0, 25).join("\n") + (notes.length > 25 ? "\nExibidos os primeiros 25." : "");
@@ -4704,7 +4718,8 @@ function riscoTextoAmanda_(value) {
 // queues or feed these suggestions into scheduled follow-ups.
 function analisarHistoricoAmanda_(messages) {
   const out = { topic: "", promise: null, later: false, accepted: false, offered: false,
-    pause: false, review: false, error: "", answered: false, shift: "", interest: false };
+    pause: false, review: false, error: "", answered: false, shift: "", interest: false,
+    intent: "", promises: [] };
   let invitation = false;
   const entries = messages.map(m => ({m, at: dataCentralValida_(m["Data e hora"])}));
   if (entries.some(e => !e.at)) out.review = true;
@@ -4720,9 +4735,17 @@ function analisarHistoricoAmanda_(messages) {
       if (/nao (?:me |quero |precisa )(?:mand|envi|receb|retom|lig|entr|contat|agend)|nao tenho interesse|nao quero|prefiro nao|depois eu|eu (?:te |vos )?(?:aviso|procuro|chamo)|entrarei em contato|vou (?:pensar|avaliar)|quando (?:eu )?decidir|parar de receber|descadastr/.test(t)) out.pause = true;
       if (/urgente|sangramento|pos.operatorio|dor forte|fornecedor|ofereco servicos/.test(t)) out.review = true;
       if (/^(?:ok|certo|obrigad[oa]|entendi|combinado)[.! ]*$/.test(t)) { invitation = false; continue; }
-      const yes = /^(?:(?:bom dia|boa tarde|boa noite|oi|ola)[,! ]+)?(?:sim|pode sim|por favor|quero sim)(?:[!. ,]|$)/.test(t);
+      const prefill = /^ola[!, ]+.*(?:como ponto de partida|gostaria de entender melhor como funciona a avaliacao|como o orcamento .* e montado e como funciona a avaliacao)[.! ]*$/.test(t);
+      const postponed = /(?:em \w+ eu vejo|eu vejo (?:depois|em )|depois (?:eu )?(?:vejo|volto)|so (?:estou )?pesquisando|vou me programar|para mim e caro|nao consigo agora)/.test(t);
+      if (postponed) out.pause = true;
+      if (!prefill && /(?:como (?:funciona|e) (?:a )?(?:consulta|avaliacao)|(?:valor|preco|custa).{0,18}(?:consulta|avaliacao)|(?:consulta|avaliacao) (?:online|presencial)|explica(?:r)? (?:a |sobre a )?(?:consulta|avaliacao))/.test(t))
+        out.intent = "Interesse na avaliação";
+      else if (!out.intent && (prefill || /preco|valor|quanto custa|orcamento|faixa/.test(t))) out.intent = "Pesquisa inicial";
+      const yes = /^(?:(?:bom dia|boa tarde|boa noite|oi|ola)[,! ]+)?(?:sim|pode sim|pode verificar|por favor|quero sim)(?:[!. ,]|$)/.test(t);
       const request = /(?:quero|gostaria de|pode|quais|verificar|passar|enviar).{0,35}(?:datas|horarios)|(?:quero|gostaria de) (?:agendar|marcar)/.test(t);
-      const accepted = request || (invitation && yes && !/\b(?:mas|nao|depois|antes|se)\b/.test(t));
+      const conditional = /\b(?:mas|nao|depois|antes|se|talvez|depende|caso|ainda|primeiro)\b/.test(t);
+      const accepted = !conditional && !prefill && (request || (invitation && yes));
+      if (conditional && (request || (invitation && yes))) out.review = true;
       out.accepted = accepted || (out.accepted && !out.answered) || (out.accepted && /valor|preco|consulta|avaliacao|horario|periodo|tarde|manha/.test(t));
       if (accepted) out.offered = false;
       out.interest = out.interest || /ultimo horario|fim (?:do|de) dia/.test(t);
@@ -4733,20 +4756,27 @@ function analisarHistoricoAmanda_(messages) {
       continue;
     }
     if (m["Direção"] !== "OUT") { out.review = true; continue; }
+    if (m["Tipo de mensagem"] === "template") { invitation = false; continue; }
     const problem = riscoTextoAmanda_(m.Texto);
     if (problem) out.error = problem;
-    const promise = /\b(?:vou|vamos|irei|iremos|equipe vai) (?:checar|conferir|confirmar|verificar|consultar|te retornar|retornar|enviar)|retomaremos|te retorno|retornaremos|equipe foi avisada/.test(t);
+    const morning = /madrugada.*(?:pela manha|horario de atendimento)/.test(t);
+    const promise = morning || /\b(?:vou|vamos|irei|iremos|equipe vai) (?:checar|conferir|confirmar|verificar|consultar|te retornar|retornar|enviar)|retomaremos|te retorno|retornaremos|equipe foi avisada/.test(t);
     if (promise) {
       out.promise = at;
+      out.morning = morning;
       out.topic = /hospital|rede credenciada|convenio/.test(t) ? "Rede hospitalar" :
         /valor|preco|orcamento/.test(t) ? "Valores" : /agenda|horario|datas/.test(t) ? "Horários" : "Retorno combinado";
       out.later = false;
+      out.promises.push({at,topic:out.topic});
     } else if (out.promise && at > out.promise) out.later = true;
     out.answered = !promise;
     invitation = /(?:posso|quer|gostaria|podemos).{0,55}(?:datas|horarios|ver a agenda)/.test(t) &&
       (t.replace(/^(?:bom dia|boa (?:tarde|noite)|ola|oi)[,! ]+tudo bem\?\s*/, "").match(/\?/g) || []).length <= 1 && !/\bou\b|explicar|valores/.test(t.split(/[.!]/).filter(Boolean).pop() || "");
     if (/\b(?:\d{1,2}\/\d{1,2}|segunda|terca|quarta|quinta|sexta|sabado|amanha)\b.*\b\d{1,2}(?::\d\d|h)/.test(t)) out.offered = true;
   }
+  if (out.accepted || out.interest) out.intent = "Interesse em horários";
+  if (out.pause) out.intent = "Pausa ou decisão da pessoa";
+  if (out.review || out.error) out.intent = "Conferir contexto";
   return out;
 }
 
@@ -4777,9 +4807,16 @@ function filasRevisaoAmanda_(data, now) {
     if (!person || person.Profissional !== "amanda" || !id(person)) continue;
     const op = id(person), pending = tasks(number);
     const when = dataCentralValida_(item["Última interação"]);
-    if (item.Fila !== "Resposta agora" && !pending.length) continue;
+    const receiptReview = item.Fila === "Revisão técnica" && /^Há resposta relacionada no backup/.test(item["Próxima ação"] || "");
+    const waiting = item.Fila === "Aguardando paciente" && person.Estado === "open" && !!when &&
+      key.startsWith("crm:" + op + ":");
+    if (item.Fila !== "Resposta agora" && !receiptReview && !waiting && !pending.length) continue;
     if (when && now - when > 30 * 86400000 && !pending.length) continue;
     if (handled.has(op)) continue;
+    // A secondary commitment must not mask the linked CRM response on another row.
+    if (!key.startsWith("crm:" + op + ":") && data.queue.some(other =>
+        ["Resposta agora","Revisão técnica"].includes(other.Fila) && phone(other) === number &&
+        String(other["Chave operacional"] || "").startsWith("crm:" + op + ":"))) continue;
     handled.add(op);
     const lead = leads(op)[0], log = messages(number);
     const ambiguous = !number || people.length !== 1 || crm(op).length !== 1 || !key.startsWith("crm:" + op + ":") ||
@@ -4801,12 +4838,42 @@ function filasRevisaoAmanda_(data, now) {
     const card = {line:item.line, recovery:!ambiguous && !care && !blocked && !history.pause && !history.offered && person["Aguardando ação de"] === "clinic" && (history.accepted || history.interest), interest:!ambiguous && history.interest, signature:!ambiguous && item.Fila === "Resposta agora" ? chaveRevisaoAmanda_(item) : "", tasks:ambiguous ? [] : obligations(pending), when, owner:person["Responsável atual"] === "bruna" ? "Bruna" : "Equipe",
       promise:ambiguous ? null : history.promise, topic:history.topic, later:history.later, draft:"", accepted:history.accepted};
     const set = (group,action) => {card.group=group;card.action=action;};
-    if (ambiguous) card.accepted = false;
-    else pending.forEach(t=>includedTasks.add(t));
+    if (!ambiguous && !care) {
+      // Do not close a formal commitment from a matching sentence. A human
+      // can reconcile it against the task after checking receipt and scope.
+      const hospitalReview = pending.some(task => {
+        const start = dataCentralValida_(task["Criado em"]);
+        return task.Tipo === "hospital_quote" && start && log.some(m => {
+          const at = dataCentralValida_(m["Data e hora"]);
+          return m["Direção"] === "OUT" && ["equipe_humana","human"].includes(m.Origem) &&
+            at && at > start && at <= now && /hospital/.test(normalizarTextoCentral_(m.Texto)) &&
+            /valor|faixa|orcamento|custo/.test(normalizarTextoCentral_(m.Texto));
+        });
+      });
+      card.hospitalReview = hospitalReview;
+      card.intent = history.intent;
+      card.promises = history.promises;
+      if (history.promise && !history.later && !pending.length && !waiting && !receiptReview) {
+        const due = dataCentralValida_(item["Agir até"]) || prazoRespostaCentral_(history.promise);
+        card.tasks.push({topic:history.topic + " · conferir retorno", owner:"Equipe", due, overdue:!!due && due < now});
+      }
+    }
+    if (ambiguous || receiptReview || waiting || history.review || history.error || care || blocked || history.pause) {
+      card.accepted = false;
+      card.recovery = false;
+    }
+    if (!ambiguous) pending.forEach(t=>includedTasks.add(t));
     if (ambiguous) set("Revisão interna","Conferir vínculo, telefone e oportunidade. Não contatar.");
     else if (care) set("Cuidado e agenda","Verificar assistência, consulta ou orçamento com a equipe. Fora da recuperação comercial.");
+    else if (card.hospitalReview) {
+      card.recovery = false;
+      set("Compromissos","Há resposta humana sobre custos hospitalares. Conferir entrega e resolver a tarefa na origem antes de repetir.");
+    }
+    else if (receiptReview) set("Revisão interna","Saída no backup sem comprovação suficiente. Conferir no WhatsApp e evitar repetição.");
+    else if (waiting && !pending.length) set("Aguardar","Aguardar iniciativa da pessoa. O interesse indicado é apenas informativo.");
     else if (blocked || history.pause) set("Aguardar","Respeitar a preferência, pausa ou ação já registrada. Verificar obrigações internamente.");
     else if (history.error) set("Revisão interna",history.error === "malformed_clinic_url" ? "Conferir link possivelmente quebrado no histórico." : "Revisar possível instrução interna ou campo incompleto.");
+    else if (history.morning && !history.later && !history.pause) set("Compromissos","Retorno da manhã pendente. Conferir resposta efetiva e recibo antes de agir.");
     else if (pending.length || history.promise) set("Compromissos",history.later ? "Há saída posterior. Verificar conteúdo e recibo antes de qualquer retorno." : "Conferir se a promessa foi cumprida, inclusive no backup. Não reenviar por suposição.");
     else if (!log.length || history.review || person["Aguardando ação de"] !== "clinic")
       set("Revisão interna","Conferir histórico, mídias e quem deve responder.");
@@ -4832,13 +4899,13 @@ function carregarFilasAmanda_(ss, now) {
   const cfg = CENTRAL_ATENDIMENTO_CONFIG;
   if (ss.getId() !== cfg.spreadsheetId) throw new Error("wrong_target");
   return filasRevisaoAmanda_({
-    queue:read(cfg.sheetName,"Telefone|Chave operacional|Fila|Última interação|Status operacional|Adiar até|Próxima ação"),
+    queue:read(cfg.sheetName,"Telefone|Chave operacional|Fila|Última interação|Status operacional|Adiar até|Próxima ação|Agir até"),
     crm:read("_CRM_OPORTUNIDADES","Opportunity ID|Telefone (E.164)|Profissional|Fase|Estado|Relacionamento|Responsável atual|Aguardando ação de"),
-    tasks:read(cfg.commitmentsSheetName,"Opportunity ID|Telefone|Profissional|Status|Tipo|Prazo|Responsável"),
+    tasks:read(cfg.commitmentsSheetName,"Opportunity ID|Telefone|Profissional|Status|Tipo|Prazo|Responsável|Criado em"),
     leads:read(cfg.leadsSheetName,"Opportunity ID|Telefone (E.164)|Nunca retomar|Nunca responder com robô|Suspender retomada automática|Motivo / observação do bloqueio"),
     visits:read(cfg.consultationsSheetName,"Telefone (E.164)|Status"),
     plans:read(cfg.followUpsSheetName,"Telefone|Status do envio|Enviado em|Data do e-mail"),
-    messages:read(cfg.messagesSheetName,"Opportunity ID|Profissional|Telefone|Direção|Data e hora|Message ID|Texto|Tipo de mensagem")
+    messages:read(cfg.messagesSheetName,"Opportunity ID|Profissional|Telefone|Direção|Data e hora|Message ID|Texto|Tipo de mensagem|Origem")
   },now);
 }
 
@@ -4851,7 +4918,9 @@ function painelFilasAmanda_(cards, demo) {
   const list = cards.map(c => '<article data-kind="'+groups.indexOf(c.group)+'" data-recovery="'+(c.recovery?"yes":"no")+'"><small>'+esc(c.group)+' · '+
     (c.line ? "Central, linha "+Number(c.line) : "Compromissos, linha "+Number(c.taskLine))+'</small>'+
     (c.when ? '<div>Última interação em '+date(c.when)+' · '+esc(c.owner)+'</div>' : "")+
+    (c.intent ? '<p><b>'+esc(c.intent)+'</b></p>' : '')+
     '<h3>'+esc(c.action)+'</h3>'+
+    (c.promises || []).slice(0,-1).map(p=>'<p>Promessa anterior em '+date(p.at)+' · '+esc(p.topic)+' · conferir desfecho</p>').join("")+
     (c.accepted ? '<p>Pedido de datas identificado no histórico. Não repetir a pergunta de interesse.</p>' : '')+
     (c.interest && !c.accepted ? '<p>Interesse no fim do dia. Não equivale a autorização de reserva.</p>' : "")+
     (c.promise ? '<p>Possível promessa em '+date(c.promise)+' · '+esc(c.topic)+(c.later?' · saída posterior registrada':' · conferir desfecho')+'</p>':'')+
@@ -4942,4 +5011,125 @@ function conferirReciboPainelAmanda(line, signature) {
     const after = current();
     return after && chaveRevisaoAmanda_(after) === signature ? report : stale;
   } catch (_) { return "Leitura incompleta. Conferir manualmente antes de agir."; }
+}
+
+// Recibos modificam apenas a fila derivada. O CRM e os compromissos seguem
+// nos respectivos proprietários. Ausência no índice do Drive não prova silêncio.
+function lerRecibosCentralAmanda_(phones, since) {
+  const numbers = phones.map(p => normalizarTelefoneCentral_(p).slice(1));
+  if (!numbers.length || numbers.some(p => !/^\d{10,15}$/.test(p))) throw new Error("invalid_scope");
+  const started = Date.now();
+  const query = numbers.map(p => "fullText contains '" + p + "'").join(" or ");
+  const files = pastaPrivadaArquivoConversas_().searchFiles("trashed = false and modifiedDate >= '" +
+    since.toISOString() + "' and (" + query + ")");
+  const records = [], seen = new Set();
+  let count = 0;
+  while (files.hasNext()) {
+    if (++count > 80 || Date.now() - started > 8000) throw new Error("partial_archive");
+    const file = files.next();
+    if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error("archive_access");
+    const lines = file.getBlob().getDataAsString("UTF-8").trim().split("\n");
+    if (lines.length !== 2) throw new Error("invalid_record");
+    const meta = JSON.parse(lines[0]), record = JSON.parse(lines[1]);
+    if (meta.kind !== "backup_metadata" || meta.schemaVersion !== 2 || record.schemaVersion !== 2 ||
+        !record.eventId || meta.revision !== hashArquivoConversas_(lines[1]) ||
+        file.getName() !== "conversa_" + meta.revision + ".jsonl") throw new Error("integrity");
+    if (!seen.has(meta.revision) && phones.includes(normalizarTelefoneCentral_(record.phone))) records.push(record);
+    seen.add(meta.revision);
+  }
+  return records;
+}
+
+function evidenciaFilaAmanda_(decision, messages, records, now) {
+  if (!messages.length || !decision.uniqueContact || decision.professional !== "amanda" ||
+      decision.state !== "open" || decision.ambiguous || decision.expectedParty !== "clinic" ||
+      !["Novo","Qualificado"].includes(decision.stage) ||
+      !["new_lead","engaged_lead","unknown"].includes(decision.relationship)) return null;
+  const log = messages.slice().sort((a,b) => +a.dataHora - +b.dataHora);
+  if (log.some(m => !m.messageId || !dataCentralValida_(m.dataHora) || m.dataHora > now ||
+      m.professional !== "amanda" || m.opportunityId !== decision.opportunityId)) return null;
+  const incoming = log.filter(m => m.direcao === "IN");
+  const last = incoming[incoming.length - 1];
+  if (!last || !decision.updatedAt || decision.updatedAt < log[log.length-1].dataHora ||
+      decision.updatedAt > now || now - last.dataHora > 30 * 86400000) return null;
+  const action = normalizarTextoCentral_(decision.nextAction);
+  const incomingText = normalizarTextoCentral_(last.texto);
+  const morning = /pela manha/.test(action) && log.some(m => m.direcao === "OUT" &&
+    m.dataHora > last.dataHora && /madrugada.*pela manha/.test(normalizarTextoCentral_(m.texto)));
+  const hours = /ultimo horario/.test(incomingText) && /horario/.test(action);
+  if (!morning && !hours) return null;
+  const history = records.filter(r => normalizarTelefoneCentral_(r.phone) === decision.phone);
+  const anchor = history.filter(r => r.direction === "IN" && r.author === "patient" &&
+    r.messageId === last.messageId && r.messageType === "text" && r.textTruncated === false &&
+    Math.abs(+dataCentralValida_(r.at) - +last.dataHora) <= 1000);
+  if (anchor.length !== 1 || history.some(r => r.deliveryState !== "prepared_not_sent" &&
+      (!dataCentralValida_(r.at) || +dataCentralValida_(r.at) > +now ||
+       (r.direction === "IN" && r.messageId !== last.messageId && r.messageType !== "reaction" &&
+        +dataCentralValida_(r.at) >= +last.dataHora - 1000)))) return null;
+  const after = history.filter(r => r.direction === "OUT" && +dataCentralValida_(r.at) > +last.dataHora);
+  if (after.some(r => ["failed","provider_rejected"].includes(r.deliveryState) || r.textTruncated !== false ||
+      r.messageType !== "text" || typeof r.text !== "string")) return null;
+  const candidates = after.filter(r => {
+    const text = normalizarTextoCentral_(r.text);
+    if (/madrugada|vou (?:verificar|confirmar|checar)|retornaremos|um instante/.test(text)) return false;
+    if (hours) return /(?:ate|ultimo horario).{0,20}\d{1,2}(?:h|:\d\d)/.test(text);
+    if (/valor|preco/.test(incomingText)) return /lifting facial/.test(text) &&
+      /r\$ ?\d+ mil e r\$ ?\d+ mil/.test(text) && /orcamento/.test(text);
+    return /avaliacao/.test(text) && /lifting facial/.test(text) && /recuperacao/.test(text);
+  });
+  if (!candidates.length) return null;
+  // A single, known prefill followed by a night acknowledgement is the only
+  // case eligible for automatic closure. Other evidence needs human review.
+  const exact = /^(?:ola! gostaria de uma faixa geral de valores para o lifting facial como ponto de partida\.|ola! tenho interesse em lifting facial com a dra\. amanda e gostaria de entender melhor como funciona a avaliacao\.)$/;
+  const receipt = candidates.find(r => ["delivered","read"].includes(r.deliveryState) && r.messageId &&
+    r.providerMessageId && r.textTruncated === false && candidates.some(a => a.author === "bruna" &&
+      a.deliveryState === "accepted_not_delivered" && a.providerMessageId === r.providerMessageId &&
+      a.text === r.text && a.textTruncated === false));
+  const original = normalizarTextoCentral_(anchor[0].text).replace(/ (?:ref\. |referencia: )(?:site-|g26)[a-z0-9_-]+(?: jid: [a-z0-9_-]+)?$/, "");
+  const closed = Boolean(receipt && morning && exact.test(incomingText) && original === incomingText && incoming.length === 1 &&
+    log.length === 2 && log[1].source === "bruna" && decision.owner === "bruna" &&
+    +dataCentralValida_(receipt.at) > +log[1].dataHora &&
+    +dataCentralValida_(receipt.at) - +last.dataHora <= 24*3600000 &&
+    candidates.every(r => r.text === receipt.text) &&
+    !after.some(r => +dataCentralValida_(r.at) > +log[1].dataHora + 60000 && r.text !== receipt.text) &&
+    !/vou |retornaremos|confirmarei|pendente|preciso conferir|aguarde|erro|indisponivel/.test(normalizarTextoCentral_(receipt.text)) &&
+    !after.some(r => r.author === "human") &&
+    !history.some(r => r.deliveryState === "prepared_not_sent" && !after.some(a =>
+      a.eventId === r.eventId && a.text === r.text && a.deliveryState === "accepted_not_delivered")));
+  return {closed, at:dataCentralValida_((receipt || candidates[0]).at)};
+}
+
+function conciliarFilaAmanda_(items, decisions, conversations, now, read) {
+  const keys = Object.keys(items).filter(k => {
+    const item = items[k], d = decisions[item.phone];
+    return d && d.uniqueContact && d.professional === "amanda" && item.queue === "Resposta agora" &&
+      item.sourceKey.startsWith("crm:" + d.opportunityId + ":") &&
+      /pela manha|ultimo horario/.test(normalizarTextoCentral_(d.nextAction)) &&
+      item.lastInteractionAt && now - item.lastInteractionAt <= 30 * 86400000 &&
+      !Object.keys(items).some(other => other !== k && items[other].phone === item.phone);
+  });
+  if (!keys.length) return "no_candidates";
+  if (keys.length > 8) return "manual_review";
+  let records;
+  try {
+    records = read(keys.map(k=>items[k].phone),new Date(+now - 31*86400000));
+  } catch (_) { return "read_incomplete"; }
+  const changes = [];
+  for (const k of keys) {
+    const item = items[k], phone = item.phone;
+    const evidence = evidenciaFilaAmanda_(decisions[phone], conversations[phone] || [], records, now);
+    if (!evidence) continue;
+    const queue = evidence.closed ? "Concluído recentemente" : "Revisão técnica";
+    changes.push([k, Object.assign({},item,{
+      queue, priority:prioridadeCentralPorFila_(queue), owner:"Equipe", mode:"Silêncio",
+      status:evidence.closed ? "Concluído" : "Aberto", approvalBrunaEligible:false,
+      approveBruna:false, suggestion:"", finalMessage:"", programFor:null,
+      lastInteractionAt:evidence.at, dueAt:evidence.closed ? null : item.dueAt,
+      nextAction:evidence.closed ? "Retorno da manhã entregue. Não repetir." :
+        "Há resposta relacionada no backup. Conferir conteúdo e entrega antes de responder.",
+      context:"Conferência do WhatsApp na Central. A oportunidade permanece inalterada."
+    })]);
+  }
+  changes.forEach(([k,v])=>{items[k]=v;});
+  return "checked";
 }

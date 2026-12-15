@@ -31,6 +31,8 @@ test("Google invitation has one persistent key per phone across consultations an
   h.set("ID da consulta", "second-consultation"); h.set("Data realizada", new h.Clock("2026-09-12T15:00:00Z"));
   assert.equal(h.review().sourceKey, first.sourceKey);
   const row = h.consultations.values[1].slice(); h.consultations.values.push(row);
+  assert.equal(h.items().filter(i => i.care.purpose === "google_review").length, 0);
+  row[0] = "third-consultation";
   assert.equal(h.items().filter(i => i.care.purpose === "google_review").length, 1);
   assert.equal(h.ctx.decidirCuidadoCentral_(h.spreadsheet, h.review(), "dismiss", new h.Clock()).ok, true);
   assert.equal(h.ctx.projetarDecisoesCuidados_(h.spreadsheet, h.items(), new h.Clock()).some(i => i.care.purpose === "google_review"), false);
@@ -155,7 +157,7 @@ export function harness() {
     OPPORTUNITY_STORE_CONFIG: { sheetName: "_CRM_OPORTUNIDADES" },
     localizarOportunidadePorId_: (_sheet, id) => id === "opp-synthetic" ? { values: [id, "+5511900000000", "hash", "amanda", "", "", "active"] } : null,
     SpreadsheetApp: { openById: () => spreadsheet, flush() {} },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props.get(k), setProperty: (k, v) => props.set(k, v) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperties:()=>Object.fromEntries(props), getProperty: k => props.get(k), setProperty: (k, v) => props.set(k, v) }) },
     CalendarApp: { getCalendarById: () => ({ getEventById: () => ({ getStartTime: () => new Clock("2026-09-11T15:00:00Z") }) }) },
     Utilities: {
       DigestAlgorithm: { SHA_256: "sha256" }, Charset: { UTF_8: "utf8" },
@@ -172,7 +174,7 @@ export function harness() {
   for (const file of ["ContactPreferences", "Retomadas", "LembretesConsultas", "AgendaCuidados", "CentralAtendimento", "CuidadosProgramados", "PainelDecisoesDiarias"]) vm.runInContext(fs.readFileSync(new URL(`./${file}.gs`, import.meta.url), "utf8"), ctx);
   const record = { "ID da consulta": "consult-synthetic-1", "Telefone (E.164)": "+5511900000000", "Nome do paciente": "Paciente Teste", "Profissional": "Amanda", "Status": "Realizada", "Data realizada": new Clock("2026-09-11T15:00:00Z"), "Consentimento para contato": "Sim", "Canal preferido": "WhatsApp", "Próxima ação": "Ainda decidindo", "Data agendada": new Clock("2026-09-11T15:00:00Z"), "Horário agendado": "12:00", "Opportunity ID": "opp-synthetic", "Data de nascimento": new Clock("1986-09-14T12:00:00Z"), "Aniversário pelo bot": "Sim", "Último aniversário contatado": "" };
   const consultations = sheet("Consultas", [Object.keys(record), Object.values(record)]);
-  sheet("Google Ads - Conversões", [["Telefone (E.164)"]]); sheet("_WHATSAPP_MENSAGENS", [["Telefone"]]);
+  for (const name of ["Google Ads - Conversões","Leads Dr. Daniel"]) sheet(name, [["Telefone (E.164)","Nunca responder com robô"]]); sheet("_WHATSAPP_MENSAGENS", [["Telefone"]]);
   const conversation = [ { direcao: "IN", source: "patient", dataHora: new Clock("2026-09-10T12:00:00Z"), messageId: "in-1", texto: "Obrigada" }, { direcao: "OUT", source: "human", dataHora: new Clock("2026-09-10T12:01:00Z"), messageId: "out-1", texto: "Por nada!" } ];
   ctx.carregarLeadsRetomadas_ = () => ({ "+5511900000000": {} });
   ctx.carregarConversasRetomadas_ = () => ({ "+5511900000000": conversation });

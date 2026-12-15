@@ -25,6 +25,9 @@ const CONSULTATION_HEADERS = [
 ];
 
 function loadReservation({
+  lostResponse = false,
+  duplicate = false,
+  changed = false,
   status = "Disponível",
   professional = "Dra. Amanda",
   room = "Sala 1",
@@ -69,12 +72,14 @@ function loadReservation({
     60,
     "opp-amanda-existing",
   ];
+  if (duplicate) scheduleRows.push(scheduleRows[1].slice());
+  let reads=0;
   const scheduleSheet = {
-    getLastRow: () => 7,
+    getLastRow: () => 5+scheduleRows.length,
     getRange(row, column, rowCount, columnCount) {
-      if (row === 6 && column === 1 && rowCount === 2) {
+      if (row === 6 && column === 1 && rowCount === scheduleRows.length) {
         return {
-          getDisplayValues: () => scheduleRows,
+          getDisplayValues: () => {const copy=scheduleRows.map(r=>r.slice());if(changed && reads++>0)copy[1][3]="Bloqueado";return copy;},
         };
       }
 
@@ -157,12 +162,15 @@ function loadReservation({
           roomConflict: false,
           conflictCount: 0,
         };
-  sandbox.sincronizarConsultaComAgendaNaLinha_ = () => ({
+  sandbox.sincronizarConsultaComAgendaNaLinha_ = () => {
+    if (lostResponse) throw new Error("calendar_timeout");
+    return ({
     ok: true,
     room,
     roomConflict,
     conflictCount: roomConflict ? 1 : 0,
   });
+  };
   sandbox.upsertConsulta_ = (_sheet, input) => {
     upserts.push(input);
     return {
@@ -242,6 +250,7 @@ test("a human-confirmed appointment outside the grid is recorded without changin
   });
   const result = reserve({
     appointmentId: "manual-outside-grid",
+    consent: "Sim",
     opportunityId: "opp-amanda-outside-grid",
     phone: "+5511900000000",
     professional: "Dra. Amanda",
@@ -345,6 +354,8 @@ test("a repeated receipt never reopens a closed consultation", () => {
   assert.equal(result.ok, true);
   assert.equal(result.duplicate, true);
   assert.equal(result.preservedClosed, true);
+  assert.equal(result.reserved,false);
+  assert.equal(result.calendarSynced,false);
   assert.equal(upserts.length, 0);
   assert.equal(writes.length, 0);
 });
@@ -390,4 +401,37 @@ test("refuses WhatsApp appointment automation for other professionals", () => {
     error: "unsupported_professional",
   });
   assert.equal(writes.length, 0);
+});
+
+test("v1 mantém a vaga indisponível se a resposta do Calendar se perde", () => {
+  const { reserve, writes, upserts } = loadReservation({ lostResponse: true });
+  const result = reserve({appointmentId:"synthetic-1",opportunityId:"opp-amanda-1",
+    phone:"+5511900000000",name:"Maria Silva",professional:"Dra. Amanda",
+    scheduledDate:"2026-08-04",scheduledTime:"10:00"});
+  assert.equal(result.error,"reservation_verification_pending");
+  assert.equal(result.needsReview,true);
+  assert.equal(upserts.length,1);
+  assert.ok(writes.some(w=>w.value==="Bloqueado"));
+  assert.ok(!writes.some(w=>w.value==="Disponível"));
+});
+
+test("marcar um horário não concede autorização para mensagens",()=>{
+  for (const consent of [undefined,false,"Não","Sim"]) {
+    const { reserve, upserts }=loadReservation();
+    reserve({appointmentId:"synthetic-1",opportunityId:"opp-amanda-1",
+      phone:"+5511900000000",name:"Maria Silva",professional:"Dra. Amanda",
+      scheduledDate:"2026-08-04",scheduledTime:"10:00",consent});
+    assert.equal(upserts[0].consent,consent ?? "Sem consentimento");
+  }
+});
+
+test("v1 recusa grade duplicada ou editada durante a leitura do Calendar",()=>{
+  for(const opts of [{duplicate:true},{changed:true}]){
+    const {reserve,writes,upserts}=loadReservation(opts);
+    const result=reserve({appointmentId:"demo-1",opportunityId:"opp-amanda-1",
+      phone:"+5511900000000",name:"Maria Silva",professional:"Dra. Amanda",
+      scheduledDate:"2026-08-04",scheduledTime:"10:00"});
+    assert.equal(result.error,opts.duplicate?"duplicate_schedule_slot":"schedule_changed");
+    assert.equal(writes.length+upserts.length,0);
+  }
 });

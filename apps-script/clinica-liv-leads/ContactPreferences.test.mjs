@@ -18,6 +18,7 @@ function loadContext() {
     Object,
     String,
     console,
+    PropertiesService: {getScriptProperties:()=>({getProperty:()=>null,getProperties:()=>({})})},
     SpreadsheetApp: {
       newDataValidation: () => ({
         requireCheckbox() {
@@ -171,4 +172,62 @@ test("marks Never follow up on the matching Leads row", () => {
   assert.equal(result.alreadyBlocked, false);
   assert.equal(rows[1][1], true);
   assert.equal(rows[1][4], "Cancelado pela agenda diária");
+});
+
+test("um veto sobrevive à ordem das duplicatas e à troca de aba",()=>{
+  const context=loadContext(), phone="+5511988880000";
+  const tab=(...rows)=>fakeSheet([["Telefone (E.164)","Nunca retomar","Nunca responder com robô"],...rows]);
+  for(const active of [true,false])for(const reversed of [true,false]){
+    const rows=[[phone,false,true],[phone,false,false]];
+    const veto=tab(...(reversed ? rows.reverse() : rows));
+    const other=tab([phone,true,false]);
+    const book={getSheetByName:name=>(name==="Leads Dr. Daniel")===active?veto:other};
+    for(const item of [context.obterPreferenciasContatoLeads_(book,phone),context.mapaPreferenciasClinica_(book)[phone]]){
+      assert.equal(item.neverBotReply,true);
+      assert.equal(item.neverFollowUp,true);
+    }
+  }
+});
+
+test("recusa por telefone persiste e fontes ausentes ou ambíguas impedem autorização",()=>{
+  const context=loadContext();
+  const props=new Map();
+  context.PropertiesService={getScriptProperties:()=>({
+    getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v),getProperties:()=>Object.fromEntries(props),
+  })};
+  context.Utilities={DigestAlgorithm:{},computeDigest:(_,value)=>Array.from(Buffer.from(value))};
+  const phone="+5511900000001", bot="Nunca responder com robô";
+  const rows=[["Telefone (E.164)",bot],[phone,false]];
+  const book={getSheetByName:()=>fakeSheet(rows)};
+  const lookup=()=>context.obterPreferenciasContatoLeads_(book,phone);
+  assert.equal(lookup().neverBotReply,false);
+  assert.throws(()=>context.obterPreferenciasContatoLeads_({getSheetByName:()=>null},phone));
+  rows[0].push(bot);
+  assert.throws(lookup,/duplicate_column/);
+  rows[0].pop();
+  rows[1][1]="#REF!";
+  assert.throws(lookup,/cell_error/);
+  rows[1][1]=false;
+  context.registrarRecusaWhatsApp_("11900000001");
+  assert.equal(lookup().neverBotReply,true);
+  assert.equal(context.recusaWhatsAppAtiva_("+5511900000002"),false);
+});
+
+test("pausa compartilhada retém a automação sem gravar recusa permanente", () => {
+  const ctx = loadContext();
+  const items = new Map();
+  ctx.PropertiesService = {getScriptProperties:()=>({
+    getProperty:key=>items.get(key),setProperty:(key,v)=>items.set(key,v),getProperties:()=>Object.fromEntries(items)
+  })};
+  ctx.Utilities = {DigestAlgorithm:{},computeDigest:(_,value)=>Array.from(Buffer.from(value))};
+  const phone="+5511900000001";
+  ctx.registrarPausaWhatsApp_("11900000001");
+  assert.equal(ctx.recusaWhatsAppAtiva_(phone), false);
+  assert.equal(ctx.pausaWhatsAppAtiva_("+5511900000002"), false);
+  const prefs=ctx.obterPreferenciasContatoLeads_({},phone);
+  assert.ok(prefs.temporaryPause && prefs.neverBotReply && prefs.suspendAutomaticFollowUp);
+  ctx.registrarRecusaWhatsApp_(phone);
+  ctx.registrarPausaWhatsApp_(phone);
+  assert.equal(ctx.recusaWhatsAppAtiva_(phone), true);
+  assert.equal(ctx.obterPreferenciasContatoLeads_({}, phone).neverFollowUp, true);
 });

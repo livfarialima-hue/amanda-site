@@ -3062,7 +3062,7 @@ test("daily care agenda consolidates appointments, post-consult, birthdays and s
     }),
   };
   const agenda = context.criarAgendaCuidadosConsultas_(
-    sheet,
+    careSheet(sheet),
     new Date("2026-07-29T08:00:00-03:00"),
   );
   const categories = agenda.map((item) => item.categoria);
@@ -3135,7 +3135,7 @@ test("a cancelled reminder disappears from the daily email without cancelling th
     }),
   };
   const agenda = context.criarAgendaCuidadosConsultas_(
-    sheet,
+    careSheet(sheet),
     new Date("2026-09-01T08:00:00-03:00"),
   );
 
@@ -3204,7 +3204,7 @@ test("care agenda turns missing reminder identity into human data review", () =>
     }),
   };
   const agenda = context.criarAgendaCuidadosConsultas_(
-    sheet,
+    careSheet(sheet),
     new Date("2026-09-01T08:00:00-03:00"),
   );
   const review = agenda.find((item) =>
@@ -3266,7 +3266,7 @@ test("care agenda turns an unverified Calendar link into human reconciliation", 
     }),
   };
   const agenda = context.criarAgendaCuidadosConsultas_(
-    sheet,
+    careSheet(sheet),
     new Date("2026-09-01T08:00:00-03:00"),
   );
   const review = agenda.find((item) =>
@@ -3323,7 +3323,7 @@ test("care agenda never labels a previous reminder attempt as a new automatic se
     }),
   };
   const agenda = context.criarAgendaCuidadosConsultas_(
-    sheet,
+    careSheet(sheet),
     new Date("2026-09-01T11:00:00-03:00"),
   );
   const review = agenda.find((item) =>
@@ -3374,7 +3374,7 @@ test("D+15 commercial review is an internal reminder even when patient outreach 
     getDataRange: () => ({ getValues: () => [headers, row] }),
   };
   const agenda = context.criarAgendaCuidadosConsultas_(
-    sheet,
+    careSheet(sheet),
     new Date("2026-08-20T08:00:00-03:00"),
   );
   const item = agenda.find(
@@ -3416,7 +3416,7 @@ test("completed commercial review disappears from the care queue", () => {
     getDataRange: () => ({ getValues: () => [headers, row] }),
   };
   const agenda = context.criarAgendaCuidadosConsultas_(
-    sheet,
+    careSheet(sheet),
     new Date("2026-08-20T12:00:00-03:00"),
   );
 
@@ -3456,7 +3456,7 @@ test("no-show appears as a gentle manual rebooking action", () => {
     getDataRange: () => ({ getValues: () => [headers, row] }),
   };
   const agenda = context.criarAgendaCuidadosConsultas_(
-    sheet,
+    careSheet(sheet),
     new Date("2026-08-04T12:00:00-03:00"),
   );
   const item = agenda.find(
@@ -3573,7 +3573,7 @@ test("later post-consult and old-client contacts stay manual with a ready messag
     }),
   };
   const agenda = context.criarAgendaCuidadosConsultas_(
-    sheet,
+    careSheet(sheet),
     new Date("2026-07-29T08:00:00-03:00"),
   );
   const postConsult = agenda.find(
@@ -4372,7 +4372,7 @@ test("automatic send is bound to the fresh LEADS, CRM, Calendar and exact review
         25:"Nunca retomar",26:"Nunca responder com robô",28:"Suspender retomada automática",29:"Data da consulta",
         30:"Horário da consulta",40:"Opportunity ID",41:"Profissional responsável",42:"Versão da oportunidade",43:"Último Event ID",
         44:"Status operacional",48:"Relacionamento",49:"Responsável atual",50:"Aguardando ação de",51:"Status de roteamento",55:"Nome"},
-      "Leads Dr. Daniel":{1:"Telefone (E.164)"},
+      "Leads Dr. Daniel":{1:"Telefone (E.164)",2:"Nunca responder com robô"},
       "_CRM_OPORTUNIDADES":{0:"Opportunity ID",1:"Telefone (E.164)",3:"Profissional",5:"Linha visível",6:"Estado",7:"Fase",
         9:"Responsável atual",10:"Aguardando ação de",21:"Último Event ID",22:"Versão",25:"Encerrado em"},
       "_WHATSAPP_MENSAGENS":{0:"Telefone",1:"Direção",2:"Data e hora",3:"Message ID",4:"Event ID",5:"Texto",
@@ -4385,9 +4385,11 @@ test("automatic send is bound to the fresh LEADS, CRM, Calendar and exact review
     const scope=vm.createContext({Date:Clock,CONFIG:{spreadsheetId:"mock"},
       Utilities:{...context.Utilities,DigestAlgorithm:{SHA_256:"sha256"},Charset:{UTF_8:"utf8"},
         computeDigest:(algo,text)=>createHash(algo).update(text).digest(),base64EncodeWebSafe:b=>b.toString("base64url")},
-      PropertiesService:{getScriptProperties:()=>({getProperty:()=>x.disabled?"false":"true"})},
+      PropertiesService:{getScriptProperties:()=>({getProperties:()=>({}),getProperty:k=>k==="LIV_PAUSE_CONTACT"||x.disabled?"false":"true"})},
       SpreadsheetApp:{openById:()=>({getSheetByName:name=>x.missing?null:{
-        getLastRow:()=>rows[name].length+1,getRange:()=>({getValues:()=>[headers[name],...rows[name]]}),
+        getLastRow:()=>rows[name].length+1, getLastColumn:()=>60,
+        getRange:(r)=>({getDisplayValues:()=>[Array.from({length:60},(_,i)=>headers[name][i]||"")],
+          getValues:()=>r===2 ? rows[name] : [headers[name],...rows[name]]}),
       }})},
       CalendarApp:{getCalendarById:id=>id==="two"&&x.offline?null:{getEvents:()=>id==="two"?x.events:[]}},
       CONSULTAS_SYNC_CONFIG:{roomCalendars:{a:"one",b:"two"}},
@@ -4415,7 +4417,7 @@ test("automatic send is bound to the fresh LEADS, CRM, Calendar and exact review
       x.props={RETOMADAS_AUTOMATICAS_ATIVAS:"true",RETOMADAS_PILOTO_ATIVO:"true",
         RETOMADAS_PILOTO_INICIO:new Clock(+at-60000).toISOString(),BRUNA_KB_SNAPSHOT:"snapshot",LEADS_INGEST_SECRET:"test",
         RETOMADAS_RECIBOS_PILOTO_V1:JSON.stringify({v:1,origem:"ycloud",fase:1,pausa:"",casos:[]})};
-      scope.PropertiesService.getScriptProperties=()=>({getProperty:k=>x.props[k],setProperty:(k,v)=>x.props[k]=v});
+      scope.PropertiesService.getScriptProperties=()=>({getProperties:()=>x.props,getProperty:k=>x.props[k],setProperty:(k,v)=>x.props[k]=v});
       scope.Utilities.computeHmacSha256Signature=(s,k)=>createHmac("sha256",k).update(s).digest();
       plan[0]=[scope.formatarDataRetomadas_(at,"yyyy-MM-dd"),phone,"out",1].join("|");
       plan[10]="Programada";plan[12]="";plan[8]="Ficou alguma dúvida?";
@@ -4482,6 +4484,7 @@ test("automatic send is bound to the fresh LEADS, CRM, Calendar and exact review
       assert.equal(reviews,1);
       assert.equal(JSON.parse(x.props.RETOMADAS_RECIBOS_PILOTO_V1).casos.length,Number(expected),kind+" "+reason);
     }
+    // O Netlify de 8c302dac consulta a Central uma vez por tentativa.
     assert.equal(checked,1,kind);
     assert.equal(result.status===200,expected,kind+" "+reason);
     assert.equal(state,expected?"accepted":"blocked");
@@ -4562,3 +4565,13 @@ test("shadow quota serializes overlapping triggers, persists on restart and neve
   assert.equal(busy,false);
   assert.equal(writes,5);
 });
+
+function careSheet(sheet) {
+  const [header,...rows] = sheet.getDataRange().getValues();
+  const tab = {getLastRow:()=>1,getLastColumn:()=>2,getRange:()=>({getDisplayValues:()=>[["Telefone (E.164)","Nunca responder com robô"]]})};
+  const cols = ["ID da consulta","Canal preferido","Consentimento para contato"].filter(k=>!header.includes(k));
+  context.PropertiesService = {getScriptProperties:()=>({getProperty:()=>null,getProperties:()=>({})})};
+  return {...sheet,getParent:()=>({getSheetByName:()=>tab}), getDataRange:()=>({getValues:()=>[
+    [...header,...cols], ...rows.map((r,i)=>[...r,...cols.map(c=>c==="ID da consulta"?"id-"+i:c==="Canal preferido"?"WhatsApp":"Sim")])
+  ]})};
+}

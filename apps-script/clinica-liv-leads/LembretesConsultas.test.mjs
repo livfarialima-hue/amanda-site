@@ -1,4 +1,6 @@
+import { createHash as hashAttempt } from "node:crypto";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
@@ -68,7 +70,7 @@ test("only active appointment statuses receive reminders", () => {
 test("explicit refusal of contact blocks reminders", () => {
   assert.equal(
     context.consentimentoPermiteLembreteConsulta_(""),
-    true,
+    false,
   );
   assert.equal(
     context.consentimentoPermiteLembreteConsulta_("Sim"),
@@ -720,6 +722,7 @@ test("the web app exposes only the dedicated reminder cancellation route", async
   );
 });
 
+const guards = readFileSync(new URL("./ContactPreferences.gs", import.meta.url),"utf8");
 const syncSource = await readFile(new URL("./ConsultasSync.gs", import.meta.url), "utf8");
 
 function fixtureVinculo() {
@@ -749,7 +752,7 @@ function fixtureVinculo() {
   };
   const calendar = { getEvents: () => [event], getEventById: () => event };
   const calls = [];
-  const properties = { getProperty: () => null };
+  const properties = { getProperty: () => null, getProperties:()=>({}) };
   const rows = [];
   const sheet = {
     getParent: () => book,
@@ -763,9 +766,14 @@ function fixtureVinculo() {
       clearContent: () => { rows[r-1][c-1] = ""; },
     }),
   };
-  const book = { getSheetByName: name => name === "Consultas" ? sheet : null };
+  const leadsTab = {getLastColumn:()=>2,getLastRow:()=>1,getRange:()=>({getDisplayValues:()=>[["Telefone (E.164)","Nunca responder com robô"]]})};
+  const book = { getSheetByName: name => name === "Consultas" ? sheet :
+    ["Google Ads - Conversões","Leads Dr. Daniel"].includes(name) ? leadsTab : null };
   const ctx = vm.createContext({
-    Date, console, Utilities: { formatDate, getUuid: () => "synthetic" },
+    Date, console, mapaPreferenciasClinica_: () => ({}),
+    obterPreferenciasContatoLeads_:()=>({neverBotReply:false}), recusaWhatsAppAtiva_:()=>false,
+    Utilities: { formatDate, getUuid: () => "synthetic", Charset:{UTF_8:"utf8"}, DigestAlgorithm:{SHA_256:"sha256"},
+      computeDigest:(algo,data)=>Array.from(hashAttempt(algo).update(data).digest()) },
     CalendarApp: { getCalendarById: () => calendar },
     PropertiesService: { getScriptProperties: () => properties },
     SpreadsheetApp: { openById: () => book, flush() {} },
@@ -776,9 +784,11 @@ function fixtureVinculo() {
     } },
   });
   vm.runInContext(syncSource + "\n" + source, ctx);
+  if (typeof guards === "string") vm.runInContext(guards.slice(guards.indexOf("function identificadoresDuplicadosConsulta_")),ctx);
   rows.push([...new Set(vm.runInContext(
     "[...Object.values(CONSULTAS_SYNC_HEADERS),...Object.values(LEMBRETES_CONSULTAS_HEADERS)]", ctx,
   ))]);
+  ctx.normalizarTelefonePreferenciaContato_ = value => String(value || "");
   ctx.lerFontesVinculoConsulta_ = () => sources;
   const enable = () => { properties.getProperty = k => k === "LEMBRETES_VINCULAR_CONFIRMADAS" ? "true" : null; };
   const run = () => ctx.processarLembretesConsultasInterno_(now, "fixture", properties);
@@ -797,6 +807,9 @@ test("synthetic: preview is read-only, activation links once and next cycle send
   assert.equal(calls.length, 0);
   assert.equal(rows[1][rows[0].indexOf("Consentimento para contato")], "");
   assert.equal(rows[1][rows[0].indexOf("ID do evento Google")], "test@google.com");
+  assert.equal(run().sent, 0);
+  rows[1][rows[0].indexOf("Consentimento para contato")] = "Sim";
+  rows[1][rows[0].indexOf("Canal preferido")] = "WhatsApp";
   assert.equal(run().sent, 1);
   assert.equal(run().sent, 0);
   assert.equal(rows.length, 2);
@@ -871,6 +884,8 @@ test("synthetic: uncertain delivery reserves the attempt and cannot replay", () 
   const f = fixtureVinculo();
   f.enable();
   f.run();
+  f.rows[1][f.rows[0].indexOf("Consentimento para contato")] = "Sim";
+  f.rows[1][f.rows[0].indexOf("Canal preferido")] = "WhatsApp";
   f.ctx.fail = true;
   assert.equal(f.run().failed, 1);
   f.run();
@@ -892,4 +907,75 @@ test("synthetic: only an unverified booking goes to the daily exception list, wi
   assert.match(exceptions[0].contexto, /2027-03-09 16:00/);
   assert.equal(f.rows.length, 1);
   assert.equal(f.calls.length, 0);
+});
+
+function syntheticDispatch() {
+  const f=fixtureVinculo();
+  const {ctx,rows,run,enable,calls,sources}=f;
+  enable();run();
+  const set=(key,value)=>{assert.notEqual(rows[0].indexOf(key),-1);rows[1][rows[0].indexOf(key)]=value};
+  set("Consentimento para contato","Sim");
+  set("Canal preferido","WhatsApp");
+  const check=(request=calls[0],now=sources.now)=>ctx.verificarDisparoConsulta_("reminder",request,now);
+  return {...f,set,check};
+}
+test("a conferência valida a tentativa antes do provedor e recusa repetição após o envio",()=>{
+  const f=syntheticDispatch();
+  f.ctx.UrlFetchApp.fetch=(_,args)=>{
+    const body=JSON.parse(args.payload);
+    f.calls.push(body);
+    assert.match(body.consultationVersion,/^[a-f0-9]{64}$/);
+    assert.equal(f.check().allowed,true);
+    for (const field of ["appointmentId","appointmentTime","patientName","professional","patientPhone","location","consultationVersion"]) {
+      assert.equal(f.check({...body,[field]:"inválido"}).allowed,false,field);
+    }
+    assert.equal(f.check(body,new Date(+f.sources.now+300001)).allowed,false);
+    return {getResponseCode:()=>200,getContentText:()=>'{"ok":true,"sent":true}'};
+  };
+  assert.equal(f.run().sent,1);
+  assert.equal(f.check().allowed,false);
+  assert.equal(f.run().sent,0);
+  assert.equal(f.calls.length,1);
+});
+test("antes do envio a Central retém telefone trocado, veto, reagendamento e ID duplicado",()=>{
+  for(const change of [
+    f=>f.set("Telefone (E.164)","+5511999999999"),
+    f=>f.set("Consentimento para contato","Não"),
+    f=>f.set("Canal preferido","Telefone"),
+    f=>f.set("Horário agendado","13:00"),
+    f=>f.set("Última tentativa de lembrete",new Date(+f.sources.now-60000)),
+    f=>f.rows.push(f.rows[1].slice()),
+    f=>{f.ctx.obterPreferenciasContatoLeads_=()=>({neverBotReply:true})},
+  ]){
+    const f=syntheticDispatch();
+    f.ctx.SpreadsheetApp.flush=()=>{if(f.rows[1][f.rows[0].indexOf("Última tentativa de lembrete")])change(f)};
+    f.run();
+    assert.equal(f.calls.length,0,String(change));
+  }
+});
+test("uma alteração no evento ou uma recusa posterior invalida a verificação sem reenvio",()=>{
+  const f=syntheticDispatch();
+  f.ctx.fail=true;f.run();
+  assert.equal(f.calls.length,1);
+  const get=f.event.getStartTime;
+  f.event.getStartTime=()=>new Date(+get()+3600000);
+  assert.equal(f.check().allowed,false);
+  f.event.getStartTime=get;
+  f.ctx.obterPreferenciasContatoLeads_=()=>({neverBotReply:true});
+  assert.equal(f.check().allowed,false);
+  f.run();assert.equal(f.calls.length,1);
+});
+
+test("mudar o evento no Calendar depois de reservar a tentativa impede a chamada ao Netlify",()=>{
+  const f=syntheticDispatch();
+  f.ctx.SpreadsheetApp.flush=()=>{
+    if(f.rows[1][f.rows[0].indexOf("Última tentativa de lembrete")]){
+      const start=f.event.getStartTime();
+      f.event.getStartTime=()=>new Date(+start+3600000);
+    }
+  };
+  f.run();
+  assert.equal(f.calls.length,0);
+  f.run();
+  assert.equal(f.calls.length,0);
 });

@@ -264,6 +264,11 @@ function intervaloConsultaAgenda_(dateValue, timeValue, durationValue) {
   return { start, end, durationMinutes };
 }
 
+function estruturaConsultaSemDuplicidade_(headers) {
+  const keys = headers.map(normalizarCabecalhoConsultas_).filter(Boolean);
+  return new Set(keys).size === keys.length;
+}
+
 function normalizarIdEventoConsulta_(value) {
   return textoConsultasSync_(value, 240).replace(/@google\.com$/, "");
 }
@@ -303,6 +308,14 @@ function salaEstaLivreConsulta_(
     calendar,
     calendarId,
   };
+}
+
+function duracaoNovaConsultaLiv_(input) {
+  if (!input || chaveProfissionalConsulta_(input.professional)!=="amanda" || (input.calendarEventId && Number(input.durationMinutes)>0)) return input && input.durationMinutes;
+  const type=normalizarTextoConsultasSync_(input.consultationType);
+  if (/\bretorno\b/.test(type)) return 60;
+  if (!type || /^(primeira consulta|consulta nova|nova consulta|consulta presencial|consulta|avaliacao)$/.test(type)) return 90;
+  return input.durationMinutes;
 }
 
 function escolherSalaDisponivelConsulta_(input) {
@@ -590,7 +603,13 @@ function removerGatilhosConsultas_(handler) {
   });
 }
 
+function pausaAgendaLiv_() {
+  return typeof PropertiesService !== "undefined" &&
+    PropertiesService.getScriptProperties().getProperty("LIV_PAUSE_APPOINTMENTS")==="true";
+}
+
 function sincronizarConsultasAoEditar(e) {
+  if (pausaAgendaLiv_()) return {ok:false,error:"appointment_paused"};
   if (!e || !e.range) {
     return { ok: false, error: "missing_edit_event" };
   }
@@ -1043,16 +1062,26 @@ function processarEdicaoNaAbaConsultas_(e) {
   };
 }
 
+function eventoConfereComConsulta_(live, event, interval, type, professional, room) {
+  return !!(live && interval && normalizarIdEventoConsulta_(live.getId()) === normalizarIdEventoConsulta_(event) &&
+    +live.getStartTime() === +interval.start && +live.getEndTime() === +interval.end &&
+    (!live.getTitle || live.getTitle() === rotuloAgendaTipoConsulta_(type) + " — " + professional) &&
+    (!live.getLocation || live.getLocation() === "Clínica LIV Faria Lima — " + room));
+}
+
 function resolverOpportunityIdConsulta_(spreadsheet, input) {
   if (typeof resolverOportunidadeCanonica_ !== "function") {
     return { ok: false, reason: "canonical_opportunity_resolver_unavailable" };
   }
-  const result = resolverOportunidadeCanonica_(spreadsheet, input || {});
+  const result = resolverOportunidadeCanonica_(spreadsheet, {
+    ...input, verifyActiveIdentity:true, verifyResponseHeaders:true,
+  });
   if (!result.ok) return result;
   return {
     ok: true,
     opportunityId: String(result.found.values[0] || ""),
     matchedBy: result.matchedBy,
+    ownerSnapshot:JSON.stringify([4,5,9].map(i=>String(result.found.values[i]||""))),
   };
 }
 
@@ -1094,6 +1123,8 @@ function upsertConsultaRecebida_(input) {
     opportunityId,
     phone: input.phone,
     name: input.name,
+    consent: input.consent,
+    preferredChannel: input.preferredChannel,
     professional,
     room: input.room,
     consultationType: input.consultationType,
@@ -1183,6 +1214,7 @@ function obterConsultaPorId_(input) {
     .getRange(1, 1, 1, sheet.getLastColumn())
     .getDisplayValues()[0];
   const columns = mapearCabecalhosConsultas_(headers);
+  if (!estruturaConsultaSemDuplicidade_(headers)) return {ok:false,error:"ambiguous_headers"};
   const idColumn = columns[CONSULTAS_SYNC_HEADERS.id];
   if (idColumn === undefined || sheet.getLastRow() < 2) {
     return { ok: true, found: false };
@@ -1196,7 +1228,53 @@ function obterConsultaPorId_(input) {
   });
   if (rowIndex < 0) return { ok: true, found: false };
 
+  if (rows.some((r,i)=>i !== rowIndex && textoConsultasSync_(r[idColumn],180) === appointmentId))
+    return {ok:false,error:"duplicate_appointment"};
   const row = rows[rowIndex];
+  const previous = key => valorDaLinhaConsultas_(row, columns, CONSULTAS_SYNC_HEADERS[key]);
+  if (input.verifyReservation) {
+    if (pausaAgendaLiv_()) return {ok:false,error:"appointment_paused"};
+    const canonical = resolverOpportunityIdConsulta_(spreadsheet, {
+      opportunityId:input.opportunityId, phone:input.phone, professional:input.professional,
+    });
+    const event = previous("calendarEventId");
+    const room=previous("room");
+    const calendarId=previous("calendarId");
+    const duration=Number(duracaoNovaConsultaLiv_(input));
+    const interval=intervaloConsultaAgenda_(input.scheduledDate,input.scheduledTime,duration);
+    if (!input.name || !input.opportunityId || !input.professional ||
+        !duration || duration!==Number(previous("durationMinutes")) || !interval ||
+        !room || CONSULTAS_SYNC_CONFIG.roomCalendars[room]!==calendarId ||
+        chaveProfissionalConsulta_(previous("professional"))!==chaveProfissionalConsulta_(input.professional))
+      return {ok:false,error:"appointment_mismatch"};
+    const storedReceipt=PropertiesService.getScriptProperties().getProperty("LIV_RESERVATION_"+input.appointmentId);
+    let binding;
+    try { binding=JSON.parse(storedReceipt); } catch (_) {return {ok:false,error:"reservation_receipt_mismatch"};}
+    const grade=Array.isArray(binding?.[11]) && provaGradeReserva_(spreadsheet,binding[11][0],
+      chaveProfissionalConsulta_(input.professional),input.scheduledDate,input.scheduledTime,duration);
+    if(!grade || storedReceipt!==JSON.stringify([input.opportunityId,calendarId,event,input.scheduledDate,input.scheduledTime,room,duration,
+        previous("location"),previous("preferredChannel"),previous("consent"),canonical.ownerSnapshot,grade]))
+      return {ok:false,error:"reservation_receipt_mismatch"};
+    if (!canonical.ok || canonical.opportunityId !== previous("opportunityId") ||
+        (input.name && normalizarTextoConsultasSync_(previous("name")) !== normalizarTextoConsultasSync_(input.name)) ||
+        !event || rows.some((r,i)=>i!==rowIndex && (normalizarIdEventoConsulta_(r[columns[CONSULTAS_SYNC_HEADERS.calendarEventId]]) === normalizarIdEventoConsulta_(event) ||
+          (normalizarTelefoneConsultasSync_(r[columns[CONSULTAS_SYNC_HEADERS.phone]]) === normalizarTelefoneConsultasSync_(input.phone) &&
+           mesmaDataConsulta_(r[columns[CONSULTAS_SYNC_HEADERS.scheduledDate]],input.scheduledDate) &&
+           mesmoHorarioConsulta_(r[columns[CONSULTAS_SYNC_HEADERS.scheduledTime]],input.scheduledTime)))))
+      return {ok:false,error:"appointment_mismatch"};
+    try {
+      const live=localizarEventoConsulta_(CalendarApp.getCalendarById(calendarId),event);
+      if (!salaEstaLivreConsulta_(room,interval.start,interval.end,event).free ||
+          !eventoConfereComConsulta_(live,event,interval,previous("consultationType"),previous("professional"),room) ||
+          (input.room && input.room !== room))
+        return {ok:false,error:"calendar_event_mismatch"};
+    } catch (_) { return {ok:false,error:"calendar_verification_pending"}; }
+  }
+  if ((input.phone && normalizarTelefoneConsultasSync_(previous("phone")) !== normalizarTelefoneConsultasSync_(input.phone)) ||
+      (input.opportunityId && previous("opportunityId") !== input.opportunityId) ||
+      (input.durationMinutes && Number(previous("durationMinutes")) !== Number(input.durationMinutes)) ||
+      (input.consultationType && tipoCanonicoConsultas_(previous("consultationType")) !== tipoCanonicoConsultas_(input.consultationType)))
+    return {ok:false,error:"appointment_mismatch"};
   const professional = valorDaLinhaConsultas_(
     row,
     columns,
@@ -1240,11 +1318,14 @@ function obterConsultaPorId_(input) {
   return {
     ok: true,
     found: true,
+    reservationVerified: Boolean(input.verifyReservation && input.phone && input.scheduledDate &&
+      input.scheduledTime && input.consultationType && previous("opportunityId") &&
+      Number(previous("durationMinutes"))>0 && normalizarTelefoneConsultasSync_(input.phone)),
     complete: Boolean(
       chaveProfissionalConsulta_(professional) &&
       scheduledDate &&
       scheduledTime &&
-      statusAgendaConsulta_(status),
+      !statusConsultaEncerrada_(status) && statusAgendaConsulta_(normalizarTextoConsultasSync_(status)),
     ),
     appointmentId,
     professional,
@@ -1256,7 +1337,8 @@ function obterConsultaPorId_(input) {
       columns,
       CONSULTAS_SYNC_HEADERS.room,
     ),
-    calendarSynced: Boolean(calendarId && calendarEventId),
+    calendarSynced: Boolean(calendarId && calendarEventId && !previous("calendarSyncError") &&
+      /^sincronizado(?: em \d{2}\/\d{2}\/\d{4} \d{2}:\d{2})?$/.test(String(calendarSyncStatus).trim().toLowerCase())) ,
     roomConflict: /conflito/i.test(String(calendarSyncStatus || "")),
     calendarError: valorDaLinhaConsultas_(
       row,
@@ -1286,9 +1368,9 @@ function obterRelacionamentoPaciente_(input, spreadsheetOverride) {
       ? obterPreferenciasContatoLeads_(spreadsheet, phone)
       : {
           found: false,
-          neverFollowUp: false,
-          neverBotReply: false,
-          blockReason: "",
+          neverFollowUp: true,
+          neverBotReply: true,
+          blockReason: "contact_preferences_unavailable",
         };
   const sheet = spreadsheet.getSheetByName(
     CONSULTAS_SYNC_CONFIG.consultationsSheetName,
@@ -1642,7 +1724,50 @@ function reconciliarGradeAgendamentoExistente_(
   return { matched: false, reconciled: false };
 }
 
+// ScriptLock protects only cooperating Apps Script executions. An operator
+// must also isolate manual/legacy writers before granting a short lease.
+function agendaComEscritaExclusiva_() {
+  const until=Number(PropertiesService.getScriptProperties().getProperty("LIV_AGENDA_EXCLUSIVE_UNTIL_MS"));
+  const now=Date.now();
+  return Number.isFinite(until) && until>now+30000 && until<=now+3600000 && !pausaAgendaLiv_();
+}
+function profissionalUnicoNaGrade_(value,key) {
+  const name=normalizarTextoConsultasSync_(value).replace(/\./g,"").trim();
+  return key==="amanda" ? /^(?:(?:dra|doutora) )?amanda(?: schroeder)?$/.test(name)
+    : key==="daniel" && /^(?:(?:dr|doutor) )?daniel(?: added)?$/.test(name);
+}
+function provaGradeReserva_(spreadsheet,number,professional,date,time,duration) {
+  const sheet=spreadsheet.getSheetByName(CONFIG.appointmentSlotsSheetName);
+  const first=CONFIG.appointmentSlotsHeaderRow;
+  const count=sheet.getLastRow()-first+1;
+  if(count<1) return null;
+  const [head,...rows]=sheet.getRange(first,1,count,CONFIG.appointmentSlotsColumns).getDisplayValues();
+  const [d,h,p,s]=["Data","Horário","Profissional","Status"].map(k=>findScheduleColumn_(head,k));
+  if(Math.min(d,h,p,s)<0 || !estruturaConsultaSemDuplicidade_(head))return null;
+  const minutes=value=>{
+    const match=/^(\d{1,2}):(\d{2})$/.exec(value);
+    return match && Number(match[1])<24 && Number(match[2])<60 ? Number(match[1])*60+Number(match[2]) : null;
+  };
+  const start=minutes(time);
+  if(start===null || !(Number(duration)>0)) return null;
+  if(rows.some((other,i)=>{
+    if (first+1+i===number || extrairDataConsultasSync_(other[d])!==date ||
+        (other[p] && !normalizarTextoConsultasSync_(other[p]).includes(professional))) return false;
+    const otherStart=minutes(extrairHorarioConsultasSync_(other[h]));
+    if(normalizarTextoConsultasSync_(other[s])==="disponivel" && otherStart!==start) return false;
+    return otherStart===null || (otherStart<start+Number(duration) && start<otherStart+90);
+  })) return null;
+  const candidates=rows.filter(r=>extrairDataConsultasSync_(r[d])===date &&
+    extrairHorarioConsultasSync_(r[h])===time &&
+    (!r[p] || normalizarTextoConsultasSync_(r[p]).includes(professional)));
+  if(!number) return candidates.length===0 ? [0,head] : null;
+  const row=rows[number-first-1];
+  return candidates.length===1 && row===candidates[0] && row[s]==="Bloqueado" &&
+    profissionalUnicoNaGrade_(row[p],professional) ? [number,head,row] : null;
+}
+// Compatibilidade com a Bruna publicada em 8c302dac.
 function reservarHorarioEAgendarConsulta_(input) {
+  if (pausaAgendaLiv_()) return {ok:false,error:"appointment_paused"};
   const spreadsheet = SpreadsheetApp.openById(
     CONSULTAS_SYNC_CONFIG.spreadsheetId,
   );
@@ -1660,9 +1785,6 @@ function reservarHorarioEAgendarConsulta_(input) {
     return { ok: false, error: "consultations_sheet_missing" };
   }
 
-  garantirEstruturaSincronizacaoConsultas_(
-    consultationSheet,
-  );
   const requestedDate =
     extrairDataConsultasSync_(input.scheduledDate);
   const requestedTime =
@@ -1705,8 +1827,11 @@ function reservarHorarioEAgendarConsulta_(input) {
       consultationSheet.getLastColumn(),
     )
     .getDisplayValues()[0];
-  const consultationColumns =
-    mapearCabecalhosConsultas_(consultationHeaders);
+  if (!estruturaConsultaSemDuplicidade_(consultationHeaders)) return {ok:false,error:"ambiguous_headers"};
+  const consultationColumns = mapearCabecalhosConsultas_(consultationHeaders);
+  const keys = ["id","phone","name","professional","opportunityId","room","status","scheduledDate","scheduledTime"];
+  if (keys.some(key=>!Number.isInteger(consultationColumns[CONSULTAS_SYNC_HEADERS[key]])))
+    return {ok:false,error:"incomplete_consultation_schema",needsReview:true};
   const existingAppointmentRow =
     localizarConsultaExistente_(
       consultationSheet,
@@ -1730,6 +1855,21 @@ function reservarHorarioEAgendarConsulta_(input) {
         consultationSheet.getLastColumn(),
       )
       .getValues()[0];
+    const previous = key => existingAppointment[consultationColumns[CONSULTAS_SYNC_HEADERS[key]]];
+    if (consultationSheet.getLastRow()>2) {
+      const rows = consultationSheet.getRange(2,1,consultationSheet.getLastRow()-1,consultationHeaders.length).getValues();
+      const sameId = r => r[consultationColumns[CONSULTAS_SYNC_HEADERS.id]]===previous("id");
+      const sameEvent = r => previous("calendarEventId") &&
+        normalizarIdEventoConsulta_(r[consultationColumns[CONSULTAS_SYNC_HEADERS.calendarEventId]])===
+        normalizarIdEventoConsulta_(previous("calendarEventId"));
+      if (rows.some((r,i)=>i+2!==existingAppointmentRow && (sameId(r)||sameEvent(r))))
+        return {ok:false,error:"duplicate_appointment",needsReview:true};
+    }
+    if (!normalizarTelefoneConsultasSync_(input.phone) ||
+        normalizarTelefoneConsultasSync_(previous("phone")) !== normalizarTelefoneConsultasSync_(input.phone) ||
+        (previous("opportunityId") && previous("opportunityId") !== opportunityId) ||
+        chaveProfissionalConsulta_(previous("professional")) !== requestedProfessionalKey)
+      return {ok:false,error:"existing_consultation_identity_conflict",needsReview:true};
     const sameSchedule =
       mesmaDataConsulta_(
         existingAppointment[
@@ -1757,8 +1897,9 @@ function reservarHorarioEAgendarConsulta_(input) {
       if (statusConsultaEncerrada_(existingStatus)) {
         return {
           ok: true,
-          reserved: true,
+          reserved: false,
           recorded: true,
+          needsReview: true,
           duplicate: true,
           preservedClosed: true,
           appointmentRow: existingAppointmentRow,
@@ -1775,7 +1916,7 @@ function reservarHorarioEAgendarConsulta_(input) {
             consultationColumns,
             CONSULTAS_SYNC_HEADERS.room,
           ),
-          calendarSynced: true,
+          calendarSynced: false,
         };
       }
 
@@ -1806,7 +1947,7 @@ function reservarHorarioEAgendarConsulta_(input) {
             input.source ||
             "WhatsApp — comprovante de agendamento confirmado",
           preferredChannel: input.preferredChannel || "WhatsApp",
-          consent: input.consent || "Sim",
+          consent: input.consent ?? "Sem consentimento",
           patientConfirmedAt: input.confirmedAt || new Date(),
           lastHumanInteractionAt: input.confirmedAt || new Date(),
           nextAction: "Aguardar a consulta agendada.",
@@ -1858,6 +1999,8 @@ function reservarHorarioEAgendarConsulta_(input) {
             allowRoomConflict: input.humanConfirmed === true,
           },
         );
+      if (!duplicateCalendarResult.ok)
+        return {ok:false,recorded:true,reserved:false,needsReview:true,error:"calendar_sync_pending"};
       const duplicateRoom =
         duplicateCalendarResult.room ||
         valorDaLinhaConsultas_(
@@ -1909,6 +2052,7 @@ function reservarHorarioEAgendarConsulta_(input) {
         ),
       };
     }
+    return {ok:false,error:"existing_consultation_schedule_conflict",needsReview:true};
   }
 
   const lastRow = scheduleSheet.getLastRow();
@@ -1962,6 +2106,12 @@ function reservarHorarioEAgendarConsulta_(input) {
     };
   }
 
+  if (!estruturaConsultaSemDuplicidade_(headers)) return {ok:false,error:"ambiguous_schedule"};
+  const matchingSlots = values.slice(1).filter(row =>
+    extrairDataConsultasSync_(row[columns.date]) === requestedDate &&
+    extrairHorarioConsultasSync_(row[columns.time]) === requestedTime &&
+    normalizarTextoConsultasSync_(row[columns.professional]).includes(requestedProfessionalKey));
+  if (matchingSlots.length>1) return {ok:false,error:"duplicate_schedule_slot",needsReview:true};
   let selectedRow = null;
 
   for (let index = 1; index < values.length; index += 1) {
@@ -2046,7 +2196,15 @@ function reservarHorarioEAgendarConsulta_(input) {
         )
       : null;
 
-  if (statusRange) statusRange.setValue("Bloqueado");
+  if (pausaAgendaLiv_()) return {ok:false,error:"appointment_paused"};
+  if (statusRange) {
+    const current = scheduleSheet.getRange(CONFIG.appointmentSlotsHeaderRow,1,
+      scheduleSheet.getLastRow()-CONFIG.appointmentSlotsHeaderRow+1,CONFIG.appointmentSlotsColumns)
+      .getDisplayValues();
+    if (JSON.stringify(current)!==JSON.stringify(values))
+      return {ok:false,error:"schedule_changed",needsReview:true};
+    statusRange.setValue("Bloqueado");
+  }
   if (observationRange) {
     observationRange.setValue(
       "Agendamento confirmado via WhatsApp em " +
@@ -2084,7 +2242,7 @@ function reservarHorarioEAgendarConsulta_(input) {
           input.source ||
           "WhatsApp — opção de horário escolhida pela paciente",
         preferredChannel: input.preferredChannel || "WhatsApp",
-        consent: input.consent || "Sim",
+        consent: input.consent ?? "Sem consentimento",
         patientConfirmedAt: input.confirmedAt || new Date(),
         lastHumanInteractionAt: input.confirmedAt || new Date(),
         nextAction: "Aguardar a consulta agendada.",
@@ -2122,6 +2280,10 @@ function reservarHorarioEAgendarConsulta_(input) {
       },
     );
 
+    if (!calendarResult.ok) return {
+      ok:false, recorded:true, reserved:false, needsReview:true,
+      error:calendarResult.error || "calendar_sync_pending", appointmentId:consultationResult.appointmentId,
+    };
     atualizarStatusLeadDaConsulta_(
       spreadsheet,
       input.phone,
@@ -2163,14 +2325,593 @@ function reservarHorarioEAgendarConsulta_(input) {
         calendarResult.ok === true ? "" : calendarResult.error,
     };
   } catch (error) {
-    if (statusRange) {
-      statusRange.setValue(selectedRow.status || "Disponível");
+    // A criação do evento pode ter sido concluída mesmo sem retorno.
+    // Não devolver a vaga à grade nem repetir a reserva neste caso.
+    return {ok:false, reserved:false, needsReview:true,
+      appointmentId:input.appointmentId || input.eventId,
+      error:"reservation_verification_pending"};
+  }
+}
+
+function reservarHorarioEAgendarConsultaV2_(input) {
+  if (pausaAgendaLiv_()) return {ok:false,error:"appointment_paused"};
+  const spreadsheet = SpreadsheetApp.openById(
+    CONSULTAS_SYNC_CONFIG.spreadsheetId,
+  );
+  const scheduleSheet = spreadsheet.getSheetByName(
+    CONFIG.appointmentSlotsSheetName,
+  );
+  const consultationSheet = spreadsheet.getSheetByName(
+    CONSULTAS_SYNC_CONFIG.consultationsSheetName,
+  );
+
+  if (!scheduleSheet) {
+    return { ok: false, error: "schedule_sheet_missing" };
+  }
+  if (!consultationSheet) {
+    return { ok: false, error: "consultations_sheet_missing" };
+  }
+
+  // Schema maintenance is separate from reservation and may mutate headers.
+  const requestedDate =
+    extrairDataConsultasSync_(input.scheduledDate);
+  const requestedTime =
+    extrairHorarioConsultasSync_(input.scheduledTime);
+  const professionalName =
+    input.professional || "Dra. Amanda";
+  const requestedProfessional = normalizarTextoConsultasSync_(
+    professionalName,
+  );
+  const requestedProfessionalKey =
+    chaveProfissionalConsulta_(requestedProfessional);
+
+  if (!profissionalPermitidoAutomacaoConsulta_(professionalName)) {
+    return { ok: false, error: "unsupported_professional" };
+  }
+
+  const opportunityResult = resolverOpportunityIdConsulta_(spreadsheet, {
+    opportunityId: input.opportunityId,
+    phone: input.phone,
+    professional: professionalName,
+  });
+  if (!opportunityResult.ok) {
+    return {
+      ok: false,
+      error: "opportunity_identity_required",
+      reason: opportunityResult.reason,
+    };
+  }
+  const opportunityId = opportunityResult.opportunityId;
+
+  if (!requestedDate || !requestedTime) {
+    return { ok: false, error: "invalid_schedule" };
+  }
+
+  const consultationHeaders = consultationSheet
+    .getRange(
+      1,
+      1,
+      1,
+      consultationSheet.getLastColumn(),
+    )
+    .getDisplayValues()[0];
+  if (!estruturaConsultaSemDuplicidade_(consultationHeaders)) return {ok:false,error:"ambiguous_headers"};
+  const consultationColumns =
+    mapearCabecalhosConsultas_(consultationHeaders);
+  const required = ["id","phone","name","professional","opportunityId","calendarEventId",
+    "calendarId","room","durationMinutes","scheduledDate","scheduledTime","status","nextAction",
+    "suppressionReason","consent","preferredChannel","consultationType","location","calendarSyncStatus",
+    "calendarSyncError","patientConfirmedAt","lastHumanInteractionAt","postEligibleAt"];
+  const sameSchema = () => JSON.stringify(consultationHeaders) === JSON.stringify(
+    consultationSheet.getRange(1,1,1,consultationSheet.getLastColumn()).getDisplayValues()[0]);
+  if (required.some(key => !Number.isInteger(consultationColumns[CONSULTAS_SYNC_HEADERS[key]])))
+    return {ok:false,reserved:false,needsReview:true,noWrite:true,error:"incomplete_consultation_schema"};
+  const existingAppointmentRow =
+    localizarConsultaExistente_(
+      consultationSheet,
+      consultationColumns,
+      {
+        id: input.appointmentId || input.eventId,
+        opportunityId,
+        phone: input.phone,
+        scheduledDate: requestedDate,
+        scheduledTime: requestedTime,
+        incomingStatus: "Consulta agendada",
+        professional: professionalName, includeClosedSlot: true,
+      },
+    );
+
+  if (existingAppointmentRow) {
+    const rows = consultationSheet.getRange(2,1,consultationSheet.getLastRow()-1,consultationSheet.getLastColumn()).getValues();
+    const previousId = rows[existingAppointmentRow-2]?.[consultationColumns[CONSULTAS_SYNC_HEADERS.id]];
+    const previousEvent = rows[existingAppointmentRow-2]?.[consultationColumns[CONSULTAS_SYNC_HEADERS.calendarEventId]];
+    if (rows.some((r,i)=>i+2 !== existingAppointmentRow && (
+        (previousId && r[consultationColumns[CONSULTAS_SYNC_HEADERS.id]]===previousId) ||
+        (previousEvent && normalizarIdEventoConsulta_(r[consultationColumns[CONSULTAS_SYNC_HEADERS.calendarEventId]])===normalizarIdEventoConsulta_(previousEvent)) ||
+        (normalizarTelefoneConsultasSync_(r[consultationColumns[CONSULTAS_SYNC_HEADERS.phone]])===normalizarTelefoneConsultasSync_(input.phone) &&
+         mesmaDataConsulta_(r[consultationColumns[CONSULTAS_SYNC_HEADERS.scheduledDate]],requestedDate) &&
+         mesmoHorarioConsulta_(r[consultationColumns[CONSULTAS_SYNC_HEADERS.scheduledTime]],requestedTime)))))
+      return {ok:false,error:"duplicate_appointment"};
+    const existingAppointment = consultationSheet
+      .getRange(
+        existingAppointmentRow,
+        1,
+        1,
+        consultationSheet.getLastColumn(),
+      )
+      .getValues()[0];
+    const sameSchedule =
+      mesmaDataConsulta_(
+        existingAppointment[
+          consultationColumns[
+            CONSULTAS_SYNC_HEADERS.scheduledDate
+          ]
+        ],
+        requestedDate,
+      ) &&
+      mesmoHorarioConsulta_(
+        existingAppointment[
+          consultationColumns[
+            CONSULTAS_SYNC_HEADERS.scheduledTime
+          ]
+        ],
+        requestedTime,
+      );
+
+    if (sameSchedule) {
+      const existingStatus = valorDaLinhaConsultas_(
+        existingAppointment,
+        consultationColumns,
+        CONSULTAS_SYNC_HEADERS.status,
+      );
+      if (statusConsultaEncerrada_(existingStatus)) {
+        return {
+          ok: true,
+          reserved: false,
+          recorded: true,
+          duplicate: true,
+          preservedClosed: true,
+          appointmentRow: existingAppointmentRow,
+          appointmentId: valorDaLinhaConsultas_(
+            existingAppointment,
+            consultationColumns,
+            CONSULTAS_SYNC_HEADERS.id,
+          ),
+          opportunityId,
+          scheduledDate: requestedDate,
+          scheduledTime: requestedTime,
+          room: valorDaLinhaConsultas_(
+            existingAppointment,
+            consultationColumns,
+            CONSULTAS_SYNC_HEADERS.room,
+          ),
+          calendarSynced: false,
+        };
+      }
+
+      // A repeated receipt is read-only. A previous failure to sync or
+      // a different identity must be investigated, never silently repaired.
+      const previous = key => valorDaLinhaConsultas_(
+        existingAppointment, consultationColumns, CONSULTAS_SYNC_HEADERS[key],
+      );
+      if (previous("opportunityId") !== opportunityId ||
+          (input.name && normalizarTextoConsultasSync_(previous("name")) !== normalizarTextoConsultasSync_(input.name)) ||
+          !normalizarTelefoneConsultasSync_(input.phone) ||
+          normalizarTelefoneConsultasSync_(previous("phone")) !== normalizarTelefoneConsultasSync_(input.phone) ||
+          chaveProfissionalConsulta_(previous("professional")) !== requestedProfessionalKey ||
+          (input.calendarEventId && input.calendarEventId !== previous("calendarEventId"))) {
+        return {ok:false, error:"existing_consultation_identity_conflict"};
+      }
+      const sameTerms = (!input.durationMinutes ||
+        Number(previous("durationMinutes")) === Number(input.durationMinutes)) &&
+        (!input.consultationType || tipoCanonicoConsultas_(previous("consultationType")) ===
+          tipoCanonicoConsultas_(input.consultationType));
+      const linked = Boolean(sameTerms && previous("id") && previous("calendarEventId") &&
+        previous("calendarId") && /^sincronizado(?: em \d{2}\/\d{2}\/\d{4} \d{2}:\d{2})?$/.test(
+          String(previous("calendarSyncStatus")).trim().toLowerCase()) &&
+        !previous("calendarSyncError") && Number(previous("durationMinutes")) > 0 &&
+        (requestedProfessionalKey !== "amanda" || previous("room") === "Sala 1"));
+      return {
+        ok: true, reserved: false, recorded: true, duplicate: true,
+        preservedExisting: true, needsReview: !linked,
+        appointmentRow: existingAppointmentRow, appointmentId: previous("id"),
+        opportunityId, scheduledDate: requestedDate, scheduledTime: requestedTime,
+        room: previous("room"), calendarSynced: false,
+      };
     }
-    if (observationRange) {
-      observationRange.setValue(
-        selectedRow.observation || "",
+    // A booking receipt is not authorization to reschedule another event.
+    return {ok:false, error:"existing_consultation_schedule_conflict"};
+  }
+
+  const lastRow = scheduleSheet.getLastRow();
+  if (
+    lastRow <= CONFIG.appointmentSlotsHeaderRow &&
+    input.humanConfirmed !== true
+  ) {
+    return { ok: false, error: "slot_not_available" };
+  }
+
+  const values = lastRow > CONFIG.appointmentSlotsHeaderRow
+    ? scheduleSheet.getRange(
+        CONFIG.appointmentSlotsHeaderRow,
+        1,
+        lastRow - CONFIG.appointmentSlotsHeaderRow + 1,
+        CONFIG.appointmentSlotsColumns,
+      ).getDisplayValues()
+    : [[
+        "Data",
+        "Dia",
+        "Horário",
+        "Status",
+        "Profissional",
+        "Observação",
+        "Semana",
+      ]];
+  const headers = values[0] || [];
+  const columns = {
+    date: findScheduleColumn_(headers, "Data"),
+    time: findScheduleColumn_(headers, "Horário"),
+    status: findScheduleColumn_(headers, "Status"),
+    professional: findScheduleColumn_(
+      headers,
+      "Profissional",
+    ),
+    observation: findScheduleColumn_(
+      headers,
+      "Observação",
+    ),
+  };
+
+  if (
+    columns.date < 0 ||
+    columns.time < 0 ||
+    columns.status < 0 ||
+    columns.professional < 0
+  ) {
+    return {
+      ok: false,
+      error: "unexpected_schedule_structure",
+    };
+  }
+
+  if (!estruturaConsultaSemDuplicidade_(headers)) return {ok:false,error:"ambiguous_schedule"};
+  const startAt = Date.parse(requestedDate+"T"+requestedTime+":00-03:00");
+  if (!Number.isFinite(startAt) || startAt <= Date.now()) return {ok:false,error:"past_or_invalid_schedule"};
+  let selectedRow = null;
+  const exception = input.humanConfirmed === true && input.authorizedOffGrid === true &&
+    /^[A-Za-z0-9_-]{8,120}$/.test(input.offGridApprovalId || "") && input.offGridApprovalId !== input.appointmentId &&
+    typeof PropertiesService !== "undefined" &&
+    PropertiesService.getScriptProperties().getProperty("LIV_OFF_GRID_"+input.offGridApprovalId) ===
+      JSON.stringify([input.appointmentId,opportunityId,requestedProfessionalKey,requestedDate,requestedTime,Number(duracaoNovaConsultaLiv_(input)||90),
+        normalizarTextoConsultasSync_(input.name),normalizarTelefoneConsultasSync_(input.phone)] ) &&
+    Boolean(normalizarTextoConsultasSync_(input.name) && normalizarTelefoneConsultasSync_(input.phone));
+  const minutes = value => {
+    const match = String(value).match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+    return match ? Number(match[1])*60+Number(match[2]) : null;
+  };
+  const start = minutes(requestedTime);
+  const duration = Number(duracaoNovaConsultaLiv_(input) || 90);
+  if (start === null || !(duration>0) || start+duration>1440) return {ok:false,error:"invalid_interval"};
+
+  for (let index = 1; index < values.length; index += 1) {
+    const row = values[index];
+    const rowDate = extrairDataConsultasSync_(
+      row[columns.date],
+    );
+    const rowTime = extrairHorarioConsultasSync_(
+      row[columns.time],
+    );
+    const rowProfessional = normalizarTextoConsultasSync_(
+      row[columns.professional],
+    );
+
+    if (rowDate === requestedDate && (!rowProfessional || rowProfessional.includes(requestedProfessionalKey)) &&
+        normalizarTextoConsultasSync_(row[columns.status]) !== "disponivel") {
+      const blocked = minutes(rowTime);
+      if (blocked === null || (start < blocked+90 && blocked < start+duration))
+        return {ok:false,error:"slot_not_available"};
+    }
+    if (
+      rowDate !== requestedDate ||
+      rowTime !== requestedTime ||
+      (
+        requestedProfessional &&
+        (!requestedProfessionalKey ||
+          !rowProfessional.includes(requestedProfessionalKey))
+      )
+    ) {
+      continue;
+    }
+
+    const available =
+      normalizarTextoConsultasSync_(
+        row[columns.status],
+      ) === "disponivel";
+    if (!available) {
+      return { ok: false, error: "slot_not_available" };
+    }
+
+    if (!profissionalUnicoNaGrade_(row[columns.professional],requestedProfessionalKey))
+      return {ok:false,error:"ambiguous_schedule_owner"};
+    if (selectedRow) return {ok:false,error:"duplicate_schedule_slot"};
+    selectedRow = {
+      rowNumber:
+        CONFIG.appointmentSlotsHeaderRow + index,
+      status: row[columns.status],
+      observation:
+        columns.observation >= 0
+          ? row[columns.observation]
+          : "",
+    };
+    // Keep checking duplicate rows for a conflicting block.
+  }
+
+  if (!selectedRow && !exception) {
+    return { ok: false, error: "slot_not_available" };
+  }
+
+
+  const roomSelection = escolherSalaDisponivelConsulta_({
+    professional: professionalName,
+    room: input.room,
+    consultationType:
+      input.consultationType || "Consulta presencial",
+    location: input.location || "Clínica LIV Faria Lima",
+    scheduledDate: requestedDate,
+    scheduledTime: requestedTime,
+    durationMinutes: duracaoNovaConsultaLiv_(input),
+    allowRoomConflict: input.humanConfirmed === true,
+  });
+
+  if (!roomSelection.ok) {
+    return {
+      ok: false,
+      error: roomSelection.error,
+    };
+  }
+
+  const pending = {ok:false,reserved:false,needsReview:true,error:"reservation_verification_pending"};
+  const requestedId=input.appointmentId || input.eventId;
+  if (!requestedId) return pending;
+  // Under the doPost script lock, claim before touching either sheet or
+  // Calendar. Never clear an uncertain claim on exception, deletion or retry.
+  const props=PropertiesService.getScriptProperties();
+  const receiptKey="LIV_RESERVATION_"+requestedId;
+  const claim=JSON.stringify({pending:true,opportunityId,requestedDate,requestedTime,
+    professional:requestedProfessionalKey,room:roomSelection.room,duration:roomSelection.durationMinutes,
+    owner:opportunityResult.ownerSnapshot,slot:selectedRow?.rowNumber || 0});
+  try {
+    if (!sameSchema() || props.getProperty(receiptKey)) return pending;
+    if (!agendaComEscritaExclusiva_() || pausaAgendaLiv_())
+      return {ok:false,reserved:false,error:"reservation_write_disabled",needsReview:true,
+        noWrite:true,appointmentId:requestedId};
+    props.setProperty(receiptKey,claim);
+    if (props.getProperty(receiptKey)!==claim) return pending;
+  } catch (_) {return pending;}
+  const statusRange = selectedRow
+    ? scheduleSheet.getRange(
+        selectedRow.rowNumber,
+        columns.status + 1,
+      )
+    : null;
+  const observationRange =
+    selectedRow && columns.observation >= 0
+      ? scheduleSheet.getRange(
+          selectedRow.rowNumber,
+          columns.observation + 1,
+        )
+      : null;
+
+  const slotReceipt = "Agendamento confirmado via WhatsApp em " +
+    Utilities.formatDate(new Date(),CONSULTAS_SYNC_CONFIG.timezone,"dd/MM/yyyy HH:mm");
+  if (statusRange) {
+    const latest=scheduleSheet.getRange(CONFIG.appointmentSlotsHeaderRow,1,
+      scheduleSheet.getLastRow()-CONFIG.appointmentSlotsHeaderRow+1,CONFIG.appointmentSlotsColumns).getDisplayValues();
+    if(!sameSchema() || !agendaComEscritaExclusiva_() || JSON.stringify(latest)!==JSON.stringify(values)) return pending;
+    statusRange.setValue("Bloqueado");
+  }
+  if (observationRange) {
+    if (!agendaComEscritaExclusiva_() || pausaAgendaLiv_()) return pending;
+    if (!sameSchema()) return pending;
+    observationRange.setValue(slotReceipt);
+  }
+  SpreadsheetApp.flush();
+
+  const stillAuthorized = () => {
+    if (!sameSchema()) return false;
+    if (PropertiesService.getScriptProperties().getProperty("LIV_PAUSE_APPOINTMENTS") === "true") return false;
+    const identity = resolverOpportunityIdConsulta_(spreadsheet, {
+      opportunityId, phone:input.phone, professional:professionalName,
+    });
+    if (!identity.ok || identity.opportunityId !== opportunityId ||
+        identity.ownerSnapshot!==opportunityResult.ownerSnapshot) return false;
+    if(!agendaComEscritaExclusiva_()) return false;
+    if (!selectedRow) return exception;
+    const latest=scheduleSheet.getRange(CONFIG.appointmentSlotsHeaderRow,1,
+      scheduleSheet.getLastRow()-CONFIG.appointmentSlotsHeaderRow+1,CONFIG.appointmentSlotsColumns).getDisplayValues();
+    const locked=latest[selectedRow.rowNumber-CONFIG.appointmentSlotsHeaderRow];
+    if (!locked || locked[columns.status]!=="Bloqueado" ||
+        (observationRange && locked[columns.observation]!==slotReceipt) ||
+        extrairDataConsultasSync_(locked[columns.date])!==requestedDate ||
+        extrairHorarioConsultasSync_(locked[columns.time])!==requestedTime ||
+        !profissionalUnicoNaGrade_(locked[columns.professional],requestedProfessionalKey)) return false;
+    return !latest.slice(1).some((other,i)=>{
+      if (CONFIG.appointmentSlotsHeaderRow+i+1===selectedRow.rowNumber ||
+          extrairDataConsultasSync_(other[columns.date])!==requestedDate) return false;
+      if (normalizarTextoConsultasSync_(other[columns.status])==="disponivel" &&
+          extrairHorarioConsultasSync_(other[columns.time])!==requestedTime) return false;
+      const owner=normalizarTextoConsultasSync_(other[columns.professional]);
+      const otherStart=minutes(extrairHorarioConsultasSync_(other[columns.time]));
+      return (!owner || owner.includes(requestedProfessionalKey)) &&
+        (otherStart===null || (otherStart<start+duration && start<otherStart+90));
+    });
+  };
+  try {
+    if (!stillAuthorized()) return pending;
+    const consultationResult = upsertConsulta_(
+      consultationSheet,
+      {
+        verifyWrite:true,
+        appointmentId:
+          input.appointmentId || input.eventId,
+        opportunityId,
+        phone: input.phone,
+        name: input.name,
+        professional: professionalName,
+        room: roomSelection.room,
+        consultationType:
+          input.consultationType ||
+          "Consulta presencial",
+        topic: input.topic,
+        location:
+          input.location || "Clínica LIV Faria Lima",
+        scheduledDate: requestedDate,
+        scheduledTime: requestedTime,
+        durationMinutes: roomSelection.durationMinutes,
+        status: "Consulta agendada",
+        source:
+          input.source ||
+          "WhatsApp — opção de horário escolhida pela paciente",
+        preferredChannel: input.preferredChannel || "WhatsApp",
+        consent: input.consent ?? "Sem consentimento",
+        patientConfirmedAt: input.confirmedAt || "",
+        lastHumanInteractionAt: input.confirmedAt || new Date(),
+        nextAction: "Aguardar a consulta agendada.",
+        notes: exception ? "Autorização fora da grade " + input.offGridApprovalId + " " + (input.notes || "") : input.notes,
+        now: new Date(),
+      },
+    );
+
+    if (!consultationResult.ok) {
+      if (consultationResult.error==="reservation_target_changed") return pending;
+      throw new Error(
+        consultationResult.error || "consultation_upsert_failed",
       );
     }
+
+    const refreshedHeaders = consultationSheet
+      .getRange(1, 1, 1, consultationSheet.getLastColumn())
+      .getDisplayValues()[0];
+    const refreshedColumns =
+      mapearCabecalhosConsultas_(refreshedHeaders);
+    const consultationRow = consultationSheet
+      .getRange(
+        consultationResult.row,
+        1,
+        1,
+        consultationSheet.getLastColumn(),
+      )
+      .getValues()[0];
+    const matchesWrite = (row, synced) => {
+      if (!sameSchema() || !consultationResult.appointmentId || !input.phone) return false;
+      const col = key => refreshedColumns[CONSULTAS_SYNC_HEADERS[key]];
+      const keys = ["id","name","opportunityId","phone","professional","room","consultationType",
+        "durationMinutes","scheduledDate","scheduledTime","location","status","preferredChannel","consent"];
+      if (!synced) keys.push("calendarId","calendarEventId");
+      if (row[col("calendarSyncError")] ||
+          (synced && !/^sincronizado(?: em \d{2}\/\d{2}\/\d{4} \d{2}:\d{2})?$/i.test(String(row[col("calendarSyncStatus")])))) return false;
+      const all=consultationSheet.getRange(2,1,consultationSheet.getLastRow()-1,consultationSheet.getLastColumn()).getValues();
+      if (all.some((other,i)=> i+2!==consultationResult.row && (
+          other[col("id")]===consultationResult.appointmentId ||
+          (row[col("calendarEventId")] && other[col("calendarEventId")]===row[col("calendarEventId")]) ||
+          (normalizarTelefoneConsultasSync_(other[col("phone")])===normalizarTelefoneConsultasSync_(input.phone) &&
+            mesmaDataConsulta_(other[col("scheduledDate")],requestedDate) &&
+            mesmoHorarioConsulta_(other[col("scheduledTime")],requestedTime))))) return false;
+      return stillAuthorized() && consultationResult.expected && keys.every(key => {
+        const stored = row[col(key)], expected = consultationResult.expected[col(key)];
+        if (key === "scheduledDate") return mesmaDataConsulta_(stored,expected);
+        if (key === "scheduledTime") return mesmoHorarioConsulta_(stored,expected);
+        return String(stored) === String(expected);
+      });
+    };
+    if (!matchesWrite(consultationRow,false)) return pending;
+    const calendarResult = sincronizarConsultaComAgendaNaLinha_(
+      consultationSheet,
+      consultationResult.row,
+      refreshedColumns,
+      consultationRow,
+      {
+        beforeCreate:()=>stillAuthorized() &&
+          matchesWrite(consultationSheet.getRange(consultationResult.row,1,1,consultationSheet.getLastColumn()).getValues()[0],false) &&
+          props.getProperty(receiptKey)===claim && !pausaAgendaLiv_() && agendaComEscritaExclusiva_(),
+        allowRoomConflict: input.humanConfirmed === true,
+      },
+    );
+
+    if (!calendarResult.ok) return {
+      ok:false, recorded:true, reserved:false, needsReview:true,
+      error:calendarResult.error || "calendar_sync_pending", appointmentId:consultationResult.appointmentId,
+    };
+    const verified = () => {
+      const row = consultationSheet.getRange(consultationResult.row,1,1,consultationSheet.getLastColumn()).getValues()[0];
+      const value = key => row[refreshedColumns[CONSULTAS_SYNC_HEADERS[key]]];
+      if (!matchesWrite(row,true) || !calendarResult.calendarEventId ||
+          value("calendarEventId") !== calendarResult.calendarEventId ||
+          value("calendarId") !== CONSULTAS_SYNC_CONFIG.roomCalendars[roomSelection.room] ||
+          value("calendarId") !== calendarResult.calendarId) return false;
+      const live = localizarEventoConsulta_(CalendarApp.getCalendarById(value("calendarId")),value("calendarEventId"));
+      const interval = intervaloConsultaAgenda_(requestedDate,requestedTime,roomSelection.durationMinutes);
+      return salaEstaLivreConsulta_(roomSelection.room,interval.start,interval.end,value("calendarEventId")).free &&
+        eventoConfereComConsulta_(live,value("calendarEventId"),interval,
+        value("consultationType"),professionalName,roomSelection.room);
+    };
+    SpreadsheetApp.flush();
+    if (!verified() || !agendaComEscritaExclusiva_()) return pending;
+    const leadStatus=atualizarStatusLeadDaConsulta_(
+      spreadsheet,
+      input.phone,
+      professionalName,
+      "Consulta agendada",
+      opportunityId,
+      {
+        scheduledDate: requestedDate,
+        scheduledTime: requestedTime,
+      },
+    );
+    if (leadStatus?.ok!==true || leadStatus.reason==="not_found" || !agendaComEscritaExclusiva_()) return pending;
+    const visible=atualizarAgendaVisivelNoLead_(spreadsheet, input.phone, professionalName, {
+      scheduledDate: requestedDate,
+      scheduledTime: requestedTime,
+      room: calendarResult.room || roomSelection.room,
+    }, opportunityId);
+    if (visible!==true) return pending;
+    SpreadsheetApp.flush();
+
+    if (!verified()) return pending;
+    const grade=provaGradeReserva_(spreadsheet,selectedRow?.rowNumber || 0,requestedProfessionalKey,requestedDate,requestedTime,roomSelection.durationMinutes);
+    if (!grade || requestedId!==consultationResult.appointmentId || !stillAuthorized()) return pending;
+    const receipt=JSON.stringify([opportunityId,calendarResult.calendarId,calendarResult.calendarEventId,
+      requestedDate,requestedTime,roomSelection.room,Number(roomSelection.durationMinutes),
+      ...["location","preferredChannel","consent"].map(k=>consultationResult.expected[refreshedColumns[CONSULTAS_SYNC_HEADERS[k]]]),
+      opportunityResult.ownerSnapshot,grade]);
+    if (props.getProperty(receiptKey)!==claim || pausaAgendaLiv_() || !agendaComEscritaExclusiva_()) return pending;
+    props.setProperty(receiptKey,receipt);
+    if (props.getProperty(receiptKey)!==receipt || !verified()) return pending;
+    return {
+      ok: true,
+      reserved: calendarResult.ok === true,
+      recorded: true,
+      offGrid: !selectedRow,
+      scheduleRow: selectedRow ? selectedRow.rowNumber : null,
+      appointmentRow: consultationResult.row,
+      appointmentId: consultationResult.appointmentId,
+      scheduledDate: requestedDate,
+      scheduledTime: requestedTime,
+      room: calendarResult.room || roomSelection.room,
+      calendarSynced: calendarResult.ok === true,
+      roomConflict:
+        calendarResult.roomConflict === true ||
+        roomSelection.roomConflict === true,
+      conflictCount: Math.max(
+        Number(calendarResult.conflictCount || 0),
+        Number(roomSelection.conflictCount || 0),
+      ),
+      calendarError:
+        calendarResult.ok === true ? "" : calendarResult.error,
+    };
+  } catch (error) {
+    // The calendar or consultation may already exist. Never free an uncertain slot.
+    if (observationRange && agendaComEscritaExclusiva_()) observationRange.setValue("Conferir consulta e evento antes de liberar este horário.");
     SpreadsheetApp.flush();
     throw error;
   }
@@ -2193,6 +2934,7 @@ function registrarInteracaoHumanaDaConsulta_(input) {
     .getRange(1, 1, 1, sheet.getLastColumn())
     .getDisplayValues()[0];
   const columns = mapearCabecalhosConsultas_(headers);
+  if (!estruturaConsultaSemDuplicidade_(headers)) return {ok:false,updated:false,error:"ambiguous_headers"};
   const now = dataConsultasSync_(input.at) || new Date();
   const rowNumber = localizarConsultaParaAtualizacao_(
     sheet,
@@ -2216,7 +2958,58 @@ function registrarInteracaoHumanaDaConsulta_(input) {
   return { ok: true, updated: true, row: rowNumber };
 }
 
+// Validate the CRM owner and its visible projection before changing the appointment.
+// Do not create or repair visible columns as a side effect of an inbound reply.
+function vinculoRespostaConsulta_(book, input) {
+  try {
+    if (!input.opportunityId || !input.phone || !input.professional) return "";
+    const identity = resolverOpportunityIdConsulta_(book, {...input, verifyResponseHeaders:true});
+    if (!identity.ok || identity.opportunityId !== input.opportunityId) return "";
+    const [sheetName, leadRow] = JSON.parse(identity.ownerSnapshot);
+    if (!sheetName || sheetName !== nomeAbaLeadOportunidade_(normalizarProfissionalOportunidade_(input.professional))) return "";
+    const visible = book.getSheetByName(sheetName);
+    if (!visible || visible.getLastRow()<2) return "";
+    const headers = visible.getRange(1,1,1,visible.getLastColumn()).getDisplayValues()[0].map(x=>String(x).trim());
+    // A projeção de Daniel usa "Situação" e "Data da situação" com
+    // codificação antiga nas colunas E e F. A escrita também usa E e F.
+    if (sheetName==="Leads Dr. Daniel" &&
+        corrigirMojibakeCabecalhoConsultas_(headers[4])==="Situação" &&
+        corrigirMojibakeCabecalhoConsultas_(headers[5])==="Data da situação") {
+      headers[4]="Situação do lead";
+      headers[5]="Data da situação";
+    }
+    const keys = ["Opportunity ID","Telefone (E.164)","Situação do lead","Data da situação"];
+    const nonempty = headers.filter(Boolean).map(h=>h.normalize("NFC").toLowerCase());
+    if (new Set(nonempty).size !== nonempty.length || keys.some(k=>!headers.includes(k))) return "";
+    const ids = visible.getRange(2,headers.indexOf(keys[0])+1,visible.getLastRow()-1,1).getDisplayValues();
+    const matches = ids.map((r,i)=>String(r[0]).trim()===input.opportunityId ? i+2 : 0).filter(Boolean);
+    if (matches.length!==1 || matches[0]!==Number(leadRow)) return "";
+    const field = name => String(visible.getRange(matches[0], headers.indexOf(name)+1).getDisplayValue() || "").trim();
+    // Older projections only expose the lead keys and stage. If routing
+    // metadata exists, both fields must agree with the active CRM record.
+    const provider = "Profissional responsável", status = "Status operacional";
+    if (headers.includes(provider) || headers.includes(status)) {
+      if (!headers.includes(provider) || !headers.includes(status) ||
+          normalizarProfissionalOportunidade_(field(provider)) !== normalizarProfissionalOportunidade_(input.professional) ||
+          !/^(active|ativa|aberta|open)$/i.test(field(status))) return "";
+    }
+    const phone = field(keys[1]);
+    if (!normalizarTelefoneConsultasSync_(phone) ||
+        normalizarTelefoneConsultasSync_(phone)!==normalizarTelefoneConsultasSync_(input.phone)) return "";
+    return identity.ownerSnapshot;
+  } catch (_) { return ""; }
+}
+
 function registrarRespostaPacienteDaConsulta_(input) {
+  return aplicarRespostaVerificadaConsulta_(input, true);
+}
+
+function registrarRespostaPacienteDaConsultaV2_(input) {
+  return aplicarRespostaVerificadaConsulta_(input, false);
+}
+
+// A origem do protocolo é o roteador autenticado, nunca uma opção do JSON.
+function aplicarRespostaVerificadaConsulta_(input, legacy) {
   const spreadsheet = SpreadsheetApp.openById(
     CONSULTAS_SYNC_CONFIG.spreadsheetId,
   );
@@ -2228,18 +3021,26 @@ function registrarRespostaPacienteDaConsulta_(input) {
     throw new Error("A aba Consultas não foi encontrada.");
   }
 
-  garantirEstruturaSincronizacaoConsultas_(sheet);
+  const pending = {ok:false,updated:false,needsReview:true,error:"appointment_review_required"};
+  if (pausaAgendaLiv_()) return pending;
   const headers = sheet
     .getRange(1, 1, 1, sheet.getLastColumn())
     .getDisplayValues()[0];
   const columns = mapearCabecalhosConsultas_(headers);
+  if (!estruturaConsultaSemDuplicidade_(headers)) return {ok:false,updated:false,error:"ambiguous_headers"};
+  const required = ["id","calendarEventId","phone","name","professional","opportunityId",
+    "scheduledDate","scheduledTime","status","patientConfirmedAt","nextAction","suppressionReason"];
+  if (required.some(key=>!Number.isInteger(columns[CONSULTAS_SYNC_HEADERS[key]]))) return pending;
   const now = dataConsultasSync_(input.at) || new Date();
+  let snapshot;
   const rowNumber = localizarConsultaParaAtualizacao_(
     sheet,
     columns,
     input,
     now,
     true,
+    row => { snapshot = row.slice(); },
+    legacy,
   );
 
   if (!rowNumber) {
@@ -2248,53 +3049,50 @@ function registrarRespostaPacienteDaConsulta_(input) {
 
   const state = normalizarTextoConsultasSync_(input.state);
 
+  const col = key => columns[CONSULTAS_SYNC_HEADERS[key]];
+  // v1 pode omitir o profissional ou a oportunidade. Só completar a partir
+  // de uma única ficha ativa encontrada e validar a projeção nos dois lados.
+  if (!snapshot) return pending;
+  const identity = {
+    opportunityId:String(input.opportunityId || (legacy && snapshot[col("opportunityId")]) || "").trim(),
+    phone:input.phone,
+    professional:input.professional || (legacy && snapshot[col("professional")]),
+  };
+  if (!profissionalPermitidoAutomacaoConsulta_(identity.professional)) return pending;
+  const scheduled = dataHoraAgendadaConsulta_(snapshot,columns);
+  if (!scheduled || scheduled <= now) return pending;
+  if (!identity.opportunityId || identity.opportunityId!==String(snapshot[col("opportunityId")])) return pending;
+  const owner = vinculoRespostaConsulta_(spreadsheet,identity);
+  if (!owner) return pending;
+  const valid = () => {
+    if (pausaAgendaLiv_() || owner!==vinculoRespostaConsulta_(spreadsheet,identity) ||
+        JSON.stringify(sheet.getRange(1,1,1,sheet.getLastColumn()).getDisplayValues()[0])!==JSON.stringify(headers)) return false;
+    const row = sheet.getRange(rowNumber,1,1,headers.length).getValues()[0];
+    return required.every(key=>JSON.stringify(row[col(key)])===JSON.stringify(snapshot[col(key)])) &&
+      !pausaAgendaLiv_();
+  };
+  const put = (key,value) => {
+    if (!valid()) return false;
+    definirValorConsulta_(sheet,rowNumber,columns,CONSULTAS_SYNC_HEADERS[key],value);
+    snapshot[col(key)] = valorCanonicoCampoConsulta_(CONSULTAS_SYNC_HEADERS[key],value);
+    return true;
+  };
+  if (!valid()) return pending;
+  const priorAction = normalizarTextoConsultasSync_(snapshot[col("nextAction")]);
   if (state === "confirmed") {
-    definirValorConsulta_(
-      sheet,
-      rowNumber,
-      columns,
-      CONSULTAS_SYNC_HEADERS.status,
-      "Consulta confirmada",
-    );
-    definirValorConsulta_(
-      sheet,
-      rowNumber,
-      columns,
-      CONSULTAS_SYNC_HEADERS.patientConfirmedAt,
-      now,
-    );
-    definirValorConsulta_(
-      sheet,
-      rowNumber,
-      columns,
-      CONSULTAS_SYNC_HEADERS.nextAction,
-      "",
-    );
+    if (snapshot[col("suppressionReason")] || /equipe|cancel|remarc|reagend|revis|responsavel/.test(priorAction)) return pending;
+    if (!put("status","Consulta confirmada") || !put("patientConfirmedAt",now)) return pending;
+    if (/^aguardar a consulta agendada/.test(priorAction) && !put("nextAction","")) return pending;
   } else if (state === "reschedule_requested") {
-    definirValorConsulta_(
-      sheet,
-      rowNumber,
-      columns,
-      CONSULTAS_SYNC_HEADERS.status,
-      "Reagendamento solicitado",
-    );
-    definirValorConsulta_(
-      sheet,
-      rowNumber,
-      columns,
-      CONSULTAS_SYNC_HEADERS.nextAction,
-      "Equipe: confirmar nova data e horário antes de nova mensagem.",
-    );
-    definirValorConsulta_(
-      sheet,
-      rowNumber,
-      columns,
-      CONSULTAS_SYNC_HEADERS.suppressionReason,
-      "Lembretes suspensos: paciente pediu reagendamento.",
-    );
-  } else {
-    return { ok: true, updated: false, reason: "unsupported_state" };
-  }
+    if (/cancel|responsavel|revis/.test(priorAction)) return pending;
+    if (!put("nextAction",input.changeIntent === "cancel"
+      ? "Equipe: conferir o pedido de cancelamento. Consulta ainda ativa."
+      : "Equipe: confirmar nova data e horário antes de nova mensagem.")) return pending;
+    if (!snapshot[col("suppressionReason")] && !put("suppressionReason",input.changeIntent === "cancel"
+      ? "Lembretes suspensos: paciente pediu cancelamento."
+      : "Lembretes suspensos: paciente pediu reagendamento.")) return pending;
+  } else return {ok:true,updated:false,reason:"unsupported_state"};
+  if (!valid()) return pending;
 
   const refreshedRow = sheet
     .getRange(rowNumber, 1, 1, sheet.getLastColumn())
@@ -2305,15 +3103,14 @@ function registrarRespostaPacienteDaConsulta_(input) {
     CONSULTAS_SYNC_HEADERS.opportunityId,
   );
 
-  atualizarStatusLeadDaConsulta_(
+  if (!valid()) return pending;
+  if (state === "confirmed" && atualizarStatusLeadDaConsulta_(
     spreadsheet,
     input.phone,
-    input.professional || "Dra. Amanda",
-    state === "confirmed"
-      ? "Consulta confirmada"
-      : "Reagendamento solicitado",
+    identity.professional,
+    "Consulta confirmada",
     opportunityId,
-  );
+  )?.ok !== true) return {...pending,error:"appointment_crm_pending"};
 
   return { ok: true, updated: true, row: rowNumber, state };
 }
@@ -2327,6 +3124,7 @@ function statusConsultaDoMarcoClassificado_(outcome) {
 }
 
 function registrarMarcoAdministrativoClassificado_(spreadsheet, input) {
+  if (pausaAgendaLiv_()) return {ok:false,updated:false,reason:"appointment_paused"};
   const outcome = String(input && input.outcome || "");
   const targetStatus = statusConsultaDoMarcoClassificado_(outcome);
   if (!targetStatus) {
@@ -2351,6 +3149,8 @@ function registrarMarcoAdministrativoClassificado_(spreadsheet, input) {
     columns,
     input,
     now,
+    true,
+    null,
     true,
   );
   if (!rowNumber && outcome === "attended") {
@@ -2490,11 +3290,13 @@ function localizarConsultaParaAtualizacao_(
   input,
   now,
   apenasAtiva,
+  capture,
+  legacyReply = false,
 ) {
   if (sheet.getLastRow() < 2) return null;
 
   const appointmentId = textoConsultasSync_(
-    input.appointmentId || input.eventId,
+    input.appointmentId,
     180,
   );
   const phone = normalizarTelefoneConsultasSync_(input.phone);
@@ -2504,6 +3306,12 @@ function localizarConsultaParaAtualizacao_(
   const values = sheet
     .getRange(2, 1, sheet.getLastRow() - 1, sheet.getLastColumn())
     .getValues();
+  // O webhook atual pode trazer só o telefone em uma interação humana.
+  // Selecionar apenas se houver uma única consulta elegível e nunca por pontuação.
+  if (!phone) return null;
+  if (apenasAtiva && !legacyReply && (!requestedProfessional || !input.scheduledDate || !input.scheduledTime ||
+      !textoConsultasSync_(input.opportunityId,180))) return null;
+  if (appointmentId && values.filter(r => textoConsultasSync_(r[columns[CONSULTAS_SYNC_HEADERS.id]],180) === appointmentId).length !== 1) return null;
   let best = null;
 
   for (let index = 0; index < values.length; index += 1) {
@@ -2514,7 +3322,7 @@ function localizarConsultaParaAtualizacao_(
       180,
     );
 
-    if (appointmentId && rowId === appointmentId) return rowNumber;
+    if (appointmentId && rowId !== appointmentId) continue;
     if (
       !phone ||
       normalizarTelefoneConsultasSync_(
@@ -2535,36 +3343,22 @@ function localizarConsultaParaAtualizacao_(
     const status = normalizarTextoConsultasSync_(
       row[columns[CONSULTAS_SYNC_HEADERS.status]],
     );
-    const completed = statusConsultaRealizada_(status);
-    const closed = statusConsultaEncerrada_(status);
-    if (apenasAtiva && closed) continue;
-
-    const completedAt = dataConsultasSync_(
-      row[columns[CONSULTAS_SYNC_HEADERS.completedDate]],
-    );
-    const scheduledAt = dataConsultasSync_(
-      row[columns[CONSULTAS_SYNC_HEADERS.scheduledDate]],
-    );
-    const isRecentCompleted =
-      completed &&
-      completedAt &&
-      now.getTime() - completedAt.getTime() <=
-        7 * 24 * 60 * 60 * 1000;
-    const score = apenasAtiva
-      ? scheduledAt
-        ? scheduledAt.getTime()
-        : rowNumber
-      : isRecentCompleted
-        ? 10000000000000 + completedAt.getTime()
-        : scheduledAt
-          ? scheduledAt.getTime()
-          : rowNumber;
-
-    if (!best || score > best.score) {
-      best = { rowNumber, score };
-    }
+    if (!apenasAtiva && !appointmentId && (statusCancelaAgendaConsulta_(status) ||
+        statusNaoCompareceuConsulta_(status) || !statusAgendaConsulta_(status))) continue;
+    if (apenasAtiva && (statusConsultaEncerrada_(status) || !statusAgendaConsulta_(status))) continue;
+    if (!rowId || (input.scheduledDate && !mesmaDataConsulta_(row[columns[CONSULTAS_SYNC_HEADERS.scheduledDate]],input.scheduledDate)) ||
+        (input.scheduledTime && !mesmoHorarioConsulta_(row[columns[CONSULTAS_SYNC_HEADERS.scheduledTime]],input.scheduledTime)) ||
+        (input.opportunityId && input.opportunityId !== row[columns[CONSULTAS_SYNC_HEADERS.opportunityId]])) continue;
+    const event = textoConsultasSync_(row[columns[CONSULTAS_SYNC_HEADERS.calendarEventId]],180);
+    if (apenasAtiva && (/^(?:pendente|a definir|sem evento|nao informado|x+)$/i.test(normalizarTextoConsultasSync_(event)) || !/[a-z0-9]{2}/i.test(normalizarIdEventoConsulta_(event)) ||
+        !/[a-z]{2}/.test(normalizarTextoConsultasSync_(row[columns[CONSULTAS_SYNC_HEADERS.name]])) ||
+        /^(?:a confirmar|nao informado|indefinido|paciente|sem nome|a definir|sem identificacao|nome sobrenome|x+)$/.test(normalizarTextoConsultasSync_(row[columns[CONSULTAS_SYNC_HEADERS.name]])))) return null;
+    if (best || values.some((r,i)=>i !== index && (
+        textoConsultasSync_(r[columns[CONSULTAS_SYNC_HEADERS.id]],180) === rowId ||
+        (event && normalizarIdEventoConsulta_(r[columns[CONSULTAS_SYNC_HEADERS.calendarEventId]]) === normalizarIdEventoConsulta_(event))))) return null;
+    if (capture) capture(row);
+    best = {rowNumber};
   }
-
   return best ? best.rowNumber : null;
 }
 
@@ -2594,6 +3388,8 @@ function upsertConsulta_(sheet, input) {
       incomingStatus: input.status,
     },
   );
+  // The reservation path already resolved idempotent requests before locking the slot.
+  if (input.verifyWrite && existingRow) return {ok:false,error:"reservation_target_changed"};
   const rowNumber =
     existingRow || primeiraLinhaLivreConsultas_(sheet, columns);
   const rowRange = sheet.getRange(
@@ -2603,6 +3399,13 @@ function upsertConsulta_(sheet, input) {
     sheet.getLastColumn(),
   );
   const current = rowRange.getValues()[0];
+  if (existingRow) {
+    const stored = key => current[columns[CONSULTAS_SYNC_HEADERS[key]]];
+    if ((stored("phone") && normalizarTelefoneConsultasSync_(stored("phone")) !== phone) ||
+        (stored("opportunityId") && input.opportunityId && stored("opportunityId") !== input.opportunityId) ||
+        (stored("professional") && input.professional && chaveProfissionalConsulta_(stored("professional")) !== chaveProfissionalConsulta_(input.professional)))
+      return {ok:false,error:"existing_consultation_identity_conflict"};
+  }
   const formulas = typeof rowRange.getFormulas === "function"
     ? rowRange.getFormulas()[0]
     : [];
@@ -2610,17 +3413,22 @@ function upsertConsulta_(sheet, input) {
     return formulas[index] || value;
   });
   const appointmentId =
-    textoConsultasSync_(input.appointmentId, 180) ||
     textoConsultasSync_(
       current[columns[CONSULTAS_SYNC_HEADERS.id]],
       180,
     ) ||
+    textoConsultasSync_(input.appointmentId, 180) ||
     construirIdConsulta_(phone, input, rowNumber, now);
 
   const defineNext = function (header, value, allowEmpty) {
     const column = columns[header];
     if (column === undefined) return;
     if (!allowEmpty && (value === undefined || value === "")) return;
+    const revoked = (header === CONSULTAS_SYNC_HEADERS.consent && normalizarTextoConsultasSync_(value)==="nao") ||
+      (header === CONSULTAS_SYNC_HEADERS.preferredChannel && value && normalizarTextoConsultasSync_(value)!=="whatsapp");
+    if (!revoked && existingRow && current[column] !== "" && current[column] != null &&
+        [CONSULTAS_SYNC_HEADERS.preferredChannel, CONSULTAS_SYNC_HEADERS.consent,
+         CONSULTAS_SYNC_HEADERS.consultationType, CONSULTAS_SYNC_HEADERS.durationMinutes].includes(header)) return;
     next[column] = valorCanonicoCampoConsulta_(header, value);
   };
 
@@ -2683,7 +3491,8 @@ function upsertConsulta_(sheet, input) {
     [
       CONSULTAS_SYNC_HEADERS.patientConfirmedAt,
       CONSULTAS_SYNC_HEADERS.nextAction,
-      CONSULTAS_SYNC_HEADERS.suppressionReason,
+      ...(["Lembretes suspensos: paciente pediu reagendamento.", "Lembretes suspensos: paciente pediu cancelamento."]
+        .includes(current[columns[CONSULTAS_SYNC_HEADERS.suppressionReason]]) ? [CONSULTAS_SYNC_HEADERS.suppressionReason] : []),
     ].forEach(function (header) {
       defineNext(header, "", true);
     });
@@ -2714,6 +3523,12 @@ function upsertConsulta_(sheet, input) {
     );
   }
 
+  const freshFormulas = typeof rowRange.getFormulas === "function" ? rowRange.getFormulas()[0] : [];
+  if ((!existingRow && !linhaDisponivelConsulta_(current, formulas, columns)) ||
+      JSON.stringify(freshFormulas) !== JSON.stringify(formulas) ||
+      JSON.stringify(rowRange.getValues()[0]) !== JSON.stringify(current))
+    return {ok:false,error:"consultation_changed_before_write"};
+  if (input.verifyWrite && !agendaComEscritaExclusiva_()) return {ok:false,error:"exclusive_write_required"};
   rowRange.setValues([next]);
 
   let refreshedCompletionRow = null;
@@ -2751,6 +3566,7 @@ function upsertConsulta_(sheet, input) {
 
   return {
     ok: true,
+    ...(input.verifyWrite ? {expected: next.slice()} : {}),
     created: !existingRow,
     updated: Boolean(existingRow),
     row: rowNumber,
@@ -2806,6 +3622,7 @@ function sincronizarConsultaComAgendaNaLinha_(
   row,
   options,
 ) {
+  if (pausaAgendaLiv_()) return {ok:false,error:"appointment_paused"};
   const opportunityId = valorDaLinhaConsultas_(
     row,
     columns,
@@ -2929,6 +3746,7 @@ function sincronizarConsultaComAgendaNaLinha_(
           room: normalizedRoom,
         };
       }
+      if (options?.beforeCreate) return {ok:false,error:"reservation_target_changed"};
       if (!excluirEventoAgendaConsulta_(currentCalendarId, currentEventId)) {
         throw new Error("calendar_event_not_found");
       }
@@ -3159,6 +3977,8 @@ function sincronizarConsultaComAgendaNaLinha_(
         );
       }
 
+      if (options?.beforeCreate && !options.beforeCreate())
+        return {ok:false,error:"reservation_verification_pending"};
       event = selection.calendar.createEvent(
         title,
         selection.start,
@@ -3169,12 +3989,22 @@ function sincronizarConsultaComAgendaNaLinha_(
         },
       );
     } else {
+      if (options?.beforeCreate) return {ok:false,error:"reservation_target_changed"};
       event.setTitle(title);
       event.setTime(selection.start, selection.end);
       event.setDescription(description);
       event.setLocation(eventLocation);
     }
 
+    const createdEventId = event.getId();
+    const canWriteReservation = () => {
+      if (!agendaComEscritaExclusiva_()) return false;
+      const liveHeaders = sheet.getRange(1,1,1,sheet.getLastColumn()).getDisplayValues()[0];
+      return estruturaConsultaSemDuplicidade_(liveHeaders) &&
+        JSON.stringify(mapearCabecalhosConsultas_(liveHeaders))===JSON.stringify(columns);
+    };
+    if (options?.beforeCreate && !canWriteReservation())
+      return {ok:false,error:"reservation_verification_pending"};
     definirValorConsulta_(
       sheet,
       rowNumber,
@@ -3182,6 +4012,8 @@ function sincronizarConsultaComAgendaNaLinha_(
       CONSULTAS_SYNC_HEADERS.room,
       selection.room,
     );
+    if (options?.beforeCreate && !canWriteReservation())
+      return {ok:false,error:"reservation_verification_pending"};
     definirValorConsulta_(
       sheet,
       rowNumber,
@@ -3189,6 +4021,8 @@ function sincronizarConsultaComAgendaNaLinha_(
       CONSULTAS_SYNC_HEADERS.durationMinutes,
       selection.durationMinutes,
     );
+    if (options?.beforeCreate && !canWriteReservation())
+      return {ok:false,error:"reservation_verification_pending"};
     definirValorConsulta_(
       sheet,
       rowNumber,
@@ -3196,13 +4030,17 @@ function sincronizarConsultaComAgendaNaLinha_(
       CONSULTAS_SYNC_HEADERS.calendarId,
       selection.calendarId,
     );
+    if (options?.beforeCreate && !canWriteReservation())
+      return {ok:false,error:"reservation_verification_pending"};
     definirValorConsulta_(
       sheet,
       rowNumber,
       columns,
       CONSULTAS_SYNC_HEADERS.calendarEventId,
-      event.getId(),
+      createdEventId,
     );
+    if (options?.beforeCreate && !canWriteReservation())
+      return {ok:false,error:"reservation_verification_pending"};
     definirValorConsulta_(
       sheet,
       rowNumber,
@@ -3217,6 +4055,8 @@ function sincronizarConsultaComAgendaNaLinha_(
           "dd/MM/yyyy HH:mm",
         ),
     );
+    if (options?.beforeCreate && !canWriteReservation())
+      return {ok:false,error:"reservation_verification_pending"};
     definirValorConsulta_(
       sheet,
       rowNumber,
@@ -3234,6 +4074,7 @@ function sincronizarConsultaComAgendaNaLinha_(
       conflictCount: Number(selection.conflictCount || 0),
     };
   } catch (error) {
+    if (options?.beforeCreate) return {ok:false,error:"reservation_verification_pending"};
     const message = textoConsultasSync_(
       error && error.message ? error.message : error,
       240,
@@ -3330,7 +4171,7 @@ function localizarConsultaExistente_(sheet, columns, input) {
     }
 
     if (
-      !rowClosed &&
+      (!rowClosed || input.includeClosedSlot === true) &&
       input.scheduledDate &&
       input.scheduledTime &&
       mesmaDataConsulta_(
@@ -3366,19 +4207,25 @@ function localizarConsultaExistente_(sheet, columns, input) {
   return latestActiveRow;
 }
 
+function linhaDisponivelConsulta_(row, formulas, columns) {
+  // Formula cells in derived columns are preserved. Never replace identity or calendar formulas.
+  const protectedColumns = new Set(["id","name","phone","professional","scheduledDate","scheduledTime",
+    "calendarEventId","calendarId","opportunityId","consent","notes","room","status","preferredChannel",
+    "durationMinutes","location","topic","consultationType","source","nextAction","patientConfirmedAt","lastHumanInteractionAt"]
+    .map(key => columns[CONSULTAS_SYNC_HEADERS[key]]));
+  return row.every((value, i) => formulas[i] ? !protectedColumns.has(i)
+    : value == null || value === "" || value === false);
+}
+
 function primeiraLinhaLivreConsultas_(sheet, columns) {
-  const idColumn = columns[CONSULTAS_SYNC_HEADERS.id] + 1;
   const maximumRows = sheet.getMaxRows();
-  const values = sheet
-    .getRange(2, idColumn, Math.max(maximumRows - 1, 1), 1)
-    .getDisplayValues();
-
-  for (let index = 0; index < values.length; index += 1) {
-    if (!String(values[index][0] || "").trim()) {
-      return index + 2;
-    }
+  for (let start = 2; start <= maximumRows; start += 100) {
+    const range = sheet.getRange(start, 1, Math.min(100, maximumRows-start+1), sheet.getLastColumn());
+    const values = range.getValues();
+    const formulas = typeof range.getFormulas === "function" ? range.getFormulas() : [];
+    const index = values.findIndex((row,i) => linhaDisponivelConsulta_(row, formulas[i] || [], columns));
+    if (index >= 0) return start + index;
   }
-
   sheet.insertRowsAfter(maximumRows, 100);
   return maximumRows + 1;
 }
@@ -3625,6 +4472,7 @@ function prepararPosConsultaNaLinha_(
   }
 
   if (
+    !canalPermiteWhatsAppConsulta_(row,columns) ||
     !consentimentoPermiteContatoConsultas_(
       consentColumn === undefined ? "" : row[consentColumn],
       sourceColumn === undefined ? "" : row[sourceColumn],
@@ -4458,13 +5306,11 @@ function processarPosConsultaInterno_(
   }
 
   const values = sheet.getDataRange().getValues();
+  if (!cabecalhosConsultaUnicos_(values[0]))
+    return {ok:false,sent:0,failed:0,error:"ambiguous_consultation_headers"};
   const columns = mapearCabecalhosConsultas_(values[0]);
-  const leadsSheet = spreadsheet.getSheetByName(CONFIG.sheetName);
-  const preferencesByPhone =
-    typeof carregarPreferenciasContatoPorTelefone_ ===
-    "function"
-      ? carregarPreferenciasContatoPorTelefone_(leadsSheet)
-      : {};
+  if (typeof mapaPreferenciasClinica_ !== "function") throw new Error("contact_preferences_unavailable");
+  const preferencesByPhone = mapaPreferenciasClinica_(spreadsheet);
   const messagesSheet = spreadsheet.getSheetByName(
     typeof CONFIG !== "undefined" && CONFIG.messageSheetName
       ? CONFIG.messageSheetName
@@ -4478,6 +5324,7 @@ function processarPosConsultaInterno_(
   let sent = 0;
   let failed = 0;
   let suppressed = 0;
+  const duplicateIds = identificadoresDuplicadosConsulta_(values,columns[CONSULTAS_SYNC_HEADERS.id],columns[CONSULTAS_SYNC_HEADERS.calendarEventId]);
   let noShowSent = 0;
   let noShowManual = 0;
   let noShowSuppressed = 0;
@@ -4485,6 +5332,7 @@ function processarPosConsultaInterno_(
 
   for (let index = 1; index < values.length; index += 1) {
     const row = values[index];
+    const snapshot = row.slice();
     const rowNumber = index + 1;
 
     const normalizedPhone =
@@ -4497,6 +5345,12 @@ function processarPosConsultaInterno_(
     const contactPreferences =
       preferencesByPhone[normalizedPhone] || {};
     try {
+      const value = key => String(row[columns[CONSULTAS_SYNC_HEADERS[key]]] || "").trim();
+      if (!normalizedPhone || !value("id") || duplicateIds.has(value("id")) || duplicateIds.has(normalizarIdEventoConsulta_(value("calendarEventId"))) ||
+          !chaveProfissionalConsulta_(value("professional")) || recusaWhatsAppAtiva_(normalizedPhone)) {
+        skipped.review = (skipped.review || 0)+1;
+        continue;
+      }
       const rowStatus = valorDaLinhaConsultas_(
         row,
         columns,
@@ -4590,38 +5444,54 @@ function processarPosConsultaInterno_(
       : CONSULTAS_SYNC_CONFIG.postConsultRetryMinutes;
 
     if (
-      lastAttempt &&
-      now.getTime() - lastAttempt.getTime() <
-        retryMinutes * 60 * 1000
+      lastAttempt && (!/disabled|template|http_400/i.test(lastError) ||
+      now.getTime() - lastAttempt.getTime() < retryMinutes * 60 * 1000)
     ) {
       skipped.retry_wait = (skipped.retry_wait || 0) + 1;
       continue;
     }
 
-    const response = enviarPosConsulta_(
-      {
-        appointmentId:
-          row[columns[CONSULTAS_SYNC_HEADERS.id]] ||
-          `consulta-linha-${index + 1}`,
-        patientPhone:
-          row[columns[CONSULTAS_SYNC_HEADERS.phone]],
-        patientName:
-          row[columns[CONSULTAS_SYNC_HEADERS.name]],
-        professional:
-          row[columns[CONSULTAS_SYNC_HEADERS.professional]] ||
-          "Dra. Amanda",
-      },
-      secret,
-      properties,
-    );
-    sheet
-      .getRange(
-        rowNumber,
-        columns[
-          CONSULTAS_SYNC_HEADERS.postLastAttempt
-        ] + 1,
-      )
-      .setValue(now);
+    const unchanged = ()=>fichaContatoInalterada_(sheet,values[0],index,snapshot,
+      columns[CONSULTAS_SYNC_HEADERS.id],columns[CONSULTAS_SYNC_HEADERS.calendarEventId],[]);
+    const current = ()=>{
+      const fresh = obterPreferenciasContatoLeads_(spreadsheet,normalizedPhone);
+      return !fresh.neverBotReply && !fresh.neverFollowUp && !fresh.suspendAutomaticFollowUp &&
+        !value("suppressionReason") && unchanged();
+    };
+    if (!current()) {
+      skipped.contact_preference = (skipped.contact_preference || 0)+1;
+      continue;
+    }
+    sheet.getRange(rowNumber,columns[CONSULTAS_SYNC_HEADERS.postLastAttempt]+1).setValue(now);
+    sheet.getRange(rowNumber,columns[CONSULTAS_SYNC_HEADERS.postLastError]+1).setValue("Pendente de confirmação");
+    SpreadsheetApp.flush();
+    snapshot[columns[CONSULTAS_SYNC_HEADERS.postLastAttempt]] = now;
+    snapshot[columns[CONSULTAS_SYNC_HEADERS.postLastError]] = "Pendente de confirmação";
+    if (!unchanged()) {
+      skipped.contact_preference = (skipped.contact_preference || 0)+1;
+      continue;
+    }
+    row[columns[CONSULTAS_SYNC_HEADERS.postLastAttempt]] = now;
+    const dispatch = {
+      consultationVersion: versaoDisparoConsulta_(values[0],row),
+      appointmentId:
+        row[columns[CONSULTAS_SYNC_HEADERS.id]] ||
+        `consulta-linha-${index + 1}`,
+      patientPhone:
+        row[columns[CONSULTAS_SYNC_HEADERS.phone]],
+      patientName:
+        row[columns[CONSULTAS_SYNC_HEADERS.name]],
+      professional:
+        row[columns[CONSULTAS_SYNC_HEADERS.professional]],
+    };
+    // O Netlify vigente não faz a segunda consulta à Central. Verificar
+    // a tentativa localmente antes de qualquer chamada externa.
+    if (!verificarDisparoConsulta_("post",dispatch,now).allowed) {
+      skipped.contact_preference=(skipped.contact_preference || 0)+1;
+      continue;
+    }
+    const response = enviarPosConsulta_(dispatch,secret,properties);
+    if (!unchanged()) { failed++; continue; }
 
     if (response.ok && response.sent) {
       sheet
@@ -4753,6 +5623,7 @@ function avaliarElegibilidadeRetomadaNaoComparecimento_(
     return { eligible: false, reason: "already_suppressed" };
   }
   if (
+    !canalPermiteWhatsAppConsulta_(row,columns) ||
     !consentimentoPermiteContatoConsultas_(
       valorDaLinhaConsultas_(
         row,
@@ -5289,6 +6160,7 @@ function avaliarElegibilidadePosConsulta_(row, columns, now) {
     return { eligible: false, reason: "already_suppressed" };
   }
   if (
+    !canalPermiteWhatsAppConsulta_(row,columns) ||
     !consentimentoPermiteContatoConsultas_(
       row[columns[CONSULTAS_SYNC_HEADERS.consent]],
       row[columns[CONSULTAS_SYNC_HEADERS.source]],
@@ -6340,34 +7212,13 @@ function statusConsultaRealizada_(status) {
 }
 
 function consentimentoPermiteContatoConsultas_(value, source) {
-  const normalizedValue = normalizarTextoConsultasSync_(value);
-  const normalizedSource = normalizarTextoConsultasSync_(source);
-  const explicitNegative = [
-    "nao",
-    "nao autorizado",
-    "sem consentimento",
-    "false",
-    "falso",
-    "0",
-  ];
-  const explicitPositive = [
-    "sim",
-    "autorizado",
-    "autorizada",
-    "permitido",
-    "permitida",
-    "true",
-    "verdadeiro",
-    "1",
-  ];
+  return ["sim","autorizado","autorizada","permitido","permitida","true","verdadeiro","1"]
+    .includes(normalizarTextoConsultasSync_(String(value ?? "")));
+}
 
-  if (explicitNegative.includes(normalizedValue)) return false;
-  if (explicitPositive.includes(normalizedValue)) return true;
-
-  return !(
-    normalizedSource.includes("prontuario") &&
-    normalizedSource.includes("google drive")
-  );
+function canalPermiteWhatsAppConsulta_(row,columns) {
+  const value = row[columns[CONSULTAS_SYNC_HEADERS.preferredChannel]];
+  return normalizarTextoConsultasSync_(value) === "whatsapp";
 }
 
 function estaNoHorarioConsultasSync_(date) {
@@ -6498,7 +7349,7 @@ function identificarVinculoConsulta_(source, event) {
   const title = normalize(event.getTitle()).replace(/\s+/g, " ");
   const match = title.match(/^(\d\d?:\d\d) consulta nova ([a-z'-]+(?: [a-z'-]+)*)$/);
   if (!match || match[1].padStart(5, "0") !== time || !event.getId() ||
-      event.isRecurringEvent() || event.getEndTime() - start !== 3600000 ||
+      event.isRecurringEvent() || ![3600000,5400000].includes(event.getEndTime() - start) ||
       !Number.isFinite(created.getTime()) || created > source.now ||
       start <= source.now || created >= start || start - created > 90 * 86400000 ||
       event.getLastUpdated() - created > 60000 ||
@@ -6525,7 +7376,7 @@ function identificarVinculoConsulta_(source, event) {
   });
   if (candidates.length !== 1) return null;
   const [opportunityId, number, , name] = candidates[0];
-  return { opportunityId, phone: normalizePhone(number), name, start, eventId: event.getId() };
+  return { opportunityId, phone: normalizePhone(number), name, start, durationMinutes:(event.getEndTime()-start)/60000, eventId: event.getId() };
 }
 
 // O chamador detém o mesmo lock do disparador. Não reutilizar linha anterior:
@@ -6547,7 +7398,7 @@ function vincularEventoExistenteConsulta_(sheet, candidate, calendarId) {
     professional: "Dra. Amanda", room: "Sala 1", consultationType: "Primeira consulta",
     location: "Clínica LIV", scheduledDate: formatarDataLembretesConsultas_(candidate.start, "dd/MM/yyyy"),
     scheduledTime: formatarDataLembretesConsultas_(candidate.start, "HH:mm"),
-    durationMinutes: 60, status: "Agendada", calendarId, calendarEventId: candidate.eventId,
+    durationMinutes: candidate.durationMinutes || 60, status: "Agendada", calendarId, calendarEventId: candidate.eventId,
     calendarSyncStatus: "Sincronizado",
   };
   const row = headers.map(() => "");

@@ -532,17 +532,13 @@ function processarLembretesConsultasInterno_(
       reconciliationExceptions: reconciliation?.exceptions.length || 0 };
   }
 
+  if (!cabecalhosConsultaUnicos_(values[0]))
+    return {ok:false,sent:0,failed:0,error:"ambiguous_consultation_headers"};
   const columns = mapearColunasLembretesConsultas_(values[0]);
-  const leadsSheet = spreadsheet.getSheetByName(
-    typeof CONFIG !== "undefined"
-      ? CONFIG.sheetName
-      : "Google Ads - Conversões",
-  );
-  const preferencesByPhone =
-    typeof carregarPreferenciasContatoPorTelefone_ ===
-    "function"
-      ? carregarPreferenciasContatoPorTelefone_(leadsSheet)
-      : {};
+  const channelColumn = values[0].findIndex(h => String(h).trim() === "Canal preferido");
+  if (typeof mapaPreferenciasClinica_ !== "function") throw new Error("contact_preferences_unavailable");
+  const duplicateIds = identificadoresDuplicadosConsulta_(values,columns.id,columns.calendarEventId);
+  const preferencesByPhone = mapaPreferenciasClinica_(spreadsheet);
   let sent = 0;
   let failed = 0;
   let blockedByPreference = 0;
@@ -552,6 +548,8 @@ function processarLembretesConsultasInterno_(
 
   for (let rowIndex = 1; rowIndex < values.length; rowIndex += 1) {
     const row = values[rowIndex];
+    // Trabalhar com uma cópia, inclusive nos adaptadores em memória.
+    const snapshot = row.slice();
     if (String(row[columns.id]).startsWith("vinculo-liv-") &&
         (!reconciliation?.verified.has(row[columns.id]) ||
          row[columns.reminder48h] || row[columns.reminderSameDay] || row[columns.lastAttempt])) {
@@ -568,7 +566,8 @@ function processarLembretesConsultasInterno_(
     const contactPreferences =
       preferencesByPhone[normalizedPhone] || {};
 
-    if (contactPreferences.neverBotReply === true) {
+    if (!normalizedPhone || !row[columns.id] || duplicateIds.has(String(row[columns.id]).trim()) ||
+        duplicateIds.has(String(row[columns.calendarEventId] || "").trim().replace(/@google\.com$/, "")) || contactPreferences.neverBotReply === true) {
       blockedByPreference += 1;
       continue;
     }
@@ -626,6 +625,8 @@ function processarLembretesConsultasInterno_(
       !consentimentoPermiteLembreteConsulta_(
         row[columns.consent],
       ) ||
+      (channelColumn < 0 ||
+        normalizarTextoLembretesConsultas_(row[channelColumn]) !== "whatsapp") ||
       Boolean(row[columns.suppressionReason]) ||
       reminderCancelledForCurrentAppointment
     ) {
@@ -675,6 +676,14 @@ function processarLembretesConsultasInterno_(
       continue;
     }
 
+    const unchanged = expected => fichaContatoInalterada_(
+      sheet,values[0],rowIndex,expected,columns.id,columns.calendarEventId,[]);
+    const current = expected => unchanged(expected) &&
+      obterPreferenciasContatoLeads_(spreadsheet,normalizedPhone).neverBotReply === false;
+    if (!current(snapshot)) {
+      blockedByPreference++;
+      continue;
+    }
     if (appointmentChanged) {
       sheet
         .getRange(rowIndex + 1, columns.reminder48h + 1)
@@ -703,11 +712,17 @@ function processarLembretesConsultasInterno_(
       row[columns.reminderSameDay] = "";
       row[columns.lastAttempt] = "";
       row[columns.monitoredAppointment] = appointmentKey;
+      row[columns.lastError] = "";
+      SpreadsheetApp.flush();
     }
 
     const appointmentId =
       String(row[columns.id] || "").trim() ||
       `consulta-linha-${rowIndex + 1}`;
+    if (appointmentChanged && !current(row)) {
+      blockedByPreference += 1;
+      continue;
+    }
     // Reserva a tentativa antes da chamada externa. Assim, mesmo que a
     // resposta da YCloud se perca ou a execução seja interrompida depois
     // do envio, nenhuma execução futura repete o lembrete. Uma falha fica
@@ -718,29 +733,41 @@ function processarLembretesConsultasInterno_(
     row[columns.lastAttempt] = now;
     SpreadsheetApp.flush();
 
-    const response = enviarLembreteConsulta_(
-      {
-        appointmentId,
-        reminderKind,
-        patientPhone: patientData.phone,
-        patientName: patientData.firstName,
-        professional: professionalVerification.label,
-        appointmentDate: formatarDataLembretesConsultas_(
-          appointment,
-          "dd/MM/yyyy",
-        ),
-        appointmentTime: formatarDataLembretesConsultas_(
-          appointment,
-          "HH:mm",
-        ),
-        location: formatarLocalLembreteConsulta_(
-          row[columns.location],
-        ).replace(/\s+/g, " ").trim(),
-      },
-      secret,
-      properties,
-    );
+    if (!unchanged(row)) {
+      blockedByPreference++;
+      continue;
+    }
+    const dispatch = {
+      appointmentId,
+      consultationVersion: versaoDisparoConsulta_(values[0],row),
+      reminderKind,
+      patientPhone: patientData.phone,
+      patientName: patientData.firstName,
+      professional: professionalVerification.label,
+      appointmentDate: formatarDataLembretesConsultas_(
+        appointment,
+        "dd/MM/yyyy",
+      ),
+      appointmentTime: formatarDataLembretesConsultas_(
+        appointment,
+        "HH:mm",
+      ),
+      location: formatarLocalLembreteConsulta_(
+        row[columns.location],
+      ).replace(/\s+/g, " ").trim(),
+    };
+    // O Netlify vigente não faz a segunda consulta à Central. Verificar
+    // a tentativa localmente antes de qualquer chamada externa.
+    if (!verificarDisparoConsulta_("reminder",dispatch,now).allowed) {
+      blockedByPreference++;
+      continue;
+    }
+    const response = enviarLembreteConsulta_(dispatch,secret,properties);
 
+    if (!unchanged(row)) {
+      failed++;
+      continue;
+    }
     if (response.ok && response.sent) {
       const sentColumn =
         reminderKind === "same_day"
@@ -1275,16 +1302,8 @@ function statusIndicaConfirmacaoDaPaciente_(value) {
 }
 
 function consentimentoPermiteLembreteConsulta_(value) {
-  const normalized = normalizarTextoLembretesConsultas_(value);
-
-  return ![
-    "nao",
-    "nao autorizado",
-    "sem consentimento",
-    "false",
-    "falso",
-    "0",
-  ].includes(normalized);
+  const normalized = normalizarTextoLembretesConsultas_(String(value ?? ""));
+  return ["sim","autorizado","autorizada","permitido","permitida","true","verdadeiro","1"].includes(normalized);
 }
 
 function combinarDataHorarioLembretesConsultas_(
@@ -1532,6 +1551,7 @@ function formatarDataLembretesConsultas_(date, format) {
 
 function vinculoAutomaticoLembreteAtivo_() {
   return typeof PropertiesService !== "undefined" &&
+    PropertiesService.getScriptProperties().getProperty("LIV_PAUSE_APPOINTMENTS") !== "true" &&
     PropertiesService.getScriptProperties().getProperty("LEMBRETES_VINCULAR_CONFIRMADAS") === "true";
 }
 

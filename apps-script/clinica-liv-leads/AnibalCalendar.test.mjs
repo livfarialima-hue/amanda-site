@@ -38,6 +38,8 @@ function snapshot(){
 function linked() {
   const s=snapshot(),p=planExistingVisit(api,s);
   s.visits.push(s.visits[0].map((h,i)=>p.changes.get(i)??''));
+  // Independent evidence on the synthetic record, never inferred from linking.
+  s.visits[1][s.visits[0].indexOf('Consentimento para contato')]='Sim';
   for(const [i,v] of p.projection)s.leads[1][i]=v;
   for(const r of p.selected){s.pending[r-1][6]='confirmed_human';s.pending[r-1][8]='01/03/2027 11:00';}
   return s;
@@ -72,6 +74,9 @@ for (const [label,edit] of Object.entries({
 })){test('Bloqueia '+label,()=>{const s=snapshot();edit(s);assert.throws(()=>buildBatch(api,s,ids));});}
 test('Só é devido em D-1 e o recibo ou tentativa impede repetição',()=>{
   const s=linked(), at=new Date('2027-03-04T14:30Z');
+  const missing=linked();
+  missing.visits[1][missing.visits[0].indexOf('Consentimento para contato')]='';
+  assert.throws(()=>auditReminder(api,missing,at),/reminder_blocked/);
   assert.equal(auditReminder(api,s,new Date(+at-1)).due,false);
   assert.equal(auditReminder(api,s,at).due,true);
   for(const h of ['Última tentativa de lembrete','Lembrete no dia enviado','Lembrete 48h enviado']){

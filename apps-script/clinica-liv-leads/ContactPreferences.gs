@@ -40,7 +40,9 @@ function planilhasPreferenciasContato_(file) {
       return name && names.indexOf(name) === index;
     })
     .map(function find(name) {
-      return file.getSheetByName(name);
+      const sheet = file.getSheetByName(name);
+      if (!sheet) throw new Error("contact_preference_sheet_missing");
+      return sheet;
     })
     .filter(Boolean);
 }
@@ -215,6 +217,10 @@ function obterPreferenciasContatoLeads_(spreadsheet, phone) {
   }
 
   const file = spreadsheet || SpreadsheetApp.openById(CONFIG.spreadsheetId);
+  if (recusaWhatsAppAtiva_(normalizedPhone))
+    return {found:true,neverFollowUp:true,neverBotReply:true,suspendAutomaticFollowUp:true};
+  if (pausaWhatsAppAtiva_(normalizedPhone))
+    return {found:true,neverFollowUp:false,neverBotReply:true,suspendAutomaticFollowUp:true,temporaryPause:true};
   const matches = planilhasPreferenciasContato_(file)
     .map(function read(sheet) {
       return lerPreferenciasContatoNaPlanilha_(sheet, normalizedPhone);
@@ -243,65 +249,31 @@ function obterPreferenciasContatoLeads_(spreadsheet, phone) {
 }
 
 function lerPreferenciasContatoNaPlanilha_(sheet, normalizedPhone) {
-  if (!sheet || sheet.getLastRow() < 2) {
-    return preferenciasContatoDesconhecidas_();
+  return carregarPreferenciasContatoPorTelefone_(sheet)[normalizedPhone] ||
+    preferenciasContatoDesconhecidas_();
+}
+
+// Combine vetoes, including duplicate rows and both professional tabs.
+function mapaPreferenciasClinica_(book) {
+  const all = {};
+  for (const sheet of planilhasPreferenciasContato_(book)) {
+    const map = carregarPreferenciasContatoPorTelefone_(sheet);
+    for (const phone of Object.keys(map)) {
+      const previous = all[phone] || {};
+      all[phone] = Object.assign({}, map[phone], {
+        neverBotReply: Boolean(previous.neverBotReply || map[phone].neverBotReply),
+        neverFollowUp: Boolean(previous.neverFollowUp || map[phone].neverFollowUp),
+        suspendAutomaticFollowUp: Boolean(previous.suspendAutomaticFollowUp || map[phone].suspendAutomaticFollowUp),
+      });
+    }
   }
-  const lastColumn = sheet.getLastColumn();
-  const headers = sheet
-    .getRange(1, 1, 1, lastColumn)
-    .getDisplayValues()[0];
-  const phoneColumn = indiceCabecalhoPreferenciaContato_(
-    headers,
-    CONTACT_PREFERENCES_CONFIG.phoneHeader,
-  );
-  if (phoneColumn < 0) return preferenciasContatoDesconhecidas_();
-  const neverFollowUpColumn = indiceCabecalhoPreferenciaContato_(
-    headers,
-    CONTACT_PREFERENCES_CONFIG.neverFollowUpHeader,
-  );
-  const neverBotReplyColumn = indiceCabecalhoPreferenciaContato_(
-    headers,
-    CONTACT_PREFERENCES_CONFIG.neverBotReplyHeader,
-  );
-  const suspendColumn = indiceCabecalhoPreferenciaContato_(
-    headers,
-    CONTACT_PREFERENCES_CONFIG.suspendAutomaticFollowUpHeader,
-  );
-  const reasonColumn = indiceCabecalhoPreferenciaContato_(
-    headers,
-    CONTACT_PREFERENCES_CONFIG.reasonHeader,
-  );
-  const rows = sheet
-    .getRange(2, 1, sheet.getLastRow() - 1, lastColumn)
-    .getValues();
-  let match = null;
-  rows.forEach(function find(row) {
-    if (
-      normalizarTelefonePreferenciaContato_(row[phoneColumn]) ===
-      normalizedPhone
-    ) match = row;
-  });
-  if (!match) return preferenciasContatoDesconhecidas_();
-  return {
-    found: true,
-    neverFollowUp:
-      neverFollowUpColumn >= 0 &&
-      valorAtivoPreferenciaContato_(match[neverFollowUpColumn]),
-    neverBotReply:
-      neverBotReplyColumn >= 0 &&
-      valorAtivoPreferenciaContato_(match[neverBotReplyColumn]),
-    suspendAutomaticFollowUp:
-      suspendColumn >= 0 && valorAtivoPreferenciaContato_(match[suspendColumn]),
-    blockReason: reasonColumn >= 0
-      ? textoPreferenciaContato_(match[reasonColumn], 240)
-      : "",
-  };
+  return all;
 }
 
 function carregarPreferenciasContatoPorTelefone_(sheet) {
   const result = {};
 
-  if (!sheet || sheet.getLastRow() < 2) return result;
+  if (!sheet || sheet.getLastRow() < 1) throw new Error("contact_preference_header_missing");
 
   const lastColumn = sheet.getLastColumn();
   const headers = sheet
@@ -329,30 +301,36 @@ function carregarPreferenciasContatoPorTelefone_(sheet) {
     CONTACT_PREFERENCES_CONFIG.reasonHeader,
   );
 
-  if (phoneColumn < 0) return result;
+  if (phoneColumn < 0 || neverBotReplyColumn < 0) {
+    throw new Error("contact_preference_columns_missing");
+  }
 
+  if (sheet.getLastRow() === 1) return result;
   sheet
     .getRange(2, 1, sheet.getLastRow() - 1, lastColumn)
     .getValues()
     .forEach(function (row) {
+      if ([phoneColumn,neverBotReplyColumn,neverFollowUpColumn,suspendAutomaticFollowUpColumn]
+          .some(i=> i>=0 && /^#/.test(String(row[i]).trim()))) throw new Error("contact_preference_cell_error");
       const phone = normalizarTelefonePreferenciaContato_(
         row[phoneColumn],
       );
       if (!phone) return;
 
+      const prior = result[phone] || {};
       result[phone] = {
         found: true,
-        neverFollowUp:
+        neverFollowUp: prior.neverFollowUp ||
           neverFollowUpColumn >= 0 &&
           valorAtivoPreferenciaContato_(
             row[neverFollowUpColumn],
           ),
-        neverBotReply:
+        neverBotReply: prior.neverBotReply ||
           neverBotReplyColumn >= 0 &&
           valorAtivoPreferenciaContato_(
             row[neverBotReplyColumn],
           ),
-        suspendAutomaticFollowUp:
+        suspendAutomaticFollowUp: prior.suspendAutomaticFollowUp ||
           suspendAutomaticFollowUpColumn >= 0 &&
           valorAtivoPreferenciaContato_(
             row[suspendAutomaticFollowUpColumn],
@@ -376,6 +354,7 @@ function anexarPreferenciasContatoRelacionamento_(
     preferences || preferenciasContatoDesconhecidas_();
 
   return Object.assign({}, safeRelationship, {
+    contactPreferenceChecked: Boolean(preferences),
     contactPreferencesFound: safePreferences.found === true,
     neverFollowUp: safePreferences.neverFollowUp === true,
     neverBotReply: safePreferences.neverBotReply === true,
@@ -403,6 +382,8 @@ function indiceCabecalhoPreferenciaContato_(headers, expected) {
     expected,
   );
 
+  if ((headers || []).filter(h => normalizarCabecalhoPreferenciaContato_(h) === normalizedExpected).length > 1)
+    throw new Error("contact_preference_duplicate_column");
   return (headers || []).findIndex(function (header) {
     return (
       normalizarCabecalhoPreferenciaContato_(header) ===
@@ -446,4 +427,194 @@ function textoPreferenciaContato_(value, limit) {
   return Array.from(String(value || "").trim())
     .slice(0, limit)
     .join("");
+}
+
+// Independent, monotonic veto. A new booking or later message cannot reset it.
+function chaveRecusaWhatsApp_(phone) {
+  const digits = normalizarTelefonePreferenciaContato_(phone);
+  if (!digits) throw Error("invalid_contact");
+  return "LIV_VETO_WA_" + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, digits)
+    .map(b => ("0"+((b+256)%256).toString(16)).slice(-2)).join("");
+}
+
+// A temporary restriction needs review before scheduled outreach resumes.
+// Never set or clear the opt-out column for a pause, including on storage failure.
+function chavePausaWhatsApp_(phone) {
+  return chaveRecusaWhatsApp_(phone).replace("LIV_VETO_WA_", "LIV_PAUSE_WA_");
+}
+
+function registrarPausaWhatsApp_(phone) {
+  const props = PropertiesService.getScriptProperties();
+  const key = chavePausaWhatsApp_(phone);
+  props.setProperty(key, "review");
+  if (props.getProperty(key) !== "review") throw Error("contact_pause_pending");
+}
+
+function pausaWhatsAppAtiva_(phone) {
+  const props = PropertiesService.getScriptProperties();
+  if (!Object.keys(props.getProperties()).some(k => k.startsWith("LIV_PAUSE_WA_"))) return false;
+  return props.getProperty(chavePausaWhatsApp_(phone)) === "review";
+}
+
+function registrarRecusaWhatsApp_(phone) {
+  const properties = PropertiesService.getScriptProperties();
+  const key = chaveRecusaWhatsApp_(phone);
+  try {
+    properties.setProperty(key,"blocked");
+    if (properties.getProperty(key)!=="blocked") throw Error("contact_veto_pending");
+  } catch (error) {
+    // Account-specific properties never suffice for a different trigger owner.
+    // Reuse the existing shared opt-out column. Verify all matching rows.
+    try {
+      registrarRecusaNaPlanilha_(phone);
+      return;
+    } catch {
+      // A full store can still accept a replacement of the reserved two bytes.
+      // Only manual reconciliation can clear this hold.
+      for (const flag of ["LIV_CONTACT_STORE_CHECK","LIV_CONTACT_WRITE_PROBE"]) {
+        try { properties.setProperty(flag,"!!"); } catch {}
+      }
+      throw Error("contact_veto_pending");
+    }
+  }
+}
+
+function registrarRecusaNaPlanilha_(phone) {
+    const book=SpreadsheetApp.openById(CONFIG.spreadsheetId);
+    let recorded=false;
+    for (const sheet of planilhasPreferenciasContato_(book)) {
+      if (sheet.getLastRow()<2) continue;
+      const headers=sheet.getRange(1,1,1,sheet.getLastColumn()).getDisplayValues()[0];
+      const number=indiceCabecalhoPreferenciaContato_(headers,CONTACT_PREFERENCES_CONFIG.phoneHeader);
+      const veto=indiceCabecalhoPreferenciaContato_(headers,CONTACT_PREFERENCES_CONFIG.neverBotReplyHeader);
+      if (number<0 || veto<0) throw Error("contact_preference_columns_missing");
+      const rows=sheet.getRange(2,1,sheet.getLastRow()-1,headers.length).getValues();
+      rows.forEach((row,i)=>{
+        if (normalizarTelefonePreferenciaContato_(row[number])!==normalizarTelefonePreferenciaContato_(phone)) return;
+        const cell=sheet.getRange(i+2,veto+1);
+        cell.setValue(true);
+        SpreadsheetApp.flush();
+        if (!valorAtivoPreferenciaContato_(cell.getValue())) throw Error("contact_veto_pending");
+        recorded=true;
+      });
+    }
+    if (recorded) return;
+    throw Error("contact_veto_pending");
+}
+
+function recusaWhatsAppAtiva_(phone) {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty("LIV_PAUSE_CONTACT")==="true" ||
+      props.getProperty("LIV_CONTACT_STORE_CHECK")==="!!" ||
+      props.getProperty("LIV_CONTACT_WRITE_PROBE")==="!!") return true;
+  if (typeof PropertiesService.getUserProperties === "function" &&
+      PropertiesService.getUserProperties().getProperty(chaveRecusaWhatsApp_(phone))==="blocked") return true;
+  if (!Object.keys(props.getProperties()).some(k=>k.startsWith("LIV_VETO_WA_"))) return false;
+  return props.getProperty(chaveRecusaWhatsApp_(phone)) === "blocked";
+}
+
+function identificadoresDuplicadosConsulta_(values,idIndex,eventIndex) {
+  const seen = new Set(), duplicates = new Set();
+  for (const row of values.slice(1)) {
+    for (const index of [idIndex,eventIndex]) {
+      const key = String(row[index] || "").trim().replace(/@google\.com$/, "");
+      if (!key) continue;
+      if (seen.has(key)) duplicates.add(key);
+      seen.add(key);
+    }
+  }
+  return duplicates;
+}
+
+function cabecalhosConsultaUnicos_(headers) {
+  const names = headers.map(h=>String(h || "").trim().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ")).filter(Boolean);
+  return names.length===new Set(names).size;
+}
+
+// The sheet can be edited by a person even while the script holds its lock.
+function fichaContatoInalterada_(sheet, headers, index, snapshot, id, event, ignored) {
+  const latest = sheet.getDataRange().getValues();
+  const current = latest[index];
+  if (!current || JSON.stringify(latest[0])!==JSON.stringify(headers) || !current[id]) return false;
+  const duplicates = identificadoresDuplicadosConsulta_(latest,id,event);
+  if (duplicates.has(String(current[id]).trim()) || duplicates.has(String(current[event] || "").trim().replace(/@google\.com$/, ""))) return false;
+  return headers.every((_,i)=>ignored.includes(i) || JSON.stringify(current[i])===JSON.stringify(snapshot[i]));
+}
+
+// Bind both deliveries to the original appointment and the exact attempt.
+function versaoDisparoConsulta_(headers,row) {
+  const columns=mapearCabecalhosConsultas_(headers);
+  const reminderAttempt = headers.indexOf("Última tentativa de lembrete");
+  const values = ["name","postLastAttempt","calendarEventId","calendarId","room","opportunityId","scheduledDate",
+    "scheduledTime","durationMinutes","consultationType","location","status","completedDate",
+    "professional","consent","preferredChannel"].map(k=>row[columns[CONSULTAS_SYNC_HEADERS[k]]]);
+  // Apenas uma impressão digital sai da Central. A proposta, o evento e o
+  // conteúdo da linha não devem circular no campo de controle da tentativa.
+  const data = JSON.stringify([valueOf("id"), valueOf("phone"), ...values, row[reminderAttempt]]);
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, data, Utilities.Charset.UTF_8)
+    .map(b => (b & 255).toString(16).padStart(2, "0")).join("");
+  function valueOf(key) { return row[columns[CONSULTAS_SYNC_HEADERS[key]]]; }
+}
+
+function verificarDisparoConsulta_(kind,input,now) {
+  if (pausaAgendaLiv_() || PropertiesService.getScriptProperties().getProperty("LIV_PAUSE_CONTACT")==="true")
+    return {ok:true,allowed:false,paused:true};
+  const denied = {ok:true,allowed:false};
+  if (!["reminder","post"].includes(kind) || !input || !input.appointmentId) return denied;
+  const book = SpreadsheetApp.openById(CONSULTAS_SYNC_CONFIG.spreadsheetId);
+  const sheet = book.getSheetByName(CONSULTAS_SYNC_CONFIG.consultationsSheetName);
+  const [headers,...rows] = sheet.getDataRange().getValues();
+  if (!cabecalhosConsultaUnicos_(headers)) return denied;
+  const cols = mapearCabecalhosConsultas_(headers);
+  const value = (row,k)=>row[cols[CONSULTAS_SYNC_HEADERS[k]]];
+  const matches = rows.filter(row=>String(value(row,"id")||"").trim()===input.appointmentId);
+  if (matches.length!==1) return denied;
+  const row = matches[0];
+  if (versaoDisparoConsulta_(headers,row)!==input.consultationVersion) return denied;
+  const phone = normalizarTelefonePreferenciaContato_(value(row,"phone"));
+  const event = normalizarIdEventoConsulta_(value(row,"calendarEventId"));
+  const pro = chaveProfissionalConsulta_(value(row,"professional"));
+  if (!phone || phone!==normalizarTelefonePreferenciaContato_(input.patientPhone) ||
+      !pro || !profissionalPermitidoAutomacaoConsulta_(value(row,"professional")) || pro!==chaveProfissionalConsulta_(input.professional) ||
+      (event && rows.filter(r=>normalizarIdEventoConsulta_(value(r,"calendarEventId"))===event).length!==1) ||
+      !consentimentoPermiteContatoConsultas_(value(row,"consent")) ||
+      !canalPermiteWhatsAppConsulta_(row,cols) || value(row,"suppressionReason")) return denied;
+  let attempt;
+  if (kind==="reminder") {
+    const c=mapearColunasLembretesConsultas_(headers);
+    const appointment=combinarDataHorarioLembretesConsultas_(row[c.date],row[c.time]);
+    const patient=validarDadosPacienteLembreteConsulta_({phone:row[c.phone],name:row[c.name]});
+    if (!appointment || !patient.ok || patient.firstName!==input.patientName ||
+        !statusPermiteLembreteConsulta_(row[c.status]) ||
+        formatarLocalLembreteConsulta_(row[c.location]).replace(/\s+/g," ").trim()!==input.location ||
+        input.reminderKind!=="48h" || row[c.reminder48h] || row[c.reminderSameDay] ||
+        formatarDataLembretesConsultas_(appointment,"dd/MM/yyyy")!==input.appointmentDate ||
+        formatarDataLembretesConsultas_(appointment,"HH:mm")!==input.appointmentTime ||
+        normalizarChaveAgendamentoMonitorado_(row[c.reminderCancelledAppointment])===
+          formatarDataLembretesConsultas_(appointment,"yyyy-MM-dd HH:mm")) return denied;
+    const key = formatarDataLembretesConsultas_(appointment,"yyyy-MM-dd HH:mm");
+    if (normalizarChaveAgendamentoMonitorado_(row[c.monitoredAppointment])!==key ||
+        definirTipoLembreteConsulta_({now,appointment})!==input.reminderKind ||
+        !validarVinculoAgendaLembreteConsulta_({
+          appointment, appointmentKey:key, consultationType:row[c.consultationType],
+          location:row[c.location], calendarId:row[c.calendarId], calendarEventId:row[c.calendarEventId],
+          calendarSyncStatus:row[c.calendarSyncStatus]
+        }, typeof CalendarApp === "undefined" ? null : CalendarApp).ok) return denied;
+    attempt=row[c.lastAttempt];
+  } else {
+    if (value(row,"postLastError")!=="Pendente de confirmação") return denied;
+    const eligible=avaliarElegibilidadePosConsulta_(row,cols,now);
+    const human=dataConsultasSync_(value(row,"lastHumanInteractionAt"));
+    if (!eligible.eligible || (human && human>=eligible.completedAt) ||
+        String(value(row,"name")||"").trim()!==input.patientName ||
+        value(row,"postSentAt") || value(row,"postSuppressedAt")) return denied;
+    attempt=value(row,"postLastAttempt");
+  }
+  if (!(attempt instanceof Date)) return denied;
+  const age=now.getTime()-new Date(attempt).getTime();
+  if (!Number.isFinite(age) || age<0 || age>300000) return denied;
+  const prefs=obterPreferenciasContatoLeads_(book,phone);
+  if (prefs.neverBotReply!==false || (kind==="post" && (prefs.neverFollowUp || prefs.suspendAutomaticFollowUp))) return denied;
+  return {ok:true,allowed:true,kind,appointmentId:input.appointmentId};
 }

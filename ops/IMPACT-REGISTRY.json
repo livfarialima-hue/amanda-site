@@ -2236,6 +2236,70 @@
         "WhatsApp manual"
       ],
       "requiresReadOnlyPreflight": true
+    },
+    {
+      "id": "central-agenda-compatibilidade",
+      "ownerFiles": [
+        "apps-script/clinica-liv-leads/ConsultasSync.gs",
+        "apps-script/clinica-liv-leads/ContactPreferences.gs",
+        "apps-script/clinica-liv-leads/Code.gs",
+        "apps-script/clinica-liv-leads/OpportunityStore.gs"
+      ],
+      "consumerFiles": [
+        "netlify/functions/ycloud-webhook.mjs",
+        "netlify/functions/appointment-review.mjs",
+        "netlify/functions/appointment-reminder.mjs",
+        "netlify/functions/post-consult-followup.mjs",
+        "netlify/functions/scheduled-followup.mjs",
+        "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+        "apps-script/clinica-liv-leads/AgendaCuidados.gs",
+        "apps-script/clinica-liv-leads/LembretesConsultas.gs",
+        "apps-script/clinica-liv-leads/Retomadas.gs",
+        "apps-script/clinica-liv-leads/CuidadosProgramados.gs",
+        "apps-script/clinica-liv-leads/Orcamentos.gs"
+      ],
+      "coveredPaths": [
+        "apps-script/clinica-liv-leads/AnibalCalendar.test.mjs",
+        "apps-script/clinica-liv-leads/AgendaCuidados.gs",
+        "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+        "apps-script/clinica-liv-leads/CentralAtendimento.test.mjs",
+        "apps-script/clinica-liv-leads/Code.gs",
+        "apps-script/clinica-liv-leads/ConsultasSync.gs",
+        "apps-script/clinica-liv-leads/ConsultasSync.test.mjs",
+        "apps-script/clinica-liv-leads/ConsultasSync.reserve-slot.test.mjs",
+        "apps-script/clinica-liv-leads/ConsultasSync.v2.test.mjs",
+        "apps-script/clinica-liv-leads/ContactPreferences.gs",
+        "apps-script/clinica-liv-leads/ContactPreferences.test.mjs",
+        "apps-script/clinica-liv-leads/CuidadosProgramados.test.mjs",
+        "apps-script/clinica-liv-leads/LembretesConsultas.gs",
+        "apps-script/clinica-liv-leads/LembretesConsultas.test.mjs",
+        "apps-script/clinica-liv-leads/OpportunityStore.gs",
+        "apps-script/clinica-liv-leads/OpportunityStore.test.mjs",
+        "apps-script/clinica-liv-leads/Retomadas.gs",
+        "apps-script/clinica-liv-leads/Retomadas.test.mjs"
+      ],
+      "requiredTestFiles": [
+        "apps-script/clinica-liv-leads/AnibalCalendar.test.mjs",
+        "apps-script/clinica-liv-leads/CentralAtendimento.test.mjs",
+        "apps-script/clinica-liv-leads/ConsultasSync.test.mjs",
+        "apps-script/clinica-liv-leads/ConsultasSync.reserve-slot.test.mjs",
+        "apps-script/clinica-liv-leads/ConsultasSync.v2.test.mjs",
+        "apps-script/clinica-liv-leads/ContactPreferences.test.mjs",
+        "apps-script/clinica-liv-leads/CuidadosProgramados.test.mjs",
+        "apps-script/clinica-liv-leads/LembretesConsultas.test.mjs",
+        "apps-script/clinica-liv-leads/OpportunityStore.test.mjs",
+        "apps-script/clinica-liv-leads/Retomadas.test.mjs"
+      ],
+      "requiredCommands": [
+        "node --test apps-script/clinica-liv-leads/AnibalCalendar.test.mjs apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/ConsultasSync.test.mjs apps-script/clinica-liv-leads/ConsultasSync.reserve-slot.test.mjs apps-script/clinica-liv-leads/ConsultasSync.v2.test.mjs apps-script/clinica-liv-leads/ContactPreferences.test.mjs apps-script/clinica-liv-leads/CuidadosProgramados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs apps-script/clinica-liv-leads/OpportunityStore.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs"
+      ],
+      "liveSystems": [
+        "Apps Script",
+        "Google Sheets",
+        "Calendar",
+        "Netlify"
+      ],
+      "requiresReadOnlyPreflight": true
     }
   ]
 }
