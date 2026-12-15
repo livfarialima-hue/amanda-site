@@ -22,7 +22,7 @@ import { recordDurableConversationTurn, prepareConversationLedgerReceipt,
 import { hasInternalReferenceExposure } from "./internal-reference-guard.mjs";
 import {
   hasClearFacialInterest, mentionsFacialFocus, priceSubjectQuestion, withoutNegatedSchedulingMentions,
-  hasDeclinedPrice, consultationQuestionTopics,
+  hasDeclinedPrice, needsPapadaStartingPriceReview, consultationQuestionTopics,
 } from "./patient-turn-context.mjs";
 import { hasAssertedProtectedClaim } from "./protected-facts.mjs";
 import { APPROVED_SURGICAL_RANGE_PATTERNS, containsApprovedSurgicalRange, containsPreviouslySharedLipoPapadaRange, containsPreviouslySharedBlefaroplastiaRange, hasBlefaroplastiaRangeScope, hasIsolatedLipoPapadaScope, hasOnlyApprovedSurgicalAmounts, hasApprovedGlobalSurgicalPriceDisclosure } from "./surgical-price-policy.mjs";
@@ -242,6 +242,9 @@ function semanticUnsafeReplyReason(
     hasApprovedGlobalSurgicalPriceDisclosure(raw) && urls(raw).every(url => FACIAL_PRICE_GUIDE_PATTERN.test(url));
   const protectedApprovedRange =
     protectedLiftingRange || protectedCervicalRange || protectedOtoplastyRange || protectedLipoPapadaRange || protectedBlefaroplastiaRange;
+  if (protectedApprovedRange && needsPapadaStartingPriceReview(currentText)) {
+    return "surgical_range_not_authorized";
+  }
   const bundleRangeAuthorized = contract.questionBundle === true && contract.sourceReason === 'consultation_question_bundle' &&
     ['lifting_price_range_direct', 'otoplasty_price_range_direct', 'lipo_papada_price_range_direct', 'blefaroplastia_price_range_direct'].includes(contract.surgicalPriceReason) &&
     contract.unresolvedIntents?.includes('price_surgery');

@@ -1,6 +1,6 @@
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { resolveContactIdentity, usableProfileFirstName } from "./profile-name.mjs";
-import { resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern } from "./patient-turn-context.mjs";
+import { asksPapadaStartingPrice, resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern } from "./patient-turn-context.mjs";
 import { approvedProcedureInformationFacts } from "./lifting-information.mjs";
 import { isAutomaticSurgicalPriceProcedure, hasIsolatedLipoPapadaScope, hasBlefaroplastiaRangeScope, BLEFAROPLASTIA_PRICE_LINE, facialPriceLines, earPriceScope, SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
 import { isDirectSiteRequest } from "./site-content.mjs";
@@ -499,7 +499,7 @@ function firstPriceOpening(procedure, currentText) {
   const text = faceConversationText(currentText).normalize("NFD").replace(/\p{M}/gu, "")
     .toLowerCase().trim().replace(/\s+/g, " ").replace(/^(?:ola|oi|bom dia|boa tarde|boa noite)[!,.\s]+/, "");
   const match = /^(?:quanto custa|qual (?:e )?o (?:valor|preco) (?:de|do|da)|(?:gostaria de |quero )?(?:saber )?(?:(?:o )?(?:valor|preco) (?:de|do|da)|uma referencia de valores? para)) (?:[oa] )?(.+?)[.!?]*$/.exec(text);
-  const topic = match?.[1];
+  const topic = match?.[1] ?? (asksPapadaStartingPrice(currentText) ? "lipo de papada" : null);
   if (procedure === "lifting_facial") {
     if (/^lifting facial (?:so|apenas|somente) (?:do|no) rosto$/.test(topic)) {
       return { faceOnly: true, invitation: "Se quiser, me conta o que você gostaria de melhorar no rosto." };

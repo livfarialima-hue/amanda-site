@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
+import { metaLiftingEntry } from "./patient-replies.mjs";
 import webhook from "../ycloud-webhook.mjs";
 
 const WEBHOOK_SECRET = "appointment-webhook-secret";
@@ -23,7 +24,11 @@ function requestFor(payload, extraHeaders = {}) {
   });
 }
 
-test("explicit availability request immediately prepares two real slots for review", async t => {
+for (const [topic, reference] of [
+  ["blefaroplastia", ""],
+  ["lifting facial", "M26F01W-C06H01"],
+  ["lifting cervical", "M26C01W-C07H01"],
+]) test("explicit availability request prepares two slots for review: " + topic, async t => {
   t.mock.method(Date, "now", () => Date.parse("2026-07-20T12:00:00Z"));
   const environmentKeys = [
     "YCLOUD_WEBHOOK_SECRET",
@@ -64,8 +69,8 @@ test("explicit availability request immediately prepares two real slots for revi
         return new Response(
           JSON.stringify({
             ok: true,
-            inserted: true,
-            updated: false,
+            inserted: !reference,
+            updated: Boolean(reference),
             duplicate: false,
             humanTakeoverToday: false,
             opportunityId: "opp-appointment-review",
@@ -75,6 +80,16 @@ test("explicit availability request immediately prepares two real slots for revi
           }),
           { status: 200 },
         );
+      }
+
+      if (reference && body.action === "get_conversation_context") {
+        const text = "Olá! Quero saber sobre " + topic + " com a Dra. Amanda. Ref. " + reference;
+        const { opening } = metaLiftingEntry({ text, reference, procedure: topic.replace(" ", "_") });
+        return Response.json({ ok: true, professional: "amanda", opportunityId: "opp-appointment-review",
+          turns: [
+            { role: "user", source: "patient", text, eventId: "entry", at: "2026-07-20T11:58:00Z" },
+            { role: "assistant", source: "bruna", text: opening, eventId: "intro", at: "2026-07-20T11:59:00Z" },
+          ] });
       }
 
       if (body.action === "get_available_slots") {
@@ -111,7 +126,7 @@ test("explicit availability request immediately prepares two real slots for revi
           type: "text",
           customerProfile: { name: "Maria Silva" },
           text: {
-            body: "Quais datas estão disponíveis para blefaroplastia com a Dra Amanda?",
+            body: "Quais datas estão disponíveis para " + topic + " com a Dra Amanda?",
           },
         },
       }),
@@ -139,6 +154,7 @@ test("explicit availability request immediately prepares two real slots for revi
         "send_review_alert_email",
       ],
     );
+    assert.equal(requests.filter(r => r.url === "https://api.ycloud.com/v2/whatsapp/messages").length, 1);
     const reviewRequest = requests.find(
       (request) => request.url === "https://api.ycloud.com/v2/whatsapp/messages",
     );

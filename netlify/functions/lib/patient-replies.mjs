@@ -283,7 +283,12 @@ export function metaLiftingEntry({ procedure, reference, text, patientName }) {
   const original = entry.prefix + " Ref. " + reference;
   const value = String(text || "").trim();
   const intro = greeting(patientName) + " " + BRUNA_INTRODUCTION + " ";
-  if (value === original) return { opening: intro + entry.opening };
+  // The webhook already requires the Meta template and a matching reference.
+  // Only the two mapped H01 ads can restore an omitted suffix. Never strip
+  // the shorter prefix from a question, refusal or other patient message.
+  if (value === original || (value === entry.prefix && reference.endsWith("H01"))) {
+    return { opening: intro + entry.opening };
+  }
   if (!value.startsWith(original) || !/\s/.test(value.charAt(original.length))) return {};
   const addition = value.slice(original.length).trim();
   const question = addition.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()

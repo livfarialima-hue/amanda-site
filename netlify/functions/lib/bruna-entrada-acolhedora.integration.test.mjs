@@ -147,6 +147,48 @@ async function fromAd(t, body, options = {}) {
     delivery: { professional: "amanda", routeStatus: "resolved", routed: true, ...delivery } });
 }
 
+for (const [body, source, detail] of [
+  [facial, "120251254720680627", /traços quer preservar/],
+  [cervical, "120251248762170627", /contorno do pescoço e da mandíbula/],
+]) {
+  const [plain, reference] = body.split(" Ref. ");
+  const message = { referral: { source_type: "ad", source_id: source, body: "Preço e agendamento" } };
+  test("Meta keeps the opening when only the suffix is deleted: " + reference, async t => {
+    const { result, patientMessages, leads, previews } = await fromAd(t, plain, { message });
+    assert.equal(leads.length, 1);
+    assert.equal(leads[0].lead.text, plain);
+    assert.equal(leads[0].lead.reference, reference);
+    assert.equal(leads[0].lead.platform, "Meta");
+    assert.equal(leads[0].lead.referenceCategory, "meta_coded");
+    assert.equal(result.automation.marketingPrefill, true);
+    assert.equal(result.conversationAction.followupPolicy, "none");
+    assert.equal(result.appointmentReviewQueued, false);
+    assert.equal(result.appointmentNeedsPreference, false);
+    assert.equal(previews[0].deterministicReplyCode, "MARKETING-PREFILL-OPENING-01");
+    assert.equal(patientMessages.length, 1);
+    assert.match(patientMessages[0], detail);
+    assert.doesNotMatch(patientMessages[0], /R\$|horários?|agendar|Ref\.|M26|preço/i);
+  });
+  test("A complete written variant wins over the original mapped ID: " + reference, async t => {
+    const { leads } = await fromAd(t, h02(body), { message });
+    assert.equal(leads[0].lead.reference, h02(reference));
+  });
+}
+
+for (const [source, platform, category, reference] of [
+  ["120000000000000013", "Meta", "meta_ad_id", "META-AD-120000000000000013"],
+  ["", "WhatsApp direto", "whatsapp_uncoded", "WHATSAPP-DIRETO-SEM-CODIGO"],
+]) test("A phrase alone never creates campaign credit: " + category, async t => {
+  const { leads, result, previews } = await fromAd(t, facial.split(" Ref. ")[0], {
+    message: source ? { referral: { source_type: "ad", source_id: source } } : {},
+  });
+  assert.equal(leads[0].lead.referenceCategory, category);
+  assert.equal(leads[0].lead.reference, reference);
+  assert.equal(leads[0].lead.platform, platform);
+  assert.equal(result.automation.marketingPrefill, false);
+  assert.notEqual(previews[0]?.deterministicReplyCode, "MARKETING-PREFILL-OPENING-01");
+});
+
 // The test model confirms the actual server preview. It cannot manufacture
 // a passing message if the candidate is absent or vetoed at the send gate.
 for (const [body, detail, source] of [
@@ -231,7 +273,10 @@ test("Meta code, procedure, template and literal introduction must agree", () =>
     { reference: "M26F02S-C06H01" }, { reference: "M26F01W-C06H03" }, { reference: "G26LIFT" }]) {
     assert.equal(metaLiftingEntry({ ...input, ...patch }), null);
   }
-  for (const text of [facial + "X", "Ref. M26F01W-C06H01", facial.replace("saber", "perguntar"),
+  const plain = facial.split(" Ref. ")[0];
+  assert.deepEqual(metaLiftingEntry({ ...input, text: plain, reference: h02(input.reference) }), {});
+  for (const text of [plain + " Não quero agendar.", plain + " Estou com dor.", cervical.split(" Ref. ")[0],
+    facial + "X", "Ref. M26F01W-C06H01", facial.replace("saber", "perguntar"),
     facial + " Não quero agendar.", facial + " Quais os horários? Tenho 14 anos.", facial + " Onde fica? Estou com dor."]) {
     assert.deepEqual(metaLiftingEntry({ ...input, text }), {});
   }

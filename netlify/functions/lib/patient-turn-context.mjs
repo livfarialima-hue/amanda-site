@@ -66,7 +66,7 @@ const PRICE_AMOUNT_PATTERN = /\b(?:precos?|custos?(?![\s-]*beneficio)|valor(?:es
 // Scope the refusal to the amount and its object. Removing the whole sentence
 // would lose "não me mandem o preço da cirurgia, quanto custa a consulta?".
 const priceRefusal = /(?:nao\s+(?:(?:quero|preciso|desejo|gostaria(?:\s+de)?)(?:\s+(?:saber|receber|ver|conhecer|entender))?|(?:me\s+)?(?:manda|mandem?|envia|enviem?|passa|passem?|informa|informem?)|pedi|(?=o\s+|os\s+))|prefiro\s+nao\s+(?:saber|receber|ver)|sem(?:\s+interesse\s+em)?(?!\s+custos?\b))/;
-const declinedAmount = /(?:(?:o|os|a|as|um|uma|sobre|de|dos|das)\s+){0,2}(?:faixas?(?:\s+de\s+(?:precos?|valor(?:es)?))?|precos?|custos?|valor(?:es)?|orcamentos?|quanto\s+(?:custa|fica|sai|e))/;
+const declinedAmount = /(?:(?:o|os|a|as|um|uma|sobre|de|dos|das)\s+){0,2}(?:(?:saber\s+)?a\s+partir\s+de\s+quanto(?=\s*(?:[?!.]|$))|faixas?(?:\s+de\s+(?:precos?|valor(?:es)?))?|precos?|custos?|valor(?:es)?|orcamentos?|quanto\s+(?:custa|fica|sai|e))/;
 const declinedObject = /(?:\s+(?:da|do|de|a|o|uma|um)\s+(?:cirurgia|procedimento|consulta|teleconsulta|avaliacao|otoplastia|blefaroplastia|rinoplastia|mastopexia|abdominoplastia|mamoplastia|cervicoplastia|(?:mini)?lifting(?:\s+(?:cervical|facial))?|lipo(?:aspiracao)?(?:\s+de\s+papada)?))?/;
 const declinedPrice = new RegExp("\\b" + priceRefusal.source + "\\s*" + declinedAmount.source + declinedObject.source + "\\b","gi");
 
@@ -84,6 +84,7 @@ export function declinesPriceWithoutNewRequest(text) {
   const value = foldMarketingText(text);
   if (!value.match(declinedPrice)) return false;
   return !priceRequestText(value)
+    .replace(/^(?:a )?lipo de papada(?: isolada)?[\s,.:!?]*$/, "")
     .replace(/\b(?:eu|por favor|por gentileza|obrigad[oa]|agora|por enquanto|no momento|oi|ola|bom dia|boa tarde|boa noite)\b/g, "")
     .replace(/[\s.,!?]+/g, "");
 }
@@ -240,8 +241,21 @@ export function priceChoiceRequest(text, history = []) {
     options.some(part => surgery(part) && !consultation(part)) ? PRICE_SUBJECT_QUESTION : "";
 }
 
+// A starting-price question is new evidence only for a standalone request.
+// Do not promote a time question, a refusal or a combined procedure to a quote.
+export function asksPapadaStartingPrice(text) {
+  const question = foldMarketingText(text).replace(/^(?:ola|oi|bom dia|boa tarde|boa noite)[!,.\s]+/, "");
+  return /^(?:a )?lipo de papada(?: isolada)?,? (?:(?:e|voces fazem) )?a partir de quanto[.!?]*$/.test(question);
+}
+
+export function needsPapadaStartingPriceReview(text) {
+  const value = foldMarketingText(text);
+  return /\blipo(?:aspiracao)? (?:de )?papada\b/.test(value) &&
+    /\ba partir de quanto(?=\s*(?:[?!.]|$))/.test(value) && !asksPapadaStartingPrice(value);
+}
+
 export function isPriceAmountInquiry(text) {
-  return PRICE_AMOUNT_PATTERN.test(priceRequestText(text));
+  return PRICE_AMOUNT_PATTERN.test(priceRequestText(text)) || asksPapadaStartingPrice(text);
 }
 
 // Text about personal photos is not proof that an image was received/reviewed.

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "changeId": "BRUNA-AMANDA-17-1412",
-  "title": "Integrar respostas, agenda, cadastro e orientações do site da Amanda",
+  "changeId": "BRUNA-META-1512",
+  "title": "Validar a entrada da Meta e conciliar preço e atendimento com o lote de 17 pontos",
   "status": "tested_local",
   "baseCommit": "f4d0895c5efa2ed484acedd29980717e5a61a25b",
   "authorization": {
@@ -319,7 +319,8 @@
       "Alterações de cadastro e escolha exigem confirmação humana e Central compatível. Não reservar nem afirmar pagamento com base em relato ou escolha de horário.",
       "Manter preços, autorizações por procedimento e critério de revisão. Um pedido misto não pode virar resposta parcial por troca automática de texto.",
       "Sem ampliar campanhas, duplicar respostas, disparar retomadas ou atribuir consultas a simples cliques.",
-      "Preservar o tempo máximo da validação externa e exigir a bateria completa para mudanças funcionais."
+      "Preservar o tempo máximo da validação externa e exigir a bateria completa para mudanças funcionais.",
+      "Abertura da Meta com frase literal e evidência da origem, sem exigir o sufixo quando o ID original é suficiente. Nenhuma qualificação, reserva ou retomada pela simples abertura."
     ],
     "liveReadOnlyPreflight": [
       {
@@ -335,7 +336,7 @@
       {
         "contract": "patient-journey-funnel-followups",
         "system": "Apps Script, Netlify, Google Sheets LEADS, Google Ads, Meta Ads, YCloud",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 15/12. Netlify com deploy anterior pronto. Leitura pública do webhook com política 2026-12-07.1 ativa, planilha configurada e revisão de agenda habilitada. A leitura não comprova o atendimento ponta a ponta."
       },
       {
         "contract": "google-ads-acquisition-conversion",
@@ -365,7 +366,7 @@
       {
         "contract": "bruna-regression-governance",
         "system": "Google Drive, Netlify, OpenAI",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 15/12. Netlify com deploy anterior pronto. Leitura pública do webhook com política 2026-12-07.1 ativa, planilha configurada e revisão de agenda habilitada. A leitura não comprova o atendimento ponta a ponta."
       },
       {
         "contract": "patient-care-milestones",
@@ -385,7 +386,7 @@
       {
         "contract": "reply-continuity",
         "system": "Netlify, LEADS, Google Drive",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 15/12. Netlify com deploy anterior pronto. Leitura pública do webhook com política 2026-12-07.1 ativa, planilha configurada e revisão de agenda habilitada. A leitura não comprova o atendimento ponta a ponta."
       },
       {
         "contract": "followup-message-copy",
@@ -400,7 +401,7 @@
       {
         "contract": "bruna-global-price-reference",
         "system": "Netlify, GitHub",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 15/12. Netlify com deploy anterior pronto. Leitura pública do webhook com política 2026-12-07.1 ativa, planilha configurada e revisão de agenda habilitada. A leitura não comprova o atendimento ponta a ponta."
       },
       {
         "contract": "bruna-claim-shadow",
@@ -425,7 +426,7 @@
       {
         "contract": "appointment-registration",
         "system": "LEADS, Apps Script, Netlify, WhatsApp",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 15/12. Netlify com deploy anterior pronto. Leitura pública do webhook com política 2026-12-07.1 ativa, planilha configurada e revisão de agenda habilitada. A leitura não comprova o atendimento ponta a ponta."
       }
     ]
   },
@@ -521,10 +522,11 @@
       "node --test apps-script/clinica-liv-leads/OpportunityStore.test.mjs netlify/functions/lib/appointment-registration.test.mjs netlify/functions/lib/appointment-review.test.mjs netlify/functions/lib/appointment-selection-webhook.test.mjs"
     ],
     "results": [
-      "npm test — 3362 testes locais passaram, sem falhas nem exclusões. Inclui respostas parciais, mensagens sucessivas, atraso, intervenção humana e prevenção de duplicidade.",
-      "Site — construção e conferência locais de 54 páginas e 57 redirecionamentos. Vídeo completo na página de consulta.",
-      "Fornecedores, eventos de orçamento e remarcação conferidos com dados simulados. Nenhuma criação ou alteração real na Central ou na agenda.",
-      "Validação restrita ao ambiente local. Antes de uma publicação, revalidar a versão ativa, a aprovação dos textos, o modelo, o histórico, o áudio e as dependências com a Central. Cadastro automático permanece desligado por padrão."
+      "15/12. npm.cmd test com 3.373 testes aprovados, sem falhas ou omissões. O conjunto cobre abertura, qualificação, recusa, preço, revisão de agenda e proteção contra repetição.",
+      "Simulação adicional com oito entradas sintéticas pelo webhook e gravação em memória em duas versões de Code.gs (base f4d0895c e candidata). Dezesseis conferências de origem e estado inicial. Nenhum acesso à planilha operacional, agendamento ou envio real.",
+      "Compilação e verificação locais do site com 54 URLs, 57 redirecionamentos, zero páginas órfãs e nenhum erro. Identificadores da Central conferidos no registro canônico da v193. Nenhum build remoto.",
+      "A verificação sintética utiliza respostas simuladas do modelo e dos provedores. Atendimento real, áudio, histórico completo, publicação e medição de conversão continuam pendentes.",
+      "Doze continuações sintéticas com leitura de histórico simulado após os dois anúncios. Dúvida de orçamento, pesquisa, recusa de agenda ou de contato, recusa de preço e pedido combinado sem disparar faixa, agenda ou retomada proativa. Regras determinísticas verificadas, qualidade de texto livre pendente."
     ]
   },
   "rollback": {
@@ -536,10 +538,12 @@
     "window": "Primeiro caso, 24 e 48 horas, sete dias e 30 dias após eventual publicação.",
     "checks": [
       "Verificar cobertura de cada pergunta e demora sem duplicidade. Conferir manualmente pedidos de revisão, agendamento, recusas e pagamentos.",
-      "Separar conversas, consultas marcadas e realizadas por guia sem misturar atribuição de mídia."
+      "Separar conversas, consultas marcadas e realizadas por guia sem misturar atribuição de mídia.",
+      "Conferir anúncio e período, com e sem código no texto. Inspecionar se a abertura respeitou a região e a dúvida, e se uma recusa permaneceu respeitada após o histórico."
     ]
   },
   "externalChecksPending": [
-    "Revisão de 1º/01. Conferir fatos de acompanhamento com Amanda, histórico e versões ativas de cada destino, cota, autorização, verificações de modelo, compatibilidade de cadastro e sincronização documental. Nenhum envio real autorizado neste lote."
+    "Revisão de 1º/01. Conferir fatos de acompanhamento com Amanda, histórico e versões ativas de cada destino, cota, autorização, verificações de modelo, compatibilidade de cadastro e sincronização documental. Nenhum envio real autorizado neste lote.",
+    "15/12. Confirmar destino de WhatsApp e atribuição na primeira interação consentida com a versão final, sem publicar mídia. O mesmo ID cervical serve aos dois períodos. Sem identificador novo, não inferir H02 a partir do ID nem reclassificar contatos anteriores."
   ]
 }

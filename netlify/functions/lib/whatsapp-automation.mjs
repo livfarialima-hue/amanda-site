@@ -3,7 +3,7 @@ import { isReactionMessageType } from "./inbound-message-kind.mjs";
 import { isProfessionalExperienceDetailRequest } from "./professional-fact-review.mjs";
 import {
   PRICE_SUBJECT_QUESTION, BOOKING_PAYMENT_REQUEST, priceChoiceRequest, isClearInformationAcceptance,
-  isAutomatedBusinessReply, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics,
+  isAutomatedBusinessReply, needsPapadaStartingPriceReview, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics,
   latestConsultationModality, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions,
   asksCostToBook, isEvaluationSelection, reportsPersonalPayment, followsPaymentAttempt, needsBookingPaymentReview, declinesPriceWithoutNewRequest,
 } from "./patient-turn-context.mjs";
@@ -305,6 +305,8 @@ export function enrichAutomationPlanFromConversation(
     return {...plan,route:"ignore",reason:"commercial_solicitation_or_partnership",automaticAllowed:false,replyCode:null,professional:null,procedure:null};
   }
 
+  // A previous ad or offer cannot resolve a combined or ambiguous new request.
+  if (plan.reason === "surgical_price_review" && needsPapadaStartingPriceReview(plan.currentText)) return plan;
   if (plan.priceDeclined || (!plan.paymentReview && plan.reason === "existing_patient_administrative_followup") ||
       ["surgical_cardiology_package", "unclear_cardiology_cost", "pediatric_review",
         "liv_professional_correction", "liv_clarification"].includes(plan.reason)) return plan;
@@ -933,6 +935,10 @@ function buildAutomationPlan({
     return {route:'standard_reply', reason:'open_question_for_ai', replyCode:null,
       professional:mentionsAmanda || procedure ? 'amanda' : null, procedure:procedure?.key || null,
       automaticAllowed:true, currentText:normalizedText};
+  }
+  if (needsPapadaStartingPriceReview(normalizedText)) {
+    return {route:"human_review", reason:"surgical_price_review", replyCode:null,
+      professional:procedure ? "amanda" : null, procedure:null, automaticAllowed:false, questionTopics};
   }
   // A copied quote for lifting can be followed by a correction to eyelids.
   // Neither range covers both regions or a change of procedure.

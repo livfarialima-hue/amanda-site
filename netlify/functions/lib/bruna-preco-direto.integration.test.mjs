@@ -23,6 +23,8 @@ for (const [text,procedure,range] of [
   ['Qual o preço do lifting cervical?','lifting_cervical',/18 mil e R\$ 26 mil/],
   ['Qual o valor do lifting facial?','lifting_facial',/26 mil e R\$ 42 mil/],
   ['Qual o valor do minilifting?','lifting_facial',/18 mil e R\$ 25 mil/],
+  ['A lipo de papada é a partir de quanto?', 'lipo_papada', /12 mil e R\$ 18 mil/],
+  ['Oi! Lipo de papada, vocês fazem a partir de quanto?', 'lipo_papada', /12 mil e R\$ 18 mil/],
   ['Quanto custa lipo de papada?','lipo_papada',/12 mil e R\$ 18 mil/],
 ]) {
   test(`first explicit price request has the right protected range without an extra permission: ${procedure} ${text}`,()=>{
@@ -198,5 +200,36 @@ test('blefaroplastia: existing human reference blocks replay; final gate checks 
   }
   for (const edited of [body.replace('10 mil','11 mil'),body.replace('superior e inferior','inferior'),body+' Hospital: R$ 3 mil.']) {
     assert.equal(validateOutboundReply({body:edited,currentText:text,conversationAction:action}).allowed,false);
+  }
+});
+
+test('uma pergunta de prazo, recusa ou combinação não libera uma faixa isolada', () => {
+  const history = [
+    patient('Olá! Quero saber sobre lifting cervical com a Dra. Amanda. Ref. M26C01W-C07H01'),
+    clinic('O que gostaria de entender sobre o lifting cervical?'),
+  ];
+  const lipo = replyFor('A lipo de papada é a partir de quanto?');
+  const cervical = replyFor('Qual o valor do lifting cervical?');
+  for (const currentText of [
+    'Lipo de papada com cervicoplastia é a partir de quanto?',
+    'Cervicoplastia + lipo de papada é a partir de quanto?',
+    'Lipo de papada, não quero saber a partir de quanto.',
+    'Lipo de papada, prefiro não saber a partir de quanto.',
+    'Qual o prazo de recuperação da lipo de papada? A partir de quanto?',
+    'A lipo de papada é a partir de quanto? Tenho 15 anos.',
+  ]) {
+    const plan = planFor(currentText);
+    assert.doesNotMatch(plan.reason, /price_range_direct$/, currentText);
+    const afterAd = planFor(currentText, history);
+    assert.equal(afterAd.automaticAllowed, false, currentText);
+    assert.equal(afterAd.route, 'human_review', currentText);
+    if (/não/.test(currentText)) assert.equal(afterAd.priceDeclined, true, currentText);
+    for (const {body,action} of [lipo,cervical]) {
+      const result = validateOutboundReply({body,currentText,conversationAction:action});
+      assert.equal(result.allowed, false, currentText);
+    }
+  }
+  for (const text of ['Lipo de papada, a partir de quanto tempo posso sair?', 'A partir de quanto tempo posso sair após a lipo de papada?']) {
+    assert.doesNotMatch(planFor(text).reason, /price_range_direct$/, text);
   }
 });

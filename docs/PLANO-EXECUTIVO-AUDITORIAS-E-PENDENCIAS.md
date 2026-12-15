@@ -1,10 +1,26 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Bruna · preparação para os anúncios da Meta · 15/12/2026
+
+O candidato local BRUNA-META-1512 reúne o lote de 17 pontos, a entrada de lifting e a pergunta de preço inicial da lipo de papada isolada. A Bruna em produção continua na versão anterior. O site, a Central e o atendimento ao vivo permanecem sem publicação desta revisão.
+
+As campanhas originais foram pausadas para edição. O facial foi mantido. A correção cervical direciona ao WhatsApp e foi preparada em rascunho nos 13 posicionamentos, inclusive em vídeo vertical. A data de término de 15/12 era provisória para edição. Conferir período, verba, número, prévias e aprovação das peças antes de qualquer veiculação. Preservar os rascunhos alheios ao teste. O mesmo identificador do anúncio cervical pode representar dois períodos. Só usar H02 se houver um código explícito correspondente. Sem essa evidência, manter H01 e comparar as datas, sem alterar o histórico.
+
+Nas simulações, os dois anúncios conservaram a abertura e a origem quando apenas o código escrito foi apagado e o identificador chegou pela Meta. Texto solto não prova origem. As oito entradas foram conferidas na gravação simulada de LEADS com o código registrado da v193 e o da Central candidata. O contato entrou como novo, sem reserva. Perguntas de disponibilidade após os dois anúncios foram para revisão da equipe. Não houve serviço externo na simulação, mensagem real ou alteração de preço.
+
+Antes de publicar, conferir 32 cenários com o modelo real, histórico completo e áudio, validar a compatibilidade de cadastro e agenda da Central, reconciliar o manual, conferir versões e cota do Netlify e obter autorização para o pacote exato. Manter a revisão do lote em 01/01/2027. A autorização de veiculação é separada. Antes de reativar, validar o percurso publicado em contato controlado autorizado e conferir o destino no WhatsApp. Depois, acompanhar o primeiro contato natural, 24 e 48 horas, qualificação, consultas marcadas e realizadas por oportunidade.
+
 ## Bruna e site da Amanda · lote de 17 pontos · 14/12/2026
 
 Candidato local BRUNA-AMANDA-17-1412 sobre f4d0895c. A integração mantém a Central v193 e o protocolo de agenda vigente como base. As mudanças de cadastro e de confirmação repetida dependem de uma atualização coordenada da Central. Preservar a conferência humana, o controle de contato e a possibilidade de recusa. Nenhuma campanha, reserva ou rotina foi ativada por esta revisão.
 
 Rever os registros de 31/12 e conferir o conjunto em 01/01/2027. Antes de qualquer implantação, conferir os fatos com a Amanda, a versão ativa por destino, a validação do modelo e a cota. O material privativo e os arquivos da Central devem ficar fora do repositório público. Validar a primeira interação natural e os marcos de 24 e 48 horas. Para os guias, comparar em sete dias cliques, conversas, perguntas sobre avaliação, reservas e comparecimentos sem contar a mesma oportunidade duas vezes.
+
+## Meta · WhatsApp da Dra. Amanda · 14/12/2026
+
+Candidato local META-BRUNA-1412. Os dois conjuntos encerrados impedem a edição. Cópia de teste descartada com autorização em 14/12. Confirmados sete rascunhos anteriores intactos. Manter o anúncio facial C06H01 e aproveitar os conjuntos originais quando houver autorização para revisar a programação. No feed cervical C07H01, a legenda aos 43 segundos orienta a clicar no link da bio. A edição C07H02 corrige o destino para o botão do WhatsApp. C06H02 é apenas uma alternativa facial. Cada formato da mesma versão usa o mesmo código. Nenhuma alteração de veiculação, verba, datas, Google Ads, agenda ou retomada automática.
+
+Antes de veicular, revisar as peças com a médica, validar as prévias por posicionamento e conferir o número. Validar os IDs reais mantidos ou novos, testar mensagens com e sem código e conferir origem, CRM e ausência de qualificação automática. Reconciliar o candidato com a Bruna vigente e verificar a cota antes de pedir autorização de publicação. A autorização da mídia é independente. Se houver nova veiculação, conferir as primeiras conversas em 24 e 48 horas, custo por qualificado, agendamentos e consultas realizadas em separado.
 
 ## Central LIV · agenda, filas e confirmação de contato · 14/12/2026
 

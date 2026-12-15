@@ -61,6 +61,8 @@ export function hasIsolatedLipoPapadaScope(currentText, recentConversation = [])
       // a catalogue. Conjunctions of informational questions remain eligible.
       for (const match of tail.matchAll(/\+|\b(?:com|junto|mais|e)\b/g)) {
         const rest = tail.slice(match.index + match[0].length).trim();
+        // Accent folding also turns the verb "é" into the connector "e".
+        if (match[0] === 'e' && /^a\s+partir\s+de\s+quanto[?!. ]*$/.test(rest)) continue;
         if (match[0] === 'mais' && /^(?:ou\s+menos|sobre|informacoes?|detalhes)\b/.test(rest)) continue;
         if (match[0] === 'com' && /^(?:(?:a\s+)?(?:dra\.?|doutora|amanda)\b|quanto\s+tempo\b)/.test(rest)) continue;
         if (match[0] === 'e' && /^(?:(?:o|a|os|as|do|da|dos|das|sobre|tambem)\s+)*(?:qual|quanto|como|valor(?:es)?|preco(?:s)?|custo(?:s)?|recuperacao|procedimento|consulta|avaliacao|anestesia|hospital|pagamento|parcelamento|prazo|tempo|obrigad[ao]|gostaria\s+de\s+saber|quero\s+saber)\b/.test(rest)) continue;
