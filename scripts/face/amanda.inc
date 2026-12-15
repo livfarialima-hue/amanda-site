@@ -133,10 +133,10 @@
         <a href="#formacao" class="portrait" aria-label="Conhecer a formação da Dra. Amanda">
           <div class="frame">
             <img
-              src="/campanhas/assets/amanda-hero.webp"
+              src="/campanhas/assets/amanda-perfil-blazer.webp"
               alt="Dra. Amanda Schroeder, cirurgiã plástica"
-              width="970"
-              height="813"
+              width="1254"
+              height="1254"
               fetchpriority="high"
             />
             <div class="caption">
