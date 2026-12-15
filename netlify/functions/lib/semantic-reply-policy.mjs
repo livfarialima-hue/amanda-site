@@ -15,24 +15,31 @@ export function normalizeUnroutedInitialInquiryAssessment(result, {
   plan,
   recentConversation = [],
   clarificationReply = "",
+  professionalClarificationReply = "",
 } = {}) {
   const decision = result?.decision;
   const unknown = (value) => ["", "unknown"].includes(String(value || "").trim().toLowerCase());
+  const current = String(plan?.currentText || "").normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+  const ambiguousBooking = plan?.reason === "open_question_for_ai" &&
+    /^(?:oi[!. ,]+|ola[!. ,]+)?(?:quero|queria|gostaria de|posso) (?:marcar|agendar) (?:uma )?consulta[!,. ]+(?:voces (?:fazem|atendem) online|pode ser online)[?.! ]*$/u.test(current);
   if (result?.status !== "completed" ||
       decision?.route !== "standard_reply" ||
       decision?.automaticAllowed !== true || decision?.confidence !== "high" ||
-      decision?.urgent === true || !unknown(decision?.professional) ||
+      decision?.urgent === true || (!ambiguousBooking && !unknown(decision?.professional)) ||
       !unknown(decision?.procedure) || recentConversation.length !== 0 ||
       plan?.route !== "standard_reply" || plan?.automaticAllowed !== true ||
       !unknown(plan?.professional) || !unknown(plan?.procedure) ||
-      (plan.currentText && !isGenericPatientOpening(plan.currentText)) ||
-      !["simple_greeting", "short_direct_initial_inquiry", "marketing_prefilled_without_procedure"].includes(plan?.reason) ||
-      !String(clarificationReply).trim()) return result;
+      (!ambiguousBooking && (
+        (plan.currentText && !isGenericPatientOpening(plan.currentText)) ||
+        !["simple_greeting", "short_direct_initial_inquiry", "marketing_prefilled_without_procedure"].includes(plan?.reason)
+      )) ||
+      !String(ambiguousBooking ? professionalClarificationReply : clarificationReply).trim()) return result;
 
   return { ...result, decision: { ...decision,
+    professional: ambiguousBooking ? "unknown" : decision.professional,
     replyCode: CONTEXT_CLARIFICATION_CODE,
-    reviewReason: "context_clarification:initial_inquiry",
-    suggestedReply: clarificationReply,
+    reviewReason: ambiguousBooking ? "context_clarification:professional" : "context_clarification:initial_inquiry",
+    suggestedReply: ambiguousBooking ? professionalClarificationReply : clarificationReply,
   } };
 }
 

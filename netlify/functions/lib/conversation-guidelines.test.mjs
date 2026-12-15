@@ -129,7 +129,7 @@ test("conversion appendix is default-off and is appended only when explicitly en
 test("conversion playbook defines identity, progression and low-friction qualification", () => {
   assert.match(
     CONVERSATION_GUIDELINES,
-    /Eu sou a Bruna, concierge da Clínica LIV Faria Lima/,
+    /Eu sou a Bruna, assistente da Clínica LIV Faria Lima/,
   );
   assert.match(
     CONVERSATION_GUIDELINES,
@@ -701,8 +701,8 @@ test("playbook keeps acknowledged human commitments silent and clarifies generic
 test("full instructions retain the reviewed local opening policy, including the adapter suffix", async () => {
   const { createHash } = await import("node:crypto");
   const { buildConversationInstructions } = await import("./conversation-guidelines.mjs");
-  for (const [enabled, hash] of [[false, "ef6d8e0649f93e07c87139a0f8ee7b07a758cb24e59d75d172c8d3f8b7dbcc95"],
-    [true, "ed5ac446a292eb6855ce7e0b56334a50e8d22793c9e9bda96976e5bc3dd147ad"]]) {
+  for (const [enabled, hash] of [[false, "327dcc4873364e29b3a0952d48e7604a5bb7219645953f2e089ff60e83b1398f"],
+    [true, "16ffc0ed59936f47b537ffaa39edb54a4c352a6d5f3b667632fc1996fe06b90e"]]) {
     const options = { conversionExperienceEnabled: enabled };
     const full = buildConversationInstructions({ ...options, mode: "full" });
     assert.match(full, /Leia o bloco completo antes de responder.*preserve as datas informadas/);

@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Bruna · aprovação e resposta final · 15/12/2026
+
+A rodada com API sobre 9422d51d aprovou 34 de 48 cenários e produziu texto em quatro das sete aberturas anonimizadas. A revisão local seguinte testa a redação aprovada após falha de correspondência com a fonte, respeita a intenção explícita de marcar após o botão e pede o profissional se ainda estiver indefinido. Verificar novamente com Terra e Sol antes da publicação.
+
 ## Bruna · auditoria de acolhimento e conversão · 15/12/2026
 
 Candidata local sobre 94c57a10. Três focos ligados à conversa inicial e à passagem para consulta. Acolher a preocupação e respeitar o pedido de pessoa, responder perguntas conjuntas sem omissões, coletar apenas o dado de agenda que falta. A evidência e seus limites estão em `REFERENCIAS-ABORDAGEM-BRUNA.md`. Sem alteração de preços, anúncios ou cadências.

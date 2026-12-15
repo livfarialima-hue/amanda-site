@@ -1184,6 +1184,13 @@ export async function runOpenAIShadow(
         }) + (!redRisk && !deterministicUrgent && !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
           normalizedReplyContract.allowedResponseKind === "direct_answer" && normalizedPolicyHints?.deterministicReplyPreview
           ? "\nPriorize o complemento escrito pelo paciente sobre o botão do site. Confira se a prévia cobre todas as perguntas, respeita o histórico, os limites clínicos e as regras de preço. Só em caso de plena segurança e correspondência integral, use standard_reply, confidence high, automaticAllowed true, replyWording approved_exact e copie de policyHints os campos deterministicReplyCode, deterministicReplyProcedure e deterministicReplyPreview para replyCode, procedure e suggestedReply. Pedir os dias e o período preferidos sem reservar horário (AMANDA-AGENDA-PREFERENCE-01) é coleta inicial. Use appointment_review quando a preferência já foi dada e precisa de conferência. Preserve pedidos de pausa e revisão humana."
+          : "") + (!deterministicUrgent && !hasPendingHumanObligation &&
+          normalizedPolicyHints?.deterministicReplyCode === "AMANDA-AGENDA-PREFERENCE-01" &&
+          normalizedPolicyHints.deterministicReplyPreview
+          ? "\nA prévia trata de coletar uma preferência, sem reservar vaga. Se a pessoa acrescentou que quer marcar, responda a esse pedido. Se a mensagem ainda não indica dia ou período, confirme a prévia pelo código AMANDA-AGENDA-PREFERENCE-01. Não substitua por explicação da avaliação. Preserve dúvidas adicionais e vetos de segurança."
+          : "") + (normalizedPolicyHints?.semanticRoutePending && !deterministicUrgent &&
+          !hasPendingHumanObligation && !procedure && !normalizedPolicyHints.professional
+          ? "\nO profissional ainda está em aberto. Procure evidência na mensagem e no histórico. Pedir consulta ou perguntar se atende online não identifica a Dra. Amanda. Se também não houver especialidade ou procedimento que resolva o contexto, use professional unknown, procedure vazia, CONTEXT-CLARIFY-01 e reviewReason context_clarification:professional. Pergunte apenas qual profissional ou especialidade a pessoa procura, sem responder sobre modalidade ou preço antes disso."
           : "") + (redRisk && procedureAnswers.length
           ? "\nA pergunta atual corresponde integralmente a uma pergunta geral aprovada. Se o histórico e as regras do turno permitirem, responda com o texto de reviewedProcedureAnswers, mantendo todas as ressalvas. Indicação individual e cuidado ativo seguem para a equipe."
           : ""),

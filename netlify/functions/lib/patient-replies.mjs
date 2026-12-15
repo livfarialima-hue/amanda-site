@@ -700,14 +700,17 @@ export function buildMissingInboundTextClarificationReply({
 export function buildContextRoutingClarificationReply({
   patientName,
   introduceBruna = false,
+  askForProfessional = false,
 } = {}) {
   const opening = introduceBruna
     ? `${greeting(patientName)} ${BRUNA_INTRODUCTION}`
     : "";
   return [
     opening,
-    "Quero entender direitinho para te orientar.",
-    "Você pode me explicar um pouco melhor qual atendimento ou dúvida gostaria de tratar conosco?",
+    ...(askForProfessional
+      ? ["Qual profissional ou especialidade você procura?"]
+      : ["Quero entender direitinho para te orientar.",
+        "Você pode me explicar um pouco melhor qual atendimento ou dúvida gostaria de tratar conosco?"]),
   ].filter(Boolean).join(" ");
 }
 

@@ -790,3 +790,36 @@ test("audit 15 • no in-person payment terms on a video visit",async()=>{
   const bundle=buildConsultationQuestionBundle({text,plan:planAutomation({text})});
   assert.doesNotMatch(bundle?.body || "",/Pix|parcelamento|débito/i);
 });
+
+test("confirmed consultation fee falls back to the approved source before delivery",async t=>{
+  const r=await directCase(t,"É R$ 700 a consulta, né?",{draft:()=>({
+    replyWording:"contextual",
+    suggestedReply:"Olá, Rosana! Eu sou a Bruna, assistente da Clínica LIV Faria Lima. A consulta presencial com a Dra. Amanda custa R$ 500. Na avaliação, ela ouve o que você busca.",
+  })});
+  assert.equal(r.patientMessages.length,1,r.result.aiActiveReason);
+  assert.match(r.patientMessages[0],/R\$ 500/);
+  assert.doesNotMatch(r.patientMessages[0],/700|Na avaliação/);
+});
+test("a simple unrouted online booking asks for the professional despite an overly specific draft",async t=>{
+  const r=await directCase(t,"Quero marcar consulta, vocês fazem online?",{delivery:{},
+    draft:()=>({professional:"amanda",procedure:"",replyCode:"",
+      suggestedReply:"Olá! A Dra. Amanda atende por consulta online."})});
+  assert.equal(r.patientMessages.length,1);
+  assert.match(r.patientMessages[0],/profissional|especialidade/);
+  assert.doesNotMatch(r.patientMessages[0],/Amanda|R\$|confirmei/);
+});
+
+test("an explicit booking after a generic site introduction collects preferences despite an informational draft",async t=>{
+  const r=await directCase(t,ad+"\nGostaria de agendar",{draft:()=>({replyCode:"",
+    suggestedReply:"Olá! Na avaliação, a Dra. Amanda explica as opções e os limites."})});
+  assert.match(r.patientMessages.join(" "),/quais dias.*qual período/i,r.result.aiActiveReason);
+  assert.doesNotMatch(r.patientMessages.join(" "),/na avaliação|reservei|agendei/i);
+});
+
+test("the explicit booking path preserves a review veto",async t=>{
+  const r=await directCase(t,ad+"\nGostaria de agendar",{draft:()=>({
+    route:"human_review",automaticAllowed:false,replyCode:"",suggestedReply:"",
+  })});
+  assert.equal(r.patientMessages.length,0);
+  assert.equal(r.alerts.length,1);
+});

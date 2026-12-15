@@ -2805,7 +2805,7 @@ async function completeOpenAIActive({
       !exactDuplicate && !schedulingRequest && !appointmentNeedsPreference,
     );
     let writerTask;
-    const semanticResult = mayReusePrecomputedSemanticResult
+    const rawSemanticResult = mayReusePrecomputedSemanticResult
       ? precomputedSemanticResult
       : await runOpenAIShadow({
           ...input,
@@ -2831,6 +2831,18 @@ async function completeOpenAIActive({
           backgroundReply,
           scheduleWriter: writerRuntimeAvailable ? task => { writerTask = task; } : undefined,
         });
+    const semanticDecision = rawSemanticResult?.decision;
+    // An affirmative booking after the generic site introduction needs only a preference.
+    // Keep a semantic veto and any conflicting context authoritative.
+    const useBookingPreference = deterministicReplyResult?.decision.replyCode === "AMANDA-AGENDA-PREFERENCE-01" &&
+      explicitBookingAddition(input.text) &&
+      !hasPendingHumanObligation && !humanContextContinuationCandidate &&
+      rawSemanticResult?.status === "completed" && semanticDecision?.professional === "amanda" &&
+      !semanticDecision.replyCode && semanticDecision.route === "standard_reply" &&
+      semanticDecision.confidence === "high" && semanticDecision.automaticAllowed && !semanticDecision.urgent;
+    const semanticResult = useBookingPreference
+      ? {...rawSemanticResult, decision:{...semanticDecision, replyCode:"AMANDA-AGENDA-PREFERENCE-01", replyWording:"approved_exact"}}
+      : rawSemanticResult;
     const semanticConfirmedDeterministicReply =
       semanticDecisionConfirmsDeterministicReply(
         semanticResult,
@@ -3362,6 +3374,7 @@ async function completeOpenAIActive({
       opportunityId: input.opportunityId, professional: input.professional,
       conversationAction: patientAction,
       procedure: input.procedure, patientRelationship, selectedCopy, requireExactBody: Boolean(timeoutCopy),
+      allowApprovedCopyFallback: selectedDeterministicReply && !hasPendingHumanObligation,
     }, (timeoutCopy || backgroundReply) ? {beforeSendImpl: async () => {
       const latest = await checkLatestInboundReply({phone:to,eventId:input.eventId,markerStatus:replyDebounceMarkerStatus});
       if (latest.status !== "completed") throw new Error("inbound_marker_unavailable");
@@ -5512,6 +5525,11 @@ export async function handleYCloudWebhook(
           patientName: patientDisplayName,
           introduceBruna: !priorInteractionKnown,
         }),
+        professionalClarificationReply: buildContextRoutingClarificationReply({
+          patientName: patientDisplayName,
+          introduceBruna: !priorInteractionKnown,
+          askForProfessional: true,
+        }),
       },
     );
     logOpenAIResult(String(eventId), semanticRouteAssessment, "route_recovery");
@@ -7052,7 +7070,8 @@ export async function handleYCloudWebhook(
       });
     const registerActiveOutcome = (outcome) => {
       aiActiveStatus = outcome?.status || "failed";
-      aiActiveReason = /^[a-z][a-z0-9_]{0,63}$/.test(outcome?.errorCode || "") ? outcome.errorCode : "";
+      const code = outcome?.errorCode || "";
+      aiActiveReason = /^(?:[a-z][a-z0-9_]{0,63}|unapproved_entity:(?:money|duration|percentage|url|phone|hospital|professional))$/.test(code) ? code : "";
       if (aiActiveReason && !outcome.replySent) writeOperationalLog({
         source:"openai_active_no_reply", category:"reply_control", reason:aiActiveReason, sourceId:String(eventId),
       });

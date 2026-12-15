@@ -963,6 +963,7 @@ async function deliverControlledReply(
     patientRelationship,
     parentEventId = eventId,
     requireExactBody = false,
+    allowApprovedCopyFallback = false,
   },
   {
     sendYCloudPatientTextImpl = sendYCloudPatientText,
@@ -973,19 +974,15 @@ async function deliverControlledReply(
     beforeSendImpl = null,
   } = {},
 ) {
-  const conformedBody = conformOutboundReplyToContract({
-    body, professional,
-    conversationAction,
-    currentText,
-    recentConversation,
+  const validate = candidate => validateOutboundReply({
+    body: conformOutboundReplyToContract({body:candidate, professional, conversationAction, currentText, recentConversation}),
+    currentText, recentConversation, conversationAction, professional, procedure, selectedCopy, patientRelationship,
   });
-  const validation = validateOutboundReply({
-    body: conformedBody,
-    currentText,
-    recentConversation,
-    conversationAction,
-    professional, procedure, selectedCopy, patientRelationship,
+  const checkEntities = candidate => turnEntityFailure({
+    body:candidate, currentText, recentConversation, professional, procedure,
+    contract:conversationAction?.replyContract, selectedCopy, patientRelationship, conversationAction,
   });
+  let validation = validate(body);
   if (!validation.allowed) {
     return {
       status: "blocked",
@@ -997,8 +994,18 @@ async function deliverControlledReply(
   if (requireExactBody && validation.body !== body) {
     return {status:"blocked", gateResult:"blocked", errorCode:"approved_copy_changed"};
   }
-  const entityFailure = turnEntityFailure({body:validation.body,currentText,recentConversation,professional,procedure,contract:conversationAction?.replyContract,selectedCopy,patientRelationship,conversationAction});
-  if (entityFailure) return {status:"blocked", gateResult:"blocked", errorCode:entityFailure};
+  const entityFailure = checkEntities(validation.body);
+  if (entityFailure) {
+    const exact = selectedCopy?.suggestedReply;
+    const canUseExact = allowApprovedCopyFallback && !requireExactBody && !selectedCopy?.liveOffer &&
+      !conversationAction?.urgent && /^unapproved_entity:(?:professional|money)$/.test(entityFailure) &&
+      exact && exact !== body;
+    const checked = canUseExact ? validate(exact) : null;
+    if (!checked?.allowed || checked.body !== exact || checkEntities(checked.body)) {
+      return {status:"blocked", gateResult:"blocked", errorCode:entityFailure};
+    }
+    validation = checked;
+  }
 
   const claim = await claimOutboundReply(
     // A holding reply cannot contradict an answer delivered for this request.

@@ -328,6 +328,7 @@
       "scripts/static-site-artifact.mjs"
     ],
     "preservedInvariants": [
+      "Reavaliar a cópia aprovada somente após concordância semântica e cobertura integral da pergunta. Preservar a decisão de revisão humana, a validação final, o responsável e a supressão de duplicidade.",
       "Recusa explícita de atendimento por robô impede a resposta automática deste turno. Não inferir interrupção de todo contato. Nota fiscal não autoriza transferir condições do presencial à consulta online. Nenhuma data parcial confirma vaga.",
       "A segunda leitura só reavalia aprovações incertas sem veto e preserva o prazo original. A confirmação de encaminhamento exige recibo.",
       "Terra baixo somente para aberturas elegíveis com resposta aprovada. Sol médio para incertezas. Pausa bloqueia retomada comercial.",
@@ -544,6 +545,7 @@
       "node --test netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs netlify/functions/lib/semantic-route-recovery-webhook.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/whatsapp-automation.test.mjs"
     ],
     "results": [
+      "A rodada real sobre 9422d51d aprovou 34 de 48 cenários e produziu quatro mensagens nas sete aberturas anonimizadas. Esta revisão protege a cópia aprovada na validação de entidades, prioriza a coleta da preferência e esclarece o profissional quando a consulta está indefinida. A repetição com API desta revisão ainda precisa de verificação.",
       "Auditoria de acolhimento sobre 94c57a10. npm test passou nos 3498 testes, sem exclusões. Os 19 testes direcionados passaram na candidata e cinco no código anterior. Sem inferência paga. Não houve contato externo com pacientes nem alteração no CRM.",
       "443612a4, 3479 testes aprovados. Nos ensaios locais padrão e V1, passaram os 48 cenários e as sete aberturas anonimizadas tiveram texto igual entre as configurações. Sem inferência paga nesta revisão.",
       "Revisão sobre 3455945b. Testes locais de prioridade do complemento, agenda, segunda leitura e veto humano com serviços simulados. 88 aberturas e 61 continuações em simulação local com contexto parcial. A faixa genérica facial ficou bloqueada nas duas mensagens sobre minilifting cervical. Repetição com API pendente.",
