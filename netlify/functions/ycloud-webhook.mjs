@@ -2542,7 +2542,8 @@ async function completeOpenAIActive({
         unansweredPatientBlock.requiresContextualReply || humanContextContinuationCandidate || input.procedure ||
         (input.professional && input.professional !== "amanda")});
     const personalOpening = !hasPendingHumanObligation && !humanContextContinuationCandidate &&
-      input.professional === "amanda" && plan?.automaticAllowed && plan.professional === "amanda" &&
+      input.professional === "amanda" && plan?.automaticAllowed &&
+      (plan.professional === "amanda" || (!plan.professional && plan.reason === "automation_identity")) &&
       personalOpeningCandidate(plan, input.text, introduceBruna, input.recentConversation);
     const clarifyPrice = !hasPendingHumanObligation && !humanContextContinuationCandidate &&
       input.professional === "amanda" && plan?.automaticAllowed && plan.reason === "price_subject_clarification" &&
@@ -5428,8 +5429,9 @@ export async function handleYCloudWebhook(
         String(delivery.routeStatus || ""),
       ),
   );
+  const {addition:ownText, refusesBot} = openingContext(text);
   const semanticRouteAssessmentEligible =
-    pendingSemanticRoute &&
+    !refusesBot && pendingSemanticRoute &&
     !["other_professional_fee","human_requested","contact_refused","individual_assessment","technique_question"].includes(preliminaryAutomationPlan.reason) &&
     !pendingHumanCommitmentAcknowledgement &&
     isSemanticTextAssessmentEligible({
@@ -5761,7 +5763,6 @@ export async function handleYCloudWebhook(
     baseAutomationPlan = {...baseAutomationPlan,professional:"amanda",route:"standard_reply",
       automaticAllowed:true,reason:"global_composition",replyCode:null};
   }
-  const ownText = openingContext(text).addition;
   const windowRequest = requestedWindow(ownText);
   if (delivery.routed && delivery.professional === "amanda" && !baseAutomationPlan.professional &&
       ["ai_safety_triage","open_question_for_ai"].includes(baseAutomationPlan.reason) &&
@@ -6181,7 +6182,7 @@ export async function handleYCloudWebhook(
   let semanticReviewAssessment = semanticRouteAssessment;
   if (
     shouldQueueReviewAlert &&
-    !semanticAssessmentAttempted &&
+    !refusesBot && !semanticAssessmentAttempted &&
     isSemanticTextAssessmentEligible({
       delivery,
       automationMode,
@@ -6708,7 +6709,7 @@ export async function handleYCloudWebhook(
       ? buildFacePreferenceReceipt({ patientName: patientDisplayName, ...facePreference,
           feeReply: includeConsultationFee ? AMANDA_CONSULTATION_PRICE_REPLY : "" })
       : "";
-  const providerReceipt = ["other_professional_fee","human_requested","technique_question"].includes(automationPlan.reason) &&
+  const providerReceipt = !refusesBot && ["other_professional_fee","human_requested","technique_question"].includes(automationPlan.reason) &&
     reviewAlertDelivered && automationMode === "active" && !extremeNightDeferral &&
     !humanTakeoverActive && !suppressExactDuplicate && !alertInput.urgent &&
     !blocksAutomatedPatientMessages(patientRelationship) && !patientRelationship?.hasPendingHumanTask &&
@@ -6787,7 +6788,7 @@ export async function handleYCloudWebhook(
   const deterministicMarketingOpeningCandidate =
     automationPlan.marketingPrefill === true;
   const semanticTextAssessmentEligible =
-    isSemanticTextAssessmentEligible({
+    !refusesBot && isSemanticTextAssessmentEligible({
       delivery,
       automationMode,
       messageType: normalizedMessageType,
@@ -6796,7 +6797,7 @@ export async function handleYCloudWebhook(
     });
   const learningContext =
     (
-      !pendingHumanCommitmentAcknowledgement &&
+      !refusesBot && !pendingHumanCommitmentAcknowledgement &&
       (
         immediateHumanContextContinuationCandidate ||
         (semanticTextAssessmentEligible && !semanticAssessmentAttempted) ||
@@ -6829,7 +6830,7 @@ export async function handleYCloudWebhook(
     automationMode === "shadow" &&
     !semanticAssessmentAttempted;
   const commonOpenAIActiveEligibility =
-    !pendingHumanCommitmentAcknowledgement &&
+    !refusesBot && !pendingHumanCommitmentAcknowledgement &&
     patientAutomationReady &&
     !extremeNightDeferral &&
     automationMode === "active" &&

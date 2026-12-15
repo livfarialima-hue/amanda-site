@@ -701,11 +701,14 @@ test("playbook keeps acknowledged human commitments silent and clarifies generic
 test("full instructions retain the reviewed local opening policy, including the adapter suffix", async () => {
   const { createHash } = await import("node:crypto");
   const { buildConversationInstructions } = await import("./conversation-guidelines.mjs");
-  for (const [enabled, hash] of [[false, "a729f8105191997e53e731bd1eb8fd79717b243e70c8555c1de81de2422e92a5"],
-    [true, "6fc487e5f47c6ee61d8344fc89429a063ab6c53ce161d7d7b779a549047560d9"]]) {
+  for (const [enabled, hash] of [[false, "ef6d8e0649f93e07c87139a0f8ee7b07a758cb24e59d75d172c8d3f8b7dbcc95"],
+    [true, "ed5ac446a292eb6855ce7e0b56334a50e8d22793c9e9bda96976e5bc3dd147ad"]]) {
     const options = { conversionExperienceEnabled: enabled };
     const full = buildConversationInstructions({ ...options, mode: "full" });
     assert.match(full, /Leia o bloco completo antes de responder.*preserve as datas informadas/);
+    assert.match(full, /Recusa de conversar com robô pede atendimento humano.*sem presumir recusa a todo contato/);
+    assert.match(full, /nota fiscal da consulta, confirme a emissão sem adicionar meios de pagamento/);
+    assert.match(full, /Não transfira essas formas de pagamento à teleconsulta/);
     assert.equal(createHash("sha256").update(full).digest("hex"), hash);
     assert.equal(buildConversationInstructions(options), full);
     assert.equal(buildConversationInstructions({ ...options, mode: "modular" }), full);

@@ -29,6 +29,7 @@
       "docs/BRUNA-CUSTO-API.md",
       "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
       "docs/estrategia-abordagem-bruna.md",
+      "docs/REFERENCIAS-ABORDAGEM-BRUNA.md",
       "netlify.toml",
       "netlify/functions/appointment-review.mjs",
       "netlify/functions/human-resume.mjs",
@@ -327,6 +328,7 @@
       "scripts/static-site-artifact.mjs"
     ],
     "preservedInvariants": [
+      "Recusa explícita de atendimento por robô impede a resposta automática deste turno. Não inferir interrupção de todo contato. Nota fiscal não autoriza transferir condições do presencial à consulta online. Nenhuma data parcial confirma vaga.",
       "A segunda leitura só reavalia aprovações incertas sem veto e preserva o prazo original. A confirmação de encaminhamento exige recibo.",
       "Terra baixo somente para aberturas elegíveis com resposta aprovada. Sol médio para incertezas. Pausa bloqueia retomada comercial.",
       "Manter o protocolo vigente da Central v193, os orçamentos, as recusas, o atendimento humano e os recibos. Sem ativar agenda v2.",
@@ -542,6 +544,7 @@
       "node --test netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs netlify/functions/lib/semantic-route-recovery-webhook.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/whatsapp-automation.test.mjs"
     ],
     "results": [
+      "Auditoria de acolhimento sobre 94c57a10. npm test passou nos 3498 testes, sem exclusões. Os 19 testes direcionados passaram na candidata e cinco no código anterior. Sem inferência paga. Não houve contato externo com pacientes nem alteração no CRM.",
       "443612a4, 3479 testes aprovados. Nos ensaios locais padrão e V1, passaram os 48 cenários e as sete aberturas anonimizadas tiveram texto igual entre as configurações. Sem inferência paga nesta revisão.",
       "Revisão sobre 3455945b. Testes locais de prioridade do complemento, agenda, segunda leitura e veto humano com serviços simulados. 88 aberturas e 61 continuações em simulação local com contexto parcial. A faixa genérica facial ficou bloqueada nas duas mensagens sobre minilifting cervical. Repetição com API pendente.",
       "Piloto de leitura local. Sete testes do comparador passaram. Dez casos sintéticos e dois perfis com orçamento estimado de US$ 0,51 pela tabela local. Sem chamada paga. Desempenho real pendente por falta da chave de testes.",
@@ -555,13 +558,14 @@
     ]
   },
   "rollback": {
-    "local": "Para desfazer a revisão de aberturas e segunda leitura, reverter o incremento sobre 3455945b. Para desfazer apenas a seleção híbrida e as proteções adicionais, reverter o incremento sobre f0b0d2c1. Reverter o commit de conversão para recuperar a73ae307 e preservar as demais mudanças do lote. Não repetir envios, gravações ou compromissos.",
+    "local": "Para desfazer a revisão de acolhimento, reverter o incremento sobre 94c57a10. Para desfazer a revisão de aberturas e segunda leitura, reverter o incremento sobre 3455945b. Para desfazer apenas a seleção híbrida e as proteções adicionais, reverter o incremento sobre f0b0d2c1. Reverter o commit de conversão para recuperar a73ae307 e preservar as demais mudanças do lote. Não repetir envios, gravações ou compromissos.",
     "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações."
   },
   "monitoring": {
     "owner": "Equipe LIV",
     "window": "Primeiro caso, 24 e 48 horas, sete dias e 30 dias após eventual publicação.",
     "checks": [
+      "Auditar a autoria da primeira resposta, a resposta humana após transferência e as primeiras consultas com vínculo por oportunidade em coortes de 30 dias.",
       "Conferir divergências de código, vetos, acionamento do Sol e recibos de alerta de agenda sem repetir o contato.",
       "Separar custo e tempo por modelo, pausas, restrições de horário, encaminhamentos e conversão em consulta.",
       "Verificar cobertura de cada pergunta e demora sem duplicidade. Conferir manualmente pedidos de revisão, agendamento, recusas e pagamentos.",

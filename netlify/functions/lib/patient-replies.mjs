@@ -41,7 +41,7 @@ export function nightConsultationDetails(text) {
   }
   if (/\b(?:facelift|lifting|face|rosto)\b/.test(value) && /\bpescoco\b/.test(value) &&
       /\b(?:investimento|faixa|orcamento|estimativa)\b/.test(value)) {
-    details.push("Para rosto e pescoço juntos, a equipe precisa verificar a faixa de investimento. O valor depende do plano cirúrgico.");
+    details.push("Para rosto e pescoço juntos, a equipe precisa verificar a faixa de valores. O valor depende do plano cirúrgico.");
   }
   if (/\b(?:quantos dias|quanto tempo|permanencia)\b/.test(value) && /\b(?:ficar|permanencia|permanecer)\b/.test(value) && /\b(?:sao paulo|sp)\b/.test(value) && /cirurgia/.test(value)) {
     details.push("A Dra. Amanda poderá orientar quanto tempo você precisaria ficar em São Paulo após a cirurgia.");
@@ -977,6 +977,12 @@ export function personalOpeningCandidate(plan, text, introduce, history) {
   const opening = openingContext(text);
   const own = foldMarketingText(opening.addition);
   let answer = "";
+  if (plan.reason === "automation_identity") {
+    return {status:"completed", model:"deterministic-identity", decision:{
+      route:"standard_reply",confidence:"high",automaticAllowed:true,urgent:false,professional:"amanda",
+      procedure:"",replyCode:"AMANDA-OPENING-INFO-01",replyWording:"approved_exact",reviewReason:"",
+      suggestedReply:(introduce ? "Olá! " : "") + "Sou a Bruna, assistente virtual da Clínica LIV. Se preferir, você pode pedir para falar com a equipe."}};
+  }
   if (plan.reason === "global_composition") answer = globalCompositionReply(text,history);
   else if (plan.reason === "opening_correction") {
     if (plan.procedure === "blefaroplastia") answer = "Entendi, sua dúvida é sobre as pálpebras. Na avaliação, a Dra. Amanda examina a região e conversa sobre as opções para o seu caso.";
@@ -984,12 +990,14 @@ export function personalOpeningCandidate(plan, text, introduce, history) {
     else if (/faixa geral de valores/i.test(opening.origin)) answer = "Entendi, é só sobre a consulta. " + AMANDA_CONSULTATION_PRICE_REPLY;
     else answer = "Entendi, é só sobre a consulta. Qual é a sua dúvida sobre ela?";
   } else if (plan.reason === "personal_addition") {
-    if (/^a avaliacao e (?:atraves de uma consulta )?presencial[?.! ]*$/.test(own))
+    if (opening.naturalResultConcern)
+      answer = "Entendi que preservar sua expressão é importante para você. Na avaliação, a Dra. Amanda ouve o que você gostaria de manter e explica as possibilidades e os limites para buscar um resultado natural.";
+    else if (/^a avaliacao e (?:atraves de uma consulta )?presencial[?.! ]*$/.test(own))
       answer = "Sim, a Dra. Amanda faz a avaliação presencial na Clínica LIV, em Pinheiros. Também há consulta online.";
     else if (/^(?:queria|quero|gostaria de) melhorar (?:a )?regiao dos olhos[!. ]*$/.test(own))
       answer = "Entendi que seu foco é a região dos olhos. Na avaliação, a Dra. Amanda examina a região e explica as possibilidades e os limites para o seu caso.";
     else if (opening.beneficiary) answer = "Na avaliação da sua mãe, a Dra. Amanda conversa com ela sobre o que deseja melhorar, examina a região e explica as opções e os limites para o caso dela.";
-    else if (/\bquero online\b/.test(own)) answer = AMANDA_REMOTE_CONSULTATION_REPLY;
+    else if (/\bquero online\b/.test(own)) answer = "Sim, a Dra. Amanda atende por consulta online. Você pode fazer a avaliação por vídeo.";
   } else if (plan.reason === "known_procedure" && plan.procedure === "lifting_cervical" && /^ola[!. ]+quero saber sobre lifting cervical com a dra\.? amanda[.! ]*$/.test(own)) {
     answer = "O lifting cervical é uma cirurgia voltada ao contorno do pescoço. Você quer saber como funciona a avaliação ou tem uma dúvida específica?";
   }
@@ -997,5 +1005,5 @@ export function personalOpeningCandidate(plan, text, introduce, history) {
   return {status:"completed",model:"deterministic-personal-opening",decision:{
     route:"standard_reply",confidence:"high",automaticAllowed:true,urgent:false,professional:"amanda",
     procedure:plan.procedure || "",replyCode:"AMANDA-OPENING-INFO-01",reviewReason:"",
-    suggestedReply:(introduce ? "Olá! Eu sou a Bruna, assistente da Clínica LIV Faria Lima. " : "") + answer}};
+    suggestedReply:(introduce ? "Olá! " + BRUNA_INTRODUCTION + " " : "") + answer}};
 }

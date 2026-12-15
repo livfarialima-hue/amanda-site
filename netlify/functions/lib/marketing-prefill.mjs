@@ -179,10 +179,15 @@ export function openingContext(text) {
   const addition = prefix ? original.slice(prefix[0].length).replace(/^JID:\s*J1_[A-Za-z0-9_-]{22}\.?($|(?=\s))/,"").trim() : original;
   const folded = foldMarketingText(addition);
   const correction = /\b(?:na verdade|corrigindo|mudei de ideia|nao e lifting)\b/.test(folded);
-  return { original, origin:prefix?.[0].trim() || "", addition, correction,
+  // A refusal of automation is a channel preference, distinct from refusing contact.
+  const humanRequest = /\b(?:quero|gostaria de|preciso|posso|prefiro|tem como|poderia) falar com (?:(?:uma |outra )?pessoa(?: da equipe)?|(?:um )?humano|alguem da equipe|(?:algum|um) funcionario|(?:alguma|uma) funcionaria|(?:um |uma )?atendente)\b/;
+  const refusesBot = /\b(?:nao (?:quero|gostaria de|vou)|prefiro nao) (?:falar|conversar) com (?:um |uma |o |a )?(?:robo|bot|ia|inteligencia artificial|assistente virtual)\b/.test(folded);
+  const human = refusesBot || humanRequest.test(folded.replace(/\bnao (?:quero|gostaria de|preciso|posso|prefiro|tem como|poderia) falar com\b/g, ""));
+  const identityQuestion = /^(?:oi[!. ,]+|ola[!. ,]+)?(?:bruna[, ]+)?(?:voce|vc) e (?:um |uma )?(?:robo|bot|ia|assistente virtual|pessoa|humana|humano|inteligencia artificial)[?.! ]*$/.test(folded);
+  const naturalResultConcern = /^(?:eu )?(?:(?:tenho|estou com|to com) (?:medo|receio) de (?:ficar (?:muito )?artificial|perder (?:a )?minha expressao)|nao quero (?:ficar (?:muito )?artificial|perder (?:a )?minha expressao)|quero (?:um )?resultado natural)[.! ]*$/.test(folded);
+  return { original, origin:prefix?.[0].trim() || "", addition, correction, human, refusesBot, identityQuestion, naturalResultConcern,
     beneficiary:/\b(?:pra|para) (?:a )?minha mae\b/.test(folded) ? "mother" : "",
     referrer:/\bdra?\.? [a-z]+ me indicou a dra\.? amanda\b/.test(folded) ? "other" : "",
-    human:/\b(?:quero|gostaria de|preciso|posso) falar com (?:uma pessoa|um humano|alguem da equipe|(?:algum|um) funcionario|(?:alguma|uma) funcionaria|um atendente)\b/.test(folded) && !/\bnao (?:quero|preciso|posso)\b/.test(folded),
     stop:/\b(?:nao me (?:chamem|chame|contatem|mandem mensagens) mais|parem de me mandar mensagens)\b/.test(folded),
     paused:!folded.includes("?") && (/^(?:entendi[.!, ]+)?(?:(?:muito )?obrigad[ao][.!, ]+)?(?:assim que|quando) (?:eu )?puder (?:eu )?vou (?:marcar|agendar)(?: (?:a |uma )?consulta)?(?:\s*\([^?()]*\))?[!. ]*$/.test(folded) ||
       /\b(?:vou pensar|era so isso mesmo)\b/.test(folded) ||

@@ -969,8 +969,12 @@ function buildAutomationPlan({
       foldMarketingText(normalizedText),
     );
   const questionTopics = consultationQuestionTopics(normalizedText);
+  if (opening.identityQuestion && !asksPrice && !mentionsDaniel) {
+    return {route:"standard_reply",reason:"automation_identity",professional:mentionsAmanda ? "amanda" : null,
+      procedure:null,replyCode:null,automaticAllowed:true};
+  }
   if (opening.origin && opening.addition && !asksPrice && !opening.declined &&
-      (opening.beneficiary || /^(?:nao moro em (?:sp|sao paulo)[.! ]+)?quero online[!. ]*$/.test(own) ||
+      (opening.beneficiary || (opening.naturalResultConcern && ["lifting_facial","lifting_cervical","blefaroplastia"].includes(procedure?.key)) || /^(?:nao moro em (?:sp|sao paulo)[.! ]+)?quero online[!. ]*$/.test(own) ||
        /^a avaliacao e (?:atraves de uma consulta )?presencial[?.! ]*$/.test(own) ||
        /^(?:queria|quero|gostaria de) melhorar (?:a )?regiao dos olhos[!. ]*$/.test(own))) {
     return {route:"standard_reply",reason:"personal_addition",professional:"amanda",procedure:procedure?.key || null,

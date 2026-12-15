@@ -721,3 +721,72 @@ test("a cervical mini request cannot inherit the facial mini price",async t=>{
   assert.equal(r.alerts.length,1);
   assert.equal(r.result.automation.reason,"individual_assessment");
 });
+
+// Outcomes at the simulated transport boundary. Warmth must not introduce claims or a second sales question.
+for (const [request, expected, forbidden] of [
+  ["Queria marcar", /agenda.*Amanda|Amanda.*agenda/i, /reservad|agendad/i],
+  ["Dia 17 às 16h dá?", /17 às 16h.*mês\?/i, /confirmado|reservado|agendado|confira o mês/i],
+  ["Valor da lipo de papada? E a consulta?", /500.*12 mil.*18 mil/s, /Pix|parcelamento|débito/i],
+  ["Qual o valor da consulta online? Tem nota?", /online.*500.*nota fiscal/is, /presencial|Pix|parcelamento/i],
+  ["Qual o valor da consulta? Vocês emitem nota fiscal?", /500.*nota fiscal/is, /Pix|parcelamento/i],
+  [ad+"\nNão moro em SP. Quero online", /consulta online/i, /exterior|horário|agendar/i],
+  [ad+"\nTenho medo de ficar artificial", /natural|características/i, /garant|vai ficar|indicado|agendar|foto|R\$/i],
+  [ad+"\nNão quero perder minha expressão", /expressão/i, /garant|vai ficar|indicado|agendar|foto|R\$/i],
+  ["Você é um robô?", /assistente virtual|atendimento automatizado/i, /agendar|valor|cirurgia/i],
+]) test("audit 15 • "+request.slice(-50),async t=>{
+  const r=await directCase(t,request);
+  assert.equal(r.patientMessages.length,1,JSON.stringify([r.result.automation?.reason,r.result.aiActiveReason,r.previews[0]?.deterministicReplyCode]));
+  const msg=r.patientMessages[0];
+  assert.match(msg,expected);
+  assert.doesNotMatch(msg,forbidden);
+  assert.ok((msg.match(/\?/g)||[]).length<=1);
+});
+for(const text of ["Não quero falar com robô", "Prefiro falar com uma pessoa", "Tem como falar com alguém da equipe?"]) {
+  test("audit 15 • "+text,async t=>{
+    const r=await directCase(t,ad+"\n"+text);
+    assert.equal(r.result.automation.reason,"human_requested");
+    assert.equal(r.alerts.length,1);
+    if (text.includes("robô")) {
+      assert.equal(r.models.length,0);
+      assert.equal(r.patientMessages.length,0);
+    }
+    assert.doesNotMatch(r.patientMessages.join(" "),/consulta|agendar|valor|R\$|cirurgia|horários|não.*contato/i);
+  });
+}
+test("audit 15 • no false handoff or invented clinical answer",async t=>{
+  const r=await directCase(t,"Prefiro falar com um atendente",{failAlert:true});
+  assert.equal(r.patientMessages.length,0);
+  for(const x of ["Não quero falar com a equipe","Não preciso de um atendente","Prefiro não falar com uma pessoa"])
+    assert.equal(openingContext(x).human,false);
+  assert.equal(openingContext("Não quero falar com robô e não me chamem mais").stop,true);
+});
+
+test("audit 15 • preserve travel choice, without assuming the patient selected video", async t=>{
+  const r=await directCase(t,bank[23].entrada.join("\n"));
+  assert.match(r.patientMessages.join(" "),/presencial.*500.*opção online.*500/is);
+  assert.equal(r.alerts.length,1);
+});
+test("audit 15 • a refusal to speak with automation is distinct from a refusal of contact",async t=>{
+  const r=await directCase(t,"Não quero falar com robô e não me chamem mais.");
+  assert.equal(r.result.automation.reason,"contact_refused");
+  assert.equal(r.patientMessages.length,0);
+});
+test("audit 15 • never route a neutral identity question to a physician by inference",()=>{
+  assert.equal(planAutomation({text:"Você é um robô?"}).professional,null);
+});
+test("audit 15 • separate concern supersedes the site invitation",async t=>{
+  const r=await directCase(t,"Tenho receio de perder minha expressão.",{previousText:ad});
+  assert.match(r.patientMessages.join(" "),/expressão.*limites/s);
+  assert.doesNotMatch(r.patientMessages.join(" "),/foto|R\$|horários|[?]/i);
+});
+test("audit 15 • a mixed clinical question cannot use the simple reassurance",async t=>{
+  const r=await directCase(t,ad+"\nTenho medo de ficar artificial. Já operei. Quanto fica refazer a cirurgia?");
+  assert.equal(r.patientMessages.length,0);
+  assert.equal(r.alerts.length,1);
+});
+test("audit 15 • no in-person payment terms on a video visit",async()=>{
+  const {buildConsultationQuestionBundle} = await import("./consultation-question-bundle.mjs");
+  const text="Qual o valor da consulta online? Quais as formas de pagar a consulta?";
+  const bundle=buildConsultationQuestionBundle({text,plan:planAutomation({text})});
+  assert.doesNotMatch(bundle?.body || "",/Pix|parcelamento|débito/i);
+});

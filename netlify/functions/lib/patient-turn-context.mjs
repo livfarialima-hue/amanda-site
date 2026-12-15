@@ -397,7 +397,7 @@ export function consultationQuestionTopics(text) {
     /\b(?:tem|ha|possui) estacionamento\b/.test(value) && 'parking',
     /\bmetro mais perto\b/.test(value) && 'transit',
     /\bformas de pagar a consulta\b/.test(value) && 'consultation_payment',
-    /\btem nota\b/.test(value) && 'invoice',
+    /\b(?:tem nota|(?:emitem|fornecem|dao|inclui) nota fiscal)\b/.test(value) && !/\b(?:anterior|corrigir|segunda via|reenviar|cirurgia|hospital)\b/.test(value) && 'invoice',
     /\b(?:rosto|face) (?:e|\+) pescoco\b/.test(value) && /\b(?:combo|juntos|faixa|media|estimativa)\b/.test(value) && 'combined_face',
     /\btempo na cidade\b/.test(value) && 'stay',
     /\b(?:relatorio|laudo|documentacao|documentos?)\b[\s\S]{0,120}\breembolso\b|\breembolso\b[\s\S]{0,120}\b(?:relatorio|laudo|documentacao|documentos?)\b/.test(value) && 'reimbursement_document',

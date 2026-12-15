@@ -162,7 +162,7 @@ export function facePreferenceForReview(addition) {
   return { preference, feeQuestion: fee.test(text) };
 }
 
-export function buildFacePreferenceReceipt({ patientName, preference, feeQuestion, detail, needsPeriod, feeReply = "" }) {
+export function buildFacePreferenceReceipt({ patientName, preference, feeQuestion, detail, needsPeriod, monthUnknown, requestedTime, feeReply = "" }) {
   const { days, periods, hours } = extractAppointmentPreferences(preference);
   const day = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const period = { morning: "de manhã", afternoon: "à tarde", evening: "à noite" };
@@ -170,6 +170,10 @@ export function buildFacePreferenceReceipt({ patientName, preference, feeQuestio
   const when = simple && days.length ? [day[days[0]], period[periods[0]]].filter(Boolean).join(" ") : "";
   const name = usableProfileFirstName(patientName);
   const intro = name ? "Olá, " + name + "! " : "Olá! ";
+  if (monthUnknown && requestedTime) {
+    return intro + (feeQuestion && feeReply ? feeReply + " " : "") +
+      "Você pensou no dia " + requestedTime + " de qual mês? A equipe ainda precisa conferir a agenda da Dra. Amanda.";
+  }
   if (feeQuestion && feeReply) {
     const handoff = detail
       ? "Pedi à equipe que confira " + detail + " na agenda da Dra. Amanda."
@@ -220,7 +224,7 @@ export function buildAppointmentPreferenceCollectionReply({
   if (confirmPriorPreference) {
     return greeting + introduction + " Para a consulta com a Dra. Amanda, a preferência de horário que você indicou continua valendo?";
   }
-  return `${greeting}${introduction} Quais dias da semana e qual período funcionam melhor para você?`;
+  return `${greeting}${introduction} Quais dias da semana e qual período você prefere para a equipe conferir a agenda da Dra. Amanda?`;
 }
 
 export function isAppointmentPreferenceReply(
@@ -584,7 +588,7 @@ export function requestedWindow(value) {
   const text = normalize(value).replace(/\s+/g," ").replace(/[?.!]+$/, "");
   const day = "(domingo|segunda|terca|quarta|quinta|sexta|sabado)";
   const exact = text.match(/^dia ([1-9]|[12]\d|3[01]) as ([01]?\d|2[0-3])h(?: da)?$/);
-  if (exact) return { manual:true, monthUnknown:true, detail:"o mês e a disponibilidade para o dia " + exact[1] + " às " + exact[2] + "h" };
+  if (exact) return { manual:true, monthUnknown:true, requestedTime:exact[1] + " às " + exact[2] + "h", detail:"o mês e a disponibilidade para o dia " + exact[1] + " às " + exact[2] + "h" };
   const match = text.match(new RegExp("^(?:(?:quinta|sexta|segunda|terca|quarta) nao, |(?:quanto custa a (?:consulta|avaliacao) e )?(?:queria marcar|quero marcar|tem|(?:eu )?(?:so|apenas|somente) (?:consigo|posso)|pode ser|prefiro|quero agendar) )?(?:na |pra |para )?" + day + "(?:-feira)?(?: (cedo|de manha|pela manha|a tarde|a noite|(?:depois das|apos as|antes das|a partir das|ate as) (?:[01]?\\d|2[0-3])h(?:[0-5]\\d)?))?(?:,? se possivel|\\? quero marcar)?$"));
   if (!match) return null;
   const period = (match[2] || "").replace("manha","manhã").replace(/^a (tarde|noite)/,"à $1").replace(/^apos /,"após ").replace(/^ate /,"até ");

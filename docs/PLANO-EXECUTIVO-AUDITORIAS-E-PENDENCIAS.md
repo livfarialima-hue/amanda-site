@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Bruna · auditoria de acolhimento e conversão · 15/12/2026
+
+Candidata local sobre 94c57a10. Três focos ligados à conversa inicial e à passagem para consulta. Acolher a preocupação e respeitar o pedido de pessoa, responder perguntas conjuntas sem omissões, coletar apenas o dado de agenda que falta. A evidência e seus limites estão em `REFERENCIAS-ABORDAGEM-BRUNA.md`. Sem alteração de preços, anúncios ou cadências.
+
+Rever a primeira transferência, o recibo da equipe e as dúvidas repetidas em 24 e 48 horas após eventual publicação. Medir por oportunidade o agendamento e a primeira consulta realizada com 30 dias completos. Conferir os vínculos de Consultas antes de interpretar a taxa. Repetir o teste integrado com modelos reais no ambiente exclusivo antes de promover o pacote. Manter autorização de publicação e reconciliação documental pendentes.
+
 ## Bruna · ajustes após simulação integrada · 15/12/2026
 
 Incremento sobre 3455945b. No ensaio anterior com modelos reais, 32 de 48 cenários atenderam aos critérios e quatro das sete aberturas tiveram resposta automática. Rever as 16 divergências com registro do motivo do bloqueio, especialmente as duas de agenda sem alerta. O ensaio local deste incremento usa aprovação simulada e serviços isolados. Não atribuir conversão a esse resultado.
