@@ -1,10 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { staticCases } from "./galeria.mjs";
 import { areaRoutes } from "./areas.mjs";
-import { planSiteOutput, stylesheetVersioner } from "./render.mjs";
+import { planSiteOutput, stylesheetVersioner, writeSiteOutput } from "./render.mjs";
 import { render, routes, output } from "./build.mjs";
 import { planStaticArtifact } from "../static-site-artifact.mjs";
 
@@ -21,7 +24,7 @@ test("O pacote padrão e a prévia geram as mesmas doze páginas sem incluir mat
   assert.equal(output, path.join(root, "tmp", "face-jornadas"));
   const { files } = planStaticArtifact({ root });
   const entries = planSiteOutput(root, files);
-  assert.equal(entries.size, files.length + 11);
+  assert.equal(entries.size, files.length + 13);
   for (const file of entries.keys())
     assert.doesNotMatch(file, /^(?:scripts|tmp|ops)\/|\.inc$|\.test\.mjs$/);
   for (const [route, html] of Object.entries(pages)) {
@@ -66,7 +69,9 @@ for (const [route, html] of Object.entries(pages))
     );
     assert.equal(html.match(/<h1\b/g)?.length, 1);
     assert.equal(html.match(/<main\b/g)?.length, 1);
-    assert.equal(html.match(/<footer\b/g)?.length, 1);
+    const footers = html.match(/<footer\b[\s\S]*?<\/footer>/g) || [];
+    assert.equal(footers.length, 1);
+    assert.equal(footers[0].match(/<a href="\/lifting-cervical\/">Lifting cervical<\/a>/g)?.length, 1);
     assert.equal(ids(html).length, new Set(ids(html)).size);
     for (const id of ids(baseline))
       assert.ok(ids(html).includes(id), route + "#" + id);
@@ -123,8 +128,9 @@ for (const [route, html] of Object.entries(pages))
     assert.match(html, /R\$\s*500/);
     assert.doesNotMatch(
       html,
-      /foto2|vista-interna|prévia de navegação|simulação local|Face%20|\.html#|resultado-\d+\.webp|propostas\.js|FAQPage|lastReviewed/i,
+      /foto2|vista-interna|prévia de navegação|simulação local|Face%20|\.html#|propostas\.js|FAQPage|lastReviewed/i,
     );
+    assert.doesNotMatch(html.replace(/<section class="cg"[\s\S]*?<\/section>/g, ""), /resultado-\d+\.webp/);
     for (const [tag] of html.matchAll(/<(?:img|video)\b[^>]*>/g)) {
       assert.match(tag, /width="[1-9]\d*"/);
       assert.match(tag, /height="[1-9]\d*"/);
@@ -145,6 +151,55 @@ test("Atalhos específicos e segunda opinião", () => {
   }
 });
 
+test("Os dois guias separam a consulta de R$ 500 da cirurgia junto ao preço, sem mudar as opções de contato", () => {
+  for (const [name, procedure, intent] of [
+    ["preco-lifting", "do lifting facial", "price_range_reference"],
+    ["preco-blefaroplastia", "da blefaroplastia", "price_planning"],
+  ]) {
+    const opening = pages[routes[name]].split('<section class="hero"')[1].split("</section>")[0];
+    const amount = opening.indexOf('Consulta com a Dra. Amanda <b>R$ 500</b>');
+    const note = opening.indexOf("Esse valor é da consulta. O orçamento " + procedure + " é separado.");
+    assert.ok(amount > 0 && amount < note && note < opening.indexOf("Como é a consulta?"), name);
+    const intents = [...opening.slice(0, amount).matchAll(/data-prefill-intent="([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(intents, [intent, "consultation"]);
+    assert.equal(opening.match(/R\$/g)?.length, 1);
+  }
+});
+
+test("Os textos de todas as páginas apresentam a médica como Dra. Amanda", () => {
+  const entries = planSiteOutput(root, planStaticArtifact({ root }).files);
+  for (const [file, entry] of entries) {
+    if (!file.endsWith("index.html")) continue;
+    const html = entry.name ? render(entry.name) : staticCases(file, read(entry.source));
+    const copy = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/\s+/g, " ");
+    assert.doesNotMatch(copy, /(?<!Dra\. )\bAmanda\b|Dra\. Dra\. Amanda/, file);
+  }
+  assert.match(pages["/"], /A primeira consulta com a Dra\. Amanda é cobrada à parte/);
+});
+
+test("O site identifica a médica que avalia, opera e acompanha os retornos", () => {
+  for (const route of [routes.inicio, routes.amanda, routes["contorno-corporal"], "/conteudos/consulta-cirurgia-plastica/"]) {
+    const html = pages[route] || read(route.slice(1) + "index.html");
+    const copy = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    assert.match(copy, /Dra\. Amanda .{0,180}(?:opera\b|realiza (?:a cirurgia|o procedimento)) e acompanha.{0,40}retornos/, route);
+  }
+});
+
+test("A página de consulta mantém o vídeo de naturalidade e oferece o lifting completo também no celular", () => {
+  const article = read("conteudos/consulta-cirurgia-plastica/index.html");
+  assert.match(article, /Como a Dra\. Amanda pensa sobre naturalidade[\s\S]+medo-de-resultados-exagerados\.mp4/);
+  const video = article.match(/<article [^>]*aria-labelledby="video-lifting"[^>]*>[\s\S]*?<\/article>/)?.[0];
+  assert.ok(video);
+  const asset = "campanhas/assets/conteudos/videos/lifting-facial-indicacao.mp4";
+  assert.ok(video.includes('href="../../' + asset + '"'));
+  assert.ok(video.includes('<source src="../../' + asset + '" type="video/mp4">'));
+  assert.match(video, /<video [^>]*controls playsinline preload="none"[^>]*lifting-facial-indicacao-poster\.webp/);
+  assert.ok(!video.includes("autoplay"));
+  // Cópia revisada de 64 s. A versão antiga truncada em 50 s tem o mesmo nome.
+  assert.equal(createHash("sha256").update(readFileSync(path.join(root, asset))).digest("hex"),
+    "0975b02fcd7405c5ab9fb92b83a89bc96e9161cfa9de1c527664642b6a0f3ca2");
+});
+
 test("the seven openings use the reviewed copy and keep review-only tools private", () => {
   for (const [name, route] of Object.entries(routes)) {
     const html = pages[route];
@@ -157,7 +212,7 @@ test("the seven openings use the reviewed copy and keep review-only tools privat
     assert.match(html, /Tirar uma dúvida/);
     assert.doesNotMatch(html, /(?:v-consent|conversa\.js|conversa\.css|pc-data|id="show"|liv-return|\.html\?visita=|simulador|R\$\s*\d+\s*mil|J1_)/i);
     if (name.startsWith("preco-")) {
-      assert.match(opening, /Pedir valores/);
+      assert.match(opening, /Perguntar sobre valores/);
       assert.match(opening, /<small>\(opcional\)<\/small>/);
       assert.match(opening, /Como é a consulta\?/);
       assert.match(opening, /role="status".*class="v-note"/);
@@ -256,3 +311,164 @@ for (const [name, route] of Object.entries(areaRoutes)) {
     }
   });
 }
+
+// Caminhos observados em 12/09–15/12 e na configuração das campanhas.
+// A mesma página atende tráfego direto, pesquisa e anúncios, sem inspecionar UTMs.
+const adPaths = [
+  "/",
+  "/abdominoplastia/",
+  "/avaliacao-facial/",
+  "/blefaroplastia/",
+  "/conteudos/consulta-cirurgia-plastica/",
+  "/conteudos/lipoaspiracao-ou-abdominoplastia/",
+  "/conteudos/mastopexia-com-ou-sem-protese/",
+  "/conteudos/papada-contorno-cervical/",
+  "/conteudos/quanto-custa-blefaroplastia-sao-paulo/",
+  "/conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo/",
+  "/conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/",
+  "/conteudos/quanto-custa-lifting-cervical-sao-paulo/",
+  "/conteudos/quanto-custa-lifting-facial-sao-paulo/",
+  "/conteudos/seguranca-cirurgia-plastica/",
+  "/lifting-cervical/",
+  "/lifting-facial/",
+  "/lipo-de-papada/",
+  "/lipoaspiracao/",
+  "/mama/",
+  "/mamoplastia-redutora/",
+  "/mastopexia/",
+  "/otoplastia-adulto/",
+  "/otoplastia-infantil/",
+  "/otoplastia/",
+  "/protese-de-mama/"
+];
+const builtPage = route => {
+  const file = route.slice(1) + "index.html";
+  return pages[route] || staticCases(file, read(file));
+};
+const photos = html => Array.from(html.matchAll(/<img[^>]*?src="[^"]*?assets\/resultados\/([^"]+)"/g), m => m[1]);
+
+test("Todos os destinos com tráfego ou cadastrados exibem fotos, contexto e acesso à consulta", () => {
+  const before = new Set();
+  const after = new Set();
+  for (const route of [...adPaths, "/procedimentos/", "/contorno-corporal/", "/mastopexia-com-protese/"]) {
+    const file = route.slice(1) + "index.html";
+    const html = builtPage(route);
+    assert.match(html, /Na consulta, a Dra\. Amanda pode mostrar outros resultados/, route);
+    assert.match(html, /antes e (?:<em>)?depois/i, route);
+    assert.match(html, /href="\/campanhas\/galeria\.css"/, route);
+    assert.ok(photos(html).length > 0, route);
+    assert.equal(new Set(ids(html)).size, ids(html).length, route);
+    assert.equal(new Set(photos(html)).size, photos(html).length, route);
+    assert.doesNotMatch(html, /drive\.google\.com|Documento de Daniel|<!-- fotos /);
+    for (const photo of photos(read(file))) before.add(photo);
+    for (const photo of photos(html)) after.add(photo);
+    for (const [, href] of html.matchAll(/<a[^>]*\bhref="(\/[^"#]*#[^"]+|#[^"]+)"/g)) {
+      const url = new URL(href, "https://example.org" + route);
+      if (url.hash && ["#antes-e-depois","#resultados","#caso-real","#consulta"].includes(url.hash))
+        assert.ok(ids(builtPage(url.pathname)).includes(url.hash.slice(1)), route + " → " + href);
+    }
+  }
+  assert.deepEqual([...before].filter(f => !after.has(f)), []);
+  assert.deepEqual([...after].filter(f => !before.has(f)).sort(), [
+    "face-pescoco-06-obliqua.webp", "face-pescoco-06-perfil.webp",
+    "face-pescoco-07-obliqua.webp", "face-pescoco-07-perfil.webp",
+  ]);
+});
+
+test("As duas vistas de cada lifting ficam juntas e o assunto de cada anúncio é respeitado", () => {
+  for (const route of ["/", "/lifting-facial/", "/lifting-cervical/", "/avaliacao-facial/",
+    routes["preco-lifting"], "/conteudos/quanto-custa-lifting-cervical-sao-paulo/"]) {
+    const html = builtPage(route);
+    const items = html.split('<div class="cg-case"').slice(1);
+    assert.ok(items.length >= 4);
+    for (const [i, id] of ["06", "07"].entries()) {
+      assert.deepEqual(photos(items[i]), ["perfil","obliqua"].map(v => "face-pescoco-" + id + "-" + v + ".webp"));
+      assert.ok(items[i].includes('data-label="Lifting facial e cervical"'));
+      assert.equal(items[i].match(/data-angle=/g).length, 2);
+    }
+    assert.match(html, /<script defer src="\/campanhas\/galeria.js"/);
+    assert.match(html, /hematoma/);
+    assert.ok(!photos(html).includes("lifting-facial-resultado-01.webp") || !photos(html).includes("lifting-facial-caso-05.jpg"));
+  }
+  for (const route of [routes.blefaroplastia, routes["preco-blefaroplastia"]]) {
+    assert.equal(photos(pages[route]).length, 3);
+    assert.ok(photos(pages[route]).every(f => f.startsWith("blefaro")));
+  }
+  for (const route of [routes["custos-mama"], routes["custos-corpo"], "/lipoaspiracao/"]) {
+    const html = builtPage(route);
+    assert.match(html, /<details class="cg-fold"/);
+    assert.match(html, /cirurgia combinada de mama e abdômen/i);
+    assert.match(html, /não mostram o efeito de uma técnica isolada/);
+    assert.equal(html.match(/class="cg-case"/g).length, 1);
+  }
+  assert.ok(pages["/"].indexOf('id="resultados"') < pages["/"].indexOf('id="medica"'));
+  assert.match(pages["/avaliacao-facial/"], /id="resultados"[^>]*>[\s\S]*?segunda opinião/i);
+  const injectable = builtPage("/injetaveis/");
+  assert.match(injectable, /pode mostrar outros resultados/);
+  assert.equal(injectable.match(/alt="Antes e depois de preenchimento/g).length, 3);
+  assert.ok(!injectable.includes("face-pescoco-0"));
+  for (const route of [routes["preco-lifting"], routes["preco-blefaroplastia"]]) {
+    assert.match(pages[route], /href="#antes-e-depois">Antes e depois/);
+    assert.match(pages[route], /<details class="cg-fold" id="antes-e-depois"/);
+  }
+  assert.throws(() => staticCases("lifting-cervical/index.html", "<main></main>"), /posicionar/);
+  assert.equal(staticCases("privacidade/index.html", "<main></main>"), "<main></main>");
+});
+
+
+test("Páginas de mama só apresentam o caso combinado identificado, por ação da pessoa", () => {
+  for (const page of ["mastopexia", "mastopexia-com-protese", "mamoplastia-redutora", "protese-de-mama"]) {
+    const html = builtPage("/" + page + "/");
+    assert.match(html, /<details class="cg-fold" id="resultados" data-combined-case><summary>Ver antes e depois <span>Cirurgia combinada de mama e abdômen/);
+    assert.equal(photos(html).length, 3);
+    assert.match(html, /site-enhancements\.js\?v=20261215-casos/);
+    assert.ok(!html.includes('data-section="results" id="resultados"'));
+  }
+});
+
+test("Os endereços com âncora dos anúncios preservam a seção de destino", () => {
+  for (const address of [
+    "/#clinica-liv",
+    "/#quem-conduz",
+    "/#rejuvenescimento-facial",
+    "/#resultados",
+    "/#sobre",
+    "/avaliacao-facial/#consulta",
+    "/lifting-cervical/#consulta",
+    "/otoplastia-adulto/#anatomia",
+    "/otoplastia-adulto/#consulta",
+    "/otoplastia-adulto/#recuperacao",
+    "/otoplastia-adulto/#resultados",
+    "/otoplastia-adulto/#valor-da-otoplastia",
+    "/otoplastia-infantil/#consulta",
+    "/otoplastia-infantil/#decisao",
+    "/otoplastia-infantil/#recuperacao",
+    "/otoplastia-infantil/#valor-da-otoplastia",
+    "/otoplastia/#naturalidade"
+  ]) {
+    const [route, id] = address.split("#");
+    assert.ok(ids(builtPage(route)).includes(id), address);
+  }
+  assert.match(pages["/"], /id="rejuvenescimento-facial"><\/span>\s*<section class="cg-pick" id="resultados"/);
+});
+
+test("Toda rota pública recebe a folha móvel com versão, depois das demais, sem bloquear o zoom", t => {
+  const entries = planSiteOutput(root, planStaticArtifact({ root }).files);
+  const css = "campanhas/face/leitura.css";
+  const output = mkdtempSync(path.join(tmpdir(), "amanda-reading-"));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  const pages = [...entries].filter(([file]) => file.endsWith("index.html"));
+  const subset = new Map([...pages, [css, entries.get(css)]]);
+  writeSiteOutput(root, output, subset);
+  const styles = readFileSync(path.join(output, css), "utf8").replace(/\r\n/g, "\n");
+  const digest = createHash("sha256").update(styles).digest("hex").slice(0, 12);
+  assert.doesNotMatch(styles, /text-size-adjust:\s*none|overflow-x:\s*hidden/);
+  assert.ok(pages.length >= 54);
+  for (const [file] of pages) {
+    const html = readFileSync(path.join(output, file), "utf8");
+    const link = '<link rel="stylesheet" media="screen and (max-width: 767px)" href="/' + css + '?v=' + digest + '">';
+    assert.equal(html.split(link).length, 2, file);
+    assert.ok(html.includes(link + "\n</head>"), file);
+    assert.doesNotMatch(html, /<meta[^>]*name="viewport"[^>]*(?:user-scalable\s*=\s*no|maximum-scale\s*=\s*1\b)/i, file);
+  }
+});

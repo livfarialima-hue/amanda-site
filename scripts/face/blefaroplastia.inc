@@ -11,11 +11,11 @@
         ></a
       >
       <nav aria-label="Menu principal" id="menu">
-        <a href="#avaliacao">A cirurgia</a><a href="#resultados">O que muda</a
+        <a href="#avaliacao">A cirurgia</a><a href="#resultados">Antes e depois</a
         ><a href="#recuperacao">Recuperação</a><a href="#medica">Quem opera</a
         ><a href="/conteudos/quanto-custa-blefaroplastia-sao-paulo/">Valores</a
         ><a class="mob" href="/">Início</a><a class="mob" href="/avaliacao-facial/">Avaliação facial</a
-        ><a class="mob" href="/dra-amanda-schroeder/">Perfil da Amanda</a
+        ><a class="mob" href="/dra-amanda-schroeder/">Perfil da Dra. Amanda</a
         ><a class="mob" href="#equipe">Cardiologia na LIV</a><a class="mob" href="#consulta">Clínica LIV</a
         ><a
           class="quickask"
@@ -154,16 +154,18 @@
             ></a>
           </div>
           <details class="consulta-escopo">
-            <summary>O que a Amanda vai avaliar?</summary>
+            <summary>O que a Dra. Amanda vai avaliar?</summary>
             <p>A Dra. Amanda examina as pálpebras e as sobrancelhas e explica como cada região participa do que incomoda você. Se houver cirurgia, ela também acompanha os retornos.</p>
           </details>
         </div>
       </div>
     </section>
-    <nav class="wrap dive d3" aria-label="Atalhos desta página">
+    <nav class="wrap dive d4" aria-label="Atalhos desta página">
+      <a href="#consulta"><span>A consulta</span><i aria-hidden="true">↓</i></a>
       <a href="#bolsas"><span>Bolsas sob os olhos</span><i aria-hidden="true">↓</i></a
       ><a href="#superiores"><span>Pálpebra pesada</span><i aria-hidden="true">↓</i></a>
     </nav>
+    <!-- fotos palpebras -->
     <span class="legacy-anchor" id="queixas"></span
     ><span class="legacy-anchor" id="video-blefaroplastia"></span>
     <section class="feature lecture" id="criterio">
@@ -327,7 +329,7 @@
           </summary>
           <div class="answer">
             <p>
-              A Amanda observa a dobra da pálpebra e o fechamento dos olhos. Se você sente ressecamento ou já
+              A Dra. Amanda observa a dobra da pálpebra e o fechamento dos olhos. Se você sente ressecamento ou já
               fez uma cirurgia nos olhos, conte isso na consulta.
             </p>
           </div>
@@ -351,7 +353,7 @@
           </summary>
           <div class="answer">
             <p>
-              Se as bolsas sempre estiveram ali, você pode começar só por essa dúvida. A Amanda examina a
+              Se as bolsas sempre estiveram ali, você pode começar só por essa dúvida. A Dra. Amanda examina a
               passagem entre a pálpebra e a bochecha e explica o que mudaria se tratasse apenas a parte de
               baixo. Se a principal queixa é a cor da olheira, tratar a bolsa pode mudar pouco o tom da pele.
             </p>
@@ -388,7 +390,7 @@
         <div>
           <strong>O olhar em movimento</strong>
           <p>
-            O que você percebe quando sorri? E quando está em repouso? Na consulta, a Amanda observa as duas
+            O que você percebe quando sorri? E quando está em repouso? Na consulta, a Dra. Amanda observa as duas
             situações e conversa sobre o que a cirurgia pode mudar.
           </p>
         </div>
@@ -424,7 +426,7 @@
         </div>
       </div>
     </div>
-    <section class="space dark discern" id="resultados">
+    <section class="space dark discern" id="expectativas">
       <div class="wrap duo start">
         <div>
           <span class="eyebrow">Expectativas e limites</span>
@@ -438,17 +440,17 @@
         <div class="answers">
           <div aria-live="polite" aria-atomic="true">
             <div id="resposta-0">
-              <h3>O que vale mostrar à Amanda?</h3>
+              <h3>O que vale mostrar à Dra. Amanda?</h3>
               <p>
                 Diga o que você gosta no seu olhar, por exemplo, a dobra da pálpebra ou o canto externo. A
-                posição das pálpebras pode mudar após a cirurgia. A Amanda explica quais riscos se aplicam ao
+                posição das pálpebras pode mudar após a cirurgia. A Dra. Amanda explica quais riscos se aplicam ao
                 seu caso.
               </p>
             </div>
             <div id="resposta-1" hidden>
               <h3>E se as bolsas sempre estiveram ali?</h3>
               <p>
-                A Amanda observa a transição entre a pálpebra e a bochecha. Se o incômodo vem principalmente
+                A Dra. Amanda observa a transição entre a pálpebra e a bochecha. Se o incômodo vem principalmente
                 da cor da pele, tratar uma bolsa pode fazer pouca diferença na olheira.
               </p>
             </div>
@@ -471,7 +473,7 @@
         <h2>Quando retomar <em>a minha rotina?</em></h2>
         <p>
           Voltar ao trabalho em casa, ir a uma reunião e participar de uma festa podem exigir tempos
-          diferentes. Conte à Amanda quais compromissos precisa organizar.
+          diferentes. Conte à Dra. Amanda quais compromissos precisa organizar.
         </p>
         <p>
           A cicatriz superior costuma acompanhar a dobra da pele. Na pálpebra inferior, a incisão pode ficar
@@ -512,7 +514,7 @@
         <li>
           <h3>Nos retornos</h3>
           <p>
-            A Amanda avalia a cicatrização e orienta a retomada de maquiagem, uso de lentes de contato e
+            A Dra. Amanda avalia a cicatrização e orienta a retomada de maquiagem, uso de lentes de contato e
             exercícios.
           </p>
         </li>
@@ -543,7 +545,7 @@
           <div class="step">
             <h3>Antes de tratar as pálpebras</h3>
             <p>
-              Se as bolsas incomodam, a Amanda observa também o sulco abaixo dos olhos. Ela explica o que pode
+              Se as bolsas incomodam, a Dra. Amanda observa também o sulco abaixo dos olhos. Ela explica o que pode
               continuar visível mesmo depois da cirurgia.
             </p>
           </div>
@@ -676,7 +678,7 @@
             <div class="answer">
               <p>
                 Preservar a expressão pode ser um objetivo do planejamento. A técnica, a cicatrização e a
-                posição das pálpebras influenciam o resultado. Converse com a Amanda sobre alterações
+                posição das pálpebras influenciam o resultado. Converse com a Dra. Amanda sobre alterações
                 temporárias ou persistentes que podem ocorrer.
               </p>
             </div>
@@ -763,7 +765,7 @@
         <h2>Uma consulta com <em>a Dra. Amanda</em></h2>
         <p>
           Leve uma pergunta que faça diferença para você. Como ficaria a dobra da pálpebra? Onde seria a
-          cicatriz? A Amanda examina, explica alternativas e conversa sobre o tempo que você teria para se
+          cicatriz? A Dra. Amanda examina, explica alternativas e conversa sobre o tempo que você teria para se
           recuperar.
         </p>
         <p><b>Consulta presencial · R$ 500</b><br />Rua Pais Leme, 215, cj. 710 · Pinheiros, São Paulo</p>

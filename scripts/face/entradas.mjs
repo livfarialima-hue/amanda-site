@@ -1,0 +1,235 @@
+// Only these legacy routes receive a new opening. Leave the clinical sections,
+// gallery builder, campaign parameters and the original sources intact.
+const neck = "lifting-cervical";
+const chin = "lipo-de-papada";
+const budget = "conteudos/quanto-custa-lifting-cervical-sao-paulo";
+const consult = "conteudos/consulta-cirurgia-plastica";
+const compare = "conteudos/papada-contorno-cervical";
+const prep = "conteudos/seguranca-cirurgia-plastica";
+const adult = "otoplastia-adulto";
+const child = "otoplastia-infantil";
+const faceBudget = "conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo";
+const implant = "conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo";
+const tummy = "conteudos/lipoaspiracao-ou-abdominoplastia";
+const breast = "conteudos/mastopexia-com-ou-sem-protese";
+const scar = "conteudos/cuidados-cicatrizacao-cirurgia";
+const supporting = new Set(["abdominoplastia", "lipoaspiracao", "mamoplastia-redutora", "mastopexia",
+  "protese-de-mama", "mastopexia-com-protese", "conteudos", tummy, breast, scar]);
+const pages = new Set([...supporting, faceBudget, neck, chin, budget, consult, compare, prep, adult, child]);
+
+function replaceOnce(html, pattern, next) {
+  const match = html.match(pattern);
+  if (!match || html.indexOf(match[0]) !== html.lastIndexOf(match[0])) {
+    throw Error("Abertura ausente ou ambígua no pacote da Amanda: " + pattern);
+  }
+  return html.replace(pattern, next);
+}
+
+// Use the clinic's verified destination and the same fallback instruction as
+// the corresponding fixed intent in conversion-tracking.js. Never copy query data.
+function contact(procedure, intent, label, message, where = "page", classes = "am-primary") {
+  const reference = procedure === adult ? "OT01" : procedure === child ? "OT02" : procedure;
+  const text = encodeURIComponent(message + "\n\nRef. " + reference);
+  return `<a class="${classes}" data-track="whatsapp" data-procedure="${procedure}" data-prefill-intent="${intent}" data-cta-location="${where}" href="https://wa.me/5511961957144?text=${text}" rel="noopener" target="_blank">${label}</a>`;
+}
+const price = '<p class="am-fee"><span>Consulta com a Dra. Amanda</span><b>R$ 500</b></p>';
+const portrait = `<figure class="am-portrait">
+  <img src="/campanhas/assets/amanda-profissional-hero.webp" width="1200" height="1020" alt="Dra. Amanda Schroeder" fetchpriority="high" decoding="async">
+  <figcaption><strong>Dra. Amanda Schroeder</strong><span><b>Unicamp</b> · Residência em Cirurgia Plástica</span><span>Médica · CRM-SP 191605<br>Cirurgia Plástica · RQE 110472</span></figcaption>
+</figure>`;
+
+function procedure(page, html) {
+  const cervical = page === neck;
+  const name = cervical ? "Lifting cervical" : "Lipo de papada";
+  const topic = cervical ? "cervicoplastia (lifting cervical)" : "lipo de papada";
+  const title = cervical ? "O que muda no pescoço?" : "Lipo ou lifting?";
+  const intro = cervical
+    ? "Na consulta, a Dra. Amanda avalia a pele, o volume abaixo do queixo e o contorno da mandíbula. Ela explica quando considerar o lifting cervical, também chamado de cervicoplastia."
+    : "A lipo trata a gordura abaixo do queixo. Quando há pele solta, ela pode não ser suficiente. A Dra. Amanda avalia essas diferenças com você.";
+  const ask = contact(page, "procedure_question", "Tirar uma dúvida", `Olá! Gostaria de tirar uma dúvida com a equipe da Dra. Amanda sobre ${topic}.`);
+  const times = contact(page, "procedure_times", "Pedir horários", `Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre ${topic}.`, "hero");
+  return replaceOnce(html, /<section class="cv-hero" data-section="hero">[\s\S]*?<\/section>/, `<section class="cv-hero am-open" data-section="hero">
+  <div class="cv-shell am-layout">
+    <div class="am-title"><span class="am-place">Cirurgia da face · Pinheiros, SP</span>
+      <h1>${name} <em>${title}</em></h1><p>${intro}</p>
+    </div>
+    ${portrait}
+    <div class="cv-hero-copy am-actions">
+      ${price}
+      <div class="am-buttons">${times}${ask}</div>
+      <div class="am-links">${cervical ? '<a href="/'+budget+'/">Custos da cirurgia</a>' : ""}<a href="/${compare}/">Comparar lipo e lifting</a></div>
+    </div>
+  </div>
+</section>`);
+}
+
+function guide(page, html) {
+  const isPrice = page === budget;
+  const label = "Perguntar sobre valores";
+  const question = "Olá! Gostaria de uma faixa geral de valores para a cervicoplastia (lifting cervical) como ponto de partida.";
+  const ask = contact("lifting-cervical-preco", "price_range_reference", label, question, "price_range_reference");
+  const times = "Olá! Gostaria de saber quais horários estão disponíveis para uma primeira consulta com a Dra. Amanda.";
+  const title = isPrice ? "Quanto custa um <em>lifting cervical?</em>" : "Primeira consulta <em>Como funciona a avaliação?</em>";
+  const copy = isPrice
+    ? "O custo varia se a cirurgia envolver só o pescoço ou também o rosto. A equipe pode explicar o que entra no orçamento."
+    : "Na consulta em Pinheiros, a Dra. Amanda ouve suas dúvidas, examina a região e explica as opções, os limites e a recuperação. Você pode decidir com calma.";
+  const detail = isPrice
+    ? "<b>O que conferir no orçamento</b>Equipe, anestesia, hospital, materiais e acompanhamento. A referência inicial é geral. A proposta individual depende da avaliação."
+    : "<b>O que levar</b>Suas perguntas, a lista de medicamentos e os exames que já tiver. A equipe explica os próximos passos se houver indicação de cirurgia.";
+  const links = isPrice
+    ? `${ask}<div class="am-links"><a href="/${neck}/#consulta">Avaliação do pescoço</a></div>`
+    : `<div class="am-buttons">${contact("consulta", "first_times", "Pedir horários", times, "hero")}${contact("consulta", "first_question", "Tirar uma dúvida", "Olá! Gostaria de saber como funciona a primeira consulta com a Dra. Amanda.")}</div>
+       <div class="am-links"><a href="#video-lifting">Ver a Dra. Amanda explicar quando esperar</a></div>`;
+  html = replaceOnce(html, /<header class="cv-article-hero">[\s\S]*?<\/header>/, `<header class="cv-article-hero am-open">
+  <div class="cv-shell am-layout">
+    <div class="am-title"><span class="am-place">Consulta particular · Pinheiros, SP</span>
+      <h1>${title}</h1><p>${copy}</p>
+    </div>
+    ${portrait}
+    <div class="cv-hero-copy am-actions">
+      <div class="am-detail">${detail}</div>
+      ${price}
+      <p class="am-separate">O orçamento da cirurgia é separado da consulta.</p>
+      ${links}
+      ${isPrice ? "" : '<p class="am-pay">Pix, débito ou parcelamento · Nota fiscal emitida</p>'}
+    </div>
+  </div>
+</header>`);
+  if (isPrice) {
+    html = replaceOnce(html, /<a class="cv-btn" [^>]*data-cta-location="header"[^>]*>[^<]*<\/a>/,
+      contact("lifting-cervical-preco", "price_range_reference", "Perguntar valores", question, "header", "cv-btn"));
+    return html.replace(/Conversar sobre (?:uma )?faixa geral<\/a>/g, label + "</a>");
+  }
+  return replaceOnce(html, /<a class="cv-btn cv-btn--light" [^>]*data-cta-location="final"[^>]*>[^<]*<\/a>/,
+    contact("consulta", "first_times", "Pedir horários", times, "final", "cv-btn cv-btn--light"));
+}
+
+function ears(page, html) {
+  const family = page === child;
+  const code = family ? "oti2" : "ota2";
+  const text = family
+    ? "Olá! Sou responsável por uma criança e gostaria de conversar com a equipe sobre a avaliação e os custos da otoplastia infantil."
+    : "Olá! Gostaria de entender os custos da otoplastia em adultos e o que está incluído.";
+  const label = family ? "Perguntar à equipe" : "Perguntar sobre valores";
+  const help = family
+    ? "A equipe orienta o responsável sobre as etapas e os custos. A proposta depende da avaliação individual e da conversa com a criança e a família."
+    : "O custo varia conforme o tratamento de uma ou das duas orelhas e as correções planejadas. O orçamento individual é apresentado após a avaliação.";
+  const intro = family
+    ? "Como a criança se sente em relação às orelhas? A Dra. Amanda ouve a criança e a família, explica a cirurgia e a recuperação e conversa sobre a possibilidade de esperar."
+    : "As duas orelhas se destacam ou uma parece mais projetada? A Dra. Amanda avalia cada lado e explica as possibilidades de correção, as cicatrizes e a recuperação.";
+  html = replaceOnce(html, /(<h1>[^<]*<\/h1>\s*<p class="lead">)[^<]*(<\/p>)/, "$1" + intro + "$2");
+  html = replaceOnce(html, /(<div class="ot[ia]2-hero-actions">[\s\S]*?<\/div>)/,
+    '$1<nav class="am-links" aria-label="Sobre a otoplastia"><a href="#valor-da-otoplastia">Custos da cirurgia</a></nav>');
+  if (family) {
+    html = replaceOnce(html, /<h3>“Meu filho evita prender o cabelo”<\/h3><p>[^<]*<\/p>/,
+      "<h3>Como ouvir a criança?</h3><p>Deixe que ela conte com as próprias palavras como se sente, sem sugerir que exista algo a corrigir.</p>");
+    html = replaceOnce(html, /<h3>“Ele só quer usar boné ou faixa”<\/h3><p>[^<]*<\/p>/,
+      "<h3>E se ela não quiser operar?</h3><p>A vontade da criança importa. A família pode tirar dúvidas e esperar, sem assumir um compromisso com a cirurgia.</p>");
+  }
+  return replaceOnce(html, /<section [^>]*id="valor-da-otoplastia">[\s\S]*?<\/section>/, section => {
+    const action = contact(page, family ? "family_review" : "adult_cost", label, text);
+    const content = replaceOnce(section, /(<h2>[^<]*<\/h2>)<p>[^<]*<\/p>/,
+      `$1<p>${help}</p><div class="am-ear">${price}<p class="am-separate">A cirurgia tem orçamento separado.</p>${action}</div>`);
+    return replaceOnce(content, new RegExp('<p class="' + code + '-fit-note">O valor exato[^<]*</p>\\s*<p class="' + code + '-fit-note">Para [^<]*</p>'), "");
+  });
+}
+
+function supportingPages(page, html) {
+  if (page === "conteudos") {
+    return replaceOnce(html, /<h1>[^<]+<\/h1><p>[^<]+<\/p>/,
+      '<div class="cv-hero-copy"><h1>Qual é a sua dúvida?</h1><nav class="am-links" aria-label="Encontrar uma leitura"><a href="#content-search">Buscar</a><a href="#face">Face</a><a href="#mama">Mamas</a><a href="#corpo">Corpo</a><a href="#decisao">Consulta</a></nav></div>');
+  }
+  if (page === scar) {
+    const ask = contact("conteudos", "scar_question", "Falar com a equipe",
+      "Olá! Gostaria de falar com a equipe da Dra. Amanda sobre cuidados com a cicatriz.", "page", "btn");
+    return replaceOnce(html, /<p>Converse com a Dra\. Amanda sobre onde ela fica[^<]+<\/p><a class="btn"[^>]+>[^<]*<\/a>/,
+      '<p>Se já operou, diga à equipe que precisa de acompanhamento. Para planejar uma cirurgia, você pode perguntar como a Dra. Amanda avalia a cicatriz na primeira consulta.</p>' + ask);
+  }
+  if (page === breast) {
+    const ask = contact("mama", "implant_question", "Perguntar sobre a prótese",
+      "Olá! Gostaria de saber como a Dra. Amanda avalia a possibilidade de fazer mastopexia sem prótese.", "page", "btn");
+    html = replaceOnce(html, /<aside class="article-aside">[\s\S]*?<\/aside>/, block =>
+      block.replace(/<a class="btn"[^>]*>[^<]*<\/a>/, ask)
+        .replace('href="../../mama/">Ver página de cirurgia de mama', 'href="/mastopexia/">Voltar à mastopexia'));
+    return replaceOnce(html, /<section class="cta">[\s\S]*?<\/section>/, "");
+  }
+  if (page === tummy) {
+    return replaceOnce(html, /<h1>[^<]+<\/h1><p class="lead">[^<]+<\/p>/,
+      '<h1>Lipoaspiração ou abdominoplastia?</h1><p class="lead">Veja o que muda na avaliação da gordura localizada, da pele e da parede abdominal.</p>' +
+      '<nav class="am-links" aria-label="Conhecer as cirurgias"><a href="/lipoaspiracao/">Lipoaspiração</a><a href="/abdominoplastia/">Abdominoplastia</a></nav>');
+  }
+  const openings = {
+    "abdominoplastia": ["Abdominoplastia", "O que muda no abdômen?",
+      "A Dra. Amanda avalia a pele, a parede abdominal e o umbigo. Ela explica as opções, onde ficaria a cicatriz e o que considerar na recuperação."],
+    "lipoaspiracao": ["Lipoaspiração", "E se houver pele solta?",
+      "A Dra. Amanda avalia a gordura localizada e a flacidez. Na consulta, ela explica como a pele pode responder à cirurgia."],
+    "mamoplastia-redutora": ["Mamoplastia redutora", "O peso das mamas incomoda?",
+      "Conte como isso interfere nas roupas ou nos exercícios. A Dra. Amanda explica quanto é possível reduzir, onde ficam as cicatrizes e o que pode mudar na sensibilidade e na amamentação."],
+    "protese-de-mama": ["Prótese de mama", "Como escolher o tamanho?",
+      "Volume, formato ou assimetria? A Dra. Amanda considera o tórax, a pele e a base da mama. O mesmo implante pode ter efeitos diferentes em cada pessoa."],
+  };
+  if (openings[page]) {
+    const [name, title, intro] = openings[page];
+    html = replaceOnce(html, /<h1>[^<]+<\/h1><p class="lead">[^<]+<\/p>/,
+      "<h1>" + name + " <em>" + title + '</em></h1><p class="lead">' + intro + "</p>");
+  }
+  const comparison = '<a href="/' + tummy + '/">Comparar lipo e abdominoplastia</a>';
+  const links = {
+    "mastopexia-com-protese": '<a href="/' + breast + '/">Quando usar a prótese?</a>',
+    "mastopexia": '<a href="/' + breast + '/">Com ou sem prótese?</a>',
+    "protese-de-mama": '<a href="/' + implant + '/#implante">A prótese entra no orçamento?</a>',
+    "mamoplastia-redutora": '<a href="/' + implant + '/">Custos da redução</a>',
+    "lipoaspiracao": comparison,
+    "abdominoplastia": comparison + '<a href="#cicatriz">Cicatriz</a><a href="#rotina">Recuperação</a>',
+  };
+  if (page === "abdominoplastia") {
+    html = replaceOnce(html, "<h3>Onde fica a cicatriz", '<h3 id="cicatriz">Onde fica a cicatriz');
+    html = replaceOnce(html, "<h3>Sua rotina na recuperação", '<h3 id="rotina">Sua rotina na recuperação');
+  }
+  // Os casos ficam depois da introdução, junto da explicação do procedimento.
+  if (page !== "lipoaspiracao") {
+    html = replaceOnce(html, '<a class="btn ghost" href="#resultados">Ver resultados</a>', "");
+  }
+  return replaceOnce(html, /(<div class="hero-actions">[\s\S]*?<\/div>)/,
+    '$1<nav class="am-links" aria-label="Entender a cirurgia">' + links[page] + "</nav>");
+}
+
+function articles(page, html) {
+  if (page === faceBudget) {
+    html = replaceOnce(html, /<h1>[^<]+<\/h1><p class="cv-lead">[^<]+<\/p>/,
+      '<div class="cv-hero-copy"><h1>Quanto custa uma cirurgia plástica facial em São Paulo?</h1>' +
+      '<nav class="am-links" aria-label="Custos por região"><a href="/conteudos/quanto-custa-blefaroplastia-sao-paulo/">Pálpebras</a><a href="/conteudos/quanto-custa-lifting-facial-sao-paulo/">Rosto</a><a href="/conteudos/quanto-custa-lifting-cervical-sao-paulo/">Pescoço</a></nav>' +
+      '<p class="cv-lead">O orçamento depende da cirurgia, da equipe e do hospital. A consulta é cobrada à parte.</p>' +
+      '<div class="am-links"><a href="/avaliacao-facial/#etapas">Como é a consulta?</a></div></div>');
+    return replaceOnce(html, /(<div class="cv-article-body">\s*<section class="cv-article-block">[\s\S]*?)(<\/section>)/,
+      '$1<div class="am-links"><a href="/#resultados">Ver antes e depois por procedimento</a></div>$2');
+  }
+  if (page === prep) {
+    html = replaceOnce(html, /<h1>[^<]+<\/h1><p class="lead">[^<]+<\/p>/,
+      '<h1>Como é o preparo para a cirurgia?</h1><p class="lead">Quem participa da cirurgia? Como são escolhidos o hospital e a equipe de anestesia? Veja o que conversar com a Dra. Amanda e quando a avaliação cardiológica pode entrar no preparo.</p>');
+    return html.replaceAll("<span>Cardiologia integrada</span>", "<span>Cardiologia quando indicada</span>")
+      .replace(/<a class="btn" data-procedure="seguranca" [^>]*>Conversar sobre a consulta<\/a>/g,
+        contact("seguranca", "prep_question", "Perguntar sobre o preparo", "Olá! Gostaria de saber como funciona o preparo para a cirurgia e o que levar à consulta.", "page", "btn"));
+  }
+  return replaceOnce(html, /<h1>[^<]*<\/h1><p class="lead">[^<]*<\/p>/,
+    `<h1>Lipo de papada ou lifting cervical?</h1>
+    <p class="lead">Volume abaixo do queixo e pele solta podem aparecer juntos. A Dra. Amanda examina a pele, a gordura e o contorno da mandíbula para explicar as opções.</p>
+    <nav class="am-links" aria-label="Comparar procedimentos"><a href="/lipo-de-papada/">Lipo de papada</a><a href="/lifting-cervical/">Lifting cervical</a></nav>
+    ${contact("conteudos", "neck_comparison", "Perguntar sobre a diferença", "Olá! Tenho uma dúvida sobre a diferença entre lipo de papada e lifting cervical. Como isso é avaliado?")}`);
+}
+
+export function campaignEntry(file, html) {
+  const page = file.replace(/\/index\.html$/, "");
+  if (page === "privacidade" && html.includes("data-privacy-settings")) {
+    const button = html.match(/<button [^>]*data-privacy-settings[^>]*>[^<]+<\/button>/)?.[0];
+    if (!button) throw Error("Controle de privacidade ausente");
+    return replaceOnce(html.replace(button, ""), /(<div class="legal-summary">[\s\S]*?<\/div>)/,
+      "$1" + button.replace("Reabrir preferências de cookies", "Rever preferências de cookies"));
+  }
+  if (!pages.has(page)) return html;
+  const render = supporting.has(page) ? supportingPages : [neck, chin].includes(page) ? procedure : [budget, consult].includes(page) ? guide :
+    [adult, child].includes(page) ? ears : articles;
+  return render(page, html)
+    .replace("</head>", '<link rel="stylesheet" href="/campanhas/face/entradas.css">\n</head>')
+    .replace("<body", '<body data-campaign-entry="' + page.split("/").at(-1) + '"');
+}

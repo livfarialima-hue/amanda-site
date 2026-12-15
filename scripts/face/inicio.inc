@@ -11,8 +11,8 @@
         ></a
       >
       <nav id="menu" aria-label="Navegação principal">
-        <a href="/dra-amanda-schroeder/">Dra. Amanda</a><a href="#face">Face</a><a href="#mamas">Mamas</a
-        ><a href="#corpo">Corpo</a><a href="#clinica">Clínica</a>
+        <a href="/dra-amanda-schroeder/">Dra. Amanda</a><a href="#resultados">Antes e depois</a><a href="#face">Face</a><a href="#mamas">Mamas</a
+        ><a href="#corpo">Corpo</a><a href="#clinica-liv">Como chegar</a>
         <div class="only-small">
           <a class="textlink" href="/procedimentos/"
             >Todos os procedimentos<svg
@@ -125,7 +125,7 @@
           <div class="eyebrow">Clínica LIV <i></i> São Paulo</div>
           <h1>Cirurgia plástica <em>Face, mamas e corpo</em></h1>
           <p>
-            O que você gostaria de avaliar? Pode começar pelo que incomoda, mesmo sem saber o nome da cirurgia. Conte à Dra. Amanda o que quer mudar e o que faz questão de preservar.
+            O que você gostaria de avaliar? Conte o que quer mudar e o que deseja preservar, mesmo sem saber o nome da cirurgia.
           </p>
         </div>
         <a href="/dra-amanda-schroeder/" class="portrait" aria-label="Conhecer a formação da Dra. Amanda">
@@ -138,18 +138,18 @@
               fetchpriority="high"
             />
             <div class="caption">
-              <strong>Dra. Amanda Schroeder</strong><span>Cirurgiã plástica em Pinheiros, São Paulo</span
+              <strong>Dra. Amanda Schroeder</strong><span>Cirurgiã plástica com foco em face e pescoço</span
               ><b>Residência na Unicamp · Pós-graduação no Einstein</b>
             </div>
           </div>
           <div class="credentials">
             <strong>Dra. Amanda<br />Schroeder</strong>
+            <span class="focus-area">Foco em face e pescoço</span>
             <div><b>Unicamp</b>Residência em Cirurgia Plástica</div>
             <div><b>Einstein</b>Pós-graduação em Cosmiatria e Procedimentos</div>
           </div></a
         >
         <div class="actionBlock">
-          <div class="passo"><span aria-hidden="true">✓</span> A própria Dra. Amanda acompanha você da avaliação aos retornos.</div>
           <div class="buttons">
             <a
               class="btn primary"
@@ -177,7 +177,7 @@
                   d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7l-1.7-.8c-.5-.2-.8-.1-1.2.4l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
                 /></svg
               >Pedir horários</a
-            ><a class="textlink" href="#consulta">Como é a consulta?</a>
+            ><a class="textlink" href="#areas">Ver procedimentos ↓</a>
           </div>
           <p class="location">
             <svg
@@ -257,6 +257,8 @@
           <path d="M3 12h17m-6-6 6 6-6 6" /></svg
       ></a>
     </nav>
+    <span class="legacy-anchor" id="rejuvenescimento-facial"></span>
+    <!-- fotos inicio -->
     <span class="legacy-anchor" id="quem-conduz"></span><span class="legacy-anchor" id="sobre"></span
     ><span class="legacy-anchor" id="trajetoria-amanda"></span>
     <section class="space wrap duo bio" id="medica">
@@ -274,8 +276,7 @@
         <div class="eyebrow">Conheça a cirurgiã</div>
         <h2>Dra. Amanda <em>Schroeder</em></h2>
         <p>
-          O que motivou você a marcar a consulta? A Amanda começa ouvindo sua história e procura entender
-          como essa questão afeta sua rotina.
+          A Dra. Amanda planeja cada procedimento com você. Nas cirurgias da face, o objetivo é preservar a naturalidade da expressão e os traços que você reconhece como seus.
         </p>
         <p>
           Ela cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
@@ -309,12 +310,11 @@
                 aria-hidden="true"
               >
                 <path stroke="none" fill="currentColor" d="M7 4v16l13-8z" /></svg></span
-            >Ouvir a Amanda
+            >Ouvir a Dra. Amanda
           </button>
         </div>
       </div>
     </section>
-    <span class="legacy-anchor" id="resultados"></span>
     <section id="face" class="forest space">
       <div class="wrap duo">
         <div>
@@ -324,7 +324,7 @@
             Você pode querer mudar o contorno do rosto e gostar do volume das bochechas. Ou se incomodar
             com as pálpebras e querer manter o desenho dos olhos.
           </p>
-          <p>Essas escolhas fazem parte da conversa com a Amanda.</p>
+          <p>Essas escolhas fazem parte da conversa com a Dra. Amanda.</p>
           <a class="textlink" href="/avaliacao-facial/"
             >Conhecer a avaliação facial<svg
               width="15"
@@ -455,7 +455,7 @@
         <h2>Forma, volume <em>ou peso?</em></h2>
         <p>
           Você gostaria de levantar as mamas, recuperar volume ou aliviar o desconforto? Na consulta, a
-          Amanda explica as opções, as cicatrizes e o que muda na recuperação.
+          Dra. Amanda explica as opções, as cicatrizes e o que muda na recuperação.
         </p>
         <div class="paths">
           <a class="row" href="/mastopexia/"
@@ -643,7 +643,7 @@
     <span class="legacy-anchor" id="seguranca-integrada"></span><!-- acompanhamento -->
     <section class="feedback wrap" aria-label="Avaliações públicas">
       <div class="eyebrow">Experiência de quem consultou</div>
-      <h2>Como é ser atendida <em>pela Amanda?</em></h2>
+      <h2>Como é ser atendida <em>pela Dra. Amanda?</em></h2>
       <p>
         Nas avaliações públicas, pacientes falam sobre a clareza das explicações, o cuidado ao discutir as
         opções e a atenção nos retornos.

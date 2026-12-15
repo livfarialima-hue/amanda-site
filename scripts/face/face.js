@@ -222,10 +222,10 @@
       // O rastreamento é o único responsável por incluir a referência de campanha.
       for (const link of many("[data-chat]")) {
         if (link.dataset.chat === "preco") {
-          const label = teamReview ? "Consultar valor" : "Pedir referência";
+          const label = teamReview ? "Consultar a equipe" : "Perguntar sobre valores";
           const node = [...link.childNodes].find((child) => child.nodeType === 3 && child.textContent.trim());
           if (node) node.textContent = " " + label;
-          link.setAttribute("aria-label", label + " de cirurgia pelo WhatsApp");
+          link.setAttribute("aria-label", label + (teamReview ? " sobre valores" : "") + " pelo WhatsApp");
         }
         const text = texts[link.dataset.chat];
         if (text) link.dataset.requestText = text;
@@ -235,6 +235,32 @@
     window.addEventListener("pageshow", updateMsg);
     qScope.addEventListener("change", updateMsg);
     updateMsg();
+  }
+
+  // Fixed choices affect the WhatsApp draft only. Leave the page and campaign
+  // reference, measurement fields and consent flow to conversion-tracking.
+  const costOptions = get(".cg-topic");
+  if (costOptions) {
+    const topics = document.body.classList.contains("custos-mama")
+      ? ["mastopexia", "prótese de mama", "redução de mama"]
+      : ["lipoaspiração", "abdominoplastia", "as diferenças entre lipoaspiração e abdominoplastia"];
+    const contacts = many('a[data-chat][data-track="whatsapp"]').map(link => [link, link.dataset.requestText]);
+    function applyTopic() {
+      const chosen = costOptions.querySelector("input:checked");
+      const topic = chosen && topics[chosen.value];
+      for (const [link, initial] of contacts) {
+        const message = {
+          preco: "Olá! Tenho uma dúvida sobre " + topic + ". O que está incluído no orçamento e o que é cobrado à parte?",
+          agenda: "Olá! Quais são os horários disponíveis para uma consulta com a Dra. Amanda sobre " + topic + "?",
+          equipe: "Olá! Gostaria de tirar uma dúvida com a equipe da Dra. Amanda sobre " + topic + ".",
+        }[link.dataset.chat];
+        link.dataset.requestText = topic && message ? message : initial;
+      }
+      document.dispatchEvent(new CustomEvent("amanda:face-contact-change"));
+    }
+    costOptions.hidden = false;
+    costOptions.addEventListener("change", applyTopic);
+    window.addEventListener("pageshow", applyTopic);
   }
 
   const userTopics = many(".topics button");

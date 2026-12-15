@@ -116,6 +116,15 @@
       if (intent === 'procedure_times') return 'Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre ' + procedureLabels[procedure] + '.';
       if (intent === 'procedure_question') return 'Olá! Gostaria de tirar uma dúvida com a equipe da Dra. Amanda sobre ' + procedureLabels[procedure] + '.';
     }
+    // Fixed pairs only. A campaign parameter never supplies message text.
+    if (procedure === 'otoplastia-adulto' && intent === 'adult_cost') return 'Olá! Gostaria de entender os custos da otoplastia em adultos e o que está incluído.';
+    if (procedure === 'otoplastia-infantil' && intent === 'family_review') return 'Olá! Sou responsável por uma criança e gostaria de conversar com a equipe sobre a avaliação e os custos da otoplastia infantil.';
+    if (procedure === 'consulta' && intent === 'first_times') return 'Olá! Gostaria de saber quais horários estão disponíveis para uma primeira consulta com a Dra. Amanda.';
+    if (procedure === 'consulta' && intent === 'first_question') return 'Olá! Gostaria de saber como funciona a primeira consulta com a Dra. Amanda.';
+    if (procedure === 'seguranca' && intent === 'prep_question') return 'Olá! Gostaria de saber como funciona o preparo para a cirurgia e o que levar à consulta.';
+    if (procedure === 'mama' && intent === 'implant_question') return 'Olá! Gostaria de saber como a Dra. Amanda avalia a possibilidade de fazer mastopexia sem prótese.';
+    if (procedure === 'conteudos' && intent === 'scar_question') return 'Olá! Gostaria de falar com a equipe da Dra. Amanda sobre cuidados com a cicatriz.';
+    if (procedure === 'conteudos' && intent === 'neck_comparison') return 'Olá! Tenho uma dúvida sobre a diferença entre lipo de papada e lifting cervical. Como isso é avaliado?';
     if (intent === 'recovery_return') return 'Olá! Já fiz a cirurgia e tenho uma dúvida sobre meu retorno com a Dra. Amanda.';
     if (intent === 'recovery_planning' && /^(blefaroplastia|lifting-facial|lifting-cervical)$/.test(procedure)) {
       return 'Olá! Estou pensando em fazer ' + procedureLabels[procedure] + ' e quero conversar sobre a volta ao trabalho na consulta com a Dra. Amanda.';

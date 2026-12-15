@@ -11,14 +11,14 @@
           ></a
         >
         <div class="footlinks">
-          <a href="/">Início</a><a href="/dra-amanda-schroeder/">Dra. Amanda</a
+          <a href="/">Início</a><a href="/#resultados">Antes e depois</a><a href="/dra-amanda-schroeder/">Dra. Amanda</a
           ><a href="#consulta">Consulta</a><a href="#clinica">Clínica LIV</a>
         </div>
       </div>
       <div>
         <b>Face e pescoço</b><a href="/avaliacao-facial/">Avaliação facial</a
         ><a href="/blefaroplastia/">Blefaroplastia</a><a href="/lifting-facial/">Lifting facial</a
-        ><a href="/otoplastia/">Otoplastia</a>
+        ><a href="/lifting-cervical/">Lifting cervical</a><a href="/otoplastia/">Otoplastia</a>
       </div>
       <div>
         <b>Mamas</b><a href="/mama/">Cirurgias de mama</a><a href="/mastopexia/">Mastopexia</a

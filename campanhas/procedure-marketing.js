@@ -11,7 +11,8 @@
     var hero = main && main.querySelector(':scope > .hero');
     if (!main || !results || (!trust && !hero)) return;
 
-    var anchor = trust || hero;
+    // A prévia compacta do caso combinado já vem após a apresentação da cirurgia.
+    var anchor = hero && results.matches("details.cg-fold") ? hero : trust || hero;
     if (anchor.nextElementSibling !== results) {
       anchor.insertAdjacentElement('afterend', results);
     }

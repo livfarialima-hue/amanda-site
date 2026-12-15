@@ -61,7 +61,7 @@
 <section class="space wrap duo visit" id="consulta">
   <div>
     <div class="eyebrow">Primeira consulta</div>
-    <h2>Uma conversa <em>com a Amanda</em></h2>
+    <h2>Uma conversa <em>com a Dra. Amanda</em></h2>
     <p>
       Conte o que gostaria de mudar e quais dúvidas quer esclarecer. É ela quem faz a avaliação, explica
       as opções e conversa com você sobre cicatrizes, recuperação e custos.
@@ -121,6 +121,10 @@
           /></svg
         >Tirar uma dúvida</a
       >
+    </div>
+    <div class="visit-care">
+      <h3>Acompanhamento pessoal em todas as etapas</h3>
+      <p>A Dra. Amanda acompanha você desde a primeira consulta até os retornos após a cirurgia.</p>
     </div>
   </div>
   <div class="faqs">
@@ -188,7 +192,7 @@
       </summary>
       <div class="explain">
         <p>
-          Os R$ 500 correspondem à consulta com a Amanda. Se houver indicação de cirurgia, a equipe
+          Os R$ 500 correspondem à consulta com a Dra. Amanda. Se houver indicação de cirurgia, a equipe
           prepara o orçamento individual e explica quais despesas estão incluídas.
         </p>
         <a
@@ -238,7 +242,8 @@
       </summary>
       <div class="explain">
         <p>
-          A Amanda acompanha os retornos. Antes da cirurgia, você conversa sobre os cuidados em casa, a
+          Se você optar pela cirurgia, a Dra. Amanda realiza o procedimento e acompanha sua recuperação nos retornos.
+          Na consulta, vocês conversam sobre os cuidados em casa, a
           volta às atividades e como falar com a equipe se surgir uma dúvida.
         </p>
       </div>

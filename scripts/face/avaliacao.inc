@@ -105,16 +105,16 @@
             </div>
           </div></a
         >
-        <div class="hero-actions">
+        <div class="hero-actions consulta-direta">
           <div class="buttons">
             <a
               class="btn primary"
-              data-chat="agenda"
+              data-chat="equipe"
               data-track="whatsapp"
               data-procedure="avaliacao-facial"
-              data-cta-location="hero"
+              data-cta-location="page"
               data-prefill-intent="consultation"
-              href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20saber%20quais%20hor%C3%A1rios%20est%C3%A3o%20dispon%C3%ADveis%20para%20uma%20avalia%C3%A7%C3%A3o%20facial%20com%20a%20Dra.%20Amanda."
+              href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20entender%20como%20funciona%20a%20avalia%C3%A7%C3%A3o%20facial%20com%20a%20Dra.%20Amanda."
               ><svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -133,9 +133,17 @@
                   d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7-.9-.5-1.4-.8-1.8-.2l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
                 />
               </svg>
-              Pedir horários</a
-            ><a class="line" href="#perguntas"
-              >Ver perguntas
+              Tirar uma dúvida</a
+            ><a
+              class="line"
+              data-chat="agenda"
+              data-track="whatsapp"
+              data-procedure="avaliacao-facial"
+              data-cta-location="hero"
+              data-prefill-intent="consultation"
+              href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20saber%20quais%20hor%C3%A1rios%20est%C3%A3o%20dispon%C3%ADveis%20para%20uma%20avalia%C3%A7%C3%A3o%20facial%20com%20a%20Dra.%20Amanda."
+              >Pedir horários</a
+            ><a class="line" href="#etapas">Como é a consulta?
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -170,10 +178,12 @@
         </div>
       </div>
     </section>
-<nav class="wrap dive d2" aria-label="Atalhos desta página">
-      <a href="#etapas"><span>Como é a consulta</span><i aria-hidden="true">↓</i></a
+    <nav class="wrap dive d4" aria-label="Atalhos desta página">
+      <a href="#perguntas"><span>Ver perguntas</span><i aria-hidden="true">↓</i></a>
+      <a href="#medica"><span>Quem avalia?</span><i aria-hidden="true">↓</i></a
       ><a href="#resultados"><span>Segunda opinião</span><i aria-hidden="true">↓</i></a>
     </nav>
+<!-- fotos avaliacao -->
     <div class="reason">
       <div class="wrap">
         <h2>O que levar <em>à consulta?</em></h2>
@@ -197,6 +207,7 @@
           a pena esperar. Se houver indicação de cirurgia, vocês conversam sobre a recuperação e os próximos
           passos.
         </p>
+        <div><a class="cg-fast" href="#consulta">Ver valor e pedir horários →</a></div>
         <a class="line" href="#perguntas"
           >Escolher minhas perguntas
           <svg
@@ -374,7 +385,7 @@
           <h2>Já tenho <em>uma indicação</em></h2>
           <p>
             Se quiser, leve a proposta que recebeu. Conte o que fez sentido para você e em que ponto ficou a
-            dúvida. A Amanda examina seu rosto e explica as alternativas que considera para o seu caso.
+            dúvida. A Dra. Amanda examina seu rosto e explica as alternativas que considera para o seu caso.
           </p>
           <p class="aside">Você pode comparar os planos com calma e decidir depois.</p>
           <a

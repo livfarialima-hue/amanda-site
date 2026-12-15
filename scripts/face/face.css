@@ -3685,6 +3685,7 @@ body.lab header .brand small{font-size:10px}
 .lab.price .hero .hero-inner{padding-bottom:19px}
 .lab.price .hero .v-terms{padding-top:11px;margin-top:16px}
 .lab.price .hero .v-terms .v-fee{margin-bottom:0}
+.lab.price .hero .v-terms .consulta-escopo{margin-top:6px;text-wrap:pretty}
 .lab.price .hero .buttons .btn.outline,.lab.price .hero .buttons .btn.primary{flex:1;max-width:224px}
 .lab.price .hero .buttons .btn{padding-inline:9px}
 @media(max-width:740px){.lab.price .hero .hero-actions{padding-top:13px}.lab.price .hero .v-note{margin:0 0 9px;min-height:2.85em}.lab.price .hero .choice{margin-bottom:8px}.lab.price .consultation-price .consultation-link{min-height:40px}.lab.price .hero .v-terms{margin-top:13px}.lab.price .hero .portrait{margin-top:7px}}
@@ -3751,3 +3752,21 @@ body.lab .cookie-consent.v-consent .v-actions button:hover {
 details.consulta-escopo {margin: 10px 0 0; max-width: 485px; color: #204b42;}
 details.consulta-escopo summary {cursor: pointer; padding: 11px 0; font-size: 15px; font-weight: 600;}
 details.consulta-escopo p {margin: 0; font-size: 15px; line-height: 1.45;}
+
+/* A pergunta de comparação e o contato da avaliação são destinos distintos. */
+.lab .hero .compare-care{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600;color:#155448;text-decoration:underline;text-underline-offset:4px}
+.lab .hero .compare-care:hover{color:#80492d}
+.lab.price .hero .buttons .btn.primary{flex:1.5;max-width:270px;white-space:normal;text-align:center;line-height:1.25}
+.lab.price .hero .buttons .btn.outline{max-width:172px}
+.lab.price [data-chat="preco"]{white-space:normal;line-height:1.22;text-align:center}
+.lab.avaliacao .hero .consulta-direta .buttons{flex-wrap:wrap}
+.lab.avaliacao .hero .consulta-direta .buttons .line{min-height:44px;justify-content:center;align-items:center;display:flex}
+@media(max-width:750px){.lab.avaliacao .hero .consulta-direta .buttons{grid-template-columns:1fr 1fr;width:100%}.lab.avaliacao .hero .consulta-direta .location{margin-top:9px!important}}
+@media(max-width:380px){.lab.price .hero .buttons .btn{min-width:0;white-space:normal;line-height:1.22}}
+
+.lab.surgery .hero-actions .buttons + a.cg-fast { display: flex; width: fit-content; margin: 0 auto; }
+.lab.surgery .hero-actions .buttons { flex-wrap: wrap; }
+.lab.surgery .hero-actions .buttons .line { min-width: 0; text-align: center; }
+@media(max-width:750px) {
+  .lab.surgery .hero-actions .buttons + a.cg-fast { width: 100%; background: #fffaf3; border: 1px solid #becabf; border-radius: 8px; text-decoration: none; }
+}

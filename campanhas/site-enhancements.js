@@ -655,7 +655,9 @@
   function refineResults(main, config) {
     var results = main.querySelector('#resultados');
     var resultsNav = document.querySelector('nav a[href="#resultados"]');
-    if (config.suppressResults && results) {
+    // O caso combinado tem identificação própria e só abre por escolha da pessoa.
+    // Continuar ocultando as antigas seções que o atribuíam a uma técnica isolada.
+    if (config.suppressResults && results && !results.matches('details[data-combined-case]')) {
       results.hidden = true;
       if (resultsNav) resultsNav.remove();
       return;

@@ -3,6 +3,8 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFile
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { insertCases, galleryAssets, staticCases } from "./galeria.mjs";
+import { campaignEntry } from "./entradas.mjs";
 import { areaRoutes, renderArea } from "./areas.mjs";
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -91,12 +93,14 @@ export function render(name, root = siteRoot) {
       ].join("\n"),
     );
   const stylesheets = area ? ["institucional", "areas"] : [institutional ? "institucional" : "face"];
-  return headFor(current, stylesheets) + body + "</html>\n";
+  return galleryAssets(headFor(current, stylesheets) + insertCases(body) + "</html>\n");
 }
 
 // Explicit public files only. Templates, source code and local reviews stay private.
 const assets = [
   "areas.css",
+  "entradas.css",
+  "leitura.css",
   "areas.js",
   "face.css",
   "institucional.css",
@@ -133,24 +137,34 @@ export function planSiteOutput(root, files) {
 export function stylesheetVersioner(root, entries) {
   const versions = new Map();
   for (const [file, entry] of entries) {
-    if (!/^campanhas\/(?:conversion-pages|secondary-conversion|face\/(?:face|institucional))\.css$/.test(file)) continue;
-    const css = readFileSync(path.join(root, entry.source), "utf8").replace(/\r\n/g, "\n");
-    versions.set(file, createHash("sha256").update(css).digest("hex").slice(0, 12));
+    const style = /^campanhas\/(?:conversion-pages|secondary-conversion|galeria|face\/(?:face|institucional|entradas|leitura))\.css$/;
+    const behavior = /^campanhas\/(?:galeria|face\/face|conversion-tracking|site-enhancements|landing-behavior|otoplasty-campaign|procedure-marketing)\.js$/;
+    if (!style.test(file) && !behavior.test(file)) continue;
+    const content = readFileSync(path.join(root, entry.source), "utf8").replace(/\r\n/g, "\n");
+    versions.set(file, createHash("sha256").update(content).digest("hex").slice(0, 12));
   }
   return (html) => html.replace(
-    /(<link\b[^>]*?\shref=["'](?:\/|(?:\.\.\/)*)(campanhas\/[^"'?#]+\.css))(?:\?v=[\w.-]+)?(?=["'])/gi,
+    /(<(?:link|script)\b[^>]*?\s(?:href|src)=["'](?:\/|(?:\.\.\/)*)(campanhas\/[^"'?#]+\.(?:css|js)))(?:\?v=[\w.-]+)?(?=["'])/gi,
     (full, href, file) => versions.has(file) ? href + "?v=" + versions.get(file) : full,
   );
 }
 
 export function writeSiteOutput(root, output, entries) {
   const versionStyles = stylesheetVersioner(root, entries);
+  const reading = entries.has("campanhas/face/leitura.css")
+    ? '<link rel="stylesheet" media="screen and (max-width: 767px)" href="/campanhas/face/leitura.css">\n'
+    : "";
   for (const [file, entry] of entries) {
     const dest = path.join(output, file);
     mkdirSync(path.dirname(dest), { recursive: true });
     if (file.endsWith("index.html")) {
-      const html = entry.name ? render(entry.name, root) : readFileSync(path.join(root, entry.source), "utf8");
-      writeFileSync(dest, versionStyles(html), "utf8");
+      const html = entry.name ? render(entry.name, root) : staticCases(file, readFileSync(path.join(root, entry.source), "utf8"));
+      const page = campaignEntry(file, html)
+        // Use the institutional portrait in shared links. Preserve every gallery image.
+        .replaceAll("https://draamandaschroeder.com.br/campanhas/assets/resultados/lifting-cervical-caso-05.webp",
+          "https://draamandaschroeder.com.br/campanhas/assets/amanda-profissional-hero.webp")
+        .replace("</head>", reading + "</head>");
+      writeFileSync(dest, versionStyles(page), "utf8");
     } else copyFileSync(path.join(root, entry.source), dest);
   }
 }

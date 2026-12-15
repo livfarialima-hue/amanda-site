@@ -12,6 +12,7 @@ const standaloneTests = [
   "scripts/jornada-amanda.test.mjs",
   "campanhas/otoplasty-pages.test.mjs",
   "scripts/face/build.test.mjs",
+  "scripts/face/entradas.test.mjs",
   "campanhas/site-whatsapp-attribution.test.mjs",
   "campanhas/conversion-tracking.test.mjs",
   "campanhas/site-communication.test.mjs",

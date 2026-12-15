@@ -14,7 +14,7 @@
         <a href="/dra-amanda-schroeder/">Dra. Amanda</a><a href="#face">Face</a><a href="#mamas">Mamas</a
         ><a href="#corpo">Corpo</a><a href="#consulta">Consulta</a>
         <div class="only-small">
-          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Amanda<!-- icone out 15 --></a
+          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Dra. Amanda<!-- icone out 15 --></a
           ><!-- contato duvida header outline -->
         </div>
       </nav>
@@ -64,6 +64,7 @@
         </div>
       </div>
     </section>
+    <!-- fotos inicio compacto -->
     <section class="space category" id="face">
       <div class="wrap duo">
         <div>
@@ -166,7 +167,7 @@
           <div class="eyebrow">03 / 05</div>
           <h2>Corpo</h2>
           <p>
-            Depois de uma gestação ou de uma mudança de peso, pode haver mais de uma questão. A Amanda
+            Depois de uma gestação ou de uma mudança de peso, pode haver mais de uma questão. A Dra. Amanda
             avalia as regiões e discute por onde começar.
           </p>
           <div class="minilinks">
@@ -265,14 +266,14 @@
           <div class="eyebrow">Sua cirurgiã</div>
           <h2>Dra. Amanda <em>Schroeder</em></h2>
           <p>
-            Formada em Medicina, Cirurgia Geral e Cirurgia Plástica pela Unicamp, a Amanda acompanha você
+            Formada em Medicina, Cirurgia Geral e Cirurgia Plástica pela Unicamp, a Dra. Amanda acompanha você
             desde a avaliação até os retornos após a cirurgia.
           </p>
           <div class="buttons">
             <a class="textlink" href="/dra-amanda-schroeder/"
               >Conheça a trajetória<!-- icone out 15 --></a
             ><button class="play" data-film="amanda">
-              <span class="playball"><!-- icone play 20 --></span>Ouvir a Amanda
+              <span class="playball"><!-- icone play 20 --></span>Ouvir a Dra. Amanda
             </button>
           </div>
         </div>
@@ -306,7 +307,7 @@
           <div class="explain">
             <p>
               Anote o que gostaria de perguntar. Se tiver exames relacionados à sua dúvida ou uma
-              proposta anterior, leve para a conversa com a Amanda.
+              proposta anterior, leve para a conversa com a Dra. Amanda.
             </p>
           </div>
         </details>
@@ -324,7 +325,7 @@
           <summary>Quem acompanha os retornos?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              A Amanda acompanha a recuperação. Antes da cirurgia, você conversa sobre os retornos
+              A Dra. Amanda acompanha a recuperação. Antes da cirurgia, você conversa sobre os retornos
               previstos, os cuidados em casa e como entrar em contato com a equipe.
             </p>
           </div>

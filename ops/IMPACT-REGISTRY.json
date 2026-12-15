@@ -2161,9 +2161,31 @@
         "campanhas/site-whatsapp-attribution.test.mjs",
         "netlify/functions/lib/marketing-prefill.mjs",
         "netlify/functions/lib/face-contact.integration.test.mjs",
-        "scripts/face/render.mjs"
+        "scripts/face/render.mjs",
+        "campanhas/assets/amanda-perfil-blazer.webp",
+        "campanhas/assets/amanda-hero.webp",
+        "campanhas/assets/amanda-original-hero.webp",
+        "campanhas/assets/amanda-hero-720.webp",
+        "campanhas/assets/amanda-original-hero-720.webp",
+        "campanhas/assets/amanda-hero-480.webp",
+        "campanhas/assets/amanda-original-hero-480.webp",
+        "campanhas/assets/amanda-profissional-hero.webp",
+        "campanhas/assets/conteudos/videos/lifting-facial-indicacao.mp4",
+        "campanhas/galeria.css",
+        "campanhas/galeria.js",
+        "campanhas/procedure-marketing.js",
+        "scripts/face/galeria.mjs",
+        "campanhas/assets/resultados/face-pescoco-06-obliqua.webp",
+        "campanhas/assets/resultados/face-pescoco-06-perfil.webp",
+        "campanhas/assets/resultados/face-pescoco-07-obliqua.webp",
+        "campanhas/assets/resultados/face-pescoco-07-perfil.webp",
+        "scripts/face/entradas.css",
+        "scripts/face/leitura.css",
+        "scripts/face/entradas.mjs",
+        "scripts/face/entradas.test.mjs"
       ],
       "requiredTestFiles": [
+        "scripts/face/entradas.test.mjs",
         "scripts/face/build.test.mjs",
         "campanhas/site-whatsapp-attribution.test.mjs",
         "netlify/functions/lib/face-contact.integration.test.mjs",
@@ -2176,7 +2198,9 @@
         "node --check scripts/face/face.js",
         "node --test netlify/functions/lib/face-contact.integration.test.mjs",
         "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
-        "npm.cmd run site:build"
+        "npm.cmd run site:build",
+        "node --check campanhas/galeria.js",
+        "node --check campanhas/procedure-marketing.js"
       ],
       "requiresReadOnlyPreflight": true
     }

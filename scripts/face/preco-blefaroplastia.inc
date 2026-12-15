@@ -12,10 +12,10 @@
       >
       <nav aria-label="Menu principal" id="menu">
         <a href="#orcamento">Orçamento</a><a href="#comparar">Comparar custos</a
-        ><a href="/blefaroplastia/#resultados">A cirurgia</a><a href="#equipe">Equipe</a
+        ><a href="#antes-e-depois">Antes e depois</a><a href="#equipe">Equipe</a
         ><a href="#consulta">Consulta</a><a class="mob" href="/">Início</a
         ><a class="mob" href="/avaliacao-facial/">Avaliação facial</a
-        ><a class="mob" href="/dra-amanda-schroeder/">Perfil da Amanda</a
+        ><a class="mob" href="/dra-amanda-schroeder/">Perfil da Dra. Amanda</a
         ><a class="mob" href="#equipe">Cardiologia na LIV</a><a class="mob" href="#consulta">Clínica LIV</a
         ><a
           class="quickask"
@@ -79,7 +79,7 @@
         <div class="heada">
           <span class="eyebrow">Cirurgia da face <i></i> Pinheiros, SP</span>
           <h1>Quanto custa uma <em>blefaroplastia?</em></h1>
-          <p class="intro">Quer se planejar antes de marcar a consulta? Escolha a região se já souber. O orçamento individual é definido após a avaliação.</p>
+          <p class="intro">Se já souber, escolha a região. Você pode perguntar sobre valores antes de decidir. O orçamento depende da avaliação.</p>
         </div>
         <a
           class="portrait"
@@ -146,7 +146,7 @@
                   d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7-.9-.5-1.4-.8-1.8-.2l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
                 />
               </svg>
-              Pedir valores</a
+              Perguntar sobre valores</a
             ><a
               class="btn outline"
               data-chat="agenda"
@@ -178,12 +178,13 @@
           </div>
           <div class="v-terms consultation-price">
             <p class="v-fee">Consulta com a Dra. Amanda <b>R$ 500</b></p>
-            <a class="consultation-link" href="#consulta">Como é a consulta? <span aria-hidden="true">↓</span></a>
+            <p class="consulta-escopo">Esse valor é da consulta. O orçamento da blefaroplastia é separado.</p>
+            <div class="cg-pair"><a class="consultation-link" href="#consulta">Como é a consulta? <span aria-hidden="true">↓</span></a></div>
           </div>
         </div>
       </div>
     </section>
-    <nav class="wrap dive d5" aria-label="Atalhos desta página">
+        <nav class="wrap dive d5" aria-label="Atalhos desta página">
       <a href="#comparar"><span>Comparar propostas</span><i aria-hidden="true">↓</i></a
       ><a href="#pagamento"><span>Pagamento</span><i aria-hidden="true">↓</i></a>
     </nav>
@@ -198,6 +199,7 @@
         </div>
       </div>
     </div>
+<!-- fotos palpebras compacto -->
     <div class="proof">
       <div class="wrap marks">
         <a href="/dra-amanda-schroeder/#formacao"
@@ -611,7 +613,7 @@
             </summary>
             <div class="answer">
               <p>
-                Uma foto pode ajudar a mostrar o que incomoda. Para definir o plano, a Amanda precisa ouvir as
+                Uma foto pode ajudar a mostrar o que incomoda. Para definir o plano, a Dra. Amanda precisa ouvir as
                 suas prioridades, examinar você e conhecer o seu histórico de saúde.
               </p>
             </div>
@@ -636,7 +638,7 @@
             <div class="answer">
               <p>
                 Preservar a expressão pode ser um objetivo do planejamento. A técnica, a cicatrização e a
-                posição das pálpebras influenciam o resultado. Converse com a Amanda sobre alterações
+                posição das pálpebras influenciam o resultado. Converse com a Dra. Amanda sobre alterações
                 temporárias ou persistentes que podem ocorrer.
               </p>
             </div>
@@ -722,7 +724,7 @@
         <h2>Uma consulta com <em>a Dra. Amanda</em></h2>
         <p>
           Leve uma pergunta que faça diferença para você. Como ficaria a dobra da pálpebra? Onde seria a
-          cicatriz? A Amanda examina, explica alternativas e conversa sobre o tempo que você teria para se
+          cicatriz? A Dra. Amanda examina, explica alternativas e conversa sobre o tempo que você teria para se
           recuperar.
         </p>
         <p><b>Consulta presencial · R$ 500</b><br />Rua Pais Leme, 215, cj. 710 · Pinheiros, São Paulo</p>
@@ -858,7 +860,7 @@
         data-cta-location="sticky_price_planning"
         data-prefill-intent="price_planning"
         href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20uma%20refer%C3%AAncia%20de%20valores%20para%20a%20blefaroplastia."
-        >Pedir valores</a
+        >Perguntar sobre valores</a
       ><a
         class="btn outline"
         data-chat="agenda"

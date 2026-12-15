@@ -430,7 +430,7 @@ test("as doze páginas geradas separam as escolhas no agregado sem enviar o text
   const { render, routes } = await import("../../scripts/face/render.mjs");
   const resolve = load("resolverDimensoesRotasGoogleAds_");
   const buttonCounts = { mama: 9, "contorno-corporal": 9, "custos-mama": 10, "custos-corpo": 10, procedimentos: 10,
-    inicio: 10, amanda: 9, avaliacao: 7, blefaroplastia: 8,
+    inicio: 10, amanda: 9, avaliacao: 8, blefaroplastia: 8,
     "lifting-facial": 8, "preco-blefaroplastia": 8, "preco-lifting": 8 };
   for (const [page, landingRoute] of Object.entries(routes)) {
     const html = render(page);
@@ -447,7 +447,7 @@ test("as doze páginas geradas separam as escolhas no agregado sem enviar o text
       buttons++;
     }
     assert.equal(buttons, buttonCounts[page], page);
-    if (page === "lifting-facial" || page === "blefaroplastia") {
+    if (page === "lifting-facial" || page === "blefaroplastia" || page === "avaliacao") {
       assert.equal(intents.get("page"), "equipe");
       assert.equal(intents.get("hero"), "agenda");
     }

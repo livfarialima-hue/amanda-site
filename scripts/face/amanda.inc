@@ -124,7 +124,7 @@
         <div class="intro">
           <div class="eyebrow">Cirurgiã plástica <i></i> São Paulo</div>
           <h1>Dra. Amanda <em>Schroeder</em></h1>
-          <p>A própria Amanda acompanha você da primeira consulta aos retornos depois da cirurgia.</p>
+          <p>Na consulta, a Dra. Amanda ouve o que você gostaria de mudar e o que faz questão de preservar.</p>
           <p>
             Com formação em Cirurgia Geral e Cirurgia Plástica pela Unicamp, atua em cirurgias da face,
             das mamas e do contorno corporal, com especial dedicação à cirurgia facial.
@@ -133,10 +133,10 @@
         <a href="#formacao" class="portrait" aria-label="Conhecer a formação da Dra. Amanda">
           <div class="frame">
             <img
-              src="/campanhas/assets/amanda-hero.webp"
+              src="/campanhas/assets/amanda-perfil-blazer.webp"
               alt="Dra. Amanda Schroeder, cirurgiã plástica"
-              width="970"
-              height="813"
+              width="1254"
+              height="1254"
               fetchpriority="high"
             />
             <div class="caption">
@@ -191,7 +191,7 @@
                   aria-hidden="true"
                 >
                   <path stroke="none" fill="currentColor" d="M7 4v16l13-8z" /></svg></span
-              >Ouvir a Amanda
+              >Ouvir a Dra. Amanda
             </button>
           </div>
           <p class="location">
@@ -366,9 +366,9 @@
         </figure>
         <div>
           <div class="eyebrow">Na consulta</div>
-          <h2>O que você quer <em>preservar?</em></h2>
+          <h2>O que a Dra. Amanda procura <em>entender?</em></h2>
           <p>
-            Duas pessoas podem chegar com a mesma queixa e querer coisas diferentes. A Amanda ouve o que
+            Duas pessoas podem chegar com a mesma queixa e querer coisas diferentes. A Dra. Amanda ouve o que
             você espera, faz o exame e explica as possibilidades e os limites de cada opção.
           </p>
           <div class="scenarios">
