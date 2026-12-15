@@ -2852,11 +2852,20 @@ async function completeOpenAIActive({
       !input.deterministicUrgent && !humanTakeoverToday && !exactDuplicate &&
       rawSemanticResult?.status === "completed" && semanticDecision?.route === "appointment_review" &&
       semanticDecision.confidence === "high" && semanticDecision.professional === "amanda" &&
-      !semanticDecision.urgent && !semanticDecision.replyCode && !semanticDecision.procedure;
+      !semanticDecision.urgent && !semanticDecision.replyCode && ["", "unknown"].includes(semanticDecision.procedure);
+    // A recognized personal opening can use its approved copy if the model
+    // agrees on the professional and procedure but omits the response code.
+    const usePersonalOpening = personalOpening && deterministicReplyResult === personalOpening &&
+      !unansweredPatientBlock.multipleRequests && !hasPendingHumanObligation &&
+      !humanContextContinuationCandidate && conversationAction.allowAutomaticReply &&
+      rawSemanticResult?.status === "completed" && semanticDecision?.route === "standard_reply" &&
+      semanticDecision.confidence === "high" && semanticDecision.automaticAllowed && !semanticDecision.urgent &&
+      !semanticDecision.replyCode && semanticDecision.professional === personalOpening.decision.professional &&
+      semanticDecision.procedure === personalOpening.decision.procedure;
     const semanticResult = askForHoursPreference
       ? {...rawSemanticResult, decision:deterministicReplyResult.decision}
-      : useBookingPreference
-      ? {...rawSemanticResult, decision:{...semanticDecision, replyCode:"AMANDA-AGENDA-PREFERENCE-01", replyWording:"approved_exact"}}
+      : useBookingPreference || usePersonalOpening
+      ? {...rawSemanticResult, decision:{...semanticDecision, replyCode:deterministicReplyResult.decision.replyCode, replyWording:"approved_exact"}}
       : rawSemanticResult;
     const semanticConfirmedDeterministicReply =
       semanticDecisionConfirmsDeterministicReply(

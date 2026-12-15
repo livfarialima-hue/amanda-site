@@ -826,7 +826,7 @@ test("the explicit booking path preserves a review veto",async t=>{
 
 test("B06 asks for a preference when the model sends a bare hours question to appointment review", async t => {
   const r = await directCase(t, "Quais os horários da consulta com a Amanda?", {
-    draft: () => ({route:"appointment_review", automaticAllowed:false, replyCode:"", suggestedReply:""}),
+    draft: () => ({route:"appointment_review", automaticAllowed:false, procedure:"unknown", replyCode:"", suggestedReply:""}),
   });
   assert.equal(r.patientMessages.length, 1, r.result.aiActiveReason);
   assert.match(r.patientMessages[0], /quais dias.*qual período/i);
@@ -840,4 +840,13 @@ test("B06 preserves human review when the model flags it explicitly", async t =>
   });
   assert.equal(r.patientMessages.length, 0);
   assert.equal(r.alerts.length, 1);
+});
+
+test("a personal opening with matching procedure can use approved wording when the model omits its code", async t => {
+  const r = await directCase(t, ad + "\nNa verdade são as pálpebras", {
+    draft: () => ({professional:"amanda", procedure:"blefaroplastia", replyCode:"",
+      suggestedReply:"A Dra. Amanda pode avaliar suas pálpebras.", replyWording:"contextual"}),
+  });
+  assert.equal(r.patientMessages.length, 1, r.result.aiActiveReason);
+  assert.match(r.patientMessages[0], /pálpebras/i);
 });
