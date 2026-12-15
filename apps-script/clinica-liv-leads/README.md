@@ -2,12 +2,13 @@
 
 ## Central LIV · agenda, filas e confirmação de contato · 14/12/2026
 
-Candidato local sobre o Google v192, sem implantação. A Bruna em 8c302dac usa as operações atuais. Com LIV_AGENDA_V2 ausente, a Central mantém essas operações e recusa gravações v2. O novo protocolo depende de troca coordenada com a Bruna e de controle de escrita exclusiva. Manter desativados os recursos opcionais de conciliação de recibos. Os orçamentos da Amanda permanecem na versão 192.
+A versão 193 entrou no ar às 21h33 de Brasília, com o commit 2745717c. A Central mantém o protocolo atual da Bruna (8c302dac). A agenda v2 e a conciliação opcional permanecem desativadas. O módulo de orçamentos da Amanda foi preservado. Não houve publicação no Netlify nesta etapa.
 
-Antes de publicar, conferir o projeto vinculado à LEADS, a versão implantada, os 34 arquivos locais e os dois arquivos exclusivos do Google. Preservar appsscript e TransferenciaAuditada e usar o nome Código para Code.gs. Não enviar o histórico privado ao GitHub. Não há mudança de Netlify neste pacote. A verificação adicional pelo provedor depende de atualização futura da Bruna.
+**Para a equipe** — O agendamento por si só não autoriza contato. Registrar **Consentimento para contato** como **Sim** somente com autorização expressa e **Canal preferido** como **WhatsApp** quando escolhido. O lembrete único de 24 horas depende dessas condições. Diante de reserva incerta, recusa, conflito ou mudança de horário, conferir a grade, Consultas e o evento do Calendar antes de qualquer ação. Evitar reenvio e liberação indevida de vaga.
 
-O agendamento por si só não comprova autorização para contato. A equipe deve conferir a autorização e o canal na ficha antes de contar com os lembretes. Manter a cadência de um lembrete 24 horas antes. Conferir manualmente reservas incertas, recusas, conflitos e mudanças de horário. Nunca repetir a tentativa nem liberar uma vaga sem consultar a grade, Consultas e o evento do Calendar. Acompanhar o primeiro caso elegível e revisar novamente em 24 e 48 horas.
+**Conferência** — Os 36 arquivos da versão publicada e do editor coincidem com o pacote aprovado. Oito scripts mudaram. Foram preservados o manifesto, TransferenciaAuditada, o nome Código, o endereço e as permissões da implantação. Os 11 acionadores foram mantidos. O serviço e a página pública de orçamentos responderam HTTP 200. Os testes não criaram consultas nem enviaram mensagens a pacientes.
 
+**Acompanhamento** — Conferir o primeiro caso elegível e rever em 24 e 48 horas a agenda, o CRM, as filas, os lembretes e o pós-consulta. A verificação adicional pelo provedor depende da próxima atualização da Bruna. Em caso de regressão, suspender novos efeitos, conferir as operações pendentes e restaurar a v192 no editor e na mesma implantação. Preservar recibos e bloqueios. Manter o histórico privado fora do GitHub público.
 
 ## Orçamentos da Amanda e decisões do paciente · Google v192 · 14/12/2026
 

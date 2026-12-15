@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "CENTRAL-LIV-COMPAT-1412",
   "title": "Agenda da Central compatível com a Bruna atual, conferência de contatos e filas",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "70c2342ce3eff6a6d55fd12765f7e6573a4df635",
   "authorization": {
     "recording": "external_release_preflight",
@@ -12,7 +12,7 @@
   "risk": {
     "level": "critical",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
@@ -35,6 +35,7 @@
       "apps-script/clinica-liv-leads/README.md",
       "apps-script/clinica-liv-leads/Retomadas.gs",
       "apps-script/clinica-liv-leads/Retomadas.test.mjs",
+      "apps-script/clinica-liv-leads/production-target.json",
       "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
       "docs/whatsapp-clinica-liv-operacao.md",
       "ops/CHANGE-CANDIDATE.json",
@@ -197,8 +198,30 @@
       "Filas e abertura da janela de orçamentos."
     ]
   },
-  "externalChecksPending": [
-    "Revisar e autorizar o commit exato na Central. Repetir pré-voo antes de publicar no Google, verificar versão e primeiro caso.",
-    "Bruna v2 em etapa independente. Preservar o Netlify."
-  ]
+  "externalChecksPending": [],
+  "release": {
+    "approvedCommit": "2745717c1530825320a6d04f496203b5120c1e45",
+    "approvedAt": "2026-12-14T21:29:45-03:00",
+    "approvedBy": "Daniel",
+    "scope": "Google Apps Script da Central LIV e registro operacional",
+    "preflightAt": "2026-12-15T00:32:42.274Z",
+    "netlifyDeployId": "6b2071b1fbc43249d57da8af",
+    "netlifyUnchanged": true,
+    "netlifyBuilds": 0,
+    "appsScriptVersion": 193,
+    "previousVersion": 192,
+    "verifiedAt": "2026-12-15T00:34:11.183Z",
+    "deployedAt": "2026-12-15T00:33:15.908Z",
+    "drivePlanSha256": "4bc9e2abf43d502f51225b244db6b970dfa38b110d6cd62187690c44c1dfc27a",
+    "packageSha256": "f966ce8a4826a30f365cb89ed980935c8828503ed9715f35f9c09ae3697c50e4",
+    "filesMatched": 36,
+    "headMatches": true,
+    "sameUrl": true,
+    "samePermissions": true,
+    "healthHttp": 200,
+    "budgetPageHttp": 200,
+    "triggerCountObserved": 11,
+    "agendaV2Enabled": false,
+    "patientTest": false
+  }
 }
