@@ -144,6 +144,16 @@ test('images, video, embeds and existing medical attribution are unchanged', () 
         media[i]=tag.replace('preload="none"','preload="metadata"').replace('loading="lazy" height="1913"','fetchpriority="high" height="1913"');
       }
     }
+    // Verify the authorized replacement, then compare every other tag with the original audit.
+    if (page.file === "lifting-facial/index.html" || page.file === "lifting-cervical/index.html") {
+      const facial = page.file === "lifting-facial/index.html";
+      const position = facial ? 1 : 3;
+      assert.doesNotMatch(html, /lifting-facial-caso-03-/);
+      assert.equal(media[position], '<img src="../campanhas/assets/resultados/face-pescoco-07-perfil.webp" width="1440" height="871" loading="lazy" decoding="async" alt="Antes e depois de lifting facial e cervical, vista de perfil">');
+      const originalAlt = facial ? "Antes e depois de lifting facial e cervical, caso real 1"
+        : "Antes e depois de cirurgia facial com melhora do pescoço, vista frontal";
+      media[position] = '<img src="../campanhas/assets/resultados/lifting-facial-caso-03-frente.jpg" width="720" height="269" loading="lazy" decoding="async" alt="' + originalAlt + '">';
+    }
     // Check the exact changed tags before comparing to the frozen audit.
     const deferred = {
       injetaveis:[6,12], 'lifting-cervical':[9,17], 'lip-lifting':[1],

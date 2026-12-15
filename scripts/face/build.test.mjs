@@ -357,9 +357,11 @@ test("Todos os destinos com tráfego ou cadastrados exibem fotos, contexto e ace
     assert.match(html, /antes e (?:<em>)?depois/i, route);
     assert.match(html, /href="\/campanhas\/galeria\.css"/, route);
     assert.ok(photos(html).length > 0, route);
+    assert.doesNotMatch(html, /lifting-facial-caso-03-/, route);
     assert.equal(new Set(ids(html)).size, ids(html).length, route);
     assert.equal(new Set(photos(html)).size, photos(html).length, route);
     assert.doesNotMatch(html, /drive\.google\.com|Documento de Daniel|<!-- fotos /);
+    assert.doesNotMatch(read(file), /lifting-facial-caso-03-/, file);
     for (const photo of photos(read(file))) before.add(photo);
     for (const photo of photos(html)) after.add(photo);
     for (const [, href] of html.matchAll(/<a[^>]*\bhref="(\/[^"#]*#[^"]+|#[^"]+)"/g)) {
@@ -371,7 +373,7 @@ test("Todos os destinos com tráfego ou cadastrados exibem fotos, contexto e ace
   assert.deepEqual([...before].filter(f => !after.has(f)), []);
   assert.deepEqual([...after].filter(f => !before.has(f)).sort(), [
     "face-pescoco-06-obliqua.webp", "face-pescoco-06-perfil.webp",
-    "face-pescoco-07-obliqua.webp", "face-pescoco-07-perfil.webp",
+    "face-pescoco-07-obliqua.webp",
   ]);
 });
 
@@ -380,8 +382,10 @@ test("As duas vistas de cada lifting ficam juntas e o assunto de cada anúncio �
     routes["preco-lifting"], "/conteudos/quanto-custa-lifting-cervical-sao-paulo/"]) {
     const html = builtPage(route);
     const items = html.split('<div class="cg-case"').slice(1);
-    assert.ok(items.length >= 4);
-    for (const [i, id] of ["06", "07"].entries()) {
+    const cervical = route.includes("lifting-cervical");
+    assert.equal(items.length, cervical ? 4 : 5, route);
+    assert.deepEqual(photos(items[1]), [cervical ? "lifting-cervical-caso-05.webp" : "lifting-facial-resultado-02.webp"], route);
+    for (const [i, id] of [[0, "06"], [2, "07"]]) {
       assert.deepEqual(photos(items[i]), ["perfil","obliqua"].map(v => "face-pescoco-" + id + "-" + v + ".webp"));
       assert.ok(items[i].includes('data-label="Lifting facial e cervical"'));
       assert.equal(items[i].match(/data-angle=/g).length, 2);

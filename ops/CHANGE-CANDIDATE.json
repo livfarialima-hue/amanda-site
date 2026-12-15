@@ -16,6 +16,7 @@
   },
   "scope": {
     "files": [
+      ".netlifyignore",
       "abdominoplastia/index.html",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
       "braquioplastia/index.html",
@@ -49,6 +50,8 @@
       "conteudos/otomodelacao-ou-otoplastia/index.html",
       "dra-amanda-schroeder/index.html",
       "index.html",
+      "lifting-cervical/index.html",
+      "lifting-facial/index.html",
       "lipoaspiracao/index.html",
       "mamoplastia-redutora/index.html",
       "mastopexia-com-protese/index.html",
@@ -191,7 +194,7 @@
     "preservedInvariants": [
       "Somente site Amanda. Preservar funções em produção, agenda, regras da Bruna, Central, tags e orçamentos de anúncios. Mudança Google restrita a uma expectativa de teste local.",
       "Continuar oferecendo WhatsApp por iniciativa da pessoa, sem afirmar consulta marcada. Preservar o código do contato e não usar parâmetros de anúncios como texto livre.",
-      "Respeitar as âncoras de campanhas e manter o zoom. Manter os mesmos antes e depois, casos e ângulos da prévia local 28d38316. Não usar fotos de resultados na prévia social do guia cervical.",
+      "Respeitar as âncoras de campanhas e manter o zoom. Excluir o antigo caso 3 de lifting facial e cervical das galerias e do pacote público. Posicionar o novo caso 07 em terceiro lugar, uma única vez, com as duas vistas. Preservar o acervo local e os demais casos e ângulos da prévia 745f9957. Não usar fotos de resultados na prévia social do guia cervical.",
       "Apresentar a médica e o acesso à consulta na abertura. Conservar todas as galerias no fluxo de leitura após a introdução ou escolha da área e detalhar o acompanhamento pessoal na consulta. Oferecer uma única opção de Mamas e abdômen no seletor e preservar as três vistas nas duas páginas de origem.",
       "Somente prévia local. Daniel pediu aguardar nova autorização depois de conferir as galerias. Confirmar termos, anonimato e apresentação das fotos com a Dra. Amanda antes de liberar, além do saldo Netlify."
     ],
@@ -242,12 +245,11 @@
     ],
     "status": "passed_local",
     "results": [
-      "As 54 páginas e os 208 arquivos passaram nas verificações de construção e revisão técnica, sem arquivos de auditoria no pacote.",
-      "3.104 testes aprovados no pacote local, incluindo a posição das galerias. Arquitetura, escopo e diferenças conferidos.",
-      "As 54 páginas foram avaliadas em 320, 360, 390 e 412 px, incluindo texto a 200% em 320 px. A escolha única de Mamas e abdômen foi conferida nos cinco seletores em 320, 360, 390, 412 e 1366 px. Os cinco atalhos abriram as três vistas do caso combinado.",
-      "2.080 links internos conferidos, sem destino pendente. 92 percursos testados até a abertura de contato, sem envio de mensagem. Conferidas a navegação entre casos, as vistas e a ampliação.",
-      "As 80 imagens são idênticas às da prévia anterior. Mantidos os destinos do WhatsApp e os identificadores internos. Acompanhamento na consulta e fotos após a apresentação.",
-      "Somente local. SYNC_PENDING esperado na branch isolada até autorização específica, conferência da apresentação e das autorizações das imagens, preflight e registro da eventual publicação."
+      "Site local com 54 páginas e 206 arquivos. Site e revisão técnica aprovados. Contratos, arquitetura e diferenças conferidos.",
+      "3.104 testes do pacote local e 70 verificações direcionadas aprovados.",
+      "Comparação entre as 54 páginas da prévia 745f9957 e o novo pacote. O antigo caso 3 de lifting saiu das dez seleções que o utilizavam e o caso 07 aparece uma única vez na posição 3, com as duas vistas. As demais imagens de resultados foram mantidas.",
+      "Conferidos os cinco casos faciais, quatro cervicais, os casos de blefaroplastia e as vistas de mamas e abdômen. Navegação, ampliação, numeração e os 2.080 links internos conferidos.",
+      "Os arquivos do caso retirado não fazem parte do pacote público. Originais mantidos no acervo local. Nada publicado. SYNC_PENDING até nova autorização, conferência de consentimentos e apresentação, preflight e verificação da publicação."
     ]
   },
   "rollback": {

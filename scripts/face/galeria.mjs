@@ -5,7 +5,7 @@ const combined = "Lifting facial e cervical";
 const frontal = "De frente";
 const profile = "Perfil";
 const angled = "Vista oblíqua";
-const facial = [
+const [combined06, combined07] = [
   { label: combined, views: [
     photo("face-pescoco-06-perfil.webp", 1440, 925, profile),
     photo("face-pescoco-06-obliqua.webp", 1440, 841, angled),
@@ -14,8 +14,11 @@ const facial = [
     photo("face-pescoco-07-perfil.webp", 1440, 871, profile),
     photo("face-pescoco-07-obliqua.webp", 1440, 836, angled),
   ] },
-  { label: combined, views: [photo("lifting-facial-caso-03-frente.jpg", 720, 231, frontal)] },
+];
+const facial = [
+  combined06,
   { label: "Lifting facial", views: [photo("lifting-facial-resultado-02.webp", 1600, 777, frontal)] },
+  combined07,
   { label: "Lifting facial", views: [photo("lifting-facial-caso-04.png", 1653, 1080, profile)] },
   { label: combined, views: [photo("lifting-facial-resultado-01.webp", 2429, 1121, profile)] },
 ];
@@ -29,8 +32,9 @@ const eyelids = [
   { label: "Blefaroplastia superior", views: [photo("blefaro-antes-depois.webp", 539, 613, "Olhos fechados")] },
 ];
 const neck = [
-  ...facial.slice(0, 3),
+  combined06,
   { label: "Lifting cervical", views: [photo("lifting-cervical-caso-05.webp", 651, 410, frontal)] },
+  combined07,
   facial.at(-1),
 ];
 const body = [{ label: "Cirurgia combinada de mama e abdômen", views: [
@@ -230,7 +234,7 @@ export function staticCases(file, html) {
       .replace("Resultados e estratégias", "Outras possibilidades")
       .replace("Contorno, transição e naturalidade vistos em conjunto.", "Como comparar as opções para o pescoço?")
       .replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/g, fig =>
-        /lifting-facial-caso-03-frente|lifting-cervical-caso-05/.test(fig) ? "" : fig)
+        /face-pescoco-07-perfil|lifting-cervical-caso-05/.test(fig) ? "" : fig)
       .replace("cv-results--neck", "cv-results--two")
       .replace("Perfil cervical", "Lipo de papada")
       .replace("Deslize para ver mais resultados →", "Compare as duas opções →")
