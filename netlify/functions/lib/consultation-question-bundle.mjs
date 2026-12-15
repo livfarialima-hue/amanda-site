@@ -48,6 +48,10 @@ export function buildConsultationQuestionBundle({plan, text = '', recentConversa
   const insurance = topics.includes("insurance") || topics.includes("reimbursement_document");
   const invoiceOnly = topics.includes("invoice") && !insurance && !asksPayment;
   if (remoteConsultation && asksPayment) return null;
+  const confirmsOnline = remoteConsultation && topics.includes("price_consultation") &&
+    !travelOption && !topics.includes("both_modalities") &&
+    /(?:pode ser|teria como(?: ser)?|dá (?:pra|para) ser|faz consulta)\s+(?:consulta\s+)?(?:online|on-line|por vídeo)\b/iu.test(text) &&
+    !/exterior|fora do (?:país|brasil)|outro país/iu.test(text);
   const body = [opening, concern,
     (topics.includes("both_modalities") || (travelOption && topics.includes("price_consultation"))) && AMANDA_CONSULTATION_PRICE_REPLY,
     topics.includes("clinic_address") && "A clínica fica em " + CLINIC_ADDRESS + ".",
@@ -55,6 +59,7 @@ export function buildConsultationQuestionBundle({plan, text = '', recentConversa
     topics.includes("transit") && CLINIC_TRANSIT_REPLY,
     topics.includes("stay") && "A Dra. Amanda poderá orientar quanto tempo você precisaria ficar em São Paulo após a cirurgia.",
     remoteConsultation && (!topics.includes('price_consultation') || /exterior|fora do (?:país|brasil)|outro país/iu.test(text)) && AMANDA_REMOTE_CONSULTATION_REPLY,
+    confirmsOnline && "Sim, pode ser online.",
     topics.includes('price_consultation') && (remoteConsultation
       ? (travelOption ? "Se preferirem começar à distância, há também a opção online. " : "") + AMANDA_REMOTE_CONSULTATION_PRICE_REPLY
       : AMANDA_CONSULTATION_PRICE_REPLY),

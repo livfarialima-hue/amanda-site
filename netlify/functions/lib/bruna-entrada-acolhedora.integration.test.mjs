@@ -10,7 +10,7 @@ import { planAutomation } from "./whatsapp-automation.mjs";
 import { metaLiftingEntry } from "./patient-replies.mjs";
 
 // Signed synthetic inbound -> real webhook/policy/send boundary; no network or patient data.
-async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false } = {}) {
+async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [] } = {}) {
   const env = {
     YCLOUD_WEBHOOK_SECRET: "synthetic-welcome-secret", YCLOUD_API_KEY: "synthetic-key",
     GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.example.test/webhook", GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic-secret",
@@ -41,6 +41,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
         return Response.json({ ok: true, inserted: false, updated: false, routed: false, routeStatus: "pending",
           professional: "unknown", patientRelationship: { found: false, relationshipState: "unknown" }, ...delivery });
       }
+      if (body.action === "get_available_slots") return Response.json({ok:true, slots});
       if (body.action === "record_patient_commitment") return Response.json({ok:true, created:true});
       return Response.json({ ok: true });
     }
@@ -396,7 +397,7 @@ test("first night reply keeps travel questions and an independently verified fee
     "Moro em outro estado e vou viajar. Qual o valor da consulta e quais datas? Qual a faixa para rosto e pescoço juntos? Quantos dias preciso ficar em SP após a cirurgia?",
     {message:{sendTime:"2026-10-04T05:20:00Z"}});
   assert.equal(patientMessages.length,1);
-  assert.match(patientMessages[0], /online.*500.*rosto e pescoço.*São Paulo.*agenda.*madrugada/s);
+  assert.match(patientMessages[0], /online.*500.*São Paulo.*agenda.*rosto e pescoço.*madrugada/s);
   assert.doesNotMatch(patientMessages[0], /mil\b|\d+ dias/);
   assert.equal(result.extremeNightMorningResumeStatus,"scheduled");
 });
@@ -405,7 +406,7 @@ test("night price confirmation preserves the preference without reserving", asyn
   const {patientMessages, result} = await fromAd(t,
     "Dra. Amanda, como funciona a avaliação para redução com mastopexia sem implantes? Tenho disponibilidade na quinta. A consulta é R$ 500, certo?",
     {message:{sendTime:"2026-10-04T04:20:00Z"}});
-  assert.match(patientMessages[0], /500.*mastopexia sem implantes.*datas que você indicou/s);
+  assert.match(patientMessages[0], /500.*datas que você indicou.*mastopexia sem implantes/s);
   assert.equal(result.appointmentReviewQueued,false);
 });
 
@@ -617,7 +618,7 @@ test("night preserves both date and period alternatives and never accepts either
   const text="Quanto custa a consulta? Tenho disponibilidade na terça, 5 de janeiro, pela manhã, e na quarta, 6 de janeiro, o dia todo. Vocês têm horário?";
   const {patientMessages,result}=await exercise(t,{delivery:routed,alertTeam:true,confirmCandidate:true,
     message:{type:"text",text:{body:text},sendTime:"2026-12-09T01:05:00-03:00"}});
-  assert.match(patientMessages[0],/terça, 5 de janeiro, pela manhã ou quarta, 6 de janeiro, o dia todo.*conferir a agenda/);
+  assert.match(patientMessages[0],/terça, 5 de janeiro, pela manhã ou quarta, 6 de janeiro, o dia todo.*conferir a agenda/s);
   assert.equal(result.extremeNightMorningResumeStatus,"scheduled");
   assert.doesNotMatch(patientMessages[0],/reservado|confirmad[oa]/);
 });
@@ -849,4 +850,29 @@ test("a personal opening with matching procedure can use approved wording when t
   });
   assert.equal(r.patientMessages.length, 1, r.result.aiActiveReason);
   assert.match(r.patientMessages[0], /pálpebras/i);
+});
+
+test("explicit site booking presents verified slots before asking for preferences", async t => {
+  t.mock.method(Date, "now", () => Date.parse("2026-12-10T12:00:00Z"));
+  const slot = {professional:"Dra. Amanda", room:"Sala 1", day:"segunda-feira", date:"14/12/2026", time:"14:00"};
+  const r = await directCase(t, ad + "\nGostaria de agendar", {slots:[slot]});
+  assert.equal(r.patientMessages.length, 1, r.result.aiActiveReason);
+  assert.match(r.patientMessages[0], /14\/12.*14:00.*Esse horário funciona/s);
+  assert.doesNotMatch(r.patientMessages[0], /quais dias|confirmada|reservado/i);
+});
+
+test("explicit online question confirms the modality before giving the fee", async t => {
+  const r = await directCase(t, "Qual o valor da consulta com a Dra. Amanda? Teria como ser consulta online?");
+  assert.match(r.patientMessages.join(" "), /Sim, pode ser online.*consulta online.*R\$ 500/s);
+});
+
+test("another provider's fee creates a task with an explicit response even when the clinic cannot help", async () => {
+  const {buildPatientCommitment} = await import("./patient-relationship.mjs");
+  const messageText = "Gostaria de saber o valor da consulta do Dr. Paulo.";
+  const task = buildPatientCommitment({eventId:"synthetic-provider", phone:"+5511900000001",
+    plan:planAutomation({text:messageText}), messageText,
+    semanticDecision:{route:"human_review", reviewReason:"surgical_price_review"}});
+  assert.equal(task.kind, "human_review");
+  assert.match(task.summary, /profissional indicado.*preço|profissional indicado.*valor/);
+  assert.match(task.summary, /Responder pelo WhatsApp mesmo se/);
 });

@@ -232,6 +232,8 @@ export function buildPatientCommitment({
   if (reviewed?.urgent === true || plan?.reason === 'possible_urgent_symptoms') {
     kind = 'care_journey';
     summary = 'Revisar imediatamente os sintomas relatados e responder pelo WhatsApp.';
+  } else if (plan?.reason === "other_professional_fee") {
+    summary = "Verificar se o profissional indicado atende na Clínica LIV e confirmar o valor da consulta. Responder pelo WhatsApp mesmo se o profissional não atender na clínica.";
   } else if (plan?.paymentReview === true) {
     summary = /\be-?mail\b/i.test(messageText) && /\blink\b/i.test(messageText)
       ? "Conferir com a equipe o endereço de e-mail solicitado e o link de pagamento pendente. A mensagem não confirma pagamento nem reserva."

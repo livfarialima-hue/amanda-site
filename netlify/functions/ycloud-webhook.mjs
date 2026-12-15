@@ -3368,24 +3368,30 @@ async function completeOpenAIActive({
       deterministicReplyConfirmed: selectedDeterministicReply,
       hasPendingHumanObligation,
     });
-    if (!timeoutCopy && input.professional === "amanda" && conversationAction?.replyContract?.offerLiveConsultationSlots &&
+    const directBookingOffer = selectedDeterministicReply && replyKind === "appointment_preference" &&
+      explicitBookingAddition(input.text) && !unansweredPatientBlock.multipleRequests &&
+      !hasAppointmentPreferenceInConversation(input.text, input.recentConversation) &&
+      latestConsultationModality(input.text, input.recentConversation) !== "remote";
+    if (!timeoutCopy && input.professional === "amanda" &&
+        (conversationAction?.replyContract?.offerLiveConsultationSlots || directBookingOffer) &&
         !hasPendingHumanObligation && !humanTakeoverToday && !humanContextContinuationCandidate &&
         activeResult.decision.route === "standard_reply" && !activeResult.decision.urgent &&
         !["appointment_scheduled", "consultation_completed", "surgical_planning", "active_postop"].includes(patientRelationship?.state)) {
       const explainingConsultation = conversationAction.replyContract.acceptedConsultationExplanation ||
         (consultationInformationRequest && /^(?:como (?:funciona|é) (?:a |uma )?(?:consulta|avaliação))[?!.\s]*$/i.test(input.text.trim()));
-      const explanation = explainingConsultation ? consultationPlanningReply(plan.procedure) : patientBody.replace(/(?:^|(?<=[.!?])\s+|\n+)(?:se quiser,? posso|posso|quer que eu) (?:verificar|conferir|ver) [^.!?]*(?:horários|disponibilidade)[^.!?]*[.!?]?\s*$/i, "").trim();
-      if (explanation && !explanation.includes("?")) {
+      const explanation = directBookingOffer ? patientBody.split("Quais dias da semana")[0].trim()
+        : explainingConsultation ? consultationPlanningReply(plan.procedure) : patientBody.replace(/(?:^|(?<=[.!?])\s+|\n+)(?:se quiser,? posso|posso|quer que eu) (?:verificar|conferir|ver) [^.!?]*(?:horários|disponibilidade)[^.!?]*[.!?]?\s*$/i, "").trim();
+      if (directBookingOffer || (explanation && !explanation.includes("?"))) {
         const availability = await getAvailableAppointmentSlots("amanda").catch(() => null);
         const preference = (input.recentConversation || []).filter(turn => turn.role === "user").slice(-4)
           .map(turn => turn.text).concat(input.text).join(" ");
         const offer = availability?.ok && buildLiveConsultationOffer(availability.slots, preference);
         if (offer) {
           patientAction.replyContract = {...patientAction.replyContract, allowCta: true, maxQuestions: 1};
-          patientBody = explanation + "\n\n" + offer;
+          patientBody = [explanation, offer].filter(Boolean).join("\n\n");
           const sameScope = selectedCopy?.professional === "amanda" && (selectedCopy.procedure || "") === (input.procedure || "");
           selectedCopy = {professional:"amanda", procedure:input.procedure, liveOffer:offer,
-            suggestedReply:explainingConsultation ? explanation : sameScope ? selectedCopy.suggestedReply : ""};
+            suggestedReply:directBookingOffer ? patientBody : explainingConsultation ? explanation : sameScope ? selectedCopy.suggestedReply : ""};
         } else if (explainingConsultation) {
           patientBody = explanation + " Posso verificar outras opções de horário com a equipe.";
           selectedCopy = {professional:"amanda", procedure:input.procedure, suggestedReply:patientBody};
@@ -6296,7 +6302,7 @@ export async function handleYCloudWebhook(
   }
 
   // Keep the financial review pending until the team receives an alert.
-  const receiptRequired = ["contact_refused","human_requested","technique_question"].includes(automationPlan.reason) ||
+  const receiptRequired = ["contact_refused","human_requested","technique_question","other_professional_fee"].includes(automationPlan.reason) ||
     /j[áa] (?:deixei|informei|passei) (?:o )?(?:meu )?hor[áa]rio/i.test(text);
   const paymentAlert = automationPlan.paymentReview === true && automationMode === "active" &&
     !humanTakeoverActive && !extremeNightDeferral && !suppressExactDuplicate &&
@@ -6593,7 +6599,7 @@ export async function handleYCloudWebhook(
       : notifyTeam();
     reviewAlertQueued = true;
 
-    if (receiptRequired || paymentAlert || shouldQueuePriceHolding || examReturn || faceHandoff || automationPlan.reason === "other_professional_fee") {
+    if (receiptRequired || paymentAlert || shouldQueuePriceHolding || examReturn || faceHandoff) {
       // A queued promise is not a delivered alert. Do not promise a return
       // until the existing transport has an accepted WhatsApp or email receipt.
       reviewAlertReceipt = await alertPromise;

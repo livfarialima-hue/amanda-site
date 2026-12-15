@@ -26,7 +26,7 @@ export function nightConsultationDetails(text) {
   if (isConsultationCostInquiry(text)) {
     const travel = remote && /\b(?:outro estado|viajar|viagem|estarei indo|ficar em sao paulo)\b/.test(value);
     if (travel && /resultado natural/.test(value) && /seguranca/.test(value)) {
-      details.push("Entendi que você busca um resultado natural e quer se planejar com segurança. Antes de viajar, você pode conversar com a Dra. Amanda por vídeo.");
+      details.push("Você pode começar por vídeo e conversar com a Dra. Amanda sobre naturalidade e segurança.");
     } else if (travel) details.push("Para planejar sua viagem, você pode começar pela avaliação online.");
     details.push(remote ? AMANDA_REMOTE_CONSULTATION_PRICE_REPLY : AMANDA_CONSULTATION_PRICE_REPLY);
   } else if (topics.includes("remote_consultation")) details.push(AMANDA_REMOTE_CONSULTATION_REPLY);
@@ -34,27 +34,29 @@ export function nightConsultationDetails(text) {
   if (/\b(?:qual (?:e )?o endereco|onde (?:fica|e) a clinica)\b/.test(value)) details.push("A clínica fica em " + CLINIC_ADDRESS + ".");
   if (/\b(?:tem|ha|possui) estacionamento\b/.test(value)) details.push(CLINIC_PARKING_REPLY);
   if (!details.length) return "";
+  let evaluation = "";
   if (/\b(?:como funciona|como e) a avaliacao\b/.test(value)) {
-    details.push(/\b(?:mamoplastia redutora|reducao)\b/.test(value) && /\bmastopexia\b/.test(value) && /\bsem (?:implantes?|protese)\b/.test(value)
-      ? "Na avaliação, vocês podem conversar sobre a redução com mastopexia sem implantes. A Dra. Amanda examina a região e explica quais opções fazem sentido para você."
-      : "Na avaliação, a Dra. Amanda conversa sobre o que você deseja e explica as opções e os limites para o seu caso.");
+    evaluation = /\b(?:mamoplastia redutora|reducao)\b/.test(value) && /\bmastopexia\b/.test(value) && /\bsem (?:implantes?|protese)\b/.test(value)
+      ? "Na avaliação, a Dra. Amanda examina a região e conversa com você sobre a redução com mastopexia sem implantes."
+      : "Na avaliação, a Dra. Amanda conversa sobre o que você deseja e explica as opções e os limites para o seu caso.";
   }
-  if (/\b(?:facelift|lifting|face|rosto)\b/.test(value) && /\bpescoco\b/.test(value) &&
-      /\b(?:investimento|faixa|orcamento|estimativa)\b/.test(value)) {
-    details.push("Para rosto e pescoço juntos, a equipe precisa verificar a faixa de valores. O valor depende do plano cirúrgico.");
-  }
+  const combinedPrice = /\b(?:facelift|lifting|face|rosto)\b/.test(value) && /\bpescoco\b/.test(value) &&
+    /\b(?:investimento|faixa|orcamento|estimativa)\b/.test(value);
   if (/\b(?:quantos dias|quanto tempo|permanencia)\b/.test(value) && /\b(?:ficar|permanencia|permanecer)\b/.test(value) && /\b(?:sao paulo|sp)\b/.test(value) && /cirurgia/.test(value)) {
-    details.push("A Dra. Amanda poderá orientar quanto tempo você precisaria ficar em São Paulo após a cirurgia.");
+    details.push("O tempo em São Paulo após a cirurgia depende do procedimento. A Dra. Amanda pode orientar na avaliação.");
   }
   const window = requestedWindow(text);
   const alternatives = datedAlternatives(text);
-  if (alternatives) details.push("Entendi que você tem disponibilidade na " + alternatives + ". A equipe ainda precisa conferir a agenda.");
-  else if (window?.when) details.push("A equipe precisa conferir a disponibilidade para " + window.when + ".");
-  else if (/\b(?:horarios?|datas?|disponibilidade|agendar|marcar)\b/.test(value)) {
-    details.push(/\b(?:segunda|terca|quarta|quinta|sexta|sabado|dia \d+)\b/.test(value)
-      ? "A equipe precisa conferir a disponibilidade nas datas que você indicou."
-      : "A equipe ainda precisa consultar a agenda.");
-  }
+  const asksAvailability = /\b(?:horarios?|datas?|disponibilidade|agendar|marcar)\b/.test(value);
+  const hasDay = /\b(?:segunda|terca|quarta|quinta|sexta|sabado|dia \d+)\b/.test(value);
+  if (alternatives) details.push("Você tem disponibilidade na " + alternatives + ".");
+  const pending = [];
+  if (alternatives) pending.push("a agenda");
+  else if (window?.when) pending.push("a disponibilidade para " + window.when);
+  else if (asksAvailability) pending.push(hasDay ? "a disponibilidade nas datas que você indicou" : "a agenda");
+  if (combinedPrice) pending.push("a faixa de valores para rosto e pescoço juntos");
+  if (pending.length) details.push("A equipe ainda precisa conferir " + pending.join(" e ") + ".");
+  if (evaluation) details.push(evaluation);
   return details.join("\n\n");
 }
 

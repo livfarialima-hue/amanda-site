@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Bruna · revisão das sete aberturas · 15/12/2026
+
+Candidata local sobre 284f6eee. O pedido explícito de agendamento depois do botão pode receber opções verificadas na agenda. Se a leitura não devolver opções compatíveis, colher dias e período. A consulta de outro profissional fica registrada para conferência e resposta da equipe. A primeira resposta noturna preserva as datas, antecipa os pontos confirmados e reúne as pendências. A consulta online recebe confirmação explícita quando perguntada. A redação da faixa de lipo de papada ficou mais direta, com as ressalvas aprovadas.
+
 ## Bruna · pergunta direta sobre horários
 
 A rodada com Terra e Sol sobre f9f1078a aprovou 47 dos 48 cenários. O caso restante encaminhava a pergunta por horários sem colher preferência. Se ainda faltar a preferência, colher dias e período. Manter revisão humana, urgência, informações pendentes e confirmação de vaga sob o controle vigente.

@@ -574,7 +574,7 @@ export function buildSurgicalPriceSuggestedReply({
       : procedure === 'lifting_cervical'
         ? 'Para você ter uma noção de valores, a cervicoplastia (lifting cervical) tem uma referência entre R$ 18 mil e R$ 26 mil.'
         : procedure === 'lipo_papada'
-          ? 'Para você ter uma noção de valores, a lipo de papada isolada tem uma referência entre R$ 12 mil e R$ 18 mil.'
+          ? 'A lipo de papada isolada tem uma referência entre R$ 12 mil e R$ 18 mil.'
           : approvedBlefaroplastia ? BLEFAROPLASTIA_PRICE_LINE
           : 'Para você ter uma noção de valores, a otoplastia tem uma referência entre R$ 8 mil e R$ 14 mil.';
     return [
