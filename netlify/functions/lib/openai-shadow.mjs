@@ -1,6 +1,7 @@
 import { capabilityMode } from "./automation-mode.mjs";
 import { hasSpecificPatientRequest, priceSubjectQuestion } from "./patient-turn-context.mjs";
-import { SURGICAL_PRICE_DISCLOSURE as literalPriceDisclosure } from './surgical-price-policy.mjs';
+import { SURGICAL_PRICE_DISCLOSURE as literalPriceDisclosure, containsApprovedSurgicalRange,
+  hasOnlyApprovedSurgicalAmounts } from './surgical-price-policy.mjs';
 import { selectReviewedProcedureAnswers } from "./procedure-answers.mjs";
 import manifest from "./bruna-policy/manifest.json" with { type: "json" };
 import { writerSchema, writerFacts, shadowWriter, writerGuardChange, writerGuardsAllow } from "./bruna-writer.mjs";
@@ -719,6 +720,20 @@ function normalizePolicyHints(value) {
   }
   if (typeof value.automaticAllowed === "boolean") {
     normalized.automaticAllowed = value.automaticAllowed;
+  }
+  // The bundle has its own outbound code. Show the reader the authorization
+  // for its surgical component without forwarding the nested plan or raw text.
+  const price = value.bundledPricePlan;
+  if (normalized.deterministicReplyCode === "AMANDA-CONSULTA-BUNDLE-01" &&
+      normalized.route === "standard_reply" && normalized.automaticAllowed &&
+      price?.route === "standard_reply" && price.automaticAllowed === true &&
+      price.professional === "amanda" && normalized.deterministicReplyProfessional === "amanda" &&
+      price.procedure === normalized.deterministicReplyProcedure && price.procedure === normalized.procedure &&
+      typeof price.replyCode === "string" && /^[A-Z-]+-PRICE-RANGE-01$/.test(price.replyCode) &&
+      deterministicReplyPreview.includes(literalPriceDisclosure) &&
+      containsApprovedSurgicalRange(deterministicReplyPreview, price.procedure) &&
+      hasOnlyApprovedSurgicalAmounts(deterministicReplyPreview, {allowConsultationPrice:true})) {
+    normalized.bundledPriceCode = price.replyCode;
   }
   if (typeof value.humanContextContinuationCandidate === "boolean") {
     normalized.humanContextContinuationCandidate =

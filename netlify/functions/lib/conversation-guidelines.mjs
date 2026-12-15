@@ -358,6 +358,10 @@ export function buildConversationGuidelines({ conversionExperienceEnabled = fals
       !context.urgent && !context.humanPending && context.contract.risk !== "red") {
     const grouped = context.hints?.unansweredPatientBlock || context.contract.unresolvedIntents?.length > 1 ||
       (context.currentText?.match(/\?/g) || []).length > 1;
+    if (context.hints?.bundledPriceCode && context.contract.unresolvedIntents?.includes("price_surgery") &&
+        !context.relationship?.hasPendingHumanTask && !context.contract.silenceReason) {
+      parts.push("Em AMANDA-CONSULTA-BUNDLE-01, policyHints.bundledPriceCode identifica o plano aprovado para a faixa cirúrgica da prévia. A consulta e a cirurgia podem ser perguntadas juntas. Mantenha os valores separados, sem somar. Confira o procedimento, o histórico, todas as perguntas e as ressalvas. Se a prévia estiver completa e segura, use replyCode AMANDA-CONSULTA-BUNDLE-01 e replyWording approved_exact. Nunca troque o código da resposta pelo da faixa. Preserve a revisão humana se houver conflito, risco ou pedido sem cobertura.");
+    }
     if (context.hints?.reason === "official_instagram_request" && (grouped ||
         /natural|artificial|volto|retorno/i.test(context.currentText || ""))) {
       parts[0] = parts[0].replace("Envie somente https://www.instagram.com/dra.amanda_plastica/.", "O único link de Instagram autorizado é https://www.instagram.com/dra.amanda_plastica/. Se só pediu o perfil, seja breve. Se também contou o que espera do resultado ou quando volta de viagem, reconheça isso na mesma resposta sem prometer resultado, fotos ou vaga. Não ignore outra pergunta do bloco.");

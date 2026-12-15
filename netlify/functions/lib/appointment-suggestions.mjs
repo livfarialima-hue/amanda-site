@@ -1,10 +1,12 @@
-import { faceTimesRequest } from "./marketing-prefill.mjs";
+import { faceTimesRequest, openingContext } from "./marketing-prefill.mjs";
 import { asksForAppointmentAlternatives } from "./appointment-confirmation.mjs";
+import { NO_SAFE_REVIEW_SUGGESTION } from "./human-review-envelope.mjs";
+import { latestConsultationModality } from "./patient-turn-context.mjs";
+import { isAutomatedAppointmentProfessional, professionalByKey, resolveAutomatedAppointmentProfessional } from "./professional-registry.mjs";
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { usableProfileFirstName } from "./profile-name.mjs";
 import { assessBrunaReplyExperience, classifyBrunaCta, BRUNA_CTA_TYPES } from "./bruna-conversion-experience.mjs";
 
-const MAX_ALERT_TEXT_LENGTH = 650;
 const SCHEDULING_CONTEXT_PATTERN =
   /\b(?:agend|horari|disponib|periodo|dia|data|avaliacao|consulta)\w*/i;
 const APPOINTMENT_OFFER_PATTERN =
@@ -25,16 +27,6 @@ const WEEKDAYS = [
   { value: 5, names: ["sexta", "sexta-feira", "sex"] },
   { value: 6, names: ["sabado", "sab"] },
 ];
-
-function limitText(value, maximumLength = MAX_ALERT_TEXT_LENGTH) {
-  return Array.from(String(value || "").trim())
-    .slice(0, maximumLength)
-    .join("");
-}
-
-function displayProfessional(value) {
-  return value === "daniel" ? "Dr. Daniel" : "Dra. Amanda";
-}
 
 function displaySlot(slot) {
   const day = String(slot?.day || "").trim().toLowerCase();
@@ -434,7 +426,7 @@ function displayPreference(value) {
   const preferences = extractAppointmentPreferences(value);
   const dayNames = preferences.days.map((day) => {
     const names = WEEKDAYS.find((weekday) => weekday.value === day)?.names;
-    return names?.[0] || "";
+    return (names?.[0] || "").replace("terca","terça").replace("sabado","sábado");
   });
   const periodNames = preferences.periods.map((period) => ({
     morning: "manhã",
@@ -445,6 +437,12 @@ function displayPreference(value) {
 
   if (dayNames.length) parts.push(dayNames.join(" e "));
   if (periodNames.length) parts.push(`período da ${periodNames.join(" ou ")}`);
+  if (preferences.hours.length === 1) {
+    const minutes = preferences.hours[0];
+    const qualifier = normalize(value).match(/\b(depois das|apos as|a partir das)\b/)?.[1] || "as";
+    const hour = Math.floor(minutes / 60) + "h" + (minutes % 60 ? String(minutes % 60).padStart(2,"0") : "");
+    parts.push(qualifier.replace("apos","após").replace(/^as$/,"às") + " " + hour);
+  }
 
   return parts.length ? `Preferência: ${parts.join(", ")}.` : "";
 }
@@ -501,80 +499,135 @@ function reviewedAlternatives(request, history, slots) {
   return compatibleAmandaSlots(slots.filter(s => !excluded.has(key(s.date,s.time))), match[2] || "");
 }
 
+function appointmentReviewOnly(action) {
+  // The transport must never derive a second suggestion from internal instructions.
+  return ["REVISÃO INTERNA — " + action, NO_SAFE_REVIEW_SUGGESTION].join("\n");
+}
+
+function reviewPreference(text, history) {
+  const hasConstraint = value => hasAppointmentPreference(value) ||
+    /\b(?:hoje|amanha|semana|mes|dia \d{1,2}|cedo|mais tarde|ultimo horario|primeiro horario|antes|depois|apenas|somente|ate as|apos as|a partir|menos|exceto|almoco|expediente|trabalho|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b|\d{1,2}\/\d{1,2}|\b(?:as|so) \d/.test(value);
+  const constraints = [...new Set([...history, text].map(raw =>
+    normalize(faceTimesRequest(raw)?.addition ?? raw)).filter(hasConstraint))];
+  // Never merge separate day/time pairs into a broader cross-product of slots.
+  if (constraints.length > 1) return null;
+  const preference = constraints[0] || "";
+  const { days, periods, hours } = extractAppointmentPreferences(preference);
+  if ((preference && !days.length && !periods.length && !hours.length &&
+       !/\b(?:ultimo horario|dias uteis|durante a semana)\b/.test(preference)) ||
+      (/\b(?:as|so) \d/.test(preference) && !hours.length) ||
+      (days.length > 1 && (periods.length > 1 || hours.length)) ||
+      (hours.length > 1 && periods.length) ||
+      /\b(?:nao|nem|exceto|menos|cedo|primeiro horario|entre|antes|ate|almoco|expediente|trabalho|hoje|amanha|semana que vem|mes que vem|dia \d{1,2})\b|\d{1,2}\/\d{1,2}/.test(preference)) return null;
+  return preference;
+}
+
 export function buildAppointmentSuggestion({
   patientName,
   professional,
-  procedure,
   slots,
+  availabilityOk = Array.isArray(slots),
   consultationType,
   recentConversation = [],
   preferenceText = "",
 }) {
-  const clinician = displayProfessional(professional);
-  if (professional === "amanda") {
-    const text = normalize(preferenceText);
-    if (/\b(?:nao (?:quero|tenho interesse|me (?:chame|ligue|mande)|agendar)|agora nao|prefiro nao|vou pensar|vou esperar|desisti|ficou caro|fora do meu orcamento|so (?:estou )?pesquisando|deixa pra depois|sem interesse)\b/.test(text))
-      return "REVISÃO INTERNA — Dra. Amanda. Há sinal de pausa ou objeção. Confira a conversa e a autorização antes de qualquer contato. Não oferecer horários.";
-    if (/\b(?:remarcar|reagendar|desmarcar|cancelar|trocar (?:o )?horario|nao consigo ir)\b/.test(text))
-      return "REVISÃO INTERNA — Dra. Amanda. Confira a reserva atual e o pedido de alteração com a equipe antes de sugerir outra data.";
+  const history = Array.isArray(recentConversation) ? recentConversation.slice(-12) : [];
+  const patientTurns = history.filter(turn => ["patient","user"].includes(turn?.role))
+    .map(turn => String(turn.text || ""));
+  const request = [...patientTurns, preferenceText].join("\n");
+  const clinician = professionalByKey(professional);
+  const text = normalize(request);
+  if (!isAutomatedAppointmentProfessional(professional) || clinician.key !== professional ||
+      /\b(?:dra?|doutora?)\.?\s+(?!(?:amanda|daniel)\b)[a-z]{3,}\b/.test(text) ||
+      resolveAutomatedAppointmentProfessional({ text: request, professionalHint: professional }) !== clinician.displayName) {
+    return appointmentReviewOnly("Confirme com qual profissional a pessoa quer se consultar antes de oferecer horários.");
   }
-  const alternative = professional === "amanda" && asksForAppointmentAlternatives(preferenceText);
-  const eligible = professional === "amanda" ? eligibleAmandaSlots(slots, {consultationType}) : [];
-  if (alternative) {
+  const opening = openingContext(preferenceText);
+  if (opening.stop || opening.paused || opening.declined ||
+      /\b(?:nao (?:quero|tenho interesse|me (?:chame|ligue|mande)|agendar)|agora nao|prefiro nao|vou pensar|vou esperar|desisti|ficou caro|fora do meu orcamento|so (?:estou )?pesquisando|deixa pra depois|sem interesse)\b/.test(text))
+    return appointmentReviewOnly(clinician.displayName + ". Há sinal de pausa ou objeção. Confira a conversa e a autorização antes de qualquer contato. Não oferecer horários.");
+  if (/\b(?:remarcar|reagendar|desmarcar|cancelar|trocar (?:o )?horario|nao consigo ir)\b/.test(text))
+    return appointmentReviewOnly(clinician.displayName + ". Confira a reserva atual e o pedido de alteração com a equipe antes de sugerir outra data.");
+
+  const remote = /\b(?:online|on[- ]line|teleconsulta|videochamada|videoconsulta|remot[oa]|a distancia|por video|chamada de video|videoconferencia|virtual)\b/;
+  // An assistant's mention of an in-person visit cannot discard a patient's online request.
+  const modality = [...patientTurns, preferenceText]
+    .findLast(value => remote.test(normalize(value)) || /\bpresencial\b/.test(normalize(value))) ||
+    [consultationType, ...history.map(turn => turn?.text)].findLast(value => remote.test(normalize(value)));
+  const remoteRequest = remote.test(normalize(modality));
+  if ((remoteRequest && latestConsultationModality(modality) !== "remote") ||
+      (/\bpresencial\b/.test(normalize(modality)) && latestConsultationModality(modality) !== "presencial"))
+    return appointmentReviewOnly("Confirme se a consulta é online ou presencial antes de verificar horários.");
+
+  const readOk = availabilityOk === true && Array.isArray(slots);
+  const failedRead = "Não foi possível consultar a agenda. Confira a disponibilidade antes de responder.";
+  const eligible = readOk && !remoteRequest && professional === "amanda"
+    ? eligibleAmandaSlots(slots, {consultationType}).filter(slot =>
+      professionalByKey(slot.professional)?.key === professional &&
+      (!slot.day || WEEKDAYS.some(day => day.names.includes(normalize(slot.day))))) : [];
+  if (asksForAppointmentAlternatives(preferenceText)) {
     const choices = !consultationType || normalize(consultationType) === "consulta nova"
-      ? reviewedAlternatives(preferenceText,recentConversation,eligible) : null;
+      ? reviewedAlternatives(preferenceText,history,eligible) : null;
     if (!choices?.length) {
-      return ["REVISÃO INTERNA — Dra. Amanda. Pedido de alternativa.",
-        displayPreference(preferenceText),
-        "Conferir as opções anteriores e as restrições na conversa. Confirmar uma nova vaga na Sala 1 antes de sugerir um horário."].filter(Boolean).join("\n");
+      return appointmentReviewOnly([clinician.displayName + ". Pedido de alternativa.",
+        !readOk && failedRead,
+        "Conferir as opções anteriores e as restrições na conversa antes de sugerir um novo horário."].filter(Boolean).join("\n"));
     }
     return ["AGENDAMENTO — Dra. Amanda",displayPreference(preferenceText),
       "Conferir a preferência e a Sala 1 antes de responder.",
       "Sugestão para copiar após conferir:",
       buildLiveConsultationOffer(choices)].filter(Boolean).join("\n");
   }
+
+  const preference = reviewPreference(preferenceText, patientTurns);
+  if (preference === null) {
+    return appointmentReviewOnly([clinician.displayName + ". Confira as restrições de dia e horário na conversa antes de propor opções.",
+      !readOk && failedRead].filter(Boolean).join("\n"));
+  }
   const normalizedSlots = professional === "amanda"
-    ? compatibleAmandaSlots(eligible, preferenceText)
-    : selectAppointmentSlots(slots, preferenceText);
-  const procedureLabel = String(procedure || "").trim();
-  const subject = procedureLabel
-    ? `a avaliação de ${procedureLabel.replaceAll("_", " ")}`
-    : "a avaliação";
+    ? compatibleAmandaSlots(eligible, preference)
+    : readOk && !remoteRequest && !preference
+      ? selectAppointmentSlots(slots.filter(slot => slot?.room === "Sala 2" &&
+          professionalByKey(slot.professional)?.key === professional && !slot.blocked && slot.available !== false &&
+          /^\d{2}\/\d{2}\/\d{4}$/.test(slot.date) && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(slot.time) &&
+          Date.parse(slot.date.split("/").reverse().join("-") + "T" + slot.time + ":00-03:00") > Date.now()))
+      : [];
   const patientFirstName = usableProfileFirstName(patientName);
-  const patientGreeting = patientFirstName
-    ? `Olá, ${patientFirstName}!`
-    : "Olá!";
+  const greeting = patientFirstName ? "Olá, " + patientFirstName + "!" : "Olá!";
+  const subject = (remoteRequest ? "consulta online" : "consulta") + " com " +
+    (professional === "amanda" ? "a " : "o ") + clinician.displayName;
+  const detail = requestedWindow(preference)?.when;
+  const preferenceNote = detail ? "Preferência: " + detail + "." : displayPreference(preference);
 
   if (!normalizedSlots.length) {
-    const fallbackReply = String(preferenceText || "").trim()
-      ? `${patientGreeting} Vou conferir outras opções compatíveis com essa preferência e retorno por aqui assim que possível.`
-      : `${patientGreeting} Vou conferir os horários disponíveis com a equipe e retorno por aqui. Se puder me dizer quais dias e se manhã ou tarde costumam funcionar melhor, isso ajuda a buscar opções mais adequadas.`;
-
-    return limitText(
-      [
-        "AGENDAMENTO — revisão necessária",
-        `${patientFirstName || "Paciente"} pediu horários para ${subject} com ${clinician}.`,
-        displayPreference(preferenceText),
-        slots?.length ? "Conferir duração, sala e preferência antes de propor horários." : "Não há horários disponíveis cadastrados em Datas Consulta.",
-        "Sugestão para copiar ao paciente:",
-        fallbackReply,
-      ].filter(Boolean).join("\n"),
-    );
+    const reason = !readOk ? failedRead
+      : remoteRequest ? "Conferir a agenda de atendimento online. Não usar horários presenciais."
+      : !slots.length ? "Não há horários disponíveis na consulta à agenda."
+      : "Conferir duração, sala e preferência antes de propor horários.";
+    const when = detail ? (/^(?:sábado|domingo)/.test(detail) ? "no " : "na ") + detail : "dentro da sua preferência";
+    const reply = preference
+      ? greeting + " Para a " + subject + ", vou conferir se há horário " + when + " e te respondo por aqui."
+      : greeting + " Vou conferir os horários disponíveis para a " + subject + ". Quais dias e períodos funcionam melhor para você?";
+    return ["AGENDAMENTO — revisão necessária", clinician.displayName, preferenceNote,
+      reason, "Só use a sugestão se assumir a conferência e ainda houver resposta pendente.",
+      "Sugestão para copiar ao paciente:", reply].filter(Boolean).join("\n");
   }
 
-  const options = normalizedSlots
-    .map((slot, index) => `${index + 1}. ${displaySlot(slot)}`)
-    .join("\n");
-  return limitText(
-    [
-      `AGENDAMENTO — ${clinician}`,
-      displayPreference(preferenceText),
-      "Sugestão para copiar ao paciente:",
-      `${patientGreeting} ${clinician} consegue avaliar esse ponto e explicar qual abordagem faz mais sentido. Neste momento, há ${normalizedSlots.length === 1 ? "uma opção na agenda" : "duas opções reais na agenda"} para ${subject}:`,
-      options,
-      normalizedSlots.length === 1 ? "Esse horário funciona para você?" : "Alguma delas funciona para você? Se não, me diga quais dias ou períodos costumam ser melhores e procuro outras opções.",
-    ].filter(Boolean).join("\n"),
-  );
+  const options = normalizedSlots.map((slot, index) => {
+    const weekday = WEEKDAYS[slotWeekday(slot)];
+    const day = weekday.names.includes(normalize(slot.day)) ? slot.day : "";
+    return (index + 1) + ". " + displaySlot({...slot, day});
+  });
+  // Only bounded, validated fields reach the draft. Never cut a reply mid-sentence.
+  return [
+    "AGENDAMENTO — " + clinician.displayName,
+    preferenceNote,
+    "Confira a disponibilidade e a sala antes de responder.",
+    "Sugestão para copiar ao paciente:",
+    greeting + " Para a " + subject + ", há " + (options.length === 1 ? "uma opção na agenda" : "duas opções reais na agenda") + ":",
+    ...options,
+    options.length === 1 ? "Esse horário funciona para você?" : "Alguma delas funciona para você?",
+  ].filter(Boolean).join("\n");
 }
 
 export function isAppointmentAlertEnabled(env = process.env) {
@@ -610,4 +663,42 @@ export function datedAlternatives(value) {
     return m[1].replace("terca","terça").replace("sabado","sábado") + ", " + m[2] + " de " + m[3].replace("marco","março") + ", " + period;
   });
   return labels.every(Boolean) ? labels.join(" ou ") : "";
+}
+
+// Link a short answer only to Bruna's immediately preceding question.
+// No free-form patient text is copied into a proposal or appointment record.
+export function firstVisitPreferenceAnswer(text, history, at) {
+  if (!Array.isArray(history) || history.length !== 2) return null;
+  const [request, question] = history;
+  const elapsed = Date.parse(at) - Date.parse(question?.at);
+  if (question?.role !== "assistant" || question.source !== "bruna" ||
+      request?.role !== "patient" || request.source !== "paciente" ||
+      question.messageType === "audio" || request.messageType === "audio" ||
+      !Number.isFinite(elapsed) || elapsed < 0 || elapsed > 24 * 60 * 60 * 1000 ||
+      !(Date.parse(request.at) <= Date.parse(question.at)) ||
+      latestConsultationModality(request.text) === "remote" ||
+      /\b(?:retorno|cancelar|remarcar|daniel|online|video|teleconsulta|depois das|antes das|semana que vem|amanha)\b/.test(normalize(request.text))) return null;
+  const value = normalize(text).replace(/[!?. ]+$/,"");
+  const questionText = String(question.text || "");
+  if (questionText.endsWith("Quais dias da semana e qual período você prefere para a equipe conferir a agenda da Dra. Amanda?") &&
+      !hasAppointmentPreference(request.text)) {
+    const window = requestedWindow(text);
+    if (window && !/quanto custa/.test(value)) return window;
+    const period = /^(?:prefiro )?(de manha|pela manha|a tarde|a noite)$/.exec(value)?.[1];
+    if (period) {
+      const when = period.replace("manha","manhã").replace(/^a /,"à ");
+      return {when,manual:true,detail:"a disponibilidade para o período " + when};
+    }
+  }
+  const day = requestedWindow(request.text);
+  if (!day?.monthUnknown || !questionText.endsWith("Você pensou no dia " + day.requestedTime +
+      " de qual mês? A equipe ainda precisa conferir a agenda da Dra. Amanda.")) return null;
+  const month = /^(?:(?:em|de) )?(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)$/.exec(value)?.[1];
+  if (!month) return null;
+  const [number, time] = day.requestedTime.split(" às ");
+  if (Number(number) > (month === "fevereiro" ? 29 : ["abril","junho","setembro","novembro"].includes(month) ? 30 : 31)) {
+    return {manual:true,detail:"a data solicitada, pois o dia e o mês precisam ser revistos"};
+  }
+  const when = "o dia " + number + " de " + month.replace("marco","março") + " às " + time;
+  return {manual:true,dated:true,when,detail:"a disponibilidade para " + when};
 }

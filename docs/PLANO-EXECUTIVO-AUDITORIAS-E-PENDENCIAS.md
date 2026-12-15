@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Bruna · novos atendimentos e alertas · 15/12/2026
+
+Incremento local sobre 62b760ad. A pergunta direta de agenda e a primeira preferência elegível usam opções verificadas. O mês ausente é esclarecido antes da transferência. Uma resposta curta só retoma automaticamente a pergunta recente da própria Bruna, sem pendência ou intervenção humana. A equipe confere a reserva, recebe um complemento quando já houve resposta parcial e vê quais informações ainda precisa confirmar. Quando há compromisso ou escolha, não solicitar novamente os dados já recebidos. O leitor recebe a origem aprovada dos dois valores nas perguntas conjuntas de cirurgia isolada e consulta.
+
+No ensaio local dos 48 cenários e das sete aberturas sem vagas verificadas, houve 19 casos com alerta recebido, ante 20 na versão anterior. Sete textos para revisar, oito rascunhos para completar e quatro situações sem sugestão segura. Antes havia três sugestões, duas repetiam a primeira resposta. Em cinco testes adicionais de resposta à pergunta de preferência, três receberam oferta compatível e dois geraram revisão. São testes de comportamento, sem comprovação de entrega ou conversão real.
+
+Para a revisão de 1º/01, conferir com a equipe os textos condicionais e a tarefa de confirmação. Revalidar agenda, duplicidade, acesso humano, modelos reais, áudio, histórico completo e versão do cadastro antes de considerar publicação. Auditar os primeiros casos de cada caminho, o número de intervenções por oportunidade e o vínculo com as primeiras consultas realizadas. Nenhum disparo, alteração na Central ou publicação neste incremento.
+
 ## Bruna · revisão das sete aberturas · 15/12/2026
 
 Candidata local sobre 284f6eee. O pedido explícito de agendamento depois do botão pode receber opções verificadas na agenda. Se a leitura não devolver opções compatíveis, colher dias e período. A consulta de outro profissional fica registrada para conferência e resposta da equipe. A primeira resposta noturna preserva as datas, antecipa os pontos confirmados e reúne as pendências. A consulta online recebe confirmação explícita quando perguntada. A redação da faixa de lipo de papada ficou mais direta, com as ressalvas aprovadas.

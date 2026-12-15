@@ -368,17 +368,27 @@ export function latestConsultationModality(text, recentConversation = []) {
 // Independent questions in one unanswered block; this supplies topics, never
 // medical facts or numeric permission. A consultation *for* a procedure does
 // not also ask for that surgery's price.
+export function asksPostoperativeStay(text) {
+  const value = foldMarketingText(text);
+  return /\b(?:quantos dias|quanto tempo|permanencia)\b/.test(value) && /\b(?:ficar|permanencia|permanecer)\b/.test(value) && /\b(?:sao paulo|sp)\b/.test(value) && /cirurgia/.test(value);
+}
+
 export function consultationQuestionTopics(text) {
   const value = String(text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  const active = priceRequestText(value).split(/[\n.!?;]+/).filter(Boolean);
-  const both = /\bonline\b/.test(value) && /\bpresencial\b/.test(value) && /\b(?:valor|preco) das duas\b/.test(value);
-  const consultationPrice = active.some(isConsultationCostInquiry) || both ||
-    (active.some(isPriceAmountInquiry) && active.some(c => /^\s*e (?:a |o valor da )?consulta\s*$/.test(c))) ||
-    /\bquanto custa (?:a consulta )?online\b/.test(value);
+  const active = priceRequestText(value).split(/[\n.!?;]+/).map(part => part.trim()).filter(Boolean);
   const surgeryWord = /\b(?:cirurgia|lifting|cervicoplastia|otoplastia|blefaroplastia|rinoplastia|mastopexia|abdominoplastia|lipo(?:aspiracao)?\s+(?:de\s+)?papada|lipoaspiracao|ninfoplastia|mamoplastia|minilifting|procedimento)\b/;
-  const surgeryPrice = active.some(c => {
+  const both = /\bonline\b/.test(value) && /\bpresencial\b/.test(value) && /\b(?:valor|preco) das duas\b/.test(value);
+  // Only a bare second subject inherits the preceding price question.
+  // "E a lipo de papada é segura?" asks something else.
+  const continuesPrice = (i) => i > 0 && isPriceAmountInquiry(active[i - 1]) && !hasDeclinedPrice(value);
+  const consultationPrice = active.some(isConsultationCostInquiry) || both ||
+    active.some((c, i) => /^e\s+(?:(?:a|da|o da|o valor da)\s+)?(?:consulta|avaliacao)(?:\s+(?:online|presencial))?$/.test(c) &&
+      continuesPrice(i) && surgeryWord.test(active[i - 1])) ||
+    /\bquanto custa (?:a consulta )?online\b/.test(value);
+  const surgeryPrice = active.some((c, i) => {
     if (!surgeryWord.test(c)) return false;
-    if (!isPriceAmountInquiry(c)) return consultationPrice && /^\s*e\s+(?:[oa]|d[oa])\s+(?:lifting|cervicoplastia|otoplastia|cirurgia)\b/.test(c);
+    if (!isPriceAmountInquiry(c)) return consultationPrice && continuesPrice(i) && isConsultationCostInquiry(active[i - 1]) &&
+      /^e\s+(?:[oa]|(?:o\s+)?d[oa])\s+(?:lifting(?: facial| cervical)?|cervicoplastia|otoplastia|cirurgia|blefaroplastia|lipo(?:aspiracao)?\s+(?:de\s+)?papada(?: isolada)?)$/.test(c);
     if (!isConsultationCostInquiry(c)) return true;
     // A shared price question: "preço da consulta e do lifting", in either order.
     return /\b(?:consulta|teleconsulta|avaliacao)\s*(?:(?:presencial|online)\s*)?(?:,|e|ou)\s*(?:(?:tambem|d[oa]|[oa])\s+)*(?:cirurgia|lifting|cervicoplastia|otoplastia|blefaroplastia|rinoplastia|minilifting|lipo(?:aspiracao)?\s+(?:de\s+)?papada)\b/.test(c) ||

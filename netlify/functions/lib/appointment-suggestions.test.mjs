@@ -10,6 +10,85 @@ import {
 
 test.beforeEach(t => t.mock.method(Date, "now", () => Date.parse("2026-07-20T12:00:00Z")));
 
+import { ensureReviewAlertSuggestion } from "./ycloud-review-alert.mjs";
+
+const reviewSlots = [
+  { date:"27/07/2026", time:"09:00", room:"Sala 1", professional:"amanda", durationMinutes:90 },
+  { date:"29/07/2026", time:"13:00", room:"Sala 1", professional:"amanda", durationMinutes:90 },
+  { date:"29/07/2026", time:"15:00", room:"Sala 1", professional:"amanda", durationMinutes:90 },
+];
+const draftForReview = (preferenceText, extra = {}) => ensureReviewAlertSuggestion({
+  messageText: buildAppointmentSuggestion({ professional:"amanda", slots:reviewSlots, preferenceText, ...extra }),
+});
+
+test("o transporte respeita os vetos da agenda sem inventar outra sugestão", () => {
+  for (const request of ["Agora não","Quero remarcar","Tem outro horário?", "Prefiro não",
+    "Não me contatem mais", "Vou pensar com calma", "Quero agendar com a Dra. Marina Silva",
+    "Quero marcar consulta com o Dr. Alberto", "Tem horário com o Dr. Daniel?"]) {
+    const text = draftForReview(request);
+    assert.match(text, /SEM SUGESTÃO PRONTA/, request);
+    assert.doesNotMatch(text, /copiar|Vou conferir|09:00|13:00/, request);
+  }
+  for (const professional of ["", "unknown", "external", "dra_marina_silva"]) {
+    assert.match(draftForReview("Quero agendar", {professional}),/SEM SUGESTÃO PRONTA/);
+  }
+});
+
+test("indisponibilidade técnica e leitura sem vagas têm ações diferentes", () => {
+  const unavailable = draftForReview("Posso agendar?", {availabilityOk:false});
+  assert.match(unavailable, /Não foi possível consultar a agenda/);
+  assert.match(unavailable, /Quais dias e períodos/);
+  assert.doesNotMatch(unavailable, /Não há horários|09:00|13:00/);
+  const empty = draftForReview("Prefiro quarta-feira à tarde", {slots:[],availabilityOk:true});
+  assert.match(empty,/Não há horários disponíveis/);
+  assert.match(empty,/quarta à tarde/);
+  assert.doesNotMatch(empty,/Quais dias|manhã ou tarde|Não foi possível/);
+});
+
+test("uma preferência recente é preservada sem pedir a mesma informação", () => {
+  const recentConversation = [
+    {role:"patient",text:"Prefiro quarta-feira à tarde"},
+    {role:"assistant",text:"Quer que eu confira a disponibilidade?"},
+  ];
+  const text = draftForReview("Posso agendar?",{recentConversation});
+  assert.match(text,/13:00.*\n.*15:00/);
+  assert.doesNotMatch(text,/09:00|quais dias|qual período/i);
+  const failure = draftForReview("Sim",{recentConversation,availabilityOk:false});
+  assert.match(failure,/quarta à tarde/);
+  assert.doesNotMatch(failure,/Quais dias|09:00|13:00/);
+  for (const message of ["Prefiro segunda", "Agora só de manhã"]) {
+    assert.match(draftForReview(message,{recentConversation}),/SEM SUGESTÃO PRONTA/);
+  }
+});
+
+test("rascunho para consulta online não oferece vagas presenciais", () => {
+  const previous = [{role:"patient",text:"Posso fazer a consulta online?"}];
+  for (const text of [
+    draftForReview("Quero agendar uma consulta online"),
+    draftForReview("Prefiro quarta à tarde", {recentConversation:previous}),
+    draftForReview("Posso marcar?", {recentConversation:[...previous,
+      {role:"assistant",text:"Quer saber sobre a consulta presencial?"}]}),
+    draftForReview("Tem consulta online ou presencial?"),
+  ]) {
+    assert.doesNotMatch(text,/09:00|13:00|Sala 1|27\/07/);
+    assert.match(text,/online/i);
+  }
+});
+
+test("a revisão não amplia uma restrição de horário nem copia uma opção incompleta", () => {
+  for (const message of ["Só segunda de manhã ou quarta à tarde", "Não posso na quarta",
+      "Só dia 29", "Quarta antes das 14h", "Entre 13h e 14h", "Apenas em janeiro",
+      "Só 16", "Quarta às 16", "Após as 14"]) {
+    assert.doesNotMatch(draftForReview(message), /09:00|13:00|15:00/, message);
+  }
+  const full = draftForReview("Quarta depois das 13h", {procedure:"x".repeat(1200)});
+  assert.match(full,/15:00/);
+  assert.doesNotMatch(full,/09:00|13:00|x{20}/);
+  assert.ok(full.endsWith("Esse horário funciona para você?"));
+  assert.equal(full.match(/Sugestão para copiar/g)?.length,1);
+  assert.match(draftForReview("Depois das 13h"),/Preferência: depois das 13h/);
+});
+
 test("formats exactly two real appointment options for review", () => {
   const text = buildAppointmentSuggestion({
     patientName: "Maria Silva",

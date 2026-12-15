@@ -372,8 +372,11 @@ export function buildExtremeNightEmailAlert({
   scheduleStatus = "",
   explicitPause = false,
   reviewOnly = false,
+  review,
 } = {}) {
-  const suggestedReply = reviewOnly ? "" :
+  const approvedReview = !explicitPause && !reviewOnly && review;
+  const suggestedReply = reviewOnly || approvedReview?.draftToComplete ? "" :
+    approvedReview?.suggestedReply ? approvedReview.suggestedReply :
     String(messageType || "").toLowerCase() === "image"
       ? buildContextualHumanSuggestion({
           patientName,
@@ -397,9 +400,13 @@ export function buildExtremeNightEmailAlert({
       ? "Retomada programada. Conferir o resultado na conversa antes de intervir."
       : "Revisão manual prioritária. Sem confirmação de retomada programada.",
     "Equipe LIV — conferir a última mensagem e quem assumiu. Se seguir pendente, responder no horário de atendimento e registrar a resolução.",
-    suggestedReply
+    ...(approvedReview?.actionRequired ? [approvedReview.actionRequired] : []),
+    ...(approvedReview?.draftToComplete ? [
+      "Rascunho para completar — não enviar com campos em aberto:", approvedReview.draftToComplete,
+      "Se não localizar, após conferir:", approvedReview.alternateReply,
+    ] : [suggestedReply
       ? "Sugestão contextual para copiar após revisar:"
       : "SEM SUGESTÃO PRONTA: o contexto não permitiu identificar com segurança a informação pendente.",
-    suggestedReply || "Revise a conversa completa e redija uma resposta específica antes de enviar.",
+    suggestedReply || "Revise a conversa completa e redija uma resposta específica antes de enviar."]),
   ].join("\n");
 }

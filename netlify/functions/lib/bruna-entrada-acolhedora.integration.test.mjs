@@ -10,7 +10,7 @@ import { planAutomation } from "./whatsapp-automation.mjs";
 import { metaLiftingEntry } from "./patient-replies.mjs";
 
 // Signed synthetic inbound -> real webhook/policy/send boundary; no network or patient data.
-async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [] } = {}) {
+async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history } = {}) {
   const env = {
     YCLOUD_WEBHOOK_SECRET: "synthetic-welcome-secret", YCLOUD_API_KEY: "synthetic-key",
     GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.example.test/webhook", GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic-secret",
@@ -41,7 +41,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
         return Response.json({ ok: true, inserted: false, updated: false, routed: false, routeStatus: "pending",
           professional: "unknown", patientRelationship: { found: false, relationshipState: "unknown" }, ...delivery });
       }
-      if (body.action === "get_available_slots") return Response.json({ok:true, slots});
+      if (body.action === "get_available_slots") return Response.json({ok:true, slots:typeof slots === "function" ? slots() : slots});
       if (body.action === "record_patient_commitment") return Response.json({ok:true, created:true});
       return Response.json({ ok: true });
     }
@@ -83,6 +83,9 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
   const response = await handleYCloudWebhook(new Request("http://localhost/api/ycloud/webhook", {
     method: "POST", body: rawBody, headers: { "YCloud-Signature": `t=${timestamp},s=${signature}` },
   }), {}, {
+    ...(history ? {appendConversationTurnImpl:async turn=>({
+      status:"completed",historyBefore:history,historyAfter:[...history,turn],
+    })} : {}),
     ...(delivery.duplicate ? {readOutboundReplyStatusImpl:async()=>"sent"} : {}),
     scheduleMorningImpl: (input, options) => scheduleHumanResume(input, {...options, getStoreImpl: () => ({
       getWithMetadata: async () => null, get: async () => null, setJSON: async () => ({modified:true}),
@@ -682,6 +685,63 @@ for(const veto of [false,true]) test("second reader respects veto "+veto,async t
   assert.deepEqual(r.models.map(m=>m[0]),veto?["gpt-6.1-terra"]:["gpt-6.1-terra","gpt-6.2-sol"]);
   assert.equal(r.patientMessages.length,veto?0:1);
 });
+for (const [question, code, range] of [
+  ["Valor da lipo de papada? E a consulta?", "LIPO-PAPADA-PRICE-RANGE-01", /12 mil e R\$ 18 mil/],
+  ["Qual o valor da lipo de papada? E o da avaliação?", "LIPO-PAPADA-PRICE-RANGE-01", /12 mil e R\$ 18 mil/],
+  ["Quanto custa a consulta? E a lipo de papada?", "LIPO-PAPADA-PRICE-RANGE-01", /12 mil e R\$ 18 mil/],
+  ["Quanto custa a consulta online? E a lipo de papada?", "LIPO-PAPADA-PRICE-RANGE-01", /12 mil e R\$ 18 mil/],
+  ["Quanto custa a consulta? E a blefaroplastia?", "BLEFAROPLASTIA-PRICE-RANGE-01", /10 mil e R\$ 18 mil/],
+  ["Qual o valor da consulta e da lipo de papada?", "LIPO-PAPADA-PRICE-RANGE-01", /12 mil e R\$ 18 mil/],
+  ["Quanto custa a consulta e o lifting facial?", "LIFTING-PRICE-RANGE-01", /26 mil e R\$ 42 mil/],
+]) test("bundled price exposes the approved component and keeps one reply • "+question, async t=>{
+  let instructions;
+  const r=await directCase(t,question,{draft:(_input,_n,text)=>{ instructions=text; return {}; }});
+  assert.equal(r.previews.length,1);
+  assert.equal(r.previews[0].deterministicReplyCode,"AMANDA-CONSULTA-BUNDLE-01");
+  assert.equal(r.previews[0].bundledPriceCode,code);
+  assert.ok(!Object.hasOwn(r.previews[0],"bundledPricePlan"));
+  assert.match(instructions,/policyHints\.bundledPriceCode.*sem somar.*replyCode AMANDA-CONSULTA-BUNDLE-01/);
+  assert.equal(r.alerts.length,0);
+  assert.equal(r.patientMessages.length,1);
+  assert.match(r.patientMessages[0],question.includes("online") ? /consulta online.*R\$ 500/ : /consulta presencial.*R\$ 500/);
+  assert.match(r.patientMessages[0],range);
+  assert.match(r.patientMessages[0],/não é um orçamento fechado/);
+  assert.equal((r.patientMessages[0].match(/R\$/g)||[]).length,3);
+});
+test("bundled price never overrides the reader's veto", async t=>{
+  const r=await directCase(t,"Valor da lipo de papada? E a consulta?",{draft:()=>({
+    route:"human_review",automaticAllowed:false,replyCode:"",suggestedReply:""})});
+  assert.equal(r.previews[0].bundledPriceCode,"LIPO-PAPADA-PRICE-RANGE-01");
+  assert.equal(r.models.length,1);
+  assert.equal(r.patientMessages.length,0);
+  assert.equal(r.alerts.length,1);
+  const alert = r.alerts[0].alert.messageText;
+  assert.match(alert,/Sugestão para copiar após conferir:[\s\S]+500[\s\S]+12 mil[\s\S]+18 mil[\s\S]+não é um orçamento fechado/iu);
+});
+test("a combined procedure cannot borrow the isolated range inside a bundle", async t=>{
+  const r=await directCase(t,"Quanto custa a lipo de papada com platisma? E a consulta?");
+  assert.equal(r.previews[0].deterministicReplyCode,"AMANDA-CONSULTA-BUNDLE-01");
+  assert.ok(!Object.hasOwn(r.previews[0],"bundledPriceCode"));
+  assert.doesNotMatch(r.patientMessages.join(" "),/mil\b/);
+  assert.equal(r.alerts.length,1);
+});
+test("a second question inherits the fee only for a clear, adjacent subject",async()=>{
+  const {consultationQuestionTopics}=await import("./patient-turn-context.mjs");
+  const {hasIsolatedLipoPapadaScope}=await import("./surgical-price-policy.mjs");
+  for(const text of [
+    "Quanto custa a consulta? E a lipo de papada é segura?",
+    "Quanto custa a consulta? E o lifting cervical é indicado para mim?",
+    "Quanto custa a consulta? E a lipo de papada não quero!",
+    "Quanto custa a consulta? Não quero saber o preço da cirurgia. E a lipo de papada?",
+    "Quanto custa a consulta? Vocês enviam fotos? E a lipo de papada?",
+  ]) assert.ok(!consultationQuestionTopics(text).includes("price_surgery"),text);
+  for(const text of [
+    "Quanto custa a consulta online? E a lipo de papada com platisma?",
+    "Quanto custa a consulta? E a lipo de papada com retirada de pele?",
+    "Quanto custa o preenchimento? E a lipo de papada?",
+    "Quanto custa a consulta? E a lipo de papada junto com fios?",
+  ]) assert.equal(hasIsolatedLipoPapadaScope(text),false,text);
+});
 test("agenda review has a trace and reaches the team",async t=>{
   const r=await directCase(t,"Queria marcar",{draft:()=>({route:"appointment_review",automaticAllowed:false,replyCode:"",suggestedReply:""})});
   assert.equal(r.result.aiActiveReason,"appointment_review");
@@ -875,4 +935,113 @@ test("another provider's fee creates a task with an explicit response even when 
   assert.equal(task.kind, "human_review");
   assert.match(task.summary, /profissional indicado.*preço|profissional indicado.*valor/);
   assert.match(task.summary, /Responder pelo WhatsApp mesmo se/);
+});
+
+const matchingSlot = {professional:"Dra. Amanda", room:"Sala 1", day:"quarta-feira", date:"16/12/2026", time:"14:00", durationMinutes:90};
+for (const request of ["Quais os horários da consulta com a Amanda?", "Queria marcar", "Quero marcar na quarta à tarde"]) {
+  test("verified first visit suggests a real option without involving staff: "+request, async t=>{
+    t.mock.method(Date,"now",()=>Date.parse("2026-12-10T12:00:00Z"));
+    const r = await directCase(t,request,{slots:[matchingSlot]});
+    assert.match(r.patientMessages.join(" "),/16\/12\/2026.*14:00.*funciona/s,JSON.stringify([r.result.automation,r.result.aiActiveReason,r.alerts[0]?.alert.messageText]));
+    assert.equal(r.alerts.length,0);
+    assert.equal(r.patientMessages.length,1);
+    assert.doesNotMatch(r.patientMessages[0],/reservad|confirmad|quais dias/i);
+  });
+}
+test("a missing month is a single clarification before calling the team", async t=>{
+  const r=await directCase(t,"Dia 17 às 16h dá?");
+  assert.match(r.patientMessages.join(" "),/17 às 16h de qual mês/);
+  assert.equal(r.alerts.length,0,JSON.stringify([r.result.automation,r.result.aiActiveReason,r.alerts[0]?.alert.messageText]));
+});
+test("a matching first visit lost at recheck never sends a stale time", async t=>{
+  t.mock.method(Date,"now",()=>Date.parse("2026-12-10T12:00:00Z"));
+  let reads=0;
+  const r=await directCase(t,"Quero marcar na quarta à tarde",{slots:()=>++reads===1?[matchingSlot]:[]});
+  assert.equal(reads,2);
+  assert.equal(r.patientMessages.length,0);
+  assert.equal(r.alerts.length,1);
+  assert.match(r.alerts[0].alert.messageText,/quarta à tarde/);
+  assert.doesNotMatch(r.alerts[0].alert.messageText,/14:00/);
+});
+test("a blocked appointment or a different day cannot replace the requested window", async t=>{
+  t.mock.method(Date,"now",()=>Date.parse("2026-12-10T12:00:00Z"));
+  const r=await directCase(t,"Quero marcar na quarta à tarde",{slots:[{...matchingSlot,blocked:true},
+    {...matchingSlot,day:"quinta-feira",date:"17/12/2026"}]});
+  assert.doesNotMatch(r.patientMessages.join(" "),/14:00|17\/12/);
+  assert.equal(r.alerts.length,1);
+  assert.match(r.alerts[0].alert.messageText,/Rascunho para completar/);
+});
+
+test("staff receives a complement instead of the fee already in the patient's message", async t=>{
+  const r=await directCase(t,"Qual é a média para rosto e pescoço juntos? E quanto é a consulta?");
+  assert.equal(r.alerts.length,1);
+  const staff=r.alerts[0].alert.messageText;
+  assert.match(staff,/Sugestão para copiar após conferir:\nPara rosto e pescoço juntos/);
+  assert.doesNotMatch(staff,/R\$|Eu sou a Bruna|mil\b/);
+  assert.match(r.patientMessages[0],/500/);
+  assert.doesNotMatch(r.patientMessages[0],/copiar|preencher|Sugestão|Conferir se/);
+});
+test("a third-party fee is a draft to verify, never the clinic default fee",async t=>{
+  const r=await directCase(t,"Qual o preço da consulta do Dr. Paulo?");
+  assert.equal(r.alerts.length,1);
+  const staff=r.alerts[0].alert.messageText;
+  assert.match(staff,/Rascunho para completar.*\n.*\[PROFISSIONAL\].*\[VALOR CONFIRMADO\]/);
+  assert.match(staff,/Se não localizar/);
+  assert.doesNotMatch(staff,/R\$|500|Amanda|Sugestão para copiar/);
+  assert.doesNotMatch(r.patientMessages[0],/\[|R\$|500/);
+});
+test("the overnight team draft handles travel and the combined scope without repeating the fee",async t=>{
+  const r=await exercise(t,{delivery:routed,alertTeam:true,confirmCandidate:true,
+    message:{type:"text",errors:[],sendTime:"2026-12-09T01:05:00-03:00",text:{
+      body:"Moro em outro estado. Qual o valor da consulta, disponibilidade de data e faixa para face + pescoço? Quantos dias preciso ficar em São Paulo depois da cirurgia?"}}});
+  assert.equal(r.alerts.length,1);
+  const draft=r.alerts[0].alert.messageText.split("Sugestão contextual para copiar após revisar:\n")[1];
+  assert.match(draft,/São Paulo.*rosto e o pescoço juntos.*vídeo ou presencialmente/);
+  assert.doesNotMatch(draft,/R\$|\d+ dias|mil\b/);
+});
+test("no handoff text may offer a reviewed slot against an explicit veto",async t=>{
+  t.mock.method(Date,"now",()=>Date.parse("2026-12-10T12:00:00Z"));
+  const r=await directCase(t,"Quero marcar na quarta à tarde",{slots:[matchingSlot],draft:()=>({
+    route:"human_review",automaticAllowed:false,replyCode:"",suggestedReply:""})});
+  assert.equal(r.alerts.length,1);
+  assert.doesNotMatch(r.alerts[0].alert.messageText,/14:00/);
+  assert.equal(r.patientMessages.length,0);
+});
+
+function firstVisitHistory(ask, question) {
+  return [{role:"user",source:"patient",eventId:"first-request",at:"2026-10-04T15:58:00Z",text:ask},
+    {role:"assistant",source:"bruna",eventId:"first-reply",at:"2026-10-04T15:59:00Z",text:question}];
+}
+const preferenceHistory = firstVisitHistory("Quais os horários da consulta com a Amanda?",
+  "Olá! Eu sou a Bruna, assistente da Clínica LIV Faria Lima. Quais dias da semana e qual período você prefere para a equipe conferir a agenda da Dra. Amanda?");
+for(const [body,offer] of [["Quarta à tarde",true],["Quarta de manhã",false],["Prefiro quarta à tarde",true],
+  ["Na quarta à tarde",true],["Quinta não, quarta à tarde",false],["À tarde",true]]) {
+  test("a short answer to Bruna's first preference question leads to one next step: "+body,async t=>{
+    t.mock.method(Date,"now",()=>Date.parse("2026-12-10T12:00:00Z"));
+    const r=await directCase(t,body,{history:preferenceHistory,slots:[matchingSlot],delivery:{...routed,updated:true,inserted:false}});
+    assert.equal(r.patientMessages.length,1,JSON.stringify([r.result.automation,r.result.aiActiveReason]));
+    assert.equal(r.alerts.length,offer?0:1);
+    assert.doesNotMatch(r.patientMessages[0],/Quais dias|confirmada|reservado|quinta/i);
+    if (offer) assert.match(r.patientMessages[0],/16\/12\/2026.*14:00.*funciona/s);
+    else {
+      assert.match(r.alerts[0].alert.messageText,/Rascunho para completar/);
+      assert.match(r.patientMessages[0],/quarta/);
+    }
+  });
+}
+test("a single month resolves the previous day and time without guessing a year or a slot",async t=>{
+  const history = firstVisitHistory("Dia 17 às 16h dá?",
+    "Olá! Você pensou no dia 17 às 16h de qual mês? A equipe ainda precisa conferir a agenda da Dra. Amanda.");
+  const r=await directCase(t,"Janeiro",{history,slots:[matchingSlot]});
+  assert.equal(r.alerts.length,1,JSON.stringify(r.result.automation));
+  assert.match(r.alerts[0].alert.messageText,/17 de janeiro às 16h/);
+  assert.match(r.patientMessages.join(" "),/17 de janeiro às 16h/);
+  assert.doesNotMatch(r.patientMessages.join(" "),/14:00|202[67]|confirmada|reservado|de qual mês/);
+});
+test("a preference cannot take over after a human response or without a matching question",async()=>{
+  const {firstVisitPreferenceAnswer}=await import("./appointment-suggestions.mjs");
+  for(const change of [{source:"equipe_humana"},{text:"Posso explicar a avaliação?"},{at:"2026-09-10T15:59:00Z"}]) {
+    const history=[preferenceHistory[0],{...preferenceHistory[1],...change}];
+    assert.equal(firstVisitPreferenceAnswer("Quarta à tarde",history,"2026-10-04T16:05:00Z"),null);
+  }
 });

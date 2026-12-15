@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { beginRegistration, continueRegistration, processRegistrationReminders,
   registrationFields, maskRegistrationCpf } from "./appointment-registration.mjs";
 import { validateOutboundReply } from "./outbound-reply-gate.mjs";
-import { completeSelectedAppointment } from "../ycloud-webhook.mjs";
+import { completeSelectedAppointment, handleYCloudWebhook } from "../ycloud-webhook.mjs";
+import { ensureReviewAlertSuggestion } from "./ycloud-review-alert.mjs";
 
 const HOUR = 3600000;
 const start = Date.parse("2026-12-14T12:00:00Z");
@@ -73,8 +75,116 @@ test("selection starts a request once, without using the profile as a full name"
   assert.equal(result.reserved, false);
   assert.match(calls[0], /nome completo e o CPF/);
   assert.doesNotMatch(alerts[0], /ficou agendada/);
+  const alert = ensureReviewAlertSuggestion({ messageText: alerts[0] });
+  assert.match(alert, /Bruna já respondeu sobre o cadastro/);
+  assert.doesNotMatch(alert, /Quais dias|para copiar|enviar por aqui/i);
   await beginRegistration(input, deps);
   assert.equal(calls.length, 1);
+});
+
+async function selectionReview({ text = input.text, silentConfirmation = false,
+  pending = { created: true, opportunityId: "opp" }, email = { ok: true, responseData: { sent: true } } } = {}) {
+  let notice, alert;
+  const result = await completeSelectedAppointment({
+    from: input.from, patientPhone: input.phone, professional: "amanda", opportunityId: "opp",
+    eventId: input.selectionId, text, selection: { professional: "Dra. Amanda",
+      scheduledDate: input.scheduledDate, scheduledTime: input.scheduledTime, silentConfirmation },
+  }, {
+    deliverSheetsActionImpl: async action => {
+      assert.equal(action, "record_pending_appointment_selection");
+      return { ok: Boolean(pending), responseData: pending };
+    },
+    beginRegistrationImpl: async () => false,
+    sendAppointmentEmailImpl: async data => {
+      notice = data;
+      if (email instanceof Error) throw email;
+      return email;
+    },
+    completeReviewAlertImpl: async data => { alert = data; },
+  });
+  assert.equal(result.reserved, false);
+  assert.equal(result.confirmationSent, false);
+  assert.equal(alert.eventId, notice.eventId);
+  assert.equal(ensureReviewAlertSuggestion(alert), notice.messageText);
+  assert.doesNotMatch(alert.messageText, /quais dias|ficou agendada|confirmada|Ana Souza|\d{11}/i);
+  return alert;
+}
+
+test("review after selection gives staff one separate draft for only the missing registration data", async () => {
+  for (const [text, expected, banned] of [
+    ["Opção 1", /nome completo e o CPF/, /horário/],
+    ["Opção 1, Ana Souza", /do CPF/, /nome completo/],
+    ["Opção 1, CPF " + number, /nome completo/, /CPF/],
+    ["Opção 1, Ana Souza, CPF " + number, /A equipe vai conferir/, /CPF|nome completo|\?/],
+  ]) {
+    const alert = await selectionReview({ text });
+    const [, draft] = alert.messageText.split("Sugestão para copiar após conferir:\n");
+    assert.match(draft, expected);
+    assert.doesNotMatch(draft, banned);
+    assert.equal(alert.sendEmailCopy, false);
+  }
+});
+
+test("pauses, ambiguous selection, replay or mismatched registration never request data or hours again", async () => {
+  for (const options of [{ silentConfirmation: true }, { text: "Vou enviar depois" }, { text: "" },
+    { pending: null }, { pending: { created: false, duplicate: true, opportunityId: "opp" } },
+    { pending: { created: true, opportunityId: "other" } }]) {
+    const alert = await selectionReview(options);
+    assert.match(alert.messageText, /SEM SUGESTÃO PRONTA/);
+    assert.doesNotMatch(alert.messageText, /para copiar|enviar por aqui/i);
+  }
+});
+
+test("an existing email receipt avoids a duplicate, an unconfirmed email keeps the backup channel", async () => {
+  const duplicate = await selectionReview({ email: { ok: true, responseData: { duplicate: true } } });
+  assert.equal(duplicate.sendEmailCopy, false);
+  for (const email of [{ ok: false }, { ok: true, responseData: {} }, new Error("timeout")]) {
+    assert.equal((await selectionReview({ email })).sendEmailCopy, true);
+  }
+});
+
+test("registration reply requiring review keeps the document private and never restarts scheduling", async t => {
+  const env = {
+    YCLOUD_WEBHOOK_SECRET: "synthetic-registration", GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.example.test/webhook",
+    GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic", WHATSAPP_AUTOMATION_MODE: "active",
+    WHATSAPP_INBOUND_BACKGROUND_ENABLED: "false", APPOINTMENT_REGISTRATION_ENABLED: "false",
+    WHATSAPP_ALERT_NUMBER: "", YCLOUD_API_KEY: "", OPENAI_API_KEY: "",
+  };
+  const saved = Object.entries(env).map(([key]) => [key, process.env[key]]);
+  t.after(() => {
+    for (const [key, value] of saved) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  });
+  Object.assign(process.env, env);
+  t.mock.method(console, "log", () => {});
+  const alerts = [], effects = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    const { action, alert } = JSON.parse(options.body);
+    if (url !== env.GOOGLE_SHEETS_WEBHOOK_URL || /appointment/.test(action)) effects.push(action || "external");
+    if (action === "send_review_alert_email") alerts.push(alert);
+    return Response.json({ ok: true, sent: true, routed: true, routeStatus: "resolved",
+      professional: "amanda", opportunityId: input.opportunityId });
+  });
+  const body = JSON.stringify({ id: "registration-test", type: "whatsapp.inbound_message.received",
+    createTime: input.at, whatsappInboundMessage: { id: "registration-reply", sendTime: input.at,
+      from: input.phone, to: input.from, type: "text", text: { body: number } } });
+  const time = "1721908800";
+  const signature = createHmac("sha256", env.YCLOUD_WEBHOOK_SECRET).update(time + "." + body).digest("hex");
+  const previous = { role: "assistant", source: "bruna", text: "Pode me enviar o CPF?",
+    eventId: "registration-" + "a".repeat(64) + "-1:bruna", at: input.at };
+  const response = await handleYCloudWebhook(new Request("http://localhost/api/ycloud/webhook", {
+    method: "POST", body, headers: { "YCloud-Signature": "t=" + time + ",s=" + signature },
+  }), {}, {
+    appendConversationTurnImpl: async turn => ({ status: "completed", historyBefore: [previous], historyAfter: [previous, turn] }),
+  });
+  const result = await response.json();
+  assert.equal(result.registrationStatus, "review");
+  assert.equal(result.appointmentReserved, false);
+  assert.deepEqual(effects, []);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0].messageText, /CADASTRO PARA CONSULTA.*SEM SUGESTÃO PRONTA/s);
+  assert.doesNotMatch(alerts[0].messageText, /\d{11}|quais dias|para copiar/i);
 });
 
 test("name and CPF in either order, no document persisted or echoed, no reminder after completion", async () => {

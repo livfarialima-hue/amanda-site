@@ -1325,6 +1325,7 @@
       "ownerFiles": [
         "apps-script/clinica-liv-leads/OperationalEvents.gs",
         "netlify/functions/lib/human-review-envelope.mjs",
+        "netlify/functions/lib/new-patient-review.mjs",
         "netlify/functions/lib/ai-usage.mjs",
         "netlify/functions/lib/operational-log.mjs"
       ],
@@ -1342,6 +1343,8 @@
         "docs/whatsapp-clinica-liv-operacao.md",
         "netlify/functions/lib/human-review-envelope.mjs",
         "netlify/functions/lib/human-review-envelope.test.mjs",
+        "netlify/functions/lib/new-patient-review.mjs",
+        "netlify/functions/lib/new-patient-review.test.mjs",
         "netlify/functions/ycloud-webhook.mjs",
         "netlify/functions/lib/bruna-marketing-care.integration.test.mjs",
         "auditorias/bruna-conversao-leads-2026-09-12/RELATORIO.md",

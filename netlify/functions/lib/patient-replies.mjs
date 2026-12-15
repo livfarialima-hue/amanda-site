@@ -1,4 +1,4 @@
-import { isConsultationCostInquiry, consultationQuestionTopics } from "./patient-turn-context.mjs";
+import { isConsultationCostInquiry, consultationQuestionTopics, asksPostoperativeStay } from "./patient-turn-context.mjs";
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { usableProfileFirstName } from "./profile-name.mjs";
 import {
@@ -42,7 +42,7 @@ export function nightConsultationDetails(text) {
   }
   const combinedPrice = /\b(?:facelift|lifting|face|rosto)\b/.test(value) && /\bpescoco\b/.test(value) &&
     /\b(?:investimento|faixa|orcamento|estimativa)\b/.test(value);
-  if (/\b(?:quantos dias|quanto tempo|permanencia)\b/.test(value) && /\b(?:ficar|permanencia|permanecer)\b/.test(value) && /\b(?:sao paulo|sp)\b/.test(value) && /cirurgia/.test(value)) {
+  if (asksPostoperativeStay(text)) {
     details.push("O tempo em São Paulo após a cirurgia depende do procedimento. A Dra. Amanda pode orientar na avaliação.");
   }
   const window = requestedWindow(text);

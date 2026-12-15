@@ -122,7 +122,10 @@
       "netlify/functions/lib/bruna-48.json",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
       "netlify/functions/lib/bruna-observation.mjs",
-      "netlify/functions/lib/scheduled-followup-context-review.mjs"
+      "netlify/functions/lib/scheduled-followup-context-review.mjs",
+      "netlify/functions/lib/human-review-envelope.mjs",
+      "netlify/functions/lib/new-patient-review.mjs",
+      "netlify/functions/lib/new-patient-review.test.mjs"
     ],
     "contracts": [
       "site-editorial-copy",
@@ -328,6 +331,7 @@
       "scripts/static-site-artifact.mjs"
     ],
     "preservedInvariants": [
+      "Na primeira consulta, exigir correspondência da preferência e releitura da vaga quando a opção foi preparada antes da validação. Escolher horário não reserva. Separar instrução, complemento, texto pronto e campos por conferir. Recusa e urgência não geram sugestões de venda. Respeitar vetos do modelo e o contrato de preços.",
       "Reavaliar a cópia aprovada somente após concordância semântica e cobertura integral da pergunta. Preservar a decisão de revisão humana, a validação final, o responsável e a supressão de duplicidade.",
       "Recusa explícita de atendimento por robô impede a resposta automática deste turno. Não inferir interrupção de todo contato. Nota fiscal não autoriza transferir condições do presencial à consulta online. Nenhuma data parcial confirma vaga.",
       "A segunda leitura só reavalia aprovações incertas sem veto e preserva o prazo original. A confirmação de encaminhamento exige recibo.",
@@ -542,9 +546,11 @@
       "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
       "node --test apps-script/clinica-liv-leads/AnibalCalendar.test.mjs apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/ConsultasSync.test.mjs apps-script/clinica-liv-leads/ConsultasSync.reserve-slot.test.mjs apps-script/clinica-liv-leads/ConsultasSync.v2.test.mjs apps-script/clinica-liv-leads/ContactPreferences.test.mjs apps-script/clinica-liv-leads/CuidadosProgramados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs apps-script/clinica-liv-leads/OpportunityStore.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs",
       "node --test apps-script/clinica-liv-leads/OpportunityStore.test.mjs netlify/functions/lib/appointment-registration.test.mjs netlify/functions/lib/appointment-review.test.mjs netlify/functions/lib/appointment-selection-webhook.test.mjs",
-      "node --test netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs netlify/functions/lib/semantic-route-recovery-webhook.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/whatsapp-automation.test.mjs"
+      "node --test netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs netlify/functions/lib/semantic-route-recovery-webhook.test.mjs netlify/functions/lib/semantic-reply-policy.test.mjs netlify/functions/lib/whatsapp-automation.test.mjs",
+      "node --test netlify/functions/lib/new-patient-review.test.mjs netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs netlify/functions/lib/appointment-registration.test.mjs netlify/functions/lib/appointment-review.test.mjs netlify/functions/lib/appointment-suggestions.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs"
     ],
     "results": [
+      "15/12, novos atendimentos e alertas. npm test passou com 3.550 testes, 42 a mais que em 62b760ad, zero falhas ou exclusões. Reexecução local dos 48 cenários e de sete aberturas desidentificadas com modelo e destinos simulados. Houve 19 casos com recibo de alerta, ante 20. Sete respostas para revisar, oito rascunhos para completar e quatro casos retidos. As 16 cópias nos dois canais coincidiram após normalizar espaços. Três avisos noturnos só por e-mail. Os textos enviados ao paciente permaneceram iguais no ensaio sem vagas. Testes adicionais com agenda, resposta à pergunta de preferência, escolha, cadastro, perda de vaga e recibo de reserva passaram. Pendente testar a versão com modelos e infraestrutura reais. A existência de um rascunho não comprova envio, aceitação ou conversão.",
       "Revisão local das sete aberturas. Cobertura do caminho de opções válidas, preferência sem opções, consulta online, pendências noturnas e encaminhamento para outro profissional. A API e os destinos externos não são acionados nos testes locais.",
       "A versão f9f1078a passou 47 de 48 casos com modelos reais. A revisão seguinte cobre B06 e preserva a revisão humana explícita, verificada no teste de integração local.",
       "A rodada real sobre 9422d51d aprovou 34 de 48 cenários e produziu quatro mensagens nas sete aberturas anonimizadas. Esta revisão protege a cópia aprovada na validação de entidades, prioriza a coleta da preferência e esclarece o profissional quando a consulta está indefinida. A repetição com API desta revisão ainda precisa de verificação.",
@@ -562,13 +568,14 @@
     ]
   },
   "rollback": {
-    "local": "Para desfazer a revisão de acolhimento, reverter o incremento sobre 94c57a10. Para desfazer a revisão de aberturas e segunda leitura, reverter o incremento sobre 3455945b. Para desfazer apenas a seleção híbrida e as proteções adicionais, reverter o incremento sobre f0b0d2c1. Reverter o commit de conversão para recuperar a73ae307 e preservar as demais mudanças do lote. Não repetir envios, gravações ou compromissos.",
+    "local": "Para desfazer a revisão de alertas e agenda de entrada, reverter apenas o incremento sobre 62b760ad. Preservar recibos, reservas e tarefas existentes sem reenviar. Para desfazer a revisão de acolhimento, reverter o incremento sobre 94c57a10. Para desfazer a revisão de aberturas e segunda leitura, reverter o incremento sobre 3455945b. Para desfazer apenas a seleção híbrida e as proteções adicionais, reverter o incremento sobre f0b0d2c1. Reverter o commit de conversão para recuperar a73ae307 e preservar as demais mudanças do lote. Não repetir envios, gravações ou compromissos.",
     "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações."
   },
   "monitoring": {
     "owner": "Equipe LIV",
     "window": "Primeiro caso, 24 e 48 horas, sete dias e 30 dias após eventual publicação.",
     "checks": [
+      "Separar alertas por oportunidade, respostas já prontas, textos para completar e casos retidos. Auditar sugestões de datas, horário escolhido, recibo da reserva e confirmação de consulta. Interromper se houver vaga incorreta, repetição de cadastro ou contato após recusa.",
       "Auditar a autoria da primeira resposta, a resposta humana após transferência e as primeiras consultas com vínculo por oportunidade em coortes de 30 dias.",
       "Conferir divergências de código, vetos, acionamento do Sol e recibos de alerta de agenda sem repetir o contato.",
       "Separar custo e tempo por modelo, pausas, restrições de horário, encaminhamentos e conversão em consulta.",

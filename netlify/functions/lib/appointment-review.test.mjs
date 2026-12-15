@@ -67,7 +67,8 @@ test("creates an opaque signed review link and verifies it", async () => {
   );
 });
 
-test("GET only displays the review and POST performs the reservation", async () => {
+test("GET only displays the review and POST performs the reservation", async t => {
+  t.mock.method(Date, "now", () => Date.parse("2026-08-01T13:00:00Z"));
   const env = {
     GOOGLE_SHEETS_WEBHOOK_SECRET: "review-secret",
     GOOGLE_SHEETS_WEBHOOK_URL: "https://script.example.com/webhook",
@@ -156,6 +157,8 @@ test("GET only displays the review and POST performs the reservation", async () 
     true,
   );
   assert.equal(updates[0].status, "approved");
+  assert.match(fetchBodies[1].alert.messageText, /Sugestão para copiar após conferir:[\s\S]+com a Dra\. Amanda está confirmada para 10\/08\/2026 às 10:00/);
+  assert.doesNotMatch(fetchBodies[1].alert.messageText,/CPF|presencial|endereço|teleconsulta|enviado/i);
   assert.match(await postResponse.text(), /agenda foi atualizada/);
 });
 

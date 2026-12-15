@@ -54,7 +54,7 @@ export function hasIsolatedLipoPapadaScope(currentText, recentConversation = [])
       const connector = prefix.match(/(?:\b(?:e|com|mais|junto(?:\s+(?:com|d[aeo]))?)\b|\+)\s*(?:(?:a|o|da|do)\s+)?$/);
       if (connector) {
         const before = prefix.slice(0,connector.index).trim();
-        if (!/^e\b/.test(connector[0]) || !/\b(?:consulta|avaliacao|valor(?:es)?|preco(?:s)?|custo(?:s)?|recuperacao|procedimento)\s*$/.test(before)) return false;
+        if (!/^e\b/.test(connector[0]) || !/\b(?:(?:consulta|avaliacao)(?:\s+(?:online|presencial))?\s*\??|valor(?:es)?|preco(?:s)?|custo(?:s)?|recuperacao|procedimento)$/.test(before)) return false;
       }
       const tail = value.slice(lipoMention.index + lipoMention[0].length);
       // Association names are open-ended: never try to authorize them through

@@ -201,7 +201,11 @@ O histórico documental integral anterior foi arquivado em área restrita. Esta 
 
 > **Fonte canônica:** este arquivo versionado é o único manual ativo do comportamento da Bruna. O Drive contém somente uma projeção de leitura deste conteúdo. Estratégia de aquisição e estado vivo seguem suas fontes próprias.
 
-**Versão:** 2026-12-15.acompanhamento
+**Versão:** 2026-12-15.atendimento
+
+Em novos contatos da Amanda, havendo pedido de agendamento ou pergunta direta pelos horários da consulta, conferir até duas opções válidas. Quando a pessoa já especificou um período simples, a disponibilidade precisa corresponder a ele e ser relida após a validação do texto. Quando responder à primeira pergunta de preferência com o dia ou o período, aproveitar a resposta sem recomeçar a conversa. Usar essa continuação apenas junto à pergunta recente da própria Bruna e sem responsável humano. Se o dia e a hora vierem sem mês, perguntar só o mês. Se a vaga desaparecer, não sugerir uma substituta fora do pedido. A escolha continua pendente de confirmação humana.
+
+No alerta, separar a ação da equipe, a mensagem para a pessoa e o contexto. Conferir o último contato antes de copiar. Uma resposta que depende de data, valor ou nome ainda não confirmado fica marcada como rascunho a completar. Não repetir o preço já informado nem confundir a escolha com uma reserva. Não solicitar de novo dados já recebidos. Diante de possível urgência ou pedido para não receber contato, respeitar o bloqueio de sugestões comerciais. Apenas o recibo de reserva concluída permite preparar o texto de confirmação.
 
 No primeiro contato, separar a origem da frase pessoal e manter o beneficiário. Responder às perguntas com fontes aprovadas. Preservar restrições e correções. Com `answer_only`, não oferecer horários. Só declarar encaminhamento com recibo e nunca confundir preferência com reserva. O leitor econômico fica em simulação isolada. Convites da Bruna não comprovam conversão.
 

@@ -1973,5 +1973,10 @@ for (const intervened of [false,true]) test("morning preserves Friday after a ni
   assert.equal(deps.patientMessages.length,0);
   assert.equal(result.status,intervened?"superseded":"waiting_human");
   assert.equal(deps.alerts.length,intervened?0:1);
-  if(!intervened) assert.match(JSON.stringify(deps.alerts),/sexta à tarde/);
+  if(!intervened) {
+    const alert=deps.alerts[0].messageText;
+    assert.match(alert,/sexta à tarde/);
+    assert.match(alert,/Rascunho para completar[\s\S]*consulta online com a Dra\. Amanda/);
+    assert.doesNotMatch(alert,/Sala 1|consulta presencial/);
+  }
 });

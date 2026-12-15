@@ -4,6 +4,7 @@ import {
   verifyAppointmentReviewToken,
 } from "./lib/appointment-review-store.mjs";
 import { usableKnownPatientName } from "./lib/profile-name.mjs";
+import { professionalByKey, isAutomatedAppointmentProfessional } from "./lib/professional-registry.mjs";
 
 function escapeHtml(value) {
   return String(value || "")
@@ -289,6 +290,19 @@ export async function handleAppointmentReview(
     status: "approved",
     approvedAt: new Date().toISOString(),
   });
+  const clinician = professionalByKey(appointment.professional);
+  const day = String(appointment.scheduledDate || "");
+  const time = String(appointment.scheduledTime || "");
+  const date = new Date(day + "T12:00:00Z");
+  const canConfirm = isAutomatedAppointmentProfessional(appointment.professional) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(+date) && date.toISOString().startsWith(day) &&
+    /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) &&
+    Date.parse(day + "T" + time + ":00-03:00") > Date.now() &&
+    !reservation.responseData?.duplicate && !reservation.responseData?.roomConflict;
+  const draft = canConfirm
+    ? "Olá! Sua consulta com " + (clinician.key === "amanda" ? "a " : "o ") + clinician.displayName +
+      " está confirmada para " + day.split("-").reverse().join("/") + " às " + time + " (horário de São Paulo)."
+    : "";
   await deliverSheetsAction(
     "send_review_alert_email",
     {
@@ -301,6 +315,9 @@ export async function handleAppointmentReview(
           `Data: ${appointment.scheduledDate}`,
           `Horário: ${appointment.scheduledTime}`,
           "A consulta foi registrada e a agenda foi atualizada.",
+          ...(draft ? ["Conferir data, modalidade e última mensagem. Usar somente se ainda faltar avisar a pessoa.",
+            "Sugestão para copiar após conferir:", draft] :
+            ["SEM SUGESTÃO PRONTA. Confira a agenda e a conversa antes de responder."]),
         ].join("\n"),
       },
     },
