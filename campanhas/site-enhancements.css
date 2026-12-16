@@ -3904,7 +3904,6 @@ html[data-auxiliary-standard="true"] .whatsapp-float {
 }
 html[data-auxiliary-standard="true"] .whatsapp-float:hover,
 html[data-auxiliary-standard="true"] .whatsapp-float:focus-visible { background: #125b35 !important; border-color: #125b35 !important; }
-html[data-auxiliary-standard="true"] footer a[href="../privacidade/"] { display: none; }
 html[data-auxiliary-standard="true"] #resultados[hidden] { display: none !important; }
 
 html[data-auxiliary-standard="true"] .auxiliary-team-section,

@@ -4,55 +4,55 @@
   var configurations = {
     "mastopexia": {
       label: "Mastopexia",
-      title: "Na consulta, você descobre se a mastopexia pode ser feita sem prótese.",
-      note: "A Dra. Amanda examina queda, volume e pele, explica as cicatrizes e compara as opções com você."
+      title: "Posso levantar as mamas sem prótese?",
+      note: "A Dra. Amanda avalia quanto tecido mamário você tem e mostra o que muda com ou sem implante, inclusive nas cicatrizes."
     },
     "mastopexia-com-protese": {
       label: "Mastopexia com prótese",
-      title: "Na consulta, você entende se a prótese precisa fazer parte da mastopexia.",
-      note: "Primeiro vem o exame da queda e dos tecidos. Depois, se houver indicação, são escolhidos o volume e a projeção do implante."
+      title: "Que diferença faria a prótese?",
+      note: "A Dra. Amanda compara a mastopexia com e sem implante. Se houver indicação de prótese, vocês conversam sobre tamanho e projeção."
     },
     "protese-de-mama": {
       label: "Prótese de mama",
-      title: "O tamanho da prótese é escolhido depois de medir a mama e o tórax.",
-      note: "Suas referências ajudam a mostrar o resultado que você procura; o exame define quais opções são compatíveis com os seus tecidos."
+      title: "Como escolher o volume?",
+      note: "Se tiver fotos de referência, pode trazer. A Dra. Amanda mede as mamas e o tórax e explica como cada modelo pode ficar em você."
     },
     "mamoplastia-redutora": {
       label: "Mamoplastia redutora",
-      title: "Na consulta, você entende quanto pode ser reduzido e como podem ficar as cicatrizes.",
-      note: "A Dra. Amanda relaciona peso, desconforto, medidas e tecidos antes de explicar as possibilidades."
+      title: "Quanto é possível reduzir?",
+      note: "Conte como o peso das mamas interfere na sua rotina. Depois do exame, a Dra. Amanda explica quanto pode retirar e onde ficariam as cicatrizes."
     },
     "abdominoplastia": {
       label: "Abdominoplastia",
-      title: "Na consulta, você entende se o incômodo vem da pele, da gordura ou da diástase.",
-      note: "O exame mostra se há indicação de abdominoplastia, lipoaspiração, uma associação ou se é mais seguro adiar a cirurgia."
+      title: "Preciso retirar pele ou fazer lipo?",
+      note: "A Dra. Amanda examina a pele, a gordura e a parede abdominal. Ela explica quando combinar as cirurgias ou esperar."
     },
     "lipoaspiracao": {
       label: "Lipoaspiração",
-      title: "Na consulta, você descobre onde a lipo pode ajudar e como a pele pode reagir.",
-      note: "A Dra. Amanda examina gordura, flacidez e proporções para definir as áreas e explicar quando a lipo sozinha não basta."
+      title: "A lipo seria suficiente?",
+      note: "A Dra. Amanda avalia a gordura e a flacidez nas áreas que incomodam. Pergunte como a pele pode ficar depois da lipo."
     },
     "pos-bariatrica": {
       label: "Cirurgia pós-bariátrica",
-      title: "Na consulta, você entende por onde começar e quais áreas precisam esperar.",
-      note: "A Dra. Amanda explica o que pode ser tratado primeiro, quais cicatrizes cada cirurgia deixa e como preparar a nutrição e a recuperação."
+      title: "Dá para operar uma região de cada vez?",
+      note: "A Dra. Amanda explica por onde começar, onde ficarão as cicatrizes e que cuidados você precisará ter com a alimentação e a recuperação."
     },
     "braquioplastia": {
       label: "Braquioplastia",
-      title: "Na consulta, você entende quanto o braço pode melhorar e onde pode ficar a cicatriz.",
-      note: "A Dra. Amanda distingue pele de gordura, examina axilas e tórax e explica como será a recuperação."
+      title: "Onde ficaria a cicatriz no braço?",
+      note: "A Dra. Amanda examina os braços, as axilas e o tórax. Ela mostra o traçado previsto e explica como seria a recuperação."
     },
     "lip-lifting": {
       label: "lip lifting",
       brand: "Cirurgia Plástica Facial",
-      title: "Confirme se a distância entre nariz e lábio — e não a falta de volume — é o que realmente pede tratamento.",
-      note: "A avaliação considera proporções, sorriso em movimento, preenchimentos anteriores, cicatriz e alternativas antes de indicar cirurgia."
+      title: "O que muda no sorriso?",
+      note: "A Dra. Amanda observa a distância entre o nariz e o lábio quando você sorri e em repouso. Conte se já fez preenchimento e tire suas dúvidas sobre a cicatriz."
     },
     "ninfoplastia": {
       label: "ninfoplastia",
       brand: "Cirurgia Plástica Íntima",
-      title: "Converse com privacidade sobre desconforto, assimetria, função e o que você deseja preservar.",
-      note: "Não existe um padrão íntimo correto. A indicação precisa partir da sua queixa, da anatomia e de expectativas proporcionais."
+      title: "Posso falar só do que me incomoda?",
+      note: "Sim. Você pode começar contando quando sente atrito ou desconforto. A Dra. Amanda ouve suas dúvidas em um ambiente reservado."
     }
   };
 
@@ -113,7 +113,7 @@
       heroNote.innerHTML = "<strong>Consulta presencial particular · R$ 500</strong><br>Clínica LIV Faria Lima · Pinheiros, SP<br>CRM-SP 191605 · RQE 110472";
     }
     var existing = document.querySelector(".secondary-practical");
-    var anchor = document.querySelector(".contact-flow") || document.querySelector(".cta");
+    var anchor = document.querySelector(".cta");
     var sourceLink = navCta || heroCta || document.querySelector("a[data-track='whatsapp']");
     if (!existing && anchor && sourceLink) {
       var practical = document.createElement("section");
@@ -123,12 +123,12 @@
       practical.dataset.section = "consultation_offer";
       practical.innerHTML =
         '<div class="container secondary-practical__grid">' +
-          '<div><span class="eyebrow">Próximo passo</span><h2>' + config.title + '</h2><p>' + config.note + '</p>' +
+          '<div><span class="eyebrow">Na consulta</span><h2>' + config.title + '</h2><p>' + config.note + '</p>' +
           '<a class="btn" data-track="whatsapp" data-procedure="' + procedure + '"' + practicalCtaAttributes + ' data-cta-location="consultation_offer" href="' + sourceLink.href + '" target="_blank" rel="noopener">' + practicalCtaLabel + '</a></div>' +
           '<div class="secondary-practical__facts" aria-label="Informações da consulta">' +
             '<div><span>Consulta presencial</span><strong>R$ 500</strong></div>' +
             '<div><span>Pagamento</span><strong>Pix, débito ou parcelamento</strong></div>' +
-            '<div><span>Documentação</span><strong>Nota fiscal emitida</strong></div>' +
+            '<div><span>Nota fiscal</span><strong>Emitida pela clínica</strong></div>' +
             '<div><span>Local</span><strong>Clínica LIV Faria Lima · Pinheiros</strong></div>' +
           '</div>' +
         '</div>';

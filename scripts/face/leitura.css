@@ -89,7 +89,7 @@ body main :is(.hero .intro,.hero .heada,.article-body,.cv-article-body,.hero-inn
 }
 html body main :is(.article-meta,.article-consultation-details span,.conversion-strip span,.trust-item span,
   .cv-authority-item span,.cv-hero-copy .cv-trust-line,.cv-disclaimer,.cv-editorial-review,.cv-muted,
-  .cv-review small,.cv-swipe-hint,.reg,.fine,.aside,.hero-note,.am-place,.am-pay,.am-separate,
+  .cv-review small,.cv-swipe-hint,.reg,.fine,.aside,.hero-note,.am-place,.am-pay,
   .am-portrait figcaption span,.cg-foot,.cg-view figcaption,.planning figcaption) {
   font-size: var(--reading-caption) !important;
   line-height: 1.48 !important;
@@ -97,7 +97,7 @@ html body main :is(.article-meta,.article-consultation-details span,.conversion-
 }
 html body main :is(.heroGrid .credentials div, .heroGrid .credentials b,.hero .studies p,.hero .studies b,
   .hero .location strong,.hero .location span,.heroGrid .location b,.heroGrid .location span,
-  .am-portrait figcaption b,.am-fee span,.v-terms .consulta-escopo,.v-explain,.scope-note,
+  .am-portrait figcaption b,.am-fee span,
   .article-related-link,.auxiliary-content-card span,.cv-text-link,.article-aside-card a.text-link) {
   font-size: var(--reading-help) !important;
   line-height: 1.44 !important;
@@ -121,7 +121,7 @@ html body main header.article-hero .article-summary { gap: 10px; }
 html body main header.article-hero .article-summary-item { padding: 14px; }
 html body main header.article-hero .article-summary-item span { margin-top: 4px; }
 html body main header.article-hero .article-summary-item strong { color: #664634; }
-html body main :is(.article-meta,.hero .studies,.v-explain,.scope-note,.trust-item span,.article-summary-item span,.cv-clinic-feature p),
+html body main :is(.article-meta,.hero .studies,.trust-item span,.article-summary-item span,.cv-clinic-feature p),
 html body .cv-footer :is(.cv-footer-brand p,.cv-footer-brand p a,.cv-footer-meta span) {
   color: #2e4843;
 }
@@ -144,10 +144,9 @@ body main :is(.article-aside a.text-link, .cv-card a.cv-text-link, .article-refe
   min-height: var(--reading-tap);
 }
 html body .v-consent .v-panel p, html body main .cookie-consent.consent-inline p,
-html body main .cookie-consent.consent-inline p.privacy-note,
-html body main .hero-inner .cookie-consent.consent-inline p.privacy-note,
-html body main :is(#daniel-added,.source,.reason,.cv-shell,.leadnote,.cv-hero-copy,.cg-pick,.cv-article-hero,.v-terms) p:is(.fine,.cv-muted,.cv-disclaimer,.cv-trust-line,.cg-foot,.consulta-escopo),
-html body main :is(#daniel-added,.reason .wrap,.source,.trust,.v-note,.actionBlock) p:not(.location,.v-fee,.reg),
+html body main .cookie-consent.consent-inline details.privacy-note p,
+html body main :is(#daniel-added,.source,.reason,.cv-shell,.leadnote,.cv-hero-copy,.cg-pick,.cv-article-hero,.v-terms) p:is(.fine,.cv-muted,.cv-disclaimer,.cv-trust-line,.cg-foot),
+html body main :is(#daniel-added,.reason .wrap,.source,.trust,.actionBlock) p:not(.location,.v-fee,.reg),
 html body main .wrap.duo p.aside {
   font-size: 1rem !important;
   line-height: 1.46 !important;

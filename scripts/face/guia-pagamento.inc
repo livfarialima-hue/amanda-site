@@ -4,8 +4,8 @@
       <div class="eyebrow">Pagamento</div>
       <h2>Quem recebe <em>cada parcela?</em></h2>
       <p>
-        Honorários, despesas hospitalares e eventuais implantes podem ter prazos e responsáveis diferentes. Antes de agendar,
-        peça os valores e vencimentos de cada parte.
+        A equipe, o hospital e o fornecedor da prótese, quando houver, podem cobrar em datas diferentes.
+        Confira o valor e o vencimento de cada pagamento.
       </p>
       <!-- contato custos price_explanation textlink -->
     </div>
@@ -14,8 +14,7 @@
         <summary>Como funciona o pagamento à vista?<!-- icone plus 20 --></summary>
         <div class="explain">
           <p>
-            O pagamento à vista pode ser feito por Pix ou débito. Confirme com a equipe os dados e as
-            condições do orçamento vigente.
+            Você pode pagar por Pix ou débito. Confirme os dados de pagamento com a equipe.
           </p>
         </div>
       </details>
@@ -23,8 +22,8 @@
         <summary>É possível parcelar?<!-- icone plus 20 --></summary>
         <div class="explain">
           <p>
-            As parcelas são organizadas antecipadamente. O pagamento precisa estar concluído até a data
-            da cirurgia. A equipe confirma o número de parcelas, os vencimentos e eventuais juros.
+            Sim. A equipe informa os prazos e os juros, se houver. O pagamento deve ser concluído até a
+            data da cirurgia.
           </p>
         </div>
       </details>
@@ -42,8 +41,8 @@
         <summary>Recebi outro orçamento. Posso levá-lo?<!-- icone plus 20 --></summary>
         <div class="explain">
           <p>
-            Sim. É uma forma de esclarecer diferenças entre técnicas, itens incluídos e o acompanhamento
-            previsto em cada proposta.
+            Sim. A Dra. Amanda pode explicar as diferenças entre as técnicas, os custos e os retornos de
+            cada proposta.
           </p>
         </div>
       </details>

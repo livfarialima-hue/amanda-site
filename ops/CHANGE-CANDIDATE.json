@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "changeId": "AMANDA-SITE-MOBILE-1512",
-  "title": "Leitura e caminhos de consulta no site da Dra. Amanda",
+  "title": "Site da Dra. Amanda no celular e no computador com textos revistos para pacientes",
   "status": "tested_local",
   "baseCommit": "8c302dac4b0a996ccbcbd61f97056ffa6ed04fbf",
   "authorization": {
@@ -19,7 +19,9 @@
       ".netlifyignore",
       "abdominoplastia/index.html",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
+      "apps-script/clinica-liv-leads/site-contrast.test.mjs",
       "braquioplastia/index.html",
+      "campanhas/article-conversion.js",
       "campanhas/assets/amanda-hero-480.webp",
       "campanhas/assets/amanda-hero-720.webp",
       "campanhas/assets/amanda-hero.webp",
@@ -33,35 +35,65 @@
       "campanhas/assets/resultados/face-pescoco-06-perfil.webp",
       "campanhas/assets/resultados/face-pescoco-07-obliqua.webp",
       "campanhas/assets/resultados/face-pescoco-07-perfil.webp",
+      "campanhas/content-library.css",
       "campanhas/conversion-tracking.js",
+      "campanhas/conversion-tracking.test.mjs",
       "campanhas/galeria.css",
       "campanhas/galeria.js",
       "campanhas/landing-behavior.js",
       "campanhas/otoplasty-campaign.js",
+      "campanhas/otoplasty-pages.test.mjs",
       "campanhas/procedure-marketing.js",
+      "campanhas/secondary-conversion.js",
       "campanhas/site-communication.test.mjs",
+      "campanhas/site-enhancements.css",
       "campanhas/site-enhancements.js",
+      "campanhas/tracking-loader.js",
+      "conteudos/blefaroplastia-quando-faz-sentido/index.html",
+      "conteudos/botox-preenchimento-bioestimulador/index.html",
+      "conteudos/cicatrizes-cirurgia-de-mama/index.html",
+      "conteudos/cirurgia-plastica-apos-emagrecimento/index.html",
       "conteudos/como-escolher-cirurgiao-plastico/index.html",
+      "conteudos/como-escolher-protese-de-mama/index.html",
       "conteudos/como-se-preparar-cirurgia-plastica/index.html",
       "conteudos/consulta-cirurgia-plastica/index.html",
+      "conteudos/cuidados-cicatrizacao-cirurgia/index.html",
       "conteudos/index.html",
+      "conteudos/lifting-facial-ou-injetaveis/index.html",
       "conteudos/lip-lifting-ou-preenchimento-labial/index.html",
+      "conteudos/lipoaspiracao-ou-abdominoplastia/index.html",
+      "conteudos/lipoenxertia-facial/index.html",
+      "conteudos/mastopexia-com-ou-sem-protese/index.html",
       "conteudos/minilifting-lifting-facial-deep-plane/index.html",
+      "conteudos/naturalidade-envelhecimento/index.html",
       "conteudos/otomodelacao-ou-otoplastia/index.html",
+      "conteudos/papada-contorno-cervical/index.html",
+      "conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo/index.html",
+      "conteudos/quanto-custa-lifting-cervical-sao-paulo/index.html",
+      "conteudos/recuperacao-blefaroplastia/index.html",
+      "conteudos/recuperacao-lifting-cervical/index.html",
+      "conteudos/recuperacao-lifting-facial/index.html",
+      "conteudos/seguranca-cirurgia-plastica/index.html",
       "dra-amanda-schroeder/index.html",
       "index.html",
+      "injetaveis/index.html",
       "lifting-cervical/index.html",
       "lifting-facial/index.html",
+      "lip-lifting/index.html",
+      "lipo-de-papada/index.html",
       "lipoaspiracao/index.html",
       "mamoplastia-redutora/index.html",
       "mastopexia-com-protese/index.html",
+      "mastopexia/index.html",
       "ninfoplastia/index.html",
       "ops/CHANGE-CANDIDATE.json",
       "ops/IMPACT-REGISTRY.json",
       "ops/static-public-paths.json",
       "otoplastia-adulto/index.html",
       "otoplastia-infantil/index.html",
+      "otoplastia/index.html",
       "pos-bariatrica/index.html",
+      "privacidade/index.html",
       "procedimentos/index.html",
       "protese-de-mama/index.html",
       "scripts/face/acompanhamento.inc",
@@ -79,6 +111,7 @@
       "scripts/face/face.css",
       "scripts/face/face.js",
       "scripts/face/galeria.mjs",
+      "scripts/face/guia-pagamento.inc",
       "scripts/face/inicio.inc",
       "scripts/face/institucional.css",
       "scripts/face/leitura.css",
@@ -196,35 +229,42 @@
       "Continuar oferecendo WhatsApp por iniciativa da pessoa, sem afirmar consulta marcada. Preservar o código do contato e não usar parâmetros de anúncios como texto livre.",
       "Respeitar as âncoras de campanhas e manter o zoom. Excluir o antigo caso 3 de lifting facial e cervical das galerias e do pacote público. Posicionar o novo caso 07 em terceiro lugar, uma única vez, com as duas vistas. Preservar o acervo local e os demais casos e ângulos da prévia 745f9957. Não usar fotos de resultados na prévia social do guia cervical.",
       "Apresentar a médica e o acesso à consulta na abertura. Conservar todas as galerias no fluxo de leitura após a introdução ou escolha da área e detalhar o acompanhamento pessoal na consulta. Oferecer uma única opção de Mamas e abdômen no seletor e preservar as três vistas nas duas páginas de origem.",
-      "Somente prévia local. Daniel pediu aguardar nova autorização depois de conferir as galerias. Confirmar termos, anonimato e apresentação das fotos com a Dra. Amanda antes de liberar, além do saldo Netlify."
+      "Somente prévia local. Daniel pediu aguardar nova autorização depois de conferir as galerias. Confirmar termos, anonimato e apresentação das fotos com a Dra. Amanda antes de liberar, além do saldo Netlify.",
+      "Revisão editorial sobre 634d99ed. Identificar a consulta de R$ 500 sem expor regras de atendimento. Manter a avaliação antes do orçamento e as opções de procedimento, mensagens, destino e referências do WhatsApp. Preservar os avisos de riscos, o registro de origem no clique e as escolhas de cookies. Não alterar rastreamento, automação ou campanhas.",
+      "Todos os rodapés de artigos mantêm acesso à política. Todas as 54 páginas oferecem revisão dos cookies após a escolha. Em apps-script/clinica-liv-leads/site-contrast.test.mjs mudar apenas expectativas de texto do site em teste Node local. Nenhuma alteração no Apps Script."
     ],
     "liveReadOnlyPreflight": [
       {
         "contract": "site-editorial-copy",
         "system": "GitHub, domínio público da Amanda e destinos de anúncios",
-        "reference": "15/12/2026. GitHub reestruturacao-site 8c302dac. As 54 URLs responderam 200, sem a folha de leitura. 13 continham referência ao diretório de imagens de resultados. Revisão local das entradas de anúncios, sem ação de mídia. Saldo da equipe LIV não visível na conta do conector. Revalidar antes do envio."
+        "reference": "15/12/2026. GitHub reestruturacao-site 8c302dac. As 54 URLs responderam 200, sem a folha de leitura. 13 continham referência ao diretório de imagens de resultados. Revisão local das entradas de anúncios, sem ação de mídia. Saldo da equipe LIV não visível na conta do conector. Revalidar antes do envio. Na nova leitura HTTP de 15/12/2026 entre 20h43 e 20h45 BRT, as 54 páginas públicas responderam 200. Onze tinham referências ao diretório de resultados, nenhuma usava a folha de leitura e nenhuma coincidiu integralmente com a prévia local 634d99ed. A contagem é de referências no HTML, não de autorizações. Revalidar a versão e as imagens antes de publicar."
       },
       {
         "contract": "google-ads-acquisition-conversion",
         "system": "GitHub, domínio público da Amanda e destinos de anúncios",
-        "reference": "15/12/2026. GitHub reestruturacao-site 8c302dac. As 54 URLs responderam 200, sem a folha de leitura. 13 continham referência ao diretório de imagens de resultados. Revisão local das entradas de anúncios, sem ação de mídia. Saldo da equipe LIV não visível na conta do conector. Revalidar antes do envio."
+        "reference": "15/12/2026. GitHub reestruturacao-site 8c302dac. As 54 URLs responderam 200, sem a folha de leitura. 13 continham referência ao diretório de imagens de resultados. Revisão local das entradas de anúncios, sem ação de mídia. Saldo da equipe LIV não visível na conta do conector. Revalidar antes do envio. Na nova leitura HTTP de 15/12/2026 entre 20h43 e 20h45 BRT, as 54 páginas públicas responderam 200. Onze tinham referências ao diretório de resultados, nenhuma usava a folha de leitura e nenhuma coincidiu integralmente com a prévia local 634d99ed. A contagem é de referências no HTML, não de autorizações. Revalidar a versão e as imagens antes de publicar."
       },
       {
         "contract": "face-local",
         "system": "GitHub, domínio público da Amanda e destinos de anúncios",
-        "reference": "15/12/2026. GitHub reestruturacao-site 8c302dac. As 54 URLs responderam 200, sem a folha de leitura. 13 continham referência ao diretório de imagens de resultados. Revisão local das entradas de anúncios, sem ação de mídia. Saldo da equipe LIV não visível na conta do conector. Revalidar antes do envio."
+        "reference": "15/12/2026. GitHub reestruturacao-site 8c302dac. As 54 URLs responderam 200, sem a folha de leitura. 13 continham referência ao diretório de imagens de resultados. Revisão local das entradas de anúncios, sem ação de mídia. Saldo da equipe LIV não visível na conta do conector. Revalidar antes do envio. Na nova leitura HTTP de 15/12/2026 entre 20h43 e 20h45 BRT, as 54 páginas públicas responderam 200. Onze tinham referências ao diretório de resultados, nenhuma usava a folha de leitura e nenhuma coincidiu integralmente com a prévia local 634d99ed. A contagem é de referências no HTML, não de autorizações. Revalidar a versão e as imagens antes de publicar."
       }
     ]
   },
   "verification": {
     "commands": [
       "git diff --check",
+      "node --check campanhas/article-conversion.js",
       "node --check campanhas/content-library.js",
       "node --check campanhas/galeria.js",
       "node --check campanhas/procedure-marketing.js",
+      "node --check campanhas/secondary-conversion.js",
+      "node --check campanhas/site-enhancements.js",
+      "node --check campanhas/tracking-loader.js",
       "node --check scripts/face/face.js",
       "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
       "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs campanhas/conversion-tracking.test.mjs google-ads-scripts/google-ads-search-review-email.test.mjs netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/procedure-context.test.mjs",
+      "node --test apps-script/clinica-liv-leads/site-contrast.test.mjs",
       "node --test campanhas/cta-runtime.test.mjs",
       "node --test campanhas/google-ads-ad-strength-20260913.test.mjs",
       "node --test campanhas/google-ads-lift-max-conversions-20260913.test.mjs",
@@ -245,15 +285,16 @@
     ],
     "status": "passed_local",
     "results": [
-      "Site local com 54 páginas e 206 arquivos. Site e revisão técnica aprovados. Contratos, arquitetura e diferenças conferidos.",
-      "3.104 testes do pacote local e 70 verificações direcionadas aprovados.",
-      "Comparação entre as 54 páginas da prévia 745f9957 e o novo pacote. O antigo caso 3 de lifting saiu das dez seleções que o utilizavam e o caso 07 aparece uma única vez na posição 3, com as duas vistas. As demais imagens de resultados foram mantidas.",
-      "Conferidos os cinco casos faciais, quatro cervicais, os casos de blefaroplastia e as vistas de mamas e abdômen. Navegação, ampliação, numeração e os 2.080 links internos conferidos.",
-      "Os arquivos do caso retirado não fazem parte do pacote público. Originais mantidos no acervo local. Nada publicado. SYNC_PENDING até nova autorização, conferência de consentimentos e apresentação, preflight e verificação da publicação."
+      "Revisão sobre a prévia 634d99ed. Os três trechos antigos saíram do pacote local. Alterações de redação em 54 de 54 páginas. Preservados a seleção e o acervo de casos da prévia, o valor da consulta, as regras de orçamento e os avisos de riscos. Nenhum arquivo de mídia alterado nesta revisão.",
+      "Passaram os 3.107 testes da suíte do projeto, sem falhas nem testes ignorados. Nos recortes adicionais, passaram 236 verificações de site e contato e 195 de atribuição, Ads e atendimento, com sobreposição entre as suítes. Sintaxe, limites de arquitetura e escopo aprovados.",
+      "Verificação técnica e geração local sem erros. 206 arquivos, 54 endereços no mapa e 12 rotas dos modelos de página. No navegador, 2.104 links internos verificados, incluindo 469 com âncora, sem destino ausente.",
+      "Na prévia local de 320, 390 e 1.440 px, 54 páginas por largura sem rolagem horizontal nem erros de JavaScript. Os textos iniciais preparados para o WhatsApp foram comparados com a versão anterior. 92 percursos de contato em 320, 360, 390 e 1.440 px, sem disparos, além das quatro escolhas nos dois guias.",
+      "Privacidade em 162 combinações de página e largura. Aviso sobre WhatsApp expansível, política acessível e recusa mantida após recarregar, reabrir preferências e fechar por teclado. Aceite e retirada também testados em 11 páginas, com acessos externos bloqueados no navegador de teste.",
+      "Prévia local para revisão de janeiro. Sem envio de mensagens, alteração de anúncios, sincronização, publicação ou execução remota de build. Aguardar a revisão das imagens, a conferência das alterações em paralelo, das versões ativas e do saldo do Netlify e autorização específica para publicar."
     ]
   },
   "rollback": {
-    "local": "Reverter somente a mudança do site, preservando versões paralelas em suas respectivas branches.",
+    "local": "Para desfazer apenas a revisão dos textos, reverter o commit editorial sobre 634d99ed. Preservar os retratos e a seleção de casos dessa prévia e os trabalhos em outras branches.",
     "production": "Se o build falhar, manter a versão anterior. Para regressão após a publicação, corrigir em novo commit revisado sobre a versão ativa. Preservar os originais das fotos no acervo."
   },
   "monitoring": {
@@ -261,7 +302,8 @@
     "window": "Publicação, primeiras 24 e 48 horas",
     "checks": [
       "Validar domínio, páginas, arquivos e saúde da Bruna sem envio de teste.",
-      "Conferir os primeiros contatos naturais e distinguir clique, conversa e consulta."
+      "Conferir os primeiros contatos naturais e distinguir clique, conversa e consulta.",
+      "Conferir preço e assunto do contato em cada opção dos guias, texto de privacidade e acesso às preferências em celular e computador."
     ]
   }
 }

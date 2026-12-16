@@ -733,6 +733,19 @@ html.content-library-page {
   text-decoration: none;
 }
 
+.cl-footer .privacy-settings {
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .cl-footer a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -740,6 +753,7 @@ html.content-library-page {
 
 .cl-footer-links {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 10px 18px;
   margin-top: 14px;
@@ -993,9 +1007,9 @@ html.content-library-page {
     padding-bottom: 36px;
   }
 
-  .cl-footer-links {
-    display: none;
-  }
+  .cl-footer-links a:not([href$="/privacidade/"]) {     display: none;   }    .cl-footer-links
+    a[href$="/privacidade/"] {     display: inline-flex;     align-items: center;     min-height: 44px;
+    }
 
   .cl-sticky {
     display: none;

@@ -125,7 +125,7 @@
           <div class="eyebrow">Clínica LIV <i></i> São Paulo</div>
           <h1>Cirurgia plástica <em>Face, mamas e corpo</em></h1>
           <p>
-            O que você gostaria de avaliar? Conte o que quer mudar e o que deseja preservar, mesmo sem saber o nome da cirurgia.
+            Você pode marcar uma consulta mesmo sem saber qual cirurgia procurar.
           </p>
         </div>
         <a href="/dra-amanda-schroeder/" class="portrait" aria-label="Conhecer a formação da Dra. Amanda">
@@ -276,7 +276,7 @@
         <div class="eyebrow">Conheça a cirurgiã</div>
         <h2>Dra. Amanda <em>Schroeder</em></h2>
         <p>
-          A Dra. Amanda planeja cada procedimento com você. Nas cirurgias da face, o objetivo é preservar a naturalidade da expressão e os traços que você reconhece como seus.
+          No planejamento de uma cirurgia facial, a Dra. Amanda procura preservar sua expressão e os traços de que você gosta.
         </p>
         <p>
           Ela cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
@@ -321,10 +321,10 @@
           <div class="eyebrow">Cirurgia da face</div>
           <h2>O que você gostaria <em>de preservar?</em></h2>
           <p>
-            Você pode querer mudar o contorno do rosto e gostar do volume das bochechas. Ou se incomodar
-            com as pálpebras e querer manter o desenho dos olhos.
+            É possível tratar as pálpebras sem mudar o desenho dos olhos? E melhorar o contorno do rosto
+            mantendo o volume das bochechas?
           </p>
-          <p>Essas escolhas fazem parte da conversa com a Dra. Amanda.</p>
+          <p>Na consulta, a Dra. Amanda explica o que pode mudar em cada região e quais são os limites da cirurgia.</p>
           <a class="textlink" href="/avaliacao-facial/"
             >Conhecer a avaliação facial<svg
               width="15"
@@ -454,8 +454,8 @@
         <div class="eyebrow">Cirurgias de mama</div>
         <h2>Forma, volume <em>ou peso?</em></h2>
         <p>
-          Você gostaria de levantar as mamas, recuperar volume ou aliviar o desconforto? Na consulta, a
-          Dra. Amanda explica as opções, as cicatrizes e o que muda na recuperação.
+          Levantar as mamas, recuperar volume e aliviar o peso são objetivos diferentes. Veja quando
+          considerar a mastopexia, a prótese ou a redução.
         </p>
         <div class="paths">
           <a class="row" href="/mastopexia/"
@@ -524,8 +524,8 @@
         <div class="eyebrow">Contorno corporal</div>
         <h2>O que mudou <em>no seu corpo?</em></h2>
         <p>
-          Depois de uma gestação ou do emagrecimento, pode ser difícil explicar o que mudou. Você pode
-          começar contando como se sente ao vestir uma roupa ou praticar uma atividade.
+          Depois de uma gestação ou de uma perda de peso, é comum ter dúvidas sobre a pele do abdômen.
+          Entenda a diferença entre lipoaspiração e abdominoplastia.
         </p>
         <div class="paths">
           <a class="row" href="/abdominoplastia/"
@@ -594,7 +594,7 @@
       <div class="wrap">
         <div>
           <h3>Ainda em dúvida?</h3>
-          <p>Você pode conversar com a equipe sem ter escolhido uma cirurgia.</p>
+          <p>Se ainda não sabe qual procedimento procurar, conte à equipe o que gostaria de mudar.</p>
         </div>
         <div class="buttons">
           <a class="textlink" href="/procedimentos/"
@@ -645,8 +645,7 @@
       <div class="eyebrow">Experiência de quem consultou</div>
       <h2>Como é ser atendida <em>pela Dra. Amanda?</em></h2>
       <p>
-        Nas avaliações públicas, pacientes falam sobre a clareza das explicações, o cuidado ao discutir as
-        opções e a atenção nos retornos.
+        Veja o que pacientes contam sobre a consulta e os retornos nas avaliações do Google.
       </p>
       <a
         class="textlink"

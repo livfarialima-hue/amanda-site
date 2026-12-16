@@ -189,7 +189,7 @@
         <h2>O que levar <em>à consulta?</em></h2>
         <div>
           <p>
-            Uma foto em que você gosta do seu sorriso ou do desenho dos seus olhos pode ajudar a explicar o que quer preservar. Se preferir, leve só suas dúvidas.
+            Se quiser, traga uma foto em que goste do seu sorriso ou do desenho dos olhos. Ela ajuda a mostrar o que você quer preservar.
           </p>
           <a class="more" href="#perguntas">Montar minha lista de perguntas →</a>
         </div>
@@ -201,11 +201,10 @@
     <section id="etapas" class="wrap space duo start">
       <div>
         <span class="eyebrow">A consulta</span>
-        <h2>O que vou entender <em>na consulta?</em></h2>
+        <h2>Como é <em>a avaliação?</em></h2>
         <p>
-          A Dra. Amanda explica quais opções atendem ao que você procura, o que pode continuar igual e se vale
-          a pena esperar. Se houver indicação de cirurgia, vocês conversam sobre a recuperação e os próximos
-          passos.
+          Uma mesma mudança no espelho pode ter mais de uma causa. A Dra. Amanda examina seu rosto e
+          explica o que pode melhorar com cada tratamento.
         </p>
         <div><a class="cg-fast" href="#consulta">Ver valor e pedir horários →</a></div>
         <a class="line" href="#perguntas"
@@ -227,7 +226,7 @@
       <ol class="steps">
         <li>
           <h3>O que você percebe</h3>
-          <p>Quando começou, em que situações você nota a mudança e o que gostaria de preservar?</p>
+          <p>Quando notou a mudança? Ela aparece mais nas fotos, no espelho ou quando você sorri?</p>
         </li>
         <li>
           <h3>O rosto em movimento</h3>
@@ -239,8 +238,8 @@
         <li>
           <h3>As opções e os limites</h3>
           <p>
-            Vocês comparam o que esperar de cada opção, inclusive aguardar. Se discutirem uma cirurgia, a
-            conversa inclui riscos, cicatrizes, recuperação e custos.
+            Você pode perguntar se vale a pena esperar. Se houver indicação de cirurgia, a Dra. Amanda
+            explica os riscos, as cicatrizes, a recuperação e os custos.
           </p>
         </li>
       </ol>
@@ -252,8 +251,8 @@
           <span class="eyebrow">Para levar à consulta</span>
           <h2>Minha lista <em>de perguntas</em></h2>
           <p>
-            Escolha as perguntas que importam para você. A lista pode ser copiada para suas anotações e fica
-            apenas nesta tela até a página ser recarregada.
+            Selecione as dúvidas e copie a lista para levar à consulta. As escolhas se perdem ao
+            recarregar a página.
           </p>
         </div>
         <div class="pick">
@@ -384,10 +383,10 @@
           <span class="eyebrow">Segunda opinião</span>
           <h2>Já tenho <em>uma indicação</em></h2>
           <p>
-            Se quiser, leve a proposta que recebeu. Conte o que fez sentido para você e em que ponto ficou a
-            dúvida. A Dra. Amanda examina seu rosto e explica as alternativas que considera para o seu caso.
+            Traga a proposta que recebeu e conte onde ficou a dúvida. Depois do exame, a Dra. Amanda
+            explica se vê outras opções para você.
           </p>
-          <p class="aside">Você pode comparar os planos com calma e decidir depois.</p>
+          <p class="aside">Você pode decidir depois.</p>
           <a
             class="visit-op"
             data-chat="opiniao"
@@ -468,8 +467,8 @@
             casa.
           </p>
           <p>
-            O preparo envolve a equipe de anestesia e, conforme a indicação, a cardiologia da LIV. Após a
-            cirurgia, você recebe orientações e um canal para tirar dúvidas com a equipe.
+            A equipe de anestesia participa do preparo e, quando indicado, o cardiologista da LIV também.
+            Você recebe orientações para a recuperação e sabe com quem falar se tiver dúvidas.
           </p>
           <a
             class="line"
@@ -535,8 +534,7 @@
         <span class="eyebrow">Pinheiros · São Paulo</span>
         <h2>Clínica LIV <em>Faria Lima</em></h2>
         <p>
-          A consulta com a Dra. Amanda custa <b>R$ 500</b>. Se houver indicação de cirurgia, a equipe prepara
-          o orçamento e explica quais despesas estão incluídas. Você pode decidir depois.
+          Consulta particular com a Dra. Amanda · <b>R$ 500</b>
         </p>
         <p>Rua Pais Leme, 215, conjunto 710<br />Pinheiros, São Paulo · Atendimento particular</p>
         <a

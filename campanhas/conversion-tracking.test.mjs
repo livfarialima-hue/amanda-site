@@ -1231,15 +1231,20 @@ test("do guia ao WhatsApp, digitar sem espaço preserva a pergunta, a campanha e
   }
 });
 
-test("aviso inicial e resumo explicam o registro interno antes do envio da mensagem", () => {
+test("o aviso explica o clique sem envio e a política detalha a origem e o código do anúncio", () => {
   const policy = readFileSync(new URL("../privacidade/index.html", import.meta.url), "utf8");
   const face = readFileSync(new URL("../scripts/face/face.js", import.meta.url), "utf8");
   assert.match(face, /banner\.querySelector\("\.privacy-note"\)/);
-  assert.doesNotMatch(face, /pode incluir o código do anúncio/);
+  assert.match(face, /copy\.append\(title, question, note\)/);
+  const note = loaderSource.match(/<details class="privacy-note">([\s\S]+?)<\/details>/)?.[1];
+  assert.match(note, /<summary>O que acontece ao abrir o WhatsApp\?<\/summary>/);
+  assert.match(note, /como você chegou ao site e o código do anúncio.*recusar os cookies.*sem enviar a mensagem/);
+  assert.match(loaderSource, /var first = banner\.querySelector\('\.privacy-note summary'\)/);
+  assert.match(loaderSource, /cookies para medir as visitas e avaliar nossos anúncios/);
+  assert.match(loaderSource, /<a class="privacy-policy" href="\/privacidade\/">/);
   const summary = policy.split('class="legal-summary"')[1].split("</div>")[0];
-  for (const copy of [loaderSource, summary]) {
-    assert.match(copy, /Mesmo sem aceitar.*origem da visita e o identificador do anúncio, ainda que você não envie a mensagem/);
-  }
+  assert.match(summary, /abrir o WhatsApp.*origem da visita e o código do anúncio.*recusar os cookies e não enviar a mensagem/);
+  assert.match(policy, /GCLID[\s\S]*GBRAID[\s\S]*WBRAID[\s\S]*servidor da clínica[\s\S]*30 dias/);
   assert.doesNotMatch(policy, /para ser incluído na mensagem/);
   assert.match(loaderSource, /overflow-y:auto;max-height:calc\(100vh/);
 });

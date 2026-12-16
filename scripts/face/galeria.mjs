@@ -44,7 +44,7 @@ const body = [{ label: "Cirurgia combinada de mama e abdômen", views: [
 ] }];
 const faceInfo = {
   title: "Face e pescoço", cases: facial,
-  intro: "Observe a linha da mandíbula e o contorno do pescoço. Na consulta, a Dra. Amanda avalia se vale a pena tratar a flacidez nas duas regiões.",
+  intro: "Compare o contorno da mandíbula e do pescoço. A legenda indica quando as duas regiões foram operadas.",
   limits: "A anatomia e a cicatrização variam. Pode restar flacidez ou haver assimetria, hematoma e cicatrizes visíveis.",
 };
 const groups = {
@@ -52,15 +52,15 @@ const groups = {
   avaliacao: { ...faceInfo, other: true },
   lifting: { ...faceInfo, title: "Lifting facial", cases: lifting },
   cervical: { ...faceInfo, title: "Lifting cervical", cases: neck,
-    intro: "De perfil, observe a linha entre o queixo e o pescoço. A Dra. Amanda avalia a pele e os músculos para entender quando tratar o pescoço sozinho ou junto com a face." },
+    intro: "Nas fotos de perfil, observe a linha entre o queixo e o pescoço. Em alguns casos, o lifting também incluiu o rosto." },
   palpebras: { title: "Blefaroplastia", cases: eyelids,
     intro: "Observe a dobra da pálpebra e as bolsas sob os olhos. A Dra. Amanda avalia também a posição das sobrancelhas antes de indicar a cirurgia.",
     limits: "Mesmo após a cicatrização, podem permanecer rugas e diferenças entre os lados. Há risco de olhos secos e hematoma." },
   corpo: { title: "Mama e abdômen", cases: body,
-    intro: "Estas fotos mostram uma cirurgia de mama e abdômen em três ângulos. A Dra. Amanda avalia quando é possível tratar as duas regiões juntas.",
+    intro: "Estas são três vistas da mesma cirurgia de mama e abdômen.",
     limits: "As fotos não mostram o efeito de uma técnica isolada. Anatomia e cicatrização variam. Podem persistir assimetrias ou ocorrer complicações e necessidade de revisão." },
 };
-const consultation = "Na consulta, a Dra. Amanda pode mostrar outros resultados e explicar o que se aplica ao seu caso.";
+const consultation = "Na consulta, a Dra. Amanda pode mostrar outros resultados e explicar as diferenças entre os casos.";
 const more = '<p class="cg-more">' + consultation + '</p>';
 const regions = `<nav class="cg-regions" aria-label="Antes e depois por procedimento">
   <a href="/lifting-facial/#resultados">Lifting facial</a>
@@ -168,7 +168,7 @@ function nextSteps(html) {
     // the booking button used to be several sections away.
     destination = "#medica";
     const intro = '<section id="medica" class="cg-bio"><h2>Dra. Amanda Schroeder</h2>' +
-      '<p>Cirurgiã plástica com residência na Unicamp. Na consulta, a Dra. Amanda ouve suas prioridades e explica as opções de cirurgia e a recuperação.</p>' +
+      '<p>A Dra. Amanda fez residência em Cirurgia Plástica na Unicamp. É ela quem faz a avaliação, opera e acompanha os retornos.</p>' +
       '<p>CRM-SP 191605 · RQE 110472</p>' + route + '</section>';
     const hero = html.match(/<section\b[^>]*data-section="hero"[^>]*>[\s\S]*?<\/section>/)?.[0];
     const action = hero?.match(/<a\b[^>]*href="https:\/\/wa\.me\/[^>]*>[\s\S]*?<\/a>/)?.[0];

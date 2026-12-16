@@ -173,29 +173,6 @@
         ];
     function updateMsg() {
       const el = qScope.querySelector("input:checked");
-      const note = get(".scope-note");
-      const teamReview = el && (bleph ? ["0", "1"].includes(el.value) : el.value === "2");
-      const explanations = bleph
-        ? [
-            "Para as superiores, a equipe confere o pedido antes de informar o valor.",
-            "Para as inferiores, a equipe confere o pedido antes de informar o valor.",
-            "A referência é para as duas regiões juntas. O orçamento vem após a avaliação.",
-            "A referência geral é para as duas regiões juntas. A avaliação define o seu caso.",
-          ]
-        : [
-            "A referência é para o minilifting. A extensão é definida na avaliação.",
-            "A referência é para o rosto, sem incluir o lifting do pescoço.",
-            "Para face e pescoço, a equipe confere o pedido antes de informar o valor.",
-            "A referência geral é para o rosto. A avaliação define se o pescoço entra no plano.",
-          ];
-      note.hidden = !teamReview;
-      note.parentElement.setAttribute("aria-live", "polite");
-      note.textContent = teamReview ? explanations[el.value] : "";
-      const explanation = get(".v-explain");
-      if (explanation) {
-        explanation.dataset.initial ||= explanation.textContent;
-        explanation.textContent = el && !teamReview ? explanations[el.value] : explanation.dataset.initial;
-      }
       texts.preco = el
         ? "Olá! " + casesPrice[el.value]
         : bleph
@@ -221,12 +198,6 @@
         "?";
       // O rastreamento é o único responsável por incluir a referência de campanha.
       for (const link of many("[data-chat]")) {
-        if (link.dataset.chat === "preco") {
-          const label = teamReview ? "Consultar a equipe" : "Perguntar sobre valores";
-          const node = [...link.childNodes].find((child) => child.nodeType === 3 && child.textContent.trim());
-          if (node) node.textContent = " " + label;
-          link.setAttribute("aria-label", label + (teamReview ? " sobre valores" : "") + " pelo WhatsApp");
-        }
         const text = texts[link.dataset.chat];
         if (text) link.dataset.requestText = text;
       }
@@ -311,7 +282,9 @@
       const accept = banner.querySelector(".accept");
       const reject = banner.querySelector(".reject");
       const policy = banner.querySelector(".privacy-policy");
-      if (!accept || !reject || !policy) return;
+      const question = banner.querySelector(".cookie-question");
+      const note = banner.querySelector(".privacy-note");
+      if (!accept || !reject || !policy || !question || !note) return;
       const panel = document.createElement("div");
       panel.className = "wrap v-panel";
       const copy = document.createElement("div");
@@ -321,15 +294,11 @@
       policy.target = "_blank";
       policy.rel = "noopener";
       policy.textContent = "Política de privacidade ↗";
-      title.append("Sua privacidade ", policy);
-      const explanation = document.createElement("p");
-      const note = banner.querySelector(".privacy-note")?.textContent?.trim();
-      explanation.textContent = "Cookies de medição exigem seu aceite. " +
-        (note || "Ao abrir o WhatsApp, a clínica pode registrar a origem da visita mesmo sem o envio da mensagem.");
-      copy.append(title, explanation);
+      title.append("Cookies ", policy);
+      // Keep the disclosure identical to the other pages and the preference dialog.
+      copy.append(title, question, note);
       const actions = document.createElement("div");
       actions.className = "v-actions";
-      accept.textContent = "Aceitar cookies";
       actions.append(accept, reject);
       panel.append(copy, actions);
       banner.replaceChildren(panel);
@@ -346,7 +315,7 @@
       requestAnimationFrame(() => {
         const banner = get(".cookie-consent");
         banner?.scrollIntoView({ block: "center" });
-        banner?.querySelector("button")?.focus({ preventScroll: true });
+        banner?.querySelector(".privacy-note summary")?.focus({ preventScroll: true });
       });
     });
     mo.observe(document.body, { childList: true });

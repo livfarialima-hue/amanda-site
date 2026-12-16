@@ -21,12 +21,12 @@
       </div>
       <div>
         <p>
-          Antes de decidir, você conversa com a Dra. Amanda sobre seu histórico de saúde, os riscos, a escolha
-          do hospital e o que será preciso organizar em casa.
+          A Dra. Amanda revê seu histórico de saúde com você e explica os riscos, a escolha do hospital e
+          os cuidados em casa.
         </p>
         <p>
-          O preparo envolve a equipe de anestesia e, quando indicada, a avaliação cardiológica. Depois da
-          cirurgia, a Dra. Amanda acompanha seus retornos e a equipe mantém um canal para suas dúvidas.
+          A equipe de anestesia participa do preparo. Se houver indicação, o cardiologista também
+          participa. Depois da cirurgia, a Dra. Amanda acompanha você nos retornos.
         </p>
       </div>
     </div>

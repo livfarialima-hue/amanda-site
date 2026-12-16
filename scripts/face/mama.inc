@@ -39,8 +39,8 @@
           <div class="eyebrow">Clínica LIV · Pinheiros, SP</div>
           <h1>Cirurgias de mama <em>Forma, volume ou peso?</em></h1>
           <p>
-            Você quer levantar as mamas, recuperar volume ou aliviar o peso? A Dra. Amanda explica as
-            opções, as cicatrizes e o que muda na recuperação.
+            Se você gosta do tamanho das mamas, talvez sua dúvida seja como levantá-las sem aumentar o
+            volume. Se o peso incomoda, vale conhecer a redução.
           </p>
         </div>
         <a
@@ -254,8 +254,8 @@
           <summary>Quando vou poder voltar a treinar?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              A retomada depende da cirurgia e de como você evolui nos retornos. Leve exemplos dos
-              exercícios que faz e pergunte quando poderá retomá-los.
+              Depende da cirurgia e da sua recuperação. Conte à Dra. Amanda quais exercícios faz para
+              conversar sobre a volta aos treinos.
             </p>
           </div>
         </details>
@@ -287,8 +287,7 @@
         <div class="eyebrow">Dra. Amanda Schroeder</div>
         <h2>Quem vai cuidar <em>de você?</em></h2>
         <p>
-          É a própria Dra. Amanda quem faz a avaliação, realiza a cirurgia e acompanha os retornos. A primeira
-          conversa é uma oportunidade de dizer o que você quer mudar e também o que prefere manter.
+          É a própria Dra. Amanda quem faz a avaliação, realiza a cirurgia e acompanha os retornos.
         </p>
         <p>
           A Dra. Amanda cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
@@ -325,9 +324,8 @@
         <div class="eyebrow">Primeira consulta</div>
         <h2>Vamos conversar <em>sobre o seu caso?</em></h2>
         <p>
-          A Dra. Amanda ouve seus objetivos, examina as mamas e conversa sobre as opções, os riscos, as
-          cicatrizes e a recuperação. Se houver indicação de cirurgia, a equipe explica o orçamento
-          individual.
+          A Dra. Amanda examina as mamas e mostra onde ficariam as cicatrizes. Vocês conversam sobre as
+          opções, os riscos e o tempo de recuperação.
         </p>
         <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
         <div class="buttons">
@@ -339,8 +337,7 @@
           <summary>Preciso decidir na primeira consulta?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Não. Você pode conversar sobre alternativas, esclarecer dúvidas e avaliar com calma se faz
-              sentido seguir adiante.
+              Não. Você pode pensar nas opções e decidir depois.
             </p>
           </div>
         </details>
@@ -348,8 +345,7 @@
           <summary>O que posso levar?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Anote o que gostaria de perguntar. Se tiver exames relacionados à sua dúvida ou uma
-              proposta anterior, leve para a conversa com a Dra. Amanda.
+              Se tiver exames recentes ou um orçamento anterior, pode trazer. Anote também suas dúvidas.
             </p>
           </div>
         </details>
@@ -357,8 +353,8 @@
           <summary>A consulta faz parte do preço da cirurgia?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Os R$ 500 são da consulta presencial. O valor da cirurgia é separado e depende do
-              planejamento individual.
+              Não. A consulta é particular. Se houver indicação de cirurgia, você recebe o orçamento
+              depois da avaliação.
             </p>
             <a class="textlink" href="/conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/"
               >Entender os custos<!-- icone out 15 --></a
@@ -369,8 +365,8 @@
           <summary>Quem acompanha os retornos?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              A Dra. Amanda acompanha a recuperação. Antes da cirurgia, você conversa sobre os retornos
-              previstos, os cuidados em casa e como entrar em contato com a equipe.
+              A própria Dra. Amanda. Antes da cirurgia, vocês combinam os retornos e como falar com a
+              equipe durante a recuperação.
             </p>
           </div>
         </details>

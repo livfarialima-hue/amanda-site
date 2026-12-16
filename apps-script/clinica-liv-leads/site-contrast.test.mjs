@@ -189,12 +189,14 @@ test("mama and body pages avoid formulaic copy and load the humanized dynamic te
   assert.match(mamaHtml, /conversion-pages-body\.css\?v=20260912-human-contrast-3/);
 
   const secondaryScript = readFileSync(new URL("campanhas/secondary-conversion.js", root), "utf8");
-  assert.match(secondaryScript, /Na consulta, você descobre onde a lipo pode ajudar/);
+  assert.match(secondaryScript, /A lipo seria suficiente\?/);
+  assert.match(secondaryScript, /A Dra\. Amanda avalia a gordura e a flacidez/);
   assert.doesNotMatch(secondaryScript, /principal componente|capacidade dos tecidos|vale essa troca/i);
 
   const enhancementsScript = readFileSync(new URL("campanhas/site-enhancements.js", root), "utf8");
-  assert.match(enhancementsScript, /Sua cirurgia envolve uma equipe inteira/);
-  assert.match(enhancementsScript, /Um lugar reservado para conversar com calma/);
+  assert.match(enhancementsScript, /Quem participa da cirurgia\?[\s\S]*anestesiologista e a equipe de apoio/);
+  assert.match(enhancementsScript, /Consultório em Pinheiros[\s\S]*estação Pinheiros e tem estacionamento pago/);
+  assert.doesNotMatch(enhancementsScript, /Sua cirurgia envolve uma equipe inteira|Leia a resposta para a dúvida que você tem agora/);
   assert.ok(enhancementsScript.includes("poster=\"/campanhas/assets/amanda-operando.jpg\""));
   assert.ok(enhancementsScript.includes("var href = item[2].replace(/^\\.\\.\\//, '/');"));
   assert.match(enhancementsScript, /function cancelPendingReset\(\)/);

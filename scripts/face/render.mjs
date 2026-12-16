@@ -137,8 +137,8 @@ export function planSiteOutput(root, files) {
 export function stylesheetVersioner(root, entries) {
   const versions = new Map();
   for (const [file, entry] of entries) {
-    const style = /^campanhas\/(?:conversion-pages|secondary-conversion|galeria|face\/(?:face|institucional|entradas|leitura))\.css$/;
-    const behavior = /^campanhas\/(?:galeria|face\/face|conversion-tracking|site-enhancements|landing-behavior|otoplasty-campaign|procedure-marketing)\.js$/;
+    const style = /^campanhas\/(?:conversion-pages|secondary-conversion|content-library|site-enhancements|galeria|face\/(?:face|institucional|entradas|leitura))\.css$/;
+    const behavior = /^campanhas\/(?:galeria|face\/face|tracking-loader|article-conversion|secondary-conversion|conversion-tracking|site-enhancements|landing-behavior|otoplasty-campaign|procedure-marketing)\.js$/;
     if (!style.test(file) && !behavior.test(file)) continue;
     const content = readFileSync(path.join(root, entry.source), "utf8").replace(/\r\n/g, "\n");
     versions.set(file, createHash("sha256").update(content).digest("hex").slice(0, 12));

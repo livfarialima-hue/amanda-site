@@ -71,11 +71,11 @@ function guide(page, html) {
   const times = "Olá! Gostaria de saber quais horários estão disponíveis para uma primeira consulta com a Dra. Amanda.";
   const title = isPrice ? "Quanto custa um <em>lifting cervical?</em>" : "Primeira consulta <em>Como funciona a avaliação?</em>";
   const copy = isPrice
-    ? "O custo varia se a cirurgia envolver só o pescoço ou também o rosto. A equipe pode explicar o que entra no orçamento."
-    : "Na consulta em Pinheiros, a Dra. Amanda ouve suas dúvidas, examina a região e explica as opções, os limites e a recuperação. Você pode decidir com calma.";
+    ? "Operar só o pescoço ou incluir o rosto pode mudar o preço. A equipe prepara o orçamento da cirurgia após a avaliação."
+    : "A Dra. Amanda ouve o que você gostaria de mudar, faz o exame e explica o que é possível fazer. Você pode decidir depois.";
   const detail = isPrice
-    ? "<b>O que conferir no orçamento</b>Equipe, anestesia, hospital, materiais e acompanhamento. A referência inicial é geral. A proposta individual depende da avaliação."
-    : "<b>O que levar</b>Suas perguntas, a lista de medicamentos e os exames que já tiver. A equipe explica os próximos passos se houver indicação de cirurgia.";
+    ? "<b>O que está incluído?</b>Confira os honorários da equipe, a anestesia, o hospital, os materiais e os retornos."
+    : "<b>O que levar</b>Suas dúvidas, a lista de medicamentos e os exames que já tiver.";
   const links = isPrice
     ? `${ask}<div class="am-links"><a href="/${neck}/#consulta">Avaliação do pescoço</a></div>`
     : `<div class="am-buttons">${contact("consulta", "first_times", "Pedir horários", times, "hero")}${contact("consulta", "first_question", "Tirar uma dúvida", "Olá! Gostaria de saber como funciona a primeira consulta com a Dra. Amanda.")}</div>
@@ -89,7 +89,6 @@ function guide(page, html) {
     <div class="cv-hero-copy am-actions">
       <div class="am-detail">${detail}</div>
       ${price}
-      <p class="am-separate">O orçamento da cirurgia é separado da consulta.</p>
       ${links}
       ${isPrice ? "" : '<p class="am-pay">Pix, débito ou parcelamento · Nota fiscal emitida</p>'}
     </div>
@@ -112,11 +111,11 @@ function ears(page, html) {
     : "Olá! Gostaria de entender os custos da otoplastia em adultos e o que está incluído.";
   const label = family ? "Perguntar à equipe" : "Perguntar sobre valores";
   const help = family
-    ? "A equipe orienta o responsável sobre as etapas e os custos. A proposta depende da avaliação individual e da conversa com a criança e a família."
-    : "O custo varia conforme o tratamento de uma ou das duas orelhas e as correções planejadas. O orçamento individual é apresentado após a avaliação.";
+    ? "Se houver indicação de cirurgia, a família recebe o orçamento após a consulta com a criança."
+    : "Operar uma ou as duas orelhas pode mudar o valor. A equipe prepara o orçamento após a avaliação.";
   const intro = family
-    ? "Como a criança se sente em relação às orelhas? A Dra. Amanda ouve a criança e a família, explica a cirurgia e a recuperação e conversa sobre a possibilidade de esperar."
-    : "As duas orelhas se destacam ou uma parece mais projetada? A Dra. Amanda avalia cada lado e explica as possibilidades de correção, as cicatrizes e a recuperação.";
+    ? "A Dra. Amanda ouve a criança e conversa com a família sobre a cirurgia, a recuperação e a possibilidade de esperar."
+    : "Às vezes, uma orelha fica mais afastada da cabeça que a outra. A Dra. Amanda avalia cada lado e explica o que a cirurgia pode mudar.";
   html = replaceOnce(html, /(<h1>[^<]*<\/h1>\s*<p class="lead">)[^<]*(<\/p>)/, "$1" + intro + "$2");
   html = replaceOnce(html, /(<div class="ot[ia]2-hero-actions">[\s\S]*?<\/div>)/,
     '$1<nav class="am-links" aria-label="Sobre a otoplastia"><a href="#valor-da-otoplastia">Custos da cirurgia</a></nav>');
@@ -124,12 +123,12 @@ function ears(page, html) {
     html = replaceOnce(html, /<h3>“Meu filho evita prender o cabelo”<\/h3><p>[^<]*<\/p>/,
       "<h3>Como ouvir a criança?</h3><p>Deixe que ela conte com as próprias palavras como se sente, sem sugerir que exista algo a corrigir.</p>");
     html = replaceOnce(html, /<h3>“Ele só quer usar boné ou faixa”<\/h3><p>[^<]*<\/p>/,
-      "<h3>E se ela não quiser operar?</h3><p>A vontade da criança importa. A família pode tirar dúvidas e esperar, sem assumir um compromisso com a cirurgia.</p>");
+      "<h3>E se ela não quiser operar?</h3><p>A família pode tirar dúvidas e esperar até que a própria criança queira conversar sobre a cirurgia.</p>");
   }
   return replaceOnce(html, /<section [^>]*id="valor-da-otoplastia">[\s\S]*?<\/section>/, section => {
     const action = contact(page, family ? "family_review" : "adult_cost", label, text);
     const content = replaceOnce(section, /(<h2>[^<]*<\/h2>)<p>[^<]*<\/p>/,
-      `$1<p>${help}</p><div class="am-ear">${price}<p class="am-separate">A cirurgia tem orçamento separado.</p>${action}</div>`);
+      `$1<p>${help}</p><div class="am-ear">${price}${action}</div>`);
     return replaceOnce(content, new RegExp('<p class="' + code + '-fit-note">O valor exato[^<]*</p>\\s*<p class="' + code + '-fit-note">Para [^<]*</p>'), "");
   });
 }
@@ -143,7 +142,7 @@ function supportingPages(page, html) {
     const ask = contact("conteudos", "scar_question", "Falar com a equipe",
       "Olá! Gostaria de falar com a equipe da Dra. Amanda sobre cuidados com a cicatriz.", "page", "btn");
     return replaceOnce(html, /<p>Converse com a Dra\. Amanda sobre onde ela fica[^<]+<\/p><a class="btn"[^>]+>[^<]*<\/a>/,
-      '<p>Se já operou, diga à equipe que precisa de acompanhamento. Para planejar uma cirurgia, você pode perguntar como a Dra. Amanda avalia a cicatriz na primeira consulta.</p>' + ask);
+      '<p>Se já operou, fale com a equipe que acompanha sua recuperação. Se está planejando a cirurgia, pergunte onde ficaria a cicatriz.</p>' + ask);
   }
   if (page === breast) {
     const ask = contact("mama", "implant_question", "Perguntar sobre a prótese",
@@ -160,13 +159,13 @@ function supportingPages(page, html) {
   }
   const openings = {
     "abdominoplastia": ["Abdominoplastia", "O que muda no abdômen?",
-      "A Dra. Amanda avalia a pele, a parede abdominal e o umbigo. Ela explica as opções, onde ficaria a cicatriz e o que considerar na recuperação."],
+      "A Dra. Amanda examina a pele, a parede abdominal e o umbigo. Na consulta, ela mostra onde ficaria a cicatriz e explica como seria a recuperação."],
     "lipoaspiracao": ["Lipoaspiração", "E se houver pele solta?",
       "A Dra. Amanda avalia a gordura localizada e a flacidez. Na consulta, ela explica como a pele pode responder à cirurgia."],
     "mamoplastia-redutora": ["Mamoplastia redutora", "O peso das mamas incomoda?",
       "Conte como isso interfere nas roupas ou nos exercícios. A Dra. Amanda explica quanto é possível reduzir, onde ficam as cicatrizes e o que pode mudar na sensibilidade e na amamentação."],
     "protese-de-mama": ["Prótese de mama", "Como escolher o tamanho?",
-      "Volume, formato ou assimetria? A Dra. Amanda considera o tórax, a pele e a base da mama. O mesmo implante pode ter efeitos diferentes em cada pessoa."],
+      "Uma prótese do mesmo tamanho pode ficar diferente em duas pessoas. A Dra. Amanda mede o tórax e a base das mamas e avalia a pele."],
   };
   if (openings[page]) {
     const [name, title, intro] = openings[page];
@@ -199,14 +198,14 @@ function articles(page, html) {
     html = replaceOnce(html, /<h1>[^<]+<\/h1><p class="cv-lead">[^<]+<\/p>/,
       '<div class="cv-hero-copy"><h1>Quanto custa uma cirurgia plástica facial em São Paulo?</h1>' +
       '<nav class="am-links" aria-label="Custos por região"><a href="/conteudos/quanto-custa-blefaroplastia-sao-paulo/">Pálpebras</a><a href="/conteudos/quanto-custa-lifting-facial-sao-paulo/">Rosto</a><a href="/conteudos/quanto-custa-lifting-cervical-sao-paulo/">Pescoço</a></nav>' +
-      '<p class="cv-lead">O orçamento depende da cirurgia, da equipe e do hospital. A consulta é cobrada à parte.</p>' +
+      '<p class="cv-lead">Escolha a região para ver o que entra no orçamento de cada cirurgia.</p>' +
       '<div class="am-links"><a href="/avaliacao-facial/#etapas">Como é a consulta?</a></div></div>');
     return replaceOnce(html, /(<div class="cv-article-body">\s*<section class="cv-article-block">[\s\S]*?)(<\/section>)/,
       '$1<div class="am-links"><a href="/#resultados">Ver antes e depois por procedimento</a></div>$2');
   }
   if (page === prep) {
     html = replaceOnce(html, /<h1>[^<]+<\/h1><p class="lead">[^<]+<\/p>/,
-      '<h1>Como é o preparo para a cirurgia?</h1><p class="lead">Quem participa da cirurgia? Como são escolhidos o hospital e a equipe de anestesia? Veja o que conversar com a Dra. Amanda e quando a avaliação cardiológica pode entrar no preparo.</p>');
+      '<h1>Como é o preparo para a cirurgia?</h1><p class="lead">Como escolher o hospital? Quem cuida da anestesia? A Dra. Amanda explica como a equipe se organiza e quando é preciso consultar o cardiologista.</p>');
     return html.replaceAll("<span>Cardiologia integrada</span>", "<span>Cardiologia quando indicada</span>")
       .replace(/<a class="btn" data-procedure="seguranca" [^>]*>Conversar sobre a consulta<\/a>/g,
         contact("seguranca", "prep_question", "Perguntar sobre o preparo", "Olá! Gostaria de saber como funciona o preparo para a cirurgia e o que levar à consulta.", "page", "btn"));

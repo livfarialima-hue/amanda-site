@@ -73,7 +73,7 @@ test("A primeira tela apresenta a consulta e o procedimento antes de mostrar os 
   assert.match(home, /id="areas"[\s\S]*?id="resultados"[\s\S]*?Escolha um procedimento para ver os casos/);
   for (const path of ["/", "/dra-amanda-schroeder/"]) {
     const html = page(path);
-    assert.match(html, /id="consulta"[\s\S]*?class="visit-care">\s*<h3>Acompanhamento pessoal em todas as etapas<\/h3>\s*<p>A Dra\. Amanda acompanha você desde a primeira consulta até os retornos após a cirurgia\./);
+    assert.match(html, /id="consulta"[\s\S]*?class="visit-care">\s*<h3>Quem vai me operar\?<\/h3>\s*<p>Se houver cirurgia, a Dra\. Amanda realiza o procedimento e acompanha você nos retornos\./);
     assert.doesNotMatch(html, /class="passo"/);
   }
   for (const path of ["/", "/dra-amanda-schroeder/", "/avaliacao-facial/", "/lifting-facial/", "/lifting-cervical/",
@@ -173,5 +173,14 @@ test("Os atalhos dos guias vão ao procedimento, à explicação do implante e �
     assert.equal(html.match(/name="interesse"/g)?.length, 4);
     assert.match(html, /<fieldset class="cg-topic" hidden>/);
     assert.doesNotMatch(html, /name="interesse"[^>]*checked/);
+  }
+});
+
+test("O preço tem rótulo próprio e não se repete em uma ressalva logo abaixo", () => {
+  for (const path of ["/otoplastia-adulto/", "/otoplastia-infantil/", "/conteudos/consulta-cirurgia-plastica/",
+    ...["lifting-cervical", "cirurgia-plastica-mama", "cirurgia-plastica-corporal"].map(slug => "/conteudos/quanto-custa-" + slug + "-sao-paulo/")]) {
+    const html = page(path);
+    assert.match(html, /Consulta com a Dra\. Amanda<\/(?:span|b)>\s*<(?:b|strong)>R\$ 500</, path);
+    assert.doesNotMatch(html, /am-separate|A consulta é cobrada à parte\. O orçamento cirúrgico/, path);
   }
 });

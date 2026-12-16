@@ -79,7 +79,7 @@
         <div class="heada">
           <span class="eyebrow">Cirurgia da face <i></i> São Paulo</span>
           <h1>Lifting facial <em>E a minha expressão?</em></h1>
-          <p class="intro">Você pode querer redefinir o contorno do rosto e manter seu jeito de sorrir. A Dra. Amanda avalia a face e o pescoço em conjunto.</p>
+          <p class="intro">Na consulta, a Dra. Amanda observa seu rosto em repouso e ao sorrir. Você pode mostrar o que mudou e o que gostaria de preservar.</p>
           <a class="compare-care" href="/conteudos/lifting-facial-ou-injetaveis/">Cirurgia ou outro tratamento? <span aria-hidden="true">→</span></a>
         </div>
         <a
@@ -188,8 +188,8 @@
             <div id="resposta-1" hidden>
               <h3>Se eu tratar só o rosto, o que fica igual?</h3>
               <p>
-                Se o que chama sua atenção fica abaixo da mandíbula, peça à Dra. Amanda que compare os dois planos.
-                O que mudaria no pescoço, onde ficariam as cicatrizes e como seria a recuperação em cada caso?
+                Se a flacidez fica abaixo da mandíbula, pergunte o que muda ao incluir o pescoço na
+                cirurgia, das cicatrizes à recuperação.
               </p>
             </div>
             <div id="resposta-2" hidden>
@@ -277,8 +277,8 @@
           </summary>
           <div class="answer">
             <p>
-              Se há flacidez abaixo da mandíbula, vale comparar o que é possível mudar operando só o rosto e o
-              que incluir o pescoço acrescentaria à cirurgia e à recuperação.
+              A Dra. Amanda compara as duas opções e explica como mudar a extensão da cirurgia pode afetar
+              a recuperação.
             </p>
           </div>
         </details>
@@ -415,8 +415,8 @@
         <span class="eyebrow">Cicatrizes e recuperação</span>
         <h2>Quando retomar <em>a minha rotina?</em></h2>
         <p>
-          Voltar ao trabalho em casa e participar de uma reunião presencial podem exigir tempos diferentes.
-          Conte à Dra. Amanda quais compromissos precisa organizar.
+          Trabalhar de casa e voltar às reuniões presenciais podem exigir prazos diferentes. Conte quais
+          compromissos precisa organizar.
         </p>
         <p>
           As incisões costumam seguir o contorno das orelhas e a linha do cabelo. Em alguns casos, também há
@@ -533,8 +533,8 @@
       <details class="place">
         <summary>Como é escolhido o hospital? <span>+</span></summary>
         <p>
-          A equipe considera o seu histórico e a extensão da cirurgia. Entre as possibilidades em São Paulo
-          estão Sírio-Libanês, Alemão Oswaldo Cruz e Nove de Julho. A definição é individual.
+          A escolha depende da sua saúde e da cirurgia. Em São Paulo, as opções incluem os hospitais
+          Sírio-Libanês, Alemão Oswaldo Cruz e Nove de Julho.
         </p>
         <a
           class="more"
@@ -668,8 +668,7 @@
             </summary>
             <div class="answer">
               <p>
-                Você pode levar suas dúvidas, conversar sobre alternativas, esperar ou decidir que prefere não
-                operar.
+                Não. Você pode pensar nas opções, esperar ou decidir que prefere não operar.
               </p>
             </div>
           </details>
@@ -682,8 +681,8 @@
         <span class="eyebrow">Clínica LIV Faria Lima · Pinheiros</span>
         <h2>Uma consulta com <em>a Dra. Amanda</em></h2>
         <p>
-          Leve uma pergunta que faça diferença para você. Se eu tratar só a face, o que ficará como está? A
-          Dra. Amanda examina, explica alternativas e conversa sobre o tempo que você teria para se recuperar.
+          Na consulta, a Dra. Amanda pode mostrar o que muda ao tratar só o rosto ou incluir o pescoço,
+          onde ficariam as cicatrizes e como seria a recuperação.
         </p>
         <p><b>Consulta presencial · R$ 500</b><br />Rua Pais Leme, 215, cj. 710 · Pinheiros, São Paulo</p>
         <a

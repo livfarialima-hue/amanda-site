@@ -124,10 +124,10 @@
         <div class="intro">
           <div class="eyebrow">Cirurgiã plástica <i></i> São Paulo</div>
           <h1>Dra. Amanda <em>Schroeder</em></h1>
-          <p>Na consulta, a Dra. Amanda ouve o que você gostaria de mudar e o que faz questão de preservar.</p>
+          <p>A Dra. Amanda se dedica principalmente à cirurgia da face e do pescoço.</p>
           <p>
-            Com formação em Cirurgia Geral e Cirurgia Plástica pela Unicamp, atua em cirurgias da face,
-            das mamas e do contorno corporal, com especial dedicação à cirurgia facial.
+            Fez residência em Cirurgia Geral e em Cirurgia Plástica na Unicamp. Atua em cirurgias da face,
+            das mamas e do contorno corporal.
           </p>
         </div>
         <a href="#formacao" class="portrait" aria-label="Conhecer a formação da Dra. Amanda">
@@ -366,31 +366,28 @@
         </figure>
         <div>
           <div class="eyebrow">Na consulta</div>
-          <h2>O que a Dra. Amanda procura <em>entender?</em></h2>
+          <h2>Que dúvidas posso <em>levar?</em></h2>
           <p>
-            Duas pessoas podem chegar com a mesma queixa e querer coisas diferentes. A Dra. Amanda ouve o que
-            você espera, faz o exame e explica as possibilidades e os limites de cada opção.
+            A consulta começa pelo que trouxe você ao consultório. Depois do exame, a Dra. Amanda explica
+            o que cada opção pode mudar. Estas são algumas das dúvidas que você pode levar.
           </p>
           <div class="scenarios">
             <div>
               <h3>Face e pescoço</h3>
               <p>
-                Você quer recuperar o contorno da mandíbula e gosta do volume das bochechas. O que
-                gostaria de manter no seu sorriso?
+                Gosto do volume das minhas bochechas. O que acontece com elas se eu fizer um lifting?
               </p>
             </div>
             <div>
               <h3>Mamas</h3>
               <p>
-                Você gostaria de mudar a posição das mamas, mas está satisfeita com o tamanho. Como isso
-                influencia o planejamento?
+                Quero levantar as mamas e manter o tamanho. Preciso de prótese?
               </p>
             </div>
             <div>
               <h3>Corpo</h3>
               <p>
-                Depois de emagrecer, a pele do abdômen incomoda mais que a dos braços. O que faz sentido
-                avaliar primeiro?
+                Depois que emagreci, sobrou pele na barriga e nos braços. Posso começar pelo abdômen?
               </p>
             </div>
           </div>

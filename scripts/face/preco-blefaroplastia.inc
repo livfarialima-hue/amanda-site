@@ -79,7 +79,7 @@
         <div class="heada">
           <span class="eyebrow">Cirurgia da face <i></i> Pinheiros, SP</span>
           <h1>Quanto custa uma <em>blefaroplastia?</em></h1>
-          <p class="intro">Se já souber, escolha a região. Você pode perguntar sobre valores antes de decidir. O orçamento depende da avaliação.</p>
+          <p class="intro">O preço varia conforme as pálpebras que serão operadas. O orçamento da cirurgia vem depois da avaliação com a Dra. Amanda.</p>
         </div>
         <a
           class="portrait"
@@ -114,11 +114,6 @@
             ><label><input type="radio" name="scope" value="2" /><span>As duas regiões</span></label
             ><label><input type="radio" name="scope" value="3" /><span>Ainda não sei</span></label>
           </fieldset>
-          <div role="status" class="v-note">
-            <p class="scope-note" hidden></p>
-            <p class="v-explain">A referência geral considera pálpebras superiores e inferiores juntas.</p>
-          </div>
-
           <div class="buttons">
             <a
               class="btn primary"
@@ -178,7 +173,6 @@
           </div>
           <div class="v-terms consultation-price">
             <p class="v-fee">Consulta com a Dra. Amanda <b>R$ 500</b></p>
-            <p class="consulta-escopo">Esse valor é da consulta. O orçamento da blefaroplastia é separado.</p>
             <div class="cg-pair"><a class="consultation-link" href="#consulta">Como é a consulta? <span aria-hidden="true">↓</span></a></div>
           </div>
         </div>
@@ -193,7 +187,7 @@
         <h2>O valor inclui <em>quais pálpebras?</em></h2>
         <div>
           <p>
-            Se as bolsas sob os olhos incomodam, pergunte se o valor cobre apenas as pálpebras inferiores ou também as superiores. Essa diferença ajuda a comparar dois orçamentos.
+            Um orçamento pode incluir só a retirada das bolsas sob os olhos. Outro pode incluir também a pele das pálpebras superiores.
           </p>
           <a class="more" href="/blefaroplastia/#avaliacao">Ver a avaliação das pálpebras →</a>
         </div>
@@ -285,8 +279,7 @@
         <span class="eyebrow">Custos da cirurgia</span>
         <h2>O que entra <em>no total?</em></h2>
         <p>
-          Se você recebeu um valor para a cirurgia das pálpebras superiores, pergunte como o orçamento mudaria
-          caso o plano também incluísse as inferiores.
+          Além dos honorários da equipe, veja se o preço inclui anestesia, hospital e retornos.
         </p>
         <a class="more" data-track="content-depth" data-track-id="procedure_overview" data-cta-location="price_explanation" href="/blefaroplastia/#avaliacao">Conhecer a cirurgia →</a>
       </div>
@@ -391,10 +384,9 @@
     <div class="bridge">
       <div class="wrap">
         <div>
-          <strong>Quando recebo o orçamento?</strong>
+          <strong>Já tem um orçamento?</strong>
           <p>
-            Depois de examinar você, a Dra. Amanda explica o plano indicado. A equipe detalha as despesas para
-            você se organizar e decidir com calma.
+            Leve a proposta à consulta para conferir o que está incluído e o que será cobrado à parte.
           </p>
         </div>
         <div>
@@ -434,9 +426,9 @@
         <div>
           <span class="eyebrow">Para levar à consulta</span>
           <h2>Antes de comparar <em>dois valores</em></h2>
-          <p>Marque o que já foi esclarecido. Depois, copie só as perguntas que ainda quer fazer.</p>
+          <p>Marque as perguntas que já têm resposta e copie as que faltam.</p>
           <p class="aside">
-            As marcações ficam nesta página até você recarregar. A lista não é enviada à equipe.
+            A lista fica só nesta página. Ao recarregar, você perde as marcações.
           </p>
           <a class="more" href="/blefaroplastia/#criterio">Por que examinar a sobrancelha? →</a>
         </div>
@@ -468,12 +460,11 @@
       </div>
       <div>
         <p>
-          A equipe apresenta o orçamento individual após a consulta, quando há indicação cirúrgica. Antes de
-          decidir, confirme quem recebe cada pagamento e quais valores podem variar.
+          Confira as datas de pagamento e quais despesas podem variar, como o tempo de internação.
         </p>
         <p>
-          O pagamento à vista pode ser feito por Pix ou débito. Se preferir parcelar, a equipe confirma as
-          condições, os prazos e eventuais juros. As parcelas devem terminar até a data da cirurgia.
+          À vista, você pode pagar por Pix ou débito. Para parcelar, consulte os prazos e os juros, se
+          houver. A última parcela vence até a data da cirurgia.
         </p>
         <a class="more" href="#inicio">Voltar às opções de valores →</a>
       </div>
@@ -572,7 +563,7 @@
         <div class="folds">
           <details>
             <summary>
-              Os R$ 500 são o preço da cirurgia?
+              Quando recebo o orçamento?
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -589,8 +580,8 @@
             </summary>
             <div class="answer">
               <p>
-                Esse é o valor da primeira consulta particular com a Dra. Amanda. O orçamento da cirurgia é
-                elaborado depois do exame, conforme o plano definido com você.
+                Depois da consulta, se houver indicação de cirurgia. A equipe explica o que está incluído
+                e o que você paga diretamente ao hospital ou a outros profissionais.
               </p>
             </div>
           </details>
@@ -613,8 +604,8 @@
             </summary>
             <div class="answer">
               <p>
-                Uma foto pode ajudar a mostrar o que incomoda. Para definir o plano, a Dra. Amanda precisa ouvir as
-                suas prioridades, examinar você e conhecer o seu histórico de saúde.
+                A foto ajuda a mostrar o que incomoda. Para indicar a cirurgia, a Dra. Amanda precisa
+                examinar você e conhecer seu histórico de saúde.
               </p>
             </div>
           </details>
@@ -637,9 +628,8 @@
             </summary>
             <div class="answer">
               <p>
-                Preservar a expressão pode ser um objetivo do planejamento. A técnica, a cicatrização e a
-                posição das pálpebras influenciam o resultado. Converse com a Dra. Amanda sobre alterações
-                temporárias ou persistentes que podem ocorrer.
+                A técnica, a posição das pálpebras e a cicatrização influenciam o resultado. Pergunte
+                quais mudanças no desenho dos olhos podem ser temporárias ou persistentes.
               </p>
             </div>
           </details>
@@ -662,8 +652,8 @@
             </summary>
             <div class="answer">
               <p>
-                Sim, se o exame indicar essa abordagem. A avaliação das pálpebras superiores e inferiores não
-                obriga a operá-las em conjunto.
+                Sim. Mesmo quando a dúvida é só sobre as superiores, a Dra. Amanda examina também as
+                inferiores.
               </p>
             </div>
           </details>
@@ -710,8 +700,7 @@
             </summary>
             <div class="answer">
               <p>
-                Você pode levar suas dúvidas, conversar sobre alternativas, esperar ou decidir que prefere não
-                operar.
+                Não. Você pode pensar nas opções, esperar ou decidir que prefere não operar.
               </p>
             </div>
           </details>
@@ -723,9 +712,8 @@
         <span class="eyebrow">Clínica LIV Faria Lima · Pinheiros</span>
         <h2>Uma consulta com <em>a Dra. Amanda</em></h2>
         <p>
-          Leve uma pergunta que faça diferença para você. Como ficaria a dobra da pálpebra? Onde seria a
-          cicatriz? A Dra. Amanda examina, explica alternativas e conversa sobre o tempo que você teria para se
-          recuperar.
+          Onde ficaria a cicatriz? Como seria a volta ao trabalho? A Dra. Amanda examina suas pálpebras e
+          conversa com você sobre essas dúvidas.
         </p>
         <p><b>Consulta presencial · R$ 500</b><br />Rua Pais Leme, 215, cj. 710 · Pinheiros, São Paulo</p>
         <a

@@ -79,7 +79,7 @@
         <div class="heada">
           <span class="eyebrow">Consulta particular <i></i> Pinheiros, SP</span>
           <h1>Blefaroplastia <em>O que muda no olhar?</em></h1>
-          <p class="intro">Bolsas ou pálpebras pesadas? A Dra. Amanda avalia as pálpebras e as sobrancelhas e explica o que pode mudar e o que é possível preservar no olhar.</p>
+          <p class="intro">O excesso de pele nas pálpebras e as bolsas sob os olhos podem dar um ar de cansaço. A Dra. Amanda avalia o que a cirurgia pode mudar no seu olhar.</p>
         </div>
         <a
           class="portrait"
@@ -155,7 +155,7 @@
           </div>
           <details class="consulta-escopo">
             <summary>O que a Dra. Amanda vai avaliar?</summary>
-            <p>A Dra. Amanda examina as pálpebras e as sobrancelhas e explica como cada região participa do que incomoda você. Se houver cirurgia, ela também acompanha os retornos.</p>
+            <p>Além das pálpebras, a Dra. Amanda observa a posição das sobrancelhas e como os olhos se fecham. Se houver cirurgia, ela também faz os retornos.</p>
           </details>
         </div>
       </div>
@@ -591,8 +591,8 @@
       <details class="place">
         <summary>Como é escolhido o hospital? <span>+</span></summary>
         <p>
-          A equipe considera o seu histórico e a extensão da cirurgia. Entre as possibilidades em São Paulo
-          estão Sírio-Libanês, Alemão Oswaldo Cruz e Nove de Julho. A definição é individual.
+          A escolha depende da sua saúde e da cirurgia. Em São Paulo, as opções incluem os hospitais
+          Sírio-Libanês, Alemão Oswaldo Cruz e Nove de Julho.
         </p>
         <a
           class="more"
@@ -677,9 +677,8 @@
             </summary>
             <div class="answer">
               <p>
-                Preservar a expressão pode ser um objetivo do planejamento. A técnica, a cicatrização e a
-                posição das pálpebras influenciam o resultado. Converse com a Dra. Amanda sobre alterações
-                temporárias ou persistentes que podem ocorrer.
+                A técnica, a posição das pálpebras e a cicatrização influenciam o resultado. Pergunte
+                quais mudanças no desenho dos olhos podem ser temporárias ou persistentes.
               </p>
             </div>
           </details>
@@ -702,8 +701,8 @@
             </summary>
             <div class="answer">
               <p>
-                Sim, se o exame indicar essa abordagem. A avaliação das pálpebras superiores e inferiores não
-                obriga a operá-las em conjunto.
+                Sim. Mesmo quando a dúvida é só sobre as superiores, a Dra. Amanda examina também as
+                inferiores.
               </p>
             </div>
           </details>
@@ -750,8 +749,7 @@
             </summary>
             <div class="answer">
               <p>
-                Você pode levar suas dúvidas, conversar sobre alternativas, esperar ou decidir que prefere não
-                operar.
+                Não. Você pode pensar nas opções, esperar ou decidir que prefere não operar.
               </p>
             </div>
           </details>
@@ -764,9 +762,8 @@
         <span class="eyebrow">Clínica LIV Faria Lima · Pinheiros</span>
         <h2>Uma consulta com <em>a Dra. Amanda</em></h2>
         <p>
-          Leve uma pergunta que faça diferença para você. Como ficaria a dobra da pálpebra? Onde seria a
-          cicatriz? A Dra. Amanda examina, explica alternativas e conversa sobre o tempo que você teria para se
-          recuperar.
+          Onde ficaria a cicatriz? Como seria a volta ao trabalho? A Dra. Amanda examina suas pálpebras e
+          conversa com você sobre essas dúvidas.
         </p>
         <p><b>Consulta presencial · R$ 500</b><br />Rua Pais Leme, 215, cj. 710 · Pinheiros, São Paulo</p>
         <a

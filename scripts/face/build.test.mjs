@@ -43,6 +43,8 @@ test("O CSS público muda de versão com o conteúdo em páginas estáticas e ge
     ["/", "face/institucional"],
     ["/blefaroplastia/", "face/face"],
     ["/mastopexia/", "secondary-conversion"],
+    ["/mastopexia/", "site-enhancements"],
+    ["/conteudos/", "content-library"],
     ["/lifting-cervical/", "conversion-pages"],
   ]) {
     const html = pages[route] || read(route.slice(1) + "index.html");
@@ -58,6 +60,19 @@ test("O CSS público muda de versão com o conteúdo em páginas estáticas e ge
   const external = '<link rel="stylesheet" href="https://example.org/campanhas/conversion-pages.css">';
   assert.equal(version(external), external);
 });
+test("A versão dos textos dinâmicos acompanha o arquivo publicado, inclusive em páginas antigas", () => {
+  const entries = planSiteOutput(root, planStaticArtifact({ root }).files);
+  const version = stylesheetVersioner(root, entries);
+  for (const asset of ["tracking-loader", "article-conversion", "secondary-conversion", "site-enhancements", "face/face"]) {
+    const file = "campanhas/" + asset + ".js";
+    const hash = createHash("sha256").update(read(entries.get(file).source).replace(/\r\n/g, "\n")).digest("hex").slice(0, 12);
+    for (const prefix of ["/", "../", "../../"]) {
+      const src = prefix + file;
+      assert.equal(version('<script defer src="' + src + '?v=old"></script>'), '<script defer src="' + src + '?v=' + hash + '"></script>');
+    }
+  }
+});
+
 const ids = (html) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 for (const [route, html] of Object.entries(pages))
   test("Navegação, mídia, privacidade e contatos em " + route, () => {
@@ -151,19 +166,25 @@ test("Atalhos específicos e segunda opinião", () => {
   }
 });
 
-test("Os dois guias separam a consulta de R$ 500 da cirurgia junto ao preço, sem mudar as opções de contato", () => {
-  for (const [name, procedure, intent] of [
-    ["preco-lifting", "do lifting facial", "price_range_reference"],
-    ["preco-blefaroplastia", "da blefaroplastia", "price_planning"],
+test("Os guias identificam o preço da consulta uma vez e mantêm as escolhas sem expor processos internos", () => {
+  for (const [name, intent] of [
+    ["preco-lifting", "price_range_reference"],
+    ["preco-blefaroplastia", "price_planning"],
   ]) {
     const opening = pages[routes[name]].split('<section class="hero"')[1].split("</section>")[0];
     const amount = opening.indexOf('Consulta com a Dra. Amanda <b>R$ 500</b>');
-    const note = opening.indexOf("Esse valor é da consulta. O orçamento " + procedure + " é separado.");
-    assert.ok(amount > 0 && amount < note && note < opening.indexOf("Como é a consulta?"), name);
+    assert.ok(amount > 0 && amount < opening.indexOf("Como é a consulta?"), name);
+    assert.match(opening, /orçamento da cirurgia vem depois da avaliação/);
+    assert.doesNotMatch(opening, /consulta-escopo|scope-note|v-explain|Esse valor é da consulta/);
+    assert.deepEqual([...opening.matchAll(/name="scope" value="(\d)"/g)].map(m => m[1]).sort(), ["0","1","2","3"]);
     const intents = [...opening.slice(0, amount).matchAll(/data-prefill-intent="([^"]+)"/g)].map(match => match[1]);
     assert.deepEqual(intents, [intent, "consultation"]);
     assert.equal(opening.match(/R\$/g)?.length, 1);
+    const guide = pages[routes[name]];
+    assert.equal(guide.match(/Quando recebo o orçamento\?/g)?.length, 1, name);
+    assert.match(guide, /Quando recebo o orçamento\?[\s\S]*?Depois da consulta, se houver indicação de cirurgia\./);
   }
+  assert.doesNotMatch(read("scripts/face/face.js"), /confere o pedido|Consultar a equipe|scope-note/);
 });
 
 test("Os textos de todas as páginas apresentam a médica como Dra. Amanda", () => {
@@ -215,15 +236,15 @@ test("the seven openings use the reviewed copy and keep review-only tools privat
       assert.match(opening, /Perguntar sobre valores/);
       assert.match(opening, /<small>\(opcional\)<\/small>/);
       assert.match(opening, /Como é a consulta\?/);
-      assert.match(opening, /role="status".*class="v-note"/);
-      assert.match(opening, /A referência geral/);
+      assert.match(opening, /<fieldset class="choice">[\s\S]*Ainda não sei/);
+      assert.doesNotMatch(opening, /A referência geral|class="v-note"/);
     }
   }
   assert.match(pages[routes["lifting-facial"]], /E a minha expressão\?/);
   assert.match(pages[routes.blefaroplastia], /O que muda no olhar\?/);
-  assert.match(pages[routes.amanda], /É ela quem faz a avaliação/);
+  assert.match(pages[routes.amanda], /A Dra\. Amanda faz o exame/);
   assert.match(pages[routes.inicio], /Escolha por interesse/);
-  assert.match(pages[routes.inicio], /O que você gostaria de avaliar\?.*mesmo sem saber o nome/);
+  assert.match(pages[routes.inicio], /mesmo sem saber qual cirurgia procurar/);
   assert.match(pages[routes.amanda], /href="#consulta"\s*>Como é a consulta\?/);
   assert.match(pages[routes.avaliacao], /inclusive a de esperar/);
 });
@@ -475,4 +496,20 @@ test("Toda rota pública recebe a folha móvel com versão, depois das demais, s
     assert.ok(html.includes(link + "\n</head>"), file);
     assert.doesNotMatch(html, /<meta[^>]*name="viewport"[^>]*(?:user-scalable\s*=\s*no|maximum-scale\s*=\s*1\b)/i, file);
   }
+});
+
+test("O rodapé dos artigos mantém o acesso à política e as 54 páginas oferecem preferências de cookies", () => {
+  const entries = planSiteOutput(root, planStaticArtifact({ root }).files);
+  for (const [file, entry] of entries) {
+    if (!file.endsWith("index.html")) continue;
+    const html = entry.name ? render(entry.name) : read(entry.source);
+    assert.equal(html.match(/<button\b[^>]*data-privacy-settings\b/g)?.length, 1, file);
+    assert.match(html, /<a [^>]*href="[^"]*\/privacidade\/"/, file);
+  }
+  assert.doesNotMatch(read("campanhas/site-enhancements.css"), /footer a\[href="\.\.\/privacidade\/"\]\s*{\s*display:\s*none/);
+  for (const file of ["campanhas/content-library.css", "otoplastia-adulto/index.html", "otoplastia-infantil/index.html"]) {
+    assert.doesNotMatch(read(file), /(?:cl|ot[ia]2)-footer-links\s*{\s*display:\s*none/, file);
+  }
+  const footer = read("campanhas/site-enhancements.js");
+  assert.match(footer, /privacyLink = navigation\.querySelector[\s\S]+navigation\.innerHTML[\s\S]+exploreGroup\.appendChild\(privacyLink\)/);
 });

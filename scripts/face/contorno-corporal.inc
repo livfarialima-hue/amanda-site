@@ -39,8 +39,8 @@
           <div class="eyebrow">Clínica LIV · Pinheiros, SP</div>
           <h1>Contorno corporal <em>Pele, gordura ou diástase?</em></h1>
           <p>
-            Depois da gestação ou do emagrecimento, o que mudou? A Dra. Amanda avalia o abdômen e as
-            outras regiões que incomodam você.
+            A barriga mudou depois de uma gestação ou de uma perda de peso? A Dra. Amanda examina a pele,
+            a gordura e a parede abdominal para explicar as opções.
           </p>
         </div>
         <a
@@ -283,8 +283,8 @@
         <div class="eyebrow">Dra. Amanda Schroeder</div>
         <h2>Quem vai cuidar <em>de você?</em></h2>
         <p>
-          A Dra. Amanda avalia com você quais regiões são prioridade e se faz sentido dividir o tratamento
-          em etapas. Se decidirem pela cirurgia, ela realiza o procedimento e acompanha a recuperação nos retornos.
+          A Dra. Amanda ajuda você a escolher por onde começar e explica quando é melhor dividir o
+          tratamento em etapas. Se houver cirurgia, ela realiza o procedimento e acompanha os retornos.
         </p>
         <p>
           A Dra. Amanda cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
@@ -321,9 +321,8 @@
         <div class="eyebrow">Primeira consulta</div>
         <h2>Vamos conversar <em>sobre o seu caso?</em></h2>
         <p>
-          A Dra. Amanda avalia as regiões que incomodam você e conversa sobre as possibilidades, os riscos e a
-          recuperação de cada etapa. Se houver indicação de cirurgia, a equipe explica o orçamento
-          individual.
+          Quais regiões podem ser operadas juntas? A Dra. Amanda examina você e explica os riscos e a
+          recuperação de cada etapa.
         </p>
         <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
         <div class="buttons">
@@ -335,8 +334,7 @@
           <summary>Preciso decidir na primeira consulta?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Não. Você pode conversar sobre alternativas, esclarecer dúvidas e avaliar com calma se faz
-              sentido seguir adiante.
+              Não. Você pode pensar nas opções e decidir depois.
             </p>
           </div>
         </details>
@@ -344,8 +342,7 @@
           <summary>O que posso levar?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Anote o que gostaria de perguntar. Se tiver exames relacionados à sua dúvida ou uma
-              proposta anterior, leve para a conversa com a Dra. Amanda.
+              Se tiver exames recentes ou um orçamento anterior, pode trazer. Anote também suas dúvidas.
             </p>
           </div>
         </details>
@@ -353,8 +350,8 @@
           <summary>A consulta faz parte do preço da cirurgia?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Os R$ 500 são da consulta presencial. O valor da cirurgia é separado e depende do
-              planejamento individual.
+              Não. A consulta é particular. Se houver indicação de cirurgia, você recebe o orçamento
+              depois da avaliação.
             </p>
             <a class="textlink" href="/conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo/"
               >Entender os custos<!-- icone out 15 --></a
@@ -365,8 +362,8 @@
           <summary>Quem acompanha os retornos?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              A Dra. Amanda acompanha a recuperação. Antes da cirurgia, você conversa sobre os retornos
-              previstos, os cuidados em casa e como entrar em contato com a equipe.
+              A própria Dra. Amanda. Antes da cirurgia, vocês combinam os retornos e como falar com a
+              equipe durante a recuperação.
             </p>
           </div>
         </details>

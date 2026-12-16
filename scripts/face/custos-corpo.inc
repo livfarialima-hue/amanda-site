@@ -51,8 +51,8 @@
               </summary>
               <div class="explain">
                 <p>
-                  Pergunte quais honorários estão discriminados. Verifique se o orçamento inclui a
-                  cirurgiã, o auxiliar, o instrumentador e o anestesiologista e a quem cada parte é paga.
+                  Veja se o valor inclui os honorários da cirurgiã, do auxiliar, do instrumentador e do
+                  anestesiologista. Confira a quem pagar cada parte.
                 </p>
               </div>
             </details>
@@ -98,10 +98,6 @@
           </div>
           <p class="consultation-price"><b>Consulta com a Dra. Amanda</b><strong>R$ 500</strong></p>
           <div class="cg-pair"><a href="#consulta">Como é a consulta?</a></div>
-          <small
-            >A consulta é cobrada à parte. O orçamento cirúrgico é individual e depende da avaliação
-            presencial.</small
-          >
         </div>
       </div>
     </section>
@@ -133,8 +129,7 @@
           <summary>Lipoaspiração<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Confira quais áreas entraram no cálculo. Uma proposta para o abdômen pode ter uma
-              composição diferente de outra que inclua os flancos.
+              Uma lipo só no abdômen pode ter um preço diferente de outra que inclua também os flancos.
             </p>
           </div>
         </details>
@@ -151,8 +146,7 @@
           <summary>Depois de emagrecer<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Se o tratamento for dividido, confira quais regiões estão previstas em cada etapa e quais
-              despesas voltam a aparecer.
+              Se a cirurgia for dividida em etapas, confira quais despesas se repetem em cada uma.
             </p>
           </div>
         </details>
@@ -194,8 +188,7 @@
           <div class="eyebrow">Sua lista</div>
           <h2>O que ainda <em>falta perguntar?</em></h2>
           <p>
-            Marque o que já está claro na proposta. Você pode copiar as perguntas que faltam para levar à
-            consulta.
+            Marque o que já tem resposta e copie as perguntas que faltam.
           </p>
         </div>
       </div>
@@ -245,8 +238,8 @@
         <div class="eyebrow">Dra. Amanda Schroeder</div>
         <h2>Antes de definir <em>o orçamento</em></h2>
         <p>
-          Na consulta, a Dra. Amanda relaciona seu objetivo ao exame e explica as possibilidades, os
-          riscos e os cuidados em casa. Você pode decidir com calma se deseja seguir adiante.
+          A Dra. Amanda examina você e explica as opções, os riscos e os cuidados em casa. Se houver
+          indicação de cirurgia, a equipe detalha o orçamento.
         </p>
         <p>
           A Dra. Amanda cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
@@ -278,9 +271,8 @@
         <div class="eyebrow">Primeira consulta</div>
         <h2>O que está incluído <em>na consulta?</em></h2>
         <p>
-          A Dra. Amanda avalia as regiões que incomodam você e conversa sobre as possibilidades, os riscos e a
-          recuperação de cada etapa. Se houver indicação de cirurgia, a equipe explica o orçamento
-          individual.
+          Quais regiões podem ser operadas juntas? A Dra. Amanda examina você e explica os riscos e a
+          recuperação de cada etapa.
         </p>
         <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
         <div class="buttons">
@@ -292,8 +284,7 @@
           <summary>Preciso decidir na primeira consulta?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Não. Você pode conversar sobre alternativas, esclarecer dúvidas e avaliar com calma se faz
-              sentido seguir adiante.
+              Não. Você pode pensar nas opções e decidir depois.
             </p>
           </div>
         </details>
@@ -301,8 +292,7 @@
           <summary>O que posso levar?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Anote o que gostaria de perguntar. Se tiver exames relacionados à sua dúvida ou uma
-              proposta anterior, leve para a conversa com a Dra. Amanda.
+              Se tiver exames recentes ou um orçamento anterior, pode trazer. Anote também suas dúvidas.
             </p>
           </div>
         </details>
@@ -310,8 +300,8 @@
           <summary>A consulta faz parte do preço da cirurgia?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Os R$ 500 são da consulta presencial. O valor da cirurgia é separado e depende do
-              planejamento individual.
+              Não. A consulta é particular. Se houver indicação de cirurgia, você recebe o orçamento
+              depois da avaliação.
             </p>
             <a class="textlink" href="#pagamento">Ver condições de pagamento<!-- icone arrow 17 --></a>
           </div>
@@ -320,8 +310,8 @@
           <summary>Quem acompanha os retornos?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              A Dra. Amanda acompanha a recuperação. Antes da cirurgia, você conversa sobre os retornos
-              previstos, os cuidados em casa e como entrar em contato com a equipe.
+              A própria Dra. Amanda. Antes da cirurgia, vocês combinam os retornos e como falar com a
+              equipe durante a recuperação.
             </p>
           </div>
         </details>
