@@ -208,7 +208,9 @@ function nextSteps(html) {
           ? '<a href="#face">Cirurgias da face <span aria-hidden="true">↓</span></a>'
           : '<a href="/procedimentos/">Ver procedimentos <span aria-hidden="true">→</span></a>';
         const choices = '<div class="am-options am-bio-links">' + route + next + '</div>';
-        return section.replace("<!-- próximas áreas -->", "").replace('<div class="buttons">', choices + '<div class="buttons">');
+        return nextArea
+          ? section.replace("<!-- próximas áreas -->", choices)
+          : section.replace('<div class="buttons">', choices + '<div class="buttons">');
       }
       if (section.includes('class="wrap duo planning space"')) {
         // The procedure directory already has a portrait, credentials and a full visit just below.

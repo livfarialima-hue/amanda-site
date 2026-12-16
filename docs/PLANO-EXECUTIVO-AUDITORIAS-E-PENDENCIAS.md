@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Acesso ao perfil da Dra. Amanda · 16/12/2026
+
+Na página inicial, “Perfil da Dra. Amanda” e “Ver vídeo” ficam logo após a formação da cirurgiã. A linha separa essa dupla dos atalhos para a consulta e as cirurgias da face. A revisão local preservou os destinos e o conteúdo das demais páginas. Foram conferidas oito larguras de 320 a 1440 pixels e, em celular simulado e computador, a navegação por teclado, a reprodução do vídeo, o perfil, o retorno e os dois atalhos. Os 53 testes do site e a verificação técnica das 54 rotas passaram. Sem publicação.
+
 ## Página inicial da Dra. Amanda · 16/12/2026
 
 A apresentação explica quem opera e acompanha a recuperação. “Escolher a área” abre a lista de regiões e “Cirurgias da face” leva à seção seguinte. Depois da galeria vêm a equipe e a explicação sobre a avaliação cardiológica quando indicada. Os registros profissionais e as condições de atendimento ficam visíveis. A formação do Dr. Daniel pode ser consultada ali mesmo. A barra de contato evita a repetição de “Tirar uma dúvida” no celular. Depois das avaliações vêm a consulta, as dúvidas, os quatro guias de orçamento e a clínica.

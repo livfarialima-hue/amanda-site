@@ -285,10 +285,9 @@
           Ela cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
           membro da Sociedade Brasileira de Cirurgia Plástica.
         </p>
-        <!-- próximas áreas -->
         <div class="buttons">
           <a class="textlink" href="/dra-amanda-schroeder/"
-            >Ver perfil completo<svg
+            >Perfil da Dra. Amanda<svg
               width="17"
               height="17"
               viewBox="0 0 24 24"
@@ -300,7 +299,7 @@
               aria-hidden="true"
             >
               <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
-          ><button class="play" data-film="amanda">
+          ><button class="play" data-film="amanda" aria-label="Ver vídeo da Dra. Amanda">
             <span class="playball"
               ><svg
                 width="20"
@@ -314,9 +313,10 @@
                 aria-hidden="true"
               >
                 <path stroke="none" fill="currentColor" d="M7 4v16l13-8z" /></svg></span
-            >Ouvir a Dra. Amanda
+            >Ver vídeo
           </button>
         </div>
+        <!-- próximas áreas -->
       </div>
     </section>
     <section id="face" class="forest space">

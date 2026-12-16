@@ -710,6 +710,7 @@ test("As 54 rotas mantêm zoom, retorno, atalhos e estilos, com perguntas locais
     if (file === "index.html") {
       const order = [
         'href="#areas">Escolher a área', 'id="areas"', 'id="medica"', "é ela quem opera",
+        ">Perfil da Dra. Amanda<", 'data-film="amanda"', 'class="am-options am-bio-links"',
         "<summary>Como é a consulta?", 'href="#face">Cirurgias da face',
         'id="face"', 'id="mamas"', 'id="corpo"', 'id="resultados"', 'id="equipe"',
         'id="daniel-added"', 'class="team-training"', 'class="nudge"',
@@ -725,7 +726,7 @@ test("As 54 rotas mantêm zoom, retorno, atalhos e estilos, com perguntas locais
       assert.match(html, /class="am-origin" href="#topo"[^>]*>.*?Topo<\/a>/);
       assert.match(html, /href="#medica">A cirurgiã/);
       assert.match(html, /href="#medica" class="portrait"/);
-      assert.match(html, /id="medica"[\s\S]*?href="\/dra-amanda-schroeder\/"\s*>Ver perfil completo/);
+      assert.match(html, /id="medica"[\s\S]*?href="\/dra-amanda-schroeder\/"\s*>Perfil da Dra\. Amanda/);
     } else {
       assert.equal(html.split('class="am-origin" href="/"').length, 3, file);
       assert.match(menu, /href="(?:#areas|#face|\/procedimentos\/)"/, file);
