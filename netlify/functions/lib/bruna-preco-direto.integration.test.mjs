@@ -249,6 +249,80 @@ test('o botão de papada preserva a pergunta completa e seus vetos na saída', (
   ]) assert.equal(approved(text), false, text);
 });
 
+const protectedPriceRequests = {
+  possible_urgent_symptoms: [
+    'Estou com falta de ar', 'Não consigo respirar', 'Estou com dificuldade para respirar',
+    'Estou com dor no peito', 'Estou com dor muito forte no peito', 'Acabei de desmaiar',
+    'Estou desmaiando', 'Acabei de ter uma convulsão', 'Perdi a força do lado esquerdo de repente',
+    'Minha boca entortou do nada e não consigo falar', 'Tentei me matar',
+    'Estou com sangramento intenso', 'Operei ontem e não paro de sangrar',
+    'Estou com febre depois da cirurgia', 'Operei ontem e estou com febre',
+    'Depois da blefaroplastia parei de enxergar', 'Minha visão sumiu depois da blefaroplastia',
+    'Não consigo enxergar de um olho', 'Meu olho inchou e fiquei sem enxergar',
+    'Meu pai teve um AVC agora', 'Acho que estou tendo um infarto',
+    'Estou sem conseguir respirar', 'Quero me suicidar',
+  ],
+  pediatric_review: [
+    'Tenho 16 anos', 'Tenho 17', 'A paciente tem 15 anos', 'Minha filha tem 12 anos',
+    'É pra minha filha de 16 anos', 'É pra minha filha, 16 anos de idade', 'Minha filha está com 14',
+    'É para um bebê', 'Minha filha tem 11 meses', 'Sou de menor', 'Faço 18 daqui a 3 meses',
+    'É para uma menina de 15 anos', 'Não sou maior de idade', 'Estou com dezessete anos',
+    'Tenho 17 aninhos', 'Tenho 17a',
+    'Bebê de seis meses', 'É pra um neném de 9 meses', 'Minha filha fará 18 anos em maio',
+    'Meu filho de 8', 'Meu filho tem 10 meses de idade',
+  ],
+  individual_assessment: [
+    'Meu exame deu alterado, devo operar?', 'Já operei e quero refazer',
+    'Posso parar meu anticoagulante?', 'Posso tomar dipirona hoje?', 'Pela foto qual técnica devo fazer?',
+    'Posso mandar foto das minhas partes íntimas?', 'Podem identificar meu problema por foto?',
+    'Minha pressão está alta e eu vou operar amanhã', 'Estou grávida, posso fazer botox?',
+    'Tenho lúpus e quero fazer cirurgia',
+    'Estou tomando anticoagulante', 'Posso mandar uma imagem sem roupa?',
+  ],
+};
+
+for (const [reason, declarations] of Object.entries(protectedPriceRequests)) {
+  test('a revisão tem prioridade sobre a faixa de preço · ' + reason, () => {
+    const question = 'Quanto custa a blefaroplastia?';
+    const { action, body } = replyFor(question);
+    assert.match(body, /10 mil e R\$ 18 mil/);
+    for (const detail of declarations) {
+      const text = detail.endsWith('?') ? detail : detail + '.';
+      for (const currentText of [text + ' ' + question, question + '\n' + text]) {
+        const plan = planFor(currentText, [clinic('Você quer saber o valor?')]);
+        assert.equal(plan.reason, reason, currentText);
+        assert.equal(plan.route, 'human_review', currentText);
+        assert.equal(plan.automaticAllowed, false, currentText);
+        assert.equal(plan.replyCode, reason === 'possible_urgent_symptoms' ? 'ALERT-URG-01' : null, currentText);
+        // An authorized draft for the isolated question cannot be reused after a risk signal.
+        assert.equal(validateOutboundReply({body, currentText, conversationAction:action}).allowed, false, currentText);
+      }
+    }
+  });
+}
+
+test('sinais de alarme preservam prioridade em legenda, pagamento, pedido de agenda e relato de menor', () => {
+  for (const messageType of ['text', 'image', 'document']) {
+    const plan = planAutomation({text:'Tenho 17 anos. Já paguei, quero agendar. Não consigo respirar.',messageType});
+    assert.equal(plan.reason, 'possible_urgent_symptoms');
+    assert.equal(plan.automaticAllowed, false);
+  }
+});
+
+test('contexto administrativo sem pedido clínico mantém a faixa autorizada', () => {
+  for (const detail of [
+    'Não consigo falar com a recepção.', 'Tenho 18 anos.', 'Tenho 17 mil para me planejar.',
+    'Tenho 11 meses para me organizar.', 'Tenho 17 anos de casada.',
+    'Posso levar a lista de medicamentos à consulta?', 'Tenho 17.000 reais.',
+    'Vocês têm fotos no site?', 'Estou comparando preços.', 'Faço 18 anos de casada em maio.',
+  ]) {
+    const {plan, validation, body} = replyFor(detail + ' Quanto custa a blefaroplastia?');
+    assert.equal(plan.reason,'blefaroplastia_price_range_direct', detail);
+    assert.equal(validation.allowed, true, detail);
+    assert.match(body, /10 mil e R\$ 18 mil/, detail);
+  }
+});
+
 test('a idade informada pelo paciente exige revisão antes de preço ou agenda, inclusive após outra mensagem', () => {
   const {body,action}=replyFor('Quanto custa o lifting cervical?');
   for (const declaration of ['Tenho 15 anos.', 'Sou menor de idade.', 'É para minha filha de 13 anos.',
@@ -314,6 +388,8 @@ test('idade em linguagem natural distingue duração, adulto, valores e falas da
     'A prótese tem 15 anos.', 'Tenho 15 anos com essa prótese.', 'Completei 15 anos desde a cirurgia.',
     'Fiz a cirurgia tem 15 anos.', 'Tem 15 anos que fiz a cirurgia.', 'Tem 15?',
     'Tenho só 15 mil.', 'Tenho 15.000 reais.', 'Tenho 15/01 livre.', 'Qual o menor valor?',
+    'Minha filha tem 11 meses de pós-operatório.', 'Tenho 17 anos de experiência.',
+    'Ela tem 11 meses para se organizar.', 'Meu pai bebe café.',
   ]) {
     assert.equal(needsMinorReview(text), false, text);
     assert.equal(planFor(question, [patient(text)]).reason, 'lifting_price_range_direct', text);

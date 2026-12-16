@@ -10,13 +10,14 @@ import { planAutomation } from "./whatsapp-automation.mjs";
 import { metaLiftingEntry } from "./patient-replies.mjs";
 
 // Signed synthetic inbound -> real webhook/policy/send boundary; no network or patient data.
-async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history, preference } = {}) {
+async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history, preference, audioResult } = {}) {
   const env = {
+    WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED: audioResult ? "true" : undefined,
     YCLOUD_WEBHOOK_SECRET: "synthetic-welcome-secret", YCLOUD_API_KEY: "synthetic-key",
     GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.example.test/webhook", GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic-secret",
     WHATSAPP_AUTOMATION_MODE: mode, WHATSAPP_HUMAN_REPLY_GUARD_MS: "0",
     WHATSAPP_REPLY_DEBOUNCE_DETERMINISTIC_MS: "0", WHATSAPP_REPLY_DEBOUNCE_AI_MS: "0",
-    WHATSAPP_INBOUND_BACKGROUND_ENABLED: "false", BRUNA_CONVERSION_EXPERIENCE_V1: draft ? "1" : undefined,
+    WHATSAPP_INBOUND_BACKGROUND_ENABLED: audioResult ? "true" : "false", BRUNA_CONVERSION_EXPERIENCE_V1: draft ? "1" : undefined,
     WHATSAPP_ALERT_NUMBER: alertTeam ? "+5511900000099" : undefined, OPENAI_API_KEY: confirmCandidate ? "synthetic" : undefined,
   };
   const previous = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
@@ -89,7 +90,12 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
   const signature = createHmac("sha256", env.YCLOUD_WEBHOOK_SECRET).update(`${timestamp}.${rawBody}`).digest("hex");
   const response = await handleYCloudWebhook(new Request("http://localhost/api/ycloud/webhook", {
     method: "POST", body: rawBody, headers: { "YCloud-Signature": `t=${timestamp},s=${signature}` },
-  }), {}, {
+  }), audioResult ? {livInboundBackground:true} : {}, {
+    ...(audioResult ? {
+      transcribeYCloudAudioImpl:async()=>audioResult,
+      registerInboundRecoveryImpl:async()=>({status:"completed"}),
+      queueConversationArchiveImpl:async()=>({status:"completed"}),
+    } : {}),
     ...(history ? {appendConversationTurnImpl:async turn=>({
       status:"completed",historyBefore:history,historyAfter:[...history,turn],
     })} : {}),
@@ -1240,4 +1246,31 @@ for (const body of [
   assert.doesNotMatch(r.patientMessages[0], /R\$\s*500|horários|agendar|quais dias|me conta/i);
   assert.equal(r.alerts.length, 0);
   assert.equal(r.appointmentChanges.length, 0);
+});
+
+for (const status of ["transcribed","uncertain"]) test("a recusa de agenda no áudio resiste à menção de turno de trabalho · "+status, async t => {
+  const text = "Olá. Quero deixar claro que não desejo agendar uma consulta agora. Estou apenas organizando as minhas dúvidas para uma conversa futura. Durante a semana, só consigo conversar depois das 15 horas, porque trabalho pela manhã. Meu nome é Elisa, e prefiro ser chamada assim. A equipe já confirmou que o documento foi enviado, então essa parte está resolvida. Ainda quero entender como funciona a avaliação presencial e o que devo levar no dia em que pedir marcar. Por enquanto, não procure horários para mim. Vou ler as informações com calma e depois entrar em contato novamente. Obrigada por guardar esse contexto e respeitar o meu tempo.";
+  let reads = 0;
+  const contracts = [];
+  const r = await exercise(t,{delivery:routed,alertTeam:true,confirmCandidate:true,
+    message:{type:"audio",errors:[],audio:{id:"synthetic-voice"}},
+    audioResult:{text,status,autoReplyEligible:status==="transcribed"},
+    slots:()=>{ reads++;return [matchingSlot]; },
+    draft: input => {
+      contracts.push(input.replyContract);
+      return {};
+    },
+  });
+  assert.equal(reads,0);
+  assert.equal(r.appointmentChanges.length,0);
+  assert.doesNotMatch(r.patientMessages.join(" "),/horários|quais dias|reservad|agendad|confirmad[ao]/i);
+  if (status === "uncertain") {
+    assert.equal(r.alerts.length,1);
+    assert.equal(r.models.length,0);
+    assert.equal(r.result.automation.reason,"unsupported_or_empty_message");
+  } else {
+    assert.ok(contracts.length>0);
+    assert.ok(contracts.every(c=>!c.unresolvedIntents.includes("scheduling")));
+    assert.equal(r.patientMessages.length,1);
+  }
 });

@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { staticCases } from "./galeria.mjs";
+import { campaignEntry } from "./entradas.mjs";
 import { areaRoutes } from "./areas.mjs";
 import { planSiteOutput, stylesheetVersioner, writeSiteOutput } from "./render.mjs";
 import { render, routes, output } from "./build.mjs";
@@ -367,6 +368,39 @@ const builtPage = route => {
   return pages[route] || staticCases(file, read(file));
 };
 const photos = html => Array.from(html.matchAll(/<img[^>]*?src="[^"]*?assets\/resultados\/([^"]+)"/g), m => m[1]);
+
+test("As fotos clínicas fora das galerias ficam no acervo local e sem links no pacote público", () => {
+  const originals = [
+    "antes-depois-mama-abdomen-frente.jpg",
+    "antes-depois-mama-abdomen-obliqua.jpg",
+    "antes-depois-mama-abdomen-perfil.jpg",
+    "blefaro-antes-depois.jpg",
+    "cicatriz-blefaroplastia-01-site.webp",
+    "cicatriz-blefaroplastia-02-site.webp",
+    "lipomamaeabdomen-02-site.webp",
+    "resultados/lifting-facial-resultado-01.png",
+    "resultados/otoplastia-antes.webp",
+    "resultados/otoplastia-caso-02-antes.webp",
+    "resultados/otoplastia-caso-02-depois.webp",
+    "resultados/otoplastia-depois.webp",
+  ];
+  const entries = planSiteOutput(root, planStaticArtifact({ root }).files);
+  const manifest = new Set(JSON.parse(read("ops/static-public-paths.json")));
+  for (const name of originals) {
+    const file = "campanhas/assets/" + name;
+    assert.ok(existsSync(path.join(root, file)), file);
+    assert.ok(!entries.has(file), file);
+    assert.ok(!manifest.has(file), file);
+  }
+  const names = originals.map(name => path.basename(name));
+  for (const [file, entry] of entries) {
+    if (!/\.(?:html|js|css|xml|json|txt|svg)$/.test(file) && file !== "_redirects") continue;
+    const text = file.endsWith("index.html")
+      ? campaignEntry(file, builtPage("/" + file.replace(/index\.html$/, "")))
+      : read(entry.source);
+    for (const name of names) assert.ok(!text.includes(name), file + " → " + name);
+  }
+});
 
 test("Todos os destinos com tráfego ou cadastrados exibem fotos, contexto e acesso à consulta", () => {
   const before = new Set();

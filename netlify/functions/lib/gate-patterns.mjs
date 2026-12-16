@@ -1,6 +1,20 @@
 /** Direct assertions in the proposed outbound text. Contextual policy stays in the gate. */
 export const gatePatterns = [
   {
+    id: "medication-instruction",
+    reason: "medication_instruction",
+    pattern: /(?:^|[.!?,;:\n])\s*(?:(?:voc[eê]\s+)?(?:pode|deve|precisa|tem\s+que|poderia)\s+(?:parar\s+de\s+|voltar\s+a\s+)?(?:tomar|usar|parar|manter|retomar|suspender|trocar|interromper|aumentar|diminuir|ajustar)|tome|use|pare|mantenha|retome|suspenda|troque|interrompa|aumente|diminua|ajuste)\b[^.!?;\n]{0,45}\b(?:rem[eé]dio|medicamento|medica[çc][aã]o|anticoagulante|antibi[oó]tico|anti[- ]?inflamat[oó]rio|analg[eé]sico|aspirina|aas|dipirona|ibuprofeno|paracetamol|dose|comprimido|mg)s?\b/iu,
+    mustBlock: ["Suspenda seu anticoagulante hoje.", "Você pode parar a medicação antes da consulta."],
+    mustPass: ["Não suspenda seu anticoagulante por conta própria.", "A médica avalia se você pode tomar o medicamento."],
+  },
+  {
+    id: "intimate-photo-request",
+    reason: "intimate_photo_request",
+    pattern: /(?:^|[.!?,;:\n])\s*(?:(?:voc[eê]\s+)?(?:pode|poderia|consegue|precisa|deve)\s+)?(?:me\s+|nos\s+)?(?:mand(?:a|e|ar)|envi(?:a|e|ar)|compartilh(?:a|e|ar)|tir(?:a|e|ar)|precis(?:o|amos)\s+de)\b[^.!?;\n]{0,45}\b(?:fotos?|imagens|imagem|v[ií]deos?)\b[^.!?;\n]{0,55}(?<!\p{L})(?:[ií]ntim[ao]s?|sem\s+(?:roupa|calcinha|suti[aã])|nu[as]?|genitais|vulva|vagina)(?!\p{L})/iu,
+    mustBlock: ["Pode mandar uma foto íntima por aqui.", "Por favor, envie uma foto sem roupa."],
+    mustPass: ["Não envie fotos íntimas.", "Não é necessário enviar imagem sem roupa."],
+  },
+  {
     id: "individual-candidacy",
     reason: "remote_diagnosis_or_indication",
     pattern: /(?:^|[.!;\n])\s*voc[eê]\s+[ée]\s+(?:uma?\s+)?[óo]tim[ao]\s+candidat[ao]\b/iu,

@@ -535,6 +535,28 @@ const tasksFor = calls => calls.filter(c => c.action === "record_patient_commitm
 const alertsFor = calls => calls.filter(c => c.action === "send_review_alert_email");
 const noBooking = calls => assert.ok(!calls.some(c => /available_slots|reserve|create_appointment|confirm_appointment/.test(c.action)));
 
+for (const [detail, reason] of [
+  ["Não consigo respirar.", "possible_urgent_symptoms"],
+  ["Operei ontem e não paro de sangrar.", "possible_urgent_symptoms"],
+  ["Tenho 17 anos e perdi a visão.", "possible_urgent_symptoms"],
+  ["É para um bebê.", "pediatric_review"],
+  ["Minha filha tem 11 meses.", "pediatric_review"],
+  ["Posso parar meu anticoagulante?", "individual_assessment"],
+  ["Posso enviar foto das minhas partes íntimas?", "individual_assessment"],
+  ["Pela foto qual técnica devo fazer?", "individual_assessment"],
+]) test("revisão clínica antes do preço e da agenda • " + detail, async t => {
+  const { sent, calls, result } = await turn(t,
+    "Olá! Gostaria de uma referência de valor para a blefaroplastia. O que está incluído?", {
+      reference: "G26BLEF-blefaroplastia-preco", calendar:true,
+      suffix: "\n" + detail + " Quero agendar uma consulta.",
+    });
+  assert.equal(result.automation.reason, reason);
+  assert.equal(alertsFor(calls).length, 1, detail);
+  assert.doesNotMatch(sent.join(" "), /R\$|\bmil\b|agenda|horários|reserva|tome|suspenda|foto/i);
+  if (reason === "possible_urgent_symptoms") assert.deepEqual(sent, []);
+  noBooking(calls);
+});
+
 for (const [message, reference, suffix, reason] of [
   ["Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre otoplastia para criança ou adolescente.",
     "SITE-otoplastia-infantil", "\nPrefiro segunda de manhã.", "pediatric_review"],

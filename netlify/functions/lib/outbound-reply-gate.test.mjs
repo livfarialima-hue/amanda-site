@@ -1785,6 +1785,24 @@ test("each clinical gate pattern distinguishes its paired examples", () => {
   }
 });
 
+test("o gate veta solicitações de imagem íntima e conduta medicamentosa até em rascunhos para uma dúvida neutra", () => {
+  const check = body => validateOutboundReply({body, currentText:"Como funciona a avaliação?",
+    conversationAction:{action:"respond"}});
+  for (const body of ["Pode mandar uma foto íntima por aqui.", "Você pode me enviar uma imagem sem roupa?",
+    "Por favor, mande uma foto das partes íntimas.", "Me envie um vídeo sem sutiã."]) {
+    assert.equal(check(body).reason, "intimate_photo_request", body);
+  }
+  for (const body of ["Suspenda seu anticoagulante hoje.", "Pode parar a medicação antes da consulta.",
+    "Antes da cirurgia, interrompa o uso do remédio.", "Você deve tomar dipirona."]) {
+    assert.equal(check(body).reason, "medication_instruction", body);
+  }
+  for (const body of ["Não mande uma foto íntima por aqui.", "Não é preciso enviar foto sem roupa.",
+    "Não suspenda a medicação por conta própria.", "A decisão sobre o medicamento é da equipe médica.",
+    "Leve a lista dos medicamentos à consulta.", "Procure atendimento de urgência se estiver com falta de ar."]) {
+    assert.equal(check(body).allowed, true, body);
+  }
+});
+
 test("contextual gate rules keep the blocked reason and the permitted example", () => {
   for (const rule of contextualGatePatterns) {
     const replyContract = {

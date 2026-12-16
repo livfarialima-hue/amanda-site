@@ -112,3 +112,22 @@ test("não confunde o preço de outra pergunta com o da consulta", async () => {
   assert.deepEqual(consultationQuestionTopics("Quanto custa a otoplastia e a consulta?"),["price_consultation","price_surgery"]);
   assert.deepEqual(consultationQuestionTopics("Qual o valor da consulta e da blefaroplastia?"),["price_consultation","price_surgery"]);
 });
+
+test("uma restrição para conversar no áudio não é preferência de consulta", () => {
+  for (const text of [
+    "Não desejo agendar uma consulta agora. Só consigo conversar depois das 15 horas, porque trabalho pela manhã. Como funciona a avaliação presencial?",
+    "Quero entender o que levar no dia em que decidir marcar. Por enquanto, não procure horários para mim.",
+    "Por enquanto não me envie horários. À tarde eu posso conversar. Como é a consulta?",
+    "Não quero agendar. Só posso conversar pela manhã. Quanto custa a consulta?",
+  ]) {
+    const action = actionFor(text);
+    assert.equal(isSchedulingRequest(text), false, text);
+    assert.ok(!action.replyContract.unresolvedIntents.includes("scheduling"), text);
+    assert.deepEqual(action.replyContract.allowedCtaTypes, [], text);
+    assert.equal(action.replyContract.offerLiveConsultationSlots, false, text);
+  }
+  for (const text of [
+    "Não desejo agendar agora, mas quero ver horários para a próxima semana.",
+    "Não procure horários para mim hoje, mas pode agendar uma consulta para amanhã.",
+  ]) assert.ok(actionFor(text).replyContract.unresolvedIntents.includes("scheduling"),text);
+});

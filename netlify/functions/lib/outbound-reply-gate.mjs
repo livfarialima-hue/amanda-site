@@ -24,6 +24,7 @@ import { recordDurableConversationTurn, prepareConversationLedgerReceipt,
 import { hasInternalReferenceExposure } from "./internal-reference-guard.mjs";
 import {
   hasClearFacialInterest, mentionsFacialFocus, priceSubjectQuestion, withoutNegatedSchedulingMentions,
+  hasPossibleUrgentSymptoms, needsIndividualClinicalReview,
   hasDeclinedPrice, needsMinorReview, needsPapadaStartingPriceReview, consultationQuestionTopics,
 } from "./patient-turn-context.mjs";
 import { hasAssertedProtectedClaim } from "./protected-facts.mjs";
@@ -245,7 +246,8 @@ function semanticUnsafeReplyReason(
   const protectedApprovedRange =
     protectedLiftingRange || protectedCervicalRange || protectedOtoplastyRange || protectedLipoPapadaRange || protectedBlefaroplastiaRange;
   if ((protectedApprovedRange || /R\$\s*\d|\b\d+(?:[.,]\d+)?\s*(?:mil|reais)\b/i.test(raw)) &&
-      needsMinorReview(currentText, recentConversation)) return "surgical_range_not_authorized";
+      (needsMinorReview(currentText, recentConversation) || hasPossibleUrgentSymptoms(currentText) ||
+        needsIndividualClinicalReview(currentText))) return "surgical_range_not_authorized";
   if (protectedApprovedRange && needsPapadaStartingPriceReview(currentText)) {
     return "surgical_range_not_authorized";
   }

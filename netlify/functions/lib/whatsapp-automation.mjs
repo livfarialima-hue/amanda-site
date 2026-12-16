@@ -3,6 +3,7 @@ import { isReactionMessageType } from "./inbound-message-kind.mjs";
 import { isProfessionalExperienceDetailRequest } from "./professional-fact-review.mjs";
 import {
   PRICE_SUBJECT_QUESTION, BOOKING_PAYMENT_REQUEST, priceChoiceRequest, isClearInformationAcceptance,
+  hasPossibleUrgentSymptoms, needsIndividualClinicalReview,
   isAutomatedBusinessReply, isGenericPatientOpening, needsMinorReview, needsPapadaStartingPriceReview, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics,
   latestConsultationModality, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions,
   asksCostToBook, isEvaluationSelection, reportsPersonalPayment, followsPaymentAttempt, needsBookingPaymentReview, declinesPriceWithoutNewRequest,
@@ -47,19 +48,6 @@ export {
   detectRecentClinicProcedure,
   detectRecentPatientProcedure,
 } from "./procedure-context.mjs";
-
-const URGENT_PATTERNS = [
-  /\b(?:dor|aperto|press[aã]o|peso)\s+(?:forte\s+)?no\s+peito\b/i,
-  /\bfalta\s+de\s+ar\b/i,
-  /\b(?:desmai(?:ei|ou|ando)?|perda\s+de\s+consci[eê]ncia)\b/i,
-  /\b(?:hemorragia|sangramento\s+(?:forte|intenso|que\s+n[aã]o\s+para))\b/i,
-  /\b(?:confus[aã]o\s+mental|fala\s+enrolada|fraqueza\s+de\s+um\s+lado)\b/i,
-  /\b(?:rea[cç][aã]o\s+al[eé]rgica|incha[cç]o\s+(?:no\s+)?(?:rosto|l[aá]bios|garganta))\b/i,
-  /\b(?:urg[eê]ncia|emerg[eê]ncia|samu|pronto\s+socorro)\b/i,
-  /\b(?:piora\s+r[aá]pida|sintomas?\s+(?:muito\s+)?intensos?)\b/i,
-  /\b(?:febre|secre[cç][aã]o|dor|sangramento|falta\s+de\s+ar).{0,50}\b(?:cirurgia|p[oó]s[- ]operat[oó]rio|pr[oó]tese)\b/i,
-  /\b(?:cirurgia|p[oó]s[- ]operat[oó]rio|pr[oó]tese).{0,50}\b(?:febre|secre[cç][aã]o|dor|sangramento|falta\s+de\s+ar|assimetria\s+s[uú]bita)\b/i,
-];
 
 const DANIEL_PATTERNS = [
   /(?:^|[,.!?]\s*)\s*(?:eu\s+)?(?:preciso|quero|gostaria de)\s+(?:fazer\s+)?(?:exames? cardiolog(?:istas?|icos?)|avaliação cardiológica)\s+pr[ée][- ]?operat[óo]ri[oa]\b/i,
@@ -310,7 +298,8 @@ export function enrichAutomationPlanFromConversation(
   recentConversation = [],
   now = Date.now(),
 ) {
-  if (!plan || !Array.isArray(recentConversation) || !recentConversation.length) {
+  if (!plan || !Array.isArray(recentConversation) || !recentConversation.length ||
+      ["possible_urgent_symptoms", "individual_assessment"].includes(plan.reason)) {
     return plan;
   }
 
@@ -801,8 +790,35 @@ function buildAutomationPlan({
     };
   }
 
-  if (["image", "document"].includes(normalizedType) && reportsPersonalPayment(normalizedText) &&
-      !matchesAny(normalizedText, URGENT_PATTERNS)) {
+  if (normalizedType === "text" && isAutomatedBusinessReply(normalizedText)) {
+    return { route: "ignore", reason: "automated_business_reply", replyCode: null,
+      professional: null, procedure: null, automaticAllowed: false };
+  }
+
+  if (normalizedType === "text" && matchesAny(normalizedText, IRRELEVANT_PERSONAL_PATTERNS)) {
+    return {
+      route: "ignore",
+      reason: "irrelevant_or_personal_contact",
+      replyCode: null,
+      professional: null,
+      procedure: null,
+      automaticAllowed: false,
+    };
+  }
+
+  // Do not downgrade a symptom in a caption to a routine attachment or
+  // payment receipt. An urgent plan never authorizes automated advice.
+  if (hasPossibleUrgentSymptoms(normalizedText)) {
+    return {
+      route: "human_review",
+      reason: "possible_urgent_symptoms",
+      replyCode: "ALERT-URG-01",
+      professional: null,
+      procedure: procedure?.key || null,
+      automaticAllowed: false,
+    };
+  }
+  if (["image", "document"].includes(normalizedType) && reportsPersonalPayment(normalizedText)) {
     return {route:"human_review", reason:"existing_patient_administrative_followup", paymentReview:true,
       professional:null, procedure:null, replyCode:null, automaticAllowed:false};
   }
@@ -817,36 +833,8 @@ function buildAutomationPlan({
     };
   }
 
-  if (isAutomatedBusinessReply(normalizedText)) {
-    return { route: "ignore", reason: "automated_business_reply", replyCode: null,
-      professional: null, procedure: null, automaticAllowed: false };
-  }
-
-  if (matchesAny(normalizedText, IRRELEVANT_PERSONAL_PATTERNS)) {
-    return {
-      route: "ignore",
-      reason: "irrelevant_or_personal_contact",
-      replyCode: null,
-      professional: null,
-      procedure: null,
-      automaticAllowed: false,
-    };
-  }
-
   const opening = openingContext(normalizedText);
   const own = foldMarketingText(opening.addition);
-  if (matchesAny(normalizedText, URGENT_PATTERNS) ||
-      /\bpiorando\b.{0,50}\b(?:operacao|cirurgia|pos operatorio)\b/.test(own)) {
-    return {
-      route: "human_review",
-      reason: "possible_urgent_symptoms",
-      replyCode: "ALERT-URG-01",
-      professional: null,
-      procedure: procedure?.key || null,
-      automaticAllowed: false,
-    };
-  }
-
   if (opening.stop || opening.human) {
     return {route:"human_review", reason:opening.stop ? "contact_refused" : "human_requested",
       replyCode:null, professional:null, procedure:null, automaticAllowed:false};
@@ -893,6 +881,14 @@ function buildAutomationPlan({
       procedure: procedure?.key || null,
       automaticAllowed: false,
     };
+  }
+
+  if (needsIndividualClinicalReview(normalizedText)) {
+    const daniel = matchesAny(normalizedText, DANIEL_PATTERNS);
+    const amanda = Boolean(procedure || matchesAny(normalizedText, AMANDA_PATTERNS));
+    return {route:"human_review", reason:"individual_assessment", replyCode:null,
+      professional:daniel === amanda ? null : daniel ? "daniel" : "amanda",
+      procedure:null, automaticAllowed:false};
   }
 
   const packageContext = !siteServicePickerPrefill && cardiologyPackageContext(normalizedText, recentConversation);

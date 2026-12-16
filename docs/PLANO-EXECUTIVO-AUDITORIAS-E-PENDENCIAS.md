@@ -1,5 +1,52 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Conferência antes da publicação · 16/12/2026
+
+**Manter a publicação bloqueada.** A revisão local 2026-12-16.integrada.4 parte de 4bc22489 e não altera a produção. A autorização de Daniel para testar não abrange publicar, ligar o cadastro automático, mudar campanhas ou acionar pacientes. O recibo técnico está em `ops/CHANGE-CANDIDATE.json`.
+
+### Atendimento e segurança
+
+- Com a versão inicial, em 27 de 43 exemplos sensíveis, a etapa de regras permitia um rascunho com faixa cirúrgica. Não há evidência de envio real. Agora a revisão prevalece nos 56 exemplos ampliados em ambas as ordens da pergunta. Oito simulações completas acionaram a equipe sem consultar a agenda. Dez controles administrativos preservaram a faixa prevista.
+- A equipe deve confirmar quem recebe e acompanha os alertas de urgência, inclusive fora do expediente. A Bruna não dá orientação clínica automática nesses casos. Testar a cobertura com a clínica por um canal interno autorizado antes da liberação.
+- Em `bruna-policy/approved-facts.json`, confirmar e registrar com a médica os 20 itens herdados sem data nem responsável de aprovação. Rever também as 37 respostas educativas, os valores, o alcance das estimativas e os limites das respostas sobre recuperação e acompanhamento. Não preencher a aprovação por suposição.
+
+### Modelo, histórico e voz
+
+- As 32 conversas passaram com o provedor simulado, incluindo 80 e 81 mensagens para testar o nome preferido e uma pendência já resolvida pela equipe. Na Netlify, o histórico integral está configurado como ativo.
+- No ensaio independente com faster-whisper 1.2.1, modelo medium, os três WAV sintéticos foram processados localmente. A pergunta de endereço foi reconhecida. O silêncio e o áudio de 71,9 segundos foram classificados como incertos. No longo, a maior probabilidade de ausência de fala em um segmento foi 0,859, acima do limite 0,1. A recusa constava da transcrição. Nas duas simulações do mesmo texto, com transcrição aceita e incerta, não houve busca de agenda. Não reduzir o limite para obter aprovação.
+- **Teste oficial pendente.** A versão local não tem recibo dos modelos da Bruna, do Whisper hospedado nem da redação em observação. O comando da Netlify testa e pode publicar em sequência. Não iniciá-lo como ensaio. Exigir os 32 resultados, os dois históricos, os três áudios e a revisão da redação no mesmo conjunto autorizado. Um resultado de outra versão não vale para esta.
+
+### Conferência das imagens com a Dra. Amanda
+
+- Em 29 páginas com comparações, 19 não demonstram quatro pacientes diferentes na apresentação principal. São 12 páginas com o mesmo caso de mama e abdômen em vários ângulos, duas de pálpebras, três de orelhas, uma de papada e uma de injetáveis. Nas demais dez, conferir se as pessoas são de fato distintas e os procedimentos correspondem à legenda.
+- Confirmar se os dois enquadramentos em `scripts/face/galeria.mjs` correspondem a lifting facial ou a tratamento combinado de rosto e pescoço. Conferir a descrição de riscos na página de abdominoplastia também após o carregamento do JavaScript. As datas e atribuições de revisão anteriores não equivalem à aprovação desta edição.
+- Conferir autorizações por pessoa e finalidade, responsável pelos menores, possibilidade de revogação, anonimato inclusive com ampliação, integridade, ausência de contrapartida e metadados. Conferir casos insatisfatórios e possíveis complicações no conjunto educativo. Não há aviso de acesso exclusivo a maiores de 18 anos nas páginas. Verificar a exposição de mamas, região glútea ou íntima e adequar o acesso antes de qualquer divulgação aplicável. Rever o prazo do cache para eventuais retiradas.
+- Foram excluídos do pacote público local 12 arquivos sem uso. Os originais, as galerias e os 54 documentos HTML foram preservados. Isso não remove arquivos de versões já publicadas. Usar o [manual de aplicação do CFM](https://publicidademedica.cfm.org.br/manual/aplicacao-pratica/capitulo-12) e o [art. 14 comentado](https://publicidademedica.cfm.org.br/manual/resolucao-comentada/capitulo-9).
+
+**Páginas que exigem conferência do número de pacientes**
+
+- Mama e abdômen — `/abdominoplastia/`, `/conteudos/lipoaspiracao-ou-abdominoplastia/`, `/conteudos/mastopexia-com-ou-sem-protese/`, `/conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo/`, `/conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/`, `/contorno-corporal/`, `/lipoaspiracao/`, `/mama/`, `/mamoplastia-redutora/`, `/mastopexia-com-protese/`, `/mastopexia/`, `/protese-de-mama/`.
+- Demais procedimentos — `/blefaroplastia/`, `/conteudos/quanto-custa-blefaroplastia-sao-paulo/`, `/otoplastia/`, `/otoplastia-adulto/`, `/otoplastia-infantil/`, `/lipo-de-papada/`, `/injetaveis/`.
+
+### Resultado técnico local
+
+A suíte completa passou em 3.707 testes. A montagem do site contém 194 arquivos e as 54 páginas. A execução local das duas verificações hospedadas registrou `skipped`. Não houve inferência paga, envio de mensagens ou publicação. A busca por nomes de documentos no Drive não confirmou termos vinculados aos casos. Isso não permite concluir que os termos não existam.
+
+### Operação e próximos passos
+
+- Netlify da LIV em 16/12, plano Free Legacy, 291 minutos consumidos de 300. Nove minutos disponíveis, abaixo da reserva de 15. Conferir novamente após a renovação em 01/01/2027. Domínio da Amanda em 8c302dac, Bruna 2026-12-07.1. A projeção do manual ativo no Drive confere com a última versão registrada para produção. Atualizar a mesma projeção quando houver publicação aprovada.
+- A Central em produção é a v193. A escolha de horário exige confirmação humana. O sinalizador de cadastro automático não aparece nas variáveis do projeto e o código exige ativação explícita. Manter desligado. Na simulação com o código registrado da v193, repetir uma escolha já confirmada pôde reabrir a pendência. Antes de liberar, resolver a compatibilidade entre versões e testar duplicidade com a Central de destino. A versão local preservou o encerramento.
+- Os 107 botões avaliados nas 12 páginas de campanha foram reconhecidos pelo resolvedor da v193. Um teste histórico previa sete botões em uma página que agora tem oito. A v193 não separa as métricas de preço por assunto.
+
+### Como medir depois da implantação
+
+Registrar o horário real de entrada da versão no ar, o commit e a origem de cada oportunidade. Comparar duas janelas de 28 dias antes e depois, separando Google, Meta e demais origens, sem misturar retornos assistenciais, fornecedores, testes ou duplicatas. Conciliar LEADS, CRM, agenda e exportações do WhatsApp pela oportunidade. Sinalizar vínculos duvidosos e cobertura incompleta.
+
+1. Conferir o primeiro caso espontâneo, os alertas e os encaminhamentos em 24 e 48 horas. Interromper o fluxo afetado se houver preço indevido, pedido de foto íntima, agenda após recusa ou perda de alerta.
+2. Contar em 24 horas as oportunidades com continuação útil da conversa, como nova dúvida pertinente ou próximo passo explícito. Separar o caso em que a primeira resposta já resolveu o pedido. Não classificar silêncio isolado como desistência.
+3. Usar como indicador principal a fração de oportunidades únicas com consulta de fato realizada em até 30 dias. Contar cada oportunidade uma vez. Apresentar números absolutos, taxas e diferença em pontos percentuais por origem. Mostrar separadamente cada grupo com 30 dias completos de observação. A janela posterior inteira só amadurece 58 dias após a implantação.
+4. Registrar mudanças de verba, campanha, sazonalidade, disponibilidade de horários e falhas de cobertura. Com amostras pequenas ou acompanhamento incompleto, não atribuir ganho à mudança.
+
 ## Versão única da Bruna e do site da Dra. Amanda · 15/12/2026
 
 A versão de trabalho `2026-12-16.integrada` está em `reestruturacao-site`. Para a revisão de 01/01/2027, usar o HEAD dessa branch e o recibo em `ops/CHANGE-CANDIDATE.json`. Os registros abaixo descrevem etapas anteriores. As ramificações de atendimento, Meta, agradecimentos, fornecedores, prévias e galerias ficam como histórico. Manter as fotos de antes e depois, com o caso 07 na terceira posição dos dois liftings. A revisão também orienta como conferir a especialidade, o acompanhamento e os limites do procedimento.

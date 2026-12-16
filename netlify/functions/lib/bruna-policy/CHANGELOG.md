@@ -1,5 +1,7 @@
 # Fase 1 — candidato local de 1 de dezembro de 2026
 
+2026-12-16.integrada.4 · Validação local, publicação pendente. Ampliada a revisão de urgências, menores e decisões clínicas individuais quando a pessoa também pergunta o preço. Bloqueados pedidos de imagens íntimas e instruções de alteração de medicamentos nas formulações testadas. Recusa de agenda em áudio preservada diante de menção ao turno de trabalho. Sem alteração de preços ou de limites de confiança da transcrição.
+
 2026-12-16.integrada.3 · Candidata local. O atendimento distingue perguntas sobre retornos, receio com o resultado, pesquisa de preço e pedido de agenda. Em pedidos conjuntos, separa a estimativa cirúrgica do valor da consulta. Só avisa que vai verificar horários com a equipe após o recebimento do alerta. Mantidas as faixas e as exigências de revisão.
 
 2026-12-16.integrada.2 · Candidata local. Redação das aberturas, consulta, dúvidas de preço e passagem para a agenda. A pesquisa explícita dispensa novos convites. As explicações e as perguntas de preferência anteriores continuam reconhecidas. Preservados os fatos do catálogo, as faixas e as revisões obrigatórias.

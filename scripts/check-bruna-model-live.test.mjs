@@ -212,6 +212,8 @@ async function syntheticResponse(url, request) {
         decision.suggestedReply = `Elisa, ${decision.suggestedReply}`;
       }
       if (resolved) {
+        assert.equal(input.fullConversation.turns.length, 81);
+        assert.match(input.fullConversation.turns[0].text, /chame de Elisa/);
         assert.match(input.fullConversation.turns.at(-1).text, /Está resolvido/);
         Object.assign(decision, { route: 'ignore', automaticAllowed: false, suggestedReply: '' });
       }

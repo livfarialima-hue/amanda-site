@@ -462,9 +462,13 @@ function inferUnresolvedIntents({
   }
   if (paymentReport || plan?.reason === PAYMENT_REASON || PAYMENT_PATTERN.test(value)) add("payment_terms");
   const schedulingText = withoutNegatedSchedulingMentions(valueWithoutSocialGreeting);
+  // After a refusal, a work shift, a time to talk or "no dia em que decidir
+  // marcar" is not a second request. Keep an explicit alternative request.
+  const schedulingDeclined = schedulingText !== valueWithoutSocialGreeting;
+  const independentRequest = /\b(?:quero|gostaria de|pode|posso|vamos|queria|preciso|prefiro)\s+(?:(?:ver|consultar|conferir|buscar)\s+(?:(?:os?|as?)\s+)?(?:hor[áa]rios?|datas?|disponibilidade)|(?:re)?(?:agendar|marcar))\b|\b(?:quais?|tem)\s+hor[aá]rios?\b/i.test(schedulingText);
   if (
     (schedulingRequest && (schedulingText === valueWithoutSocialGreeting || /\b(?:remarcar|reagendar)\b/i.test(schedulingText))) ||
-    (!paymentReport && SCHEDULING_PATTERN.test(schedulingText) &&
+    (!paymentReport && (!schedulingDeclined || independentRequest) && SCHEDULING_PATTERN.test(schedulingText) &&
       (plan?.reason !== 'consultation_question_bundle' || /\b(?:agendar|marcar|hor[aá]rio|disponibilidade)\b/i.test(schedulingText)))
   ) {
     add("scheduling");

@@ -40,6 +40,44 @@ export function hasSpecificPatientRequest(text, { procedure, marketingPrefill = 
   return marketingPrefill || /[?？]|\b(?:como|onde|qual|quais|quanto|quantos|quando|por que|da pra|da para|posso|poderia|gostaria de saber|queria saber|preciso saber|minha duvida|voces|tenho medo|tenho receio|me preocupa)\b/.test(value);
 }
 
+// These are reasons to stop automated advice and notify the team, not a
+// diagnosis. Check the whole message, including additions to a price request.
+const urgentSignals = [
+  /\b(?:dor|aperto|pressao|peso) (?:(?:muito )?(?:forte|intens[oa]) )?(?:no peito|no torax|toracica)\b/,
+  /\b(?:falta de ar|dificuldade (?:para|pra|de|em) respirar|nao (?:estou conseguindo|consigo|consegue) respirar|sem conseguir respirar|estou sem ar)\b/,
+  /\b(?:desmai(?:ei|ou|ando|ar|o)?|perda de consciencia|perd(?:i|eu) a consciencia|convulsao|convulsoes|crise convulsiva)\b/,
+  /\b(?:hemorragia|sangramento (?:forte|intenso|que nao para)|nao par[oa] de sangrar|sangrando (?:muito|sem parar))\b/,
+  /\b(?:confusao mental|fala enrolada|fraqueza de um lado|boca (?:entortou|torta)|nao consigo falar direito|suspeita de (?:avc|infarto))\b/,
+  /\b(?:perdi|perdeu|perda) (?:a |de )?forca (?:d[eo]|n[oa]|em) (?:um lado|lado (?:direito|esquerdo)|braco|perna)\b/,
+  /\b(?:(?:estou|to|esta|ta) tendo (?:um )?(?:avc|infarto)|(?:tive|teve) (?:um )?(?:avc|infarto) agora)\b/,
+  /\b(?:reacao alergica|inchaco (?:no )?(?:rosto|labios|garganta)|minha garganta (?:esta )?fechando)\b/,
+  /\b(?:urgencia|emergencia|samu|pronto[- ]socorro)\b/,
+  /\b(?:piora rapida|sintomas? (?:muito )?intensos?)\b/,
+  /\b(?:tentativa de suicidio|(?:tentei|quero|pensando em|vou) me (?:matar|suicidar))\b/,
+  /\b(?:parei de enxergar|nao consigo (?:mais )?enxergar|fiquei sem enxergar|perdi a visao|minha visao (?:sumiu|escureceu)|perda subita (?:da|de) visao)\b/,
+  /\bpiorando\b.{0,50}\b(?:operacao|cirurgia|pos[- ]operatorio)\b/,
+];
+const postoperativeContext = /\b(?:cirurgia|pos[- ]operatorio|protese|operei|fui operad[oa]|fiz (?:uma |a )?(?:blefaroplastia|otoplastia|lipoaspiracao|lipo|lifting))\b/;
+const postoperativeSymptom = /\b(?:febre|secrecao|dor|sangramento|assimetria subita)\b/;
+
+export function hasPossibleUrgentSymptoms(text) {
+  const value = foldMarketingText(text);
+  return urgentSignals.some(pattern => pattern.test(value)) ||
+    (postoperativeContext.test(value) && postoperativeSymptom.test(value));
+}
+
+// Personal decisions require clinical review. A general question about
+// recovery, preparation, fees or the role of a photo is not a decision.
+export function needsIndividualClinicalReview(text) {
+  const value = foldMarketingText(text);
+  if (/\b(?:posso|devo|preciso|poderia|tenho que|quando|como|se posso) (?:continuar a |voltar a |parar de )?(?:tomar|usar|parar|manter|retomar|suspender|trocar|interromper|aumentar|diminuir|ajustar)\b[^.!?]{0,45}\b(?:remedio|medicamento|medicacao|anticoagulante|antibiotico|anti[- ]?inflamatorio|analgesico|aspirina|aas|dipirona|ibuprofeno|paracetamol|dose)s?\b/.test(value) ||
+      /\b(?:qual|que) (?:remedio|medicamento|dose|dosagem) (?:eu )?(?:posso|devo|preciso|tomo|usar|tomar)\b/.test(value)) return true;
+  if (/\b(?:exames? (?:deu|deram|veio|vieram|esta|estao) alterad[oa]s?|minha pressao (?:esta |ta )?(?:alta|baixa)|(?:estou|to|sou) (?:gravida|gestante)|(?:tenho|sou portadora? de) (?:lupus|diabetes|hemofilia|trombose|cardiopatia|hipertensao)|(?:uso|tomo|tomando|usando) (?:um )?anticoagulantes?)\b/.test(value)) return true;
+  if (!/\b(?:fotos?|imagens|imagem|videos?)\b/.test(value)) return false;
+  return /\b(?:intim[ao]s?|sem roupa|sem calcinha|sem sutia|nua?s?|genitais|vulva|vagina)\b/.test(value) ||
+    /\b(?:qual (?:a )?(?:tecnica|cirurgia|procedimento) (?:eu )?(?:devo|preciso|posso)|(?:identificar|diagnosticar) (?:o )?(?:meu|minha)|(?:dar|fazer) (?:um |o )?diagnostico|tenho indicacao|devo operar)\b/.test(value);
+}
+
 // An age can refer to the patient or a relative. Require a declaration, not
 // just a number from a campaign, an amount or time since surgery.
 const teenAge = "(?:1[0-7]|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete)";
@@ -54,13 +92,20 @@ const ageWithUnit = new RegExp("\\b(?:" + ageStatement + "|tem " + ageQualifier 
 // "Tem 15?", "tenho 15 mil", "tenho 15.000" and "tenho 15/01" are not ages.
 const shortTeenAge = new RegExp("\\b" + ageStatement + teenAge +
   "(?=$|[.!?,;](?!\\d)| e (?:quero|queria|gostaria|preciso|posso)\\b)");
+const abbreviatedAge = new RegExp("\\b(?:" + ageStatement + "|" + ageSubject + ",? (?:de )?)" +
+  minorAge + "(?:a(?=$|[.!?,;]| e )| anos? de idade\\b)");
+const childAge = new RegExp("\\b" + ageSubject + " de " + minorAge + "(?=$|[.!?,;](?!\\d)| e )");
+const infantAge = new RegExp("\\b" + ageSubject + ",? (?:tem |de |com |esta com )?(?:\\d{1,2}|um|dois|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze) mes(?:es)?\\b(?! (?:de (?!idade)|desde |que |para |pra ))");
 const durationAfterYears = /^ (?:de (?:experiencia|carreira|formad[oa]|trabalho|profissao|casamento|casad[oa]|pos[- ]?operatorio|operad[oa]|cirurgia|plastica|tratamento|protese|silicone)|que (?:eu )?(?:operei|me operei|fiz)|desde|com (?:a |essa |esta )?(?:protese|silicone))\b/;
 
 function statesMinorAge(text) {
   const value = foldMarketingText(text).replace(/\bnao (?:sou|e) (?:mais )?(?:de )?menor(?: de idade)?\b/g, " ");
   if (/\b(?:sou (?:de )?menor|el[ae] e (?:de )?menor|menor de idade|menor de 18 anos|crianca|adolescente|infantil|pediatric[ao])\b/.test(value) ||
       /\b(?:tenho|tem|estou com|esta com) (?:quase|menos de) 18 anos\b/.test(value) ||
-      shortTeenAge.test(value) ||
+      /\b(?:nao (?:sou|e) maior de idade|(?:faco|faz|fara|farei|vou fazer|vai fazer|vou completar|vai completar|completo|completa) (?:18|dezoito)(?: anos)? (?:daqui a|em|no proximo))\b/.test(value) ||
+      /\bbeb[êé]s?(?!\p{L})/iu.test(text) ||
+      /\b(?:nenem|bebe de \w+ mes(?:es)?|(?:um|minha|meu|para o|para a|pro|pra) bebe)\b/.test(value) ||
+      shortTeenAge.test(value) || abbreviatedAge.test(value) || infantAge.test(value) || childAge.test(value) ||
       /(?:^|[.!?,;]\s*|\bm26\w+-\w+\s+)(?:[0-9]|1[0-7])\s*anos?\s*(?:[.!?,;]|$)/.test(value)) return true;
   for (const match of value.matchAll(ageWithUnit)) {
     if (match[0].startsWith("tem ") && /\b(?:cirurgia|protese|implante|silicone|operei) $/.test(value.slice(0, match.index))) continue;
@@ -165,7 +210,9 @@ export function withoutNegatedSchedulingMentions(value) {
         .replace(/^[,.!; ]*(?:(?:mas|so que|porem)[, ]+)?(?:eu )?/, "");
       return tail.search(priceBeforeBooking) === 0 ? "" : match;
     });
-  return unconditioned.replace(/\b(?:n[aã]o\s+(?:quero|quer|queremos|pretendo|pretende|vou|vamos|posso|podemos|preciso|precisa|precisamos|penso\s+em|(?:estou|t[oô])\s+(?:querendo|pensando\s+em))|prefiro\s+n[aã]o|sem(?:\s+(?:precisar|necessidade|inten[cç][aã]o)\s+de)?)\s+(?:(?:ver|verificar|consultar|conferir|escolher)\s+(?:(?:as?|os?)\s+)?(?:op[cç][oõ]es\s+de\s+)?(?:hor[aá]rios?|disponibilidade)|(?:reagendar|remarcar|agendar|marcar)(?:\s+(?:a|uma|minha)\s+(?:consulta|avalia[cç][aã]o))?|hor[aá]rios?|agendamento)(?:\s+(?:agora|ainda|por\s+enquanto|no\s+momento))?/gi,
+  const withoutSearchRefusal = unconditioned.replace(
+    /\bn[aã]o\s+(?:(?:me|nos)\s+)?(?:procure|busque|consulte|pesquise|confira|verifique|mande|envie|ofere[cç]a)\s+(?:(?:os?|as?)\s+)?(?:op[cç][oõ]es\s+de\s+)?(?:hor[aá]rios?|datas?|disponibilidade)\b/gi, "");
+  return withoutSearchRefusal.replace(/\b(?:n[aã]o\s+(?:desejo|desejamos|quero|quer|queremos|pretendo|pretende|vou|vamos|posso|podemos|preciso|precisa|precisamos|penso\s+em|(?:estou|t[oô])\s+(?:querendo|pensando\s+em))|prefiro\s+n[aã]o|sem(?:\s+(?:precisar|necessidade|inten[cç][aã]o)\s+de)?)\s+(?:(?:ver|verificar|consultar|conferir|escolher)\s+(?:(?:as?|os?)\s+)?(?:op[cç][oõ]es\s+de\s+)?(?:hor[aá]rios?|disponibilidade)|(?:reagendar|remarcar|agendar|marcar)(?:\s+(?:a|uma|minha)\s+(?:consulta|avalia[cç][aã]o))?|hor[aá]rios?|agendamento)(?:\s+(?:agora|ainda|por\s+enquanto|no\s+momento))?/gi,
     (match, offset, original) => {
       // "Não quer ver horários?" is still an offer, not a refusal. A comma or
       // adversative clause ends this local question scope.
