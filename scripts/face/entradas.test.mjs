@@ -37,6 +37,19 @@ function visit(path) {
   }
 }
 
+test("Início parte da dúvida da pessoa e apresenta os casos depois das áreas", () => {
+  const home = page("/");
+  const header = home.split("</header>")[0];
+  const hero = home.split('data-section="hero"')[1].split("</section>")[0];
+  assert.match(header, /#face"[\s\S]*?#mamas"[\s\S]*?#corpo"[\s\S]*?#resultados"[\s\S]*?#clinica-liv"/);
+  assert.match(hero, /gostaria de mudar e o que faz questão de preservar\?/);
+  assert.doesNotMatch(hero, /quem opera|antes e depois/i);
+  assert.match(home, /id="medica"[\s\S]*?primeira consulta é com a própria Dra\. Amanda/);
+  assert.match(home, /id="face"[\s\S]*?id="mamas"[\s\S]*?id="corpo"[\s\S]*?<details class="cg-fold home-cases" id="resultados">\s*<summary/);
+  assert.match(page("/procedimentos/"), /<section class="cg-pick" id="resultados"/);
+  assert.doesNotMatch(page("/procedimentos/"), /home-cases/);
+});
+
 test("Início oferece escolha antes da primeira foto e preserva o caminho até o WhatsApp", () => {
   const html = page("/");
   const picker = html.match(/<section class="cg-pick"[\s\S]*?<\/section>/)?.[0];

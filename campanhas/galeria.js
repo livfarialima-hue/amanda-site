@@ -22,8 +22,10 @@
       window.addEventListener("pagehide", () => display(false));
       continue;
     }
+    const targetsFold = hash => hash === "#" + fold.id ||
+      (fold.classList.contains("home-cases") && ["#rejuvenescimento-facial", "#visao-geral-face"].includes(hash));
     const reveal = () => {
-      if (location.hash === "#" + fold.id && !fold.open) fold.open = true;
+      if (targetsFold(location.hash) && !fold.open) fold.open = true;
     };
     reveal();
     window.addEventListener("hashchange", reveal);
@@ -31,7 +33,7 @@
     document.addEventListener("click", event => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const link = event.target.closest("a[href]");
-      if (link?.getAttribute("href") === "#" + fold.id) fold.open = true;
+      if (link && targetsFold(link.getAttribute("href"))) fold.open = true;
     });
   }
   for (const book of document.querySelectorAll(".cg-book")) {

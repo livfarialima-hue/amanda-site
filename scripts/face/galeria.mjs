@@ -72,12 +72,13 @@ const regions = `<nav class="cg-regions" aria-label="Antes e depois por procedim
   <a class="cg-combined" href="/mama/#resultados">Mamas e abdômen</a>
 </nav>`;
 
+const choices = `<p>Escolha um procedimento para ver os casos.</p>
+    ${regions}
+    <p class="cg-foot">Os resultados variam de pessoa para pessoa.</p>`;
 const chooser = `<section class="cg-pick" id="resultados" aria-labelledby="cg-pick-title">
   <div class="wrap">
     <h2 id="cg-pick-title">Antes e <em>depois</em></h2>
-    <p>Escolha um procedimento para ver os casos.</p>
-    ${regions}
-    <p class="cg-foot">Os resultados variam de pessoa para pessoa.</p>
+    ${choices}
   </div>
 </section>`;
 
@@ -154,9 +155,21 @@ function gallery(key, { id = "antes-e-depois", target = "#consulta", compact = f
   return compact ? `<details class="cg-fold" id="${id}"><summary>${id === "visao-geral-face" ? "Ver seleção de casos" : "Ver antes e depois"} <span>${group.title}</span></summary>${content}</details>` : content;
 }
 
+function homeCases(compact) {
+  const face = gallery("inicio", { id: "visao-geral-face", compact: true, showRegions: false });
+  if (compact) return chooser + face; // Índice de procedimentos
+  return `<details class="cg-fold home-cases" id="resultados">
+    <summary class="wrap" id="cg-pick-title">Antes e depois<span>Ver por procedimento</span></summary>
+    <section class="cg-pick" aria-labelledby="cg-pick-title">
+      <div class="wrap">${choices}</div>
+    </section>
+    ${face}
+  </details>`;
+}
+
 export function insertCases(template) {
   return template.replace(/<!-- fotos (\w+)( compacto)? -->/g, (_, key, compact) =>
-    key === "inicio" ? chooser + gallery(key, { id: "visao-geral-face", compact: true, showRegions: false }) :
+    key === "inicio" ? homeCases(compact) :
     gallery(key, { target: key === "avaliacao" ? "#etapas" : "#consulta", compact: Boolean(compact), id: compact || key === "avaliacao" ? "antes-e-depois" : "resultados" }))
     .replace("<!-- outros resultados -->", more);
 }

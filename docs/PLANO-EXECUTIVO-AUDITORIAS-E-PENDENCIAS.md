@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Página inicial · 16/12/2026 · revisão local
+
+O início agora pergunta o que a pessoa gostaria de mudar e o que faz questão de preservar. A seção da consulta explica quem opera e acompanha a recuperação. A navegação segue a ordem dos assuntos e o “Antes e depois” fica recolhido depois das áreas de cirurgia. O link do menu abre a lista de procedimentos.
+
+Foram preservados os destinos dos 41 links da página inicial, as fotos, as referências de preço e as mensagens de WhatsApp. Passaram 3.757 testes locais, 72 verificações de largura e oito percursos de navegação com e sem JavaScript. O ensaio pago da Bruna foi cancelado antes das chamadas e pode ser retomado pelo atalho local. Permanecem as pendências abaixo. Nenhuma publicação autorizada ou executada.
+
 ## Revisão de prontidão de 16/12/2026 · versão local 2026-12-16.integrada.5
 
 **Publicação bloqueada.** Esta revisão substitui o diagnóstico anterior onde houve correção. A Bruna em produção continua na versão 2026-12-07.1 e a Central observada é a v193. Não houve envio de teste a pacientes ou à equipe, mudança de campanha, publicação nem ativação de cadastro. A geração local do site e os ensaios desta etapa não utilizam minutos de compilação da Netlify.

@@ -546,7 +546,7 @@ test("As duas vistas de cada lifting ficam juntas e o assunto de cada anúncio �
     assert.match(html, /não mostram o efeito de uma técnica isolada/);
     assert.equal(html.match(/class="cg-case"/g).length, 1);
   }
-  assert.ok(pages["/"].indexOf('id="resultados"') < pages["/"].indexOf('id="medica"'));
+  assert.match(pages["/"], /id="medica"[\s\S]*?id="corpo"[\s\S]*?id="resultados"[\s\S]*?id="consulta"/);
   assert.match(pages["/avaliacao-facial/"], /id="resultados"[^>]*>[\s\S]*?segunda opinião/i);
   const injectable = builtPage("/injetaveis/");
   assert.match(injectable, /pode mostrar outros resultados/);
@@ -594,7 +594,7 @@ test("Os endereços com âncora dos anúncios preservam a seção de destino", (
     const [route, id] = address.split("#");
     assert.ok(ids(builtPage(route)).includes(id), address);
   }
-  assert.match(pages["/"], /id="rejuvenescimento-facial"><\/span>\s*<section class="cg-pick" id="resultados"/);
+  assert.match(pages["/"], /id="rejuvenescimento-facial"><\/span>\s*<details class="cg-fold home-cases" id="resultados">/);
 });
 
 test("Toda rota pública recebe a folha móvel com versão, depois das demais, sem bloquear o zoom", t => {

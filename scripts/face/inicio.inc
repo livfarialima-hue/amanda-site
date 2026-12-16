@@ -11,8 +11,12 @@
         ></a
       >
       <nav id="menu" aria-label="Navegação principal">
-        <a href="/dra-amanda-schroeder/">Dra. Amanda</a><a href="#resultados">Antes e depois</a><a href="#face">Face</a><a href="#mamas">Mamas</a
-        ><a href="#corpo">Corpo</a><a href="#clinica-liv">Como chegar</a>
+        <a href="/dra-amanda-schroeder/">A cirurgiã</a>
+        <a href="#face">Face</a>
+        <a href="#mamas">Mamas</a>
+        <a href="#corpo">Corpo</a>
+        <a href="#resultados">Antes e depois</a>
+        <a href="#clinica-liv">Como chegar</a>
         <div class="only-small">
           <a class="textlink" href="/procedimentos/"
             >Todos os procedimentos<svg
@@ -125,7 +129,7 @@
           <div class="eyebrow">Clínica LIV <i></i> São Paulo</div>
           <h1>Cirurgia plástica <em>Face, mamas e corpo</em></h1>
           <p>
-            Sua primeira consulta é com a Dra. Amanda. Se houver cirurgia, é ela quem opera e acompanha sua recuperação.
+            O que você gostaria de mudar e o que faz questão de preservar? <span>A consulta com a Dra. Amanda começa por aí.</span>
           </p>
         </div>
         <a href="/dra-amanda-schroeder/" class="portrait" aria-label="Conhecer a formação da Dra. Amanda">
@@ -257,8 +261,6 @@
           <path d="M3 12h17m-6-6 6 6-6 6" /></svg
       ></a>
     </nav>
-    <span class="legacy-anchor" id="rejuvenescimento-facial"></span>
-    <!-- fotos inicio -->
     <span class="legacy-anchor" id="quem-conduz"></span><span class="legacy-anchor" id="sobre"></span
     ><span class="legacy-anchor" id="trajetoria-amanda"></span>
     <section class="space wrap duo bio" id="medica">
@@ -276,8 +278,8 @@
         <div class="eyebrow">Conheça a cirurgiã</div>
         <h2>Dra. Amanda <em>Schroeder</em></h2>
         <p>
-          Na consulta, a Dra. Amanda pergunta o que você gostaria de mudar e o que prefere manter como está.
-          Depois do exame, explica o que é possível fazer e quando recomenda esperar.
+          A primeira consulta é com a própria Dra. Amanda. Depois do exame, ela explica o que a cirurgia pode mudar,
+          quais são os limites e quando é melhor esperar.
         </p>
         <p>
           Ela cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
@@ -320,7 +322,7 @@
       <div class="wrap duo">
         <div>
           <div class="eyebrow">Cirurgia da face</div>
-          <h2>O que você gostaria <em>de preservar?</em></h2>
+          <h2>O que muda <em>no olhar?</em></h2>
           <p>
             É possível tirar o excesso de pele das pálpebras sem mudar o formato dos olhos?
           </p>
@@ -590,11 +592,13 @@
         ></a>
       </article>
     </section>
+    <span class="legacy-anchor" id="rejuvenescimento-facial"></span>
+    <!-- fotos inicio -->
     <div class="nudge">
       <div class="wrap">
         <div>
-          <h3>Antes de marcar</h3>
-          <p>Você pode falar com a equipe mesmo sem saber qual cirurgia procurar. Pelo WhatsApp, tire dúvidas sobre a consulta e os horários.</p>
+          <h3>Converse com a equipe</h3>
+          <p>Pelo WhatsApp, você pode perguntar sobre a consulta e os horários, mesmo sem saber qual cirurgia procurar.</p>
         </div>
         <div class="buttons">
           <a class="textlink" href="/procedimentos/"
