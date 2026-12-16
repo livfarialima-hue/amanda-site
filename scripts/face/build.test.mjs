@@ -27,7 +27,7 @@ test("O pacote padrão e a prévia geram as mesmas doze páginas sem incluir mat
   assert.equal(output, path.join(root, "tmp", "face-jornadas"));
   const { files } = planStaticArtifact({ root });
   const entries = planSiteOutput(root, files);
-  assert.equal(entries.size, files.length + 13);
+  assert.equal(entries.size, files.length + 15);
   for (const file of entries.keys())
     assert.doesNotMatch(file, /^(?:scripts|tmp|ops)\/|\.inc$|\.test\.mjs$/);
   for (const [route, html] of Object.entries(pages)) {
@@ -633,13 +633,14 @@ test("Os endereços com âncora dos anúncios preservam a seção de destino", (
   assert.match(pages["/"], /id="rejuvenescimento-facial"><\/span>\s*<details class="cg-fold home-cases" id="resultados">/);
 });
 
-test("Toda rota pública recebe a folha móvel com versão, depois das demais, sem bloquear o zoom", t => {
+test("As 54 rotas mantêm zoom, retorno, atalhos e a versão das folhas de estilo e da navegação", t => {
   const entries = planSiteOutput(root, planStaticArtifact({ root }).files);
   const css = "campanhas/face/leitura.css";
   const output = mkdtempSync(path.join(tmpdir(), "amanda-reading-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   const pages = [...entries].filter(([file]) => file.endsWith("index.html"));
-  const subset = new Map([...pages, [css, entries.get(css)]]);
+  const navigationFiles = [...entries].filter(([file]) => file.startsWith("campanhas/face/navegacao."));
+  const subset = new Map([...pages, [css, entries.get(css)], ...navigationFiles]);
   writeSiteOutput(root, output, subset);
   const styles = readFileSync(path.join(output, css), "utf8").replace(/\r\n/g, "\n");
   const digest = createHash("sha256").update(styles).digest("hex").slice(0, 12);
@@ -650,6 +651,30 @@ test("Toda rota pública recebe a folha móvel com versão, depois das demais, s
     const link = '<link rel="stylesheet" media="screen and (max-width: 767px)" href="/' + css + '?v=' + digest + '">';
     assert.equal(html.split(link).length, 2, file);
     assert.ok(html.includes(link + "\n</head>"), file);
+    assert.match(html, /navegacao\.css\?v=[0-9a-f]{12}/, file);
+    assert.match(html, /navegacao\.js\?v=[0-9a-f]{12}/, file);
+    assert.equal(html.split('id="am-shortcuts"').length, 2, file);
+    assert.doesNotMatch(html, /<a href="https:\/\/draamandaschroeder\.com\.br\//, file);
+    const menu = html.match(/<nav id="am-shortcuts"[\s\S]*?<\/nav>/)[0];
+    for (const [, anchor] of menu.matchAll(/href="#([^"]+)"/g)) assert.ok(ids(html).includes(anchor), file + "#" + anchor);
+    if (file === "index.html") {
+      assert.match(html, /class="am-origin" href="#topo"[^>]*>.*?Topo<\/a>/);
+      assert.match(html, /href="#medica">A cirurgiã/);
+      assert.match(html, /href="#medica" class="portrait"/);
+      assert.match(html, /id="medica"[\s\S]*?href="\/dra-amanda-schroeder\/"\s*>Ver perfil completo/);
+    } else {
+      assert.equal(html.split('class="am-origin" href="/"').length, 3, file);
+      assert.match(menu, /href="(?:#areas|#face|\/procedimentos\/)"/, file);
+      assert.match(menu, /href="(?:\/?#consulta|#etapas)"/, file);
+    }
+    if (file === "dra-amanda-schroeder/index.html") {
+      for (const section of ["formacao", "pesquisa"]) {
+        assert.ok(html.includes('<details class="am-academic" id="' + section + '">'));
+      }
+      assert.match(html, /id="formacao"[\s\S]*?titulo-especialista-amanda.webp[\s\S]*?<\/details>/);
+      assert.match(html, /id="pesquisa"[\s\S]*?Enxerto de gordura[\s\S]*?Contorno corporal[\s\S]*?<\/details>/);
+      assert.match(html, /href="#topo"\s*>Voltar ao topo/);
+    }
     assert.doesNotMatch(html, /<meta[^>]*name="viewport"[^>]*(?:user-scalable\s*=\s*no|maximum-scale\s*=\s*1\b)/i, file);
   }
 });

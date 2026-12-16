@@ -11,8 +11,8 @@
         ></a
       >
       <nav id="menu" aria-label="Navegação principal">
-        <a href="/">Início</a><a href="#formacao">Formação</a><a href="#planejamento">Na consulta</a
-        ><a href="#pesquisa">Pesquisa</a><a href="#clinica">Clínica</a>
+        <a href="/">Início</a><a href="#formacao">Formação</a><a href="#planejamento">O que perguntar</a
+        ><a href="#pesquisa">Publicações</a><a href="#clinica">Clínica</a>
         <div class="only-small">
           <a class="textlink" href="/procedimentos/"
             >Todos os procedimentos<svg
@@ -122,7 +122,7 @@
     <section class="hero" data-section="hero">
       <div class="wrap heroGrid">
         <div class="intro">
-          <div class="eyebrow">Cirurgiã plástica <i></i> São Paulo</div>
+          <!-- retorno à página inicial -->
           <h1>Dra. Amanda <em>Schroeder</em></h1>
           <p>A Dra. Amanda fez as residências de Cirurgia Geral e Cirurgia Plástica na Unicamp. Atende na Clínica LIV, em Pinheiros.</p>
           <p>
@@ -212,151 +212,195 @@
         </div>
       </div>
     </section>
-    <nav class="quick wrap v-routes" aria-label="Nesta página">
-      <a href="#formacao"
-        >Formação<svg
-          width="17"
-          height="17"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 3v17m-6-6 6 6 6-6" /></svg></a
-      ><a href="#planejamento"
-        >Na consulta<svg
-          width="17"
-          height="17"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 3v17m-6-6 6 6 6-6" /></svg></a
-      ><a href="#pesquisa"
-        >Publicações<svg
-          width="17"
-          height="17"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 3v17m-6-6 6 6 6-6" /></svg
-      ></a>
+    <nav class="wrap am-options v-routes" aria-label="Conheça o atendimento">
+      <a href="#areas">Ver procedimentos <span aria-hidden="true">↓</span></a>
+      <a href="#consulta">Como é a consulta? <span aria-hidden="true">↓</span></a>
     </nav>
     <span class="legacy-anchor" id="medica"></span>
-    <section id="formacao" class="wrap space duo info">
-      <div>
-        <div class="eyebrow">Formação e registro</div>
-        <h2>Especialista em <em>Cirurgia Plástica</em></h2>
-        <dl>
+    <div class="wrap am-background">
+      <details class="am-academic" id="formacao">
+        <summary>Formação e título de especialista</summary>
+        <div class="duo info">
           <div>
-            <dt>Unicamp</dt>
-            <dd>
-              Graduação em Medicina e duas residências médicas, em Cirurgia Geral e Cirurgia Plástica.
-            </dd>
+            <h2>Especialista em <em>Cirurgia Plástica</em></h2>
+            <dl>
+              <div>
+                <dt>Unicamp</dt>
+                <dd>
+                  Graduação em Medicina e duas residências médicas, em Cirurgia Geral e Cirurgia Plástica.
+                </dd>
+              </div>
+              <div>
+                <dt>Hospital Israelita Albert Einstein</dt>
+                <dd>Pós-graduação em Cosmiatria e Procedimentos.</dd>
+              </div>
+              <div>
+                <dt>AMB e SBCP</dt>
+                <dd>
+                  Título de especialista em Cirurgia Plástica pela Associação Médica Brasileira e pela
+                  Sociedade Brasileira de Cirurgia Plástica, da qual é membro.
+                </dd>
+              </div>
+              <div>
+                <dt>O que é o RQE?</dt>
+                <dd>
+                  É o Registro de Qualificação de Especialista. O da Dra. Amanda em Cirurgia Plástica é o
+                  110472. Para conferir no site do CFM, selecione São Paulo e informe o CRM 191605.
+                </dd>
+              </div>
+            </dl>
+            <div class="buttons">
+              <a
+                class="textlink"
+                href="https://portal.cfm.org.br/busca-medicos/"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Abrir em nova aba"
+                >Conferir registro no CFM<svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 19 19 5M5 5h14v14" /></svg></a
+              ><a
+                class="textlink"
+                href="https://share.google/GGGUczihC6EOlCO4E"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Abrir em nova aba"
+                >Avaliações no Google<svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 19 19 5M5 5h14v14" /></svg
+              ></a>
+            </div>
           </div>
-          <div>
-            <dt>Hospital Israelita Albert Einstein</dt>
-            <dd>Pós-graduação em Cosmiatria e Procedimentos.</dd>
-          </div>
-          <div>
-            <dt>AMB e SBCP</dt>
-            <dd>
-              Título de especialista em Cirurgia Plástica pela Associação Médica Brasileira e pela
-              Sociedade Brasileira de Cirurgia Plástica, da qual é membro.
-            </dd>
-          </div>
-          <div>
-            <dt>O que é o RQE?</dt>
-            <dd>
-              É o Registro de Qualificação de Especialista. O da Dra. Amanda em Cirurgia Plástica é o
-              110472. Para conferir no site do CFM, selecione São Paulo e informe o CRM 191605.
-            </dd>
-          </div>
-        </dl>
-        <div class="buttons">
-          <a
-            class="textlink"
-            href="https://portal.cfm.org.br/busca-medicos/"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Abrir em nova aba"
-            >Conferir registro no CFM<svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 19 19 5M5 5h14v14" /></svg></a
-          ><a
-            class="textlink"
-            href="https://share.google/GGGUczihC6EOlCO4E"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Abrir em nova aba"
-            >Avaliações no Google<svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 19 19 5M5 5h14v14" /></svg
-          ></a>
+          <figure class="diploma">
+            <a
+              href="/campanhas/assets/titulo-especialista-amanda.webp"
+              target="_blank"
+              rel="noopener"
+              title="Ampliar em nova aba"
+              aria-label="Ampliar o título de especialista"
+              ><img
+                src="/campanhas/assets/titulo-especialista-amanda.webp"
+                alt="Título de especialista em Cirurgia Plástica da Dra. Amanda"
+                width="895"
+                height="675"
+                loading="lazy"
+                decoding="async" /><span
+                ><svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 12h18M12 3v18" /></svg></span
+            ></a>
+            <figcaption>
+              Título de especialista em Cirurgia Plástica · 2023<br />CRM-SP 191605 &nbsp; · &nbsp; RQE 110472
+            </figcaption>
+          </figure>
         </div>
-      </div>
-      <figure class="diploma">
-        <a
-          href="/campanhas/assets/titulo-especialista-amanda.webp"
-          target="_blank"
-          rel="noopener"
-          title="Ampliar em nova aba"
-          aria-label="Ampliar o título de especialista"
-          ><img
-            src="/campanhas/assets/titulo-especialista-amanda.webp"
-            alt="Título de especialista em Cirurgia Plástica da Dra. Amanda"
-            width="895"
-            height="675"
-            loading="lazy"
-            decoding="async" /><span
-            ><svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 12h18M12 3v18" /></svg></span
-        ></a>
-        <figcaption>
-          Título de especialista em Cirurgia Plástica · 2023<br />CRM-SP 191605 &nbsp; · &nbsp; RQE 110472
-        </figcaption>
-      </figure>
-    </section>
+      </details>
+      <details class="am-academic" id="pesquisa">
+        <summary>Publicações científicas</summary>
+        <div class="duo research">
+          <div>
+            <h2>Pesquisa em <em>cirurgia plástica</em></h2>
+            <p>
+              A Dra. Amanda participou de dois estudos da Unicamp publicados na Revista Brasileira de Cirurgia
+              Plástica.
+            </p>
+            <article>
+              <small>Primeira autora · 2022</small>
+              <h3>Enxerto de gordura</h3>
+              <p>
+                O estudo analisou complicações após o uso de gordura da própria pessoa em diferentes regiões,
+                incluindo a face.
+              </p>
+              <a
+                class="textlink"
+                href="https://www.scielo.br/j/rbcp/a/fTbMk9pr9Q3zJ8zm4JW4RwQ/?lang=pt"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Abrir em nova aba"
+                >Ler o artigo sobre enxerto<svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 19 19 5M5 5h14v14" /></svg
+              ></a>
+            </article>
+            <article>
+              <small>Coautora · 2022</small>
+              <h3>Contorno corporal</h3>
+              <p>
+                Em um hospital universitário, a equipe estudou quantas pessoas fizeram cirurgia de contorno corporal depois da bariátrica.
+              </p>
+              <a
+                class="textlink"
+                href="https://www.scielo.br/j/rbcp/a/ytTXFccmzq784bC6B8xsnSz/?format=html&amp;lang=pt&amp;ilang=en"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Abrir em nova aba"
+                >Ler o artigo sobre contorno corporal<svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 19 19 5M5 5h14v14" /></svg
+              ></a>
+            </article>
+          </div>
+          <figure class="editorial">
+            <img
+              src="/campanhas/assets/amanda-planejamento-congresso.webp"
+              alt="Dra. Amanda em apresentação científica sobre a posição das sobrancelhas"
+              width="820"
+              height="1003"
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption>
+              Dra. Amanda no 59º Congresso Brasileiro de Cirurgia Plástica, em Campinas, em 2023.
+            </figcaption>
+          </figure>
+        </div>
+      </details>
+    </div>
     <span class="legacy-anchor" id="cuidado"></span>
     <section id="planejamento" class="space forest">
       <div class="wrap duo planning">
@@ -413,82 +457,6 @@
           ></a>
         </div>
       </div>
-    </section>
-    <section id="pesquisa" class="space wrap duo research">
-      <div>
-        <div class="eyebrow">Publicações científicas</div>
-        <h2>Pesquisa em <em>cirurgia plástica</em></h2>
-        <p>
-          A Dra. Amanda participou de dois estudos da Unicamp publicados na Revista Brasileira de Cirurgia
-          Plástica.
-        </p>
-        <article>
-          <small>Primeira autora · 2022</small>
-          <h3>Enxerto de gordura</h3>
-          <p>
-            O estudo analisou complicações após o uso de gordura da própria pessoa em diferentes regiões,
-            incluindo a face.
-          </p>
-          <a
-            class="textlink"
-            href="https://www.scielo.br/j/rbcp/a/fTbMk9pr9Q3zJ8zm4JW4RwQ/?lang=pt"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Abrir em nova aba"
-            >Ler o artigo sobre enxerto<svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 19 19 5M5 5h14v14" /></svg
-          ></a>
-        </article>
-        <article>
-          <small>Coautora · 2022</small>
-          <h3>Contorno corporal</h3>
-          <p>
-            Em um hospital universitário, a equipe estudou quantas pessoas fizeram cirurgia de contorno corporal depois da bariátrica.
-          </p>
-          <a
-            class="textlink"
-            href="https://www.scielo.br/j/rbcp/a/ytTXFccmzq784bC6B8xsnSz/?format=html&amp;lang=pt&amp;ilang=en"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Abrir em nova aba"
-            >Ler o artigo sobre contorno corporal<svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 19 19 5M5 5h14v14" /></svg
-          ></a>
-        </article>
-      </div>
-      <figure class="editorial">
-        <img
-          src="/campanhas/assets/amanda-planejamento-congresso.webp"
-          alt="Dra. Amanda em apresentação científica sobre a posição das sobrancelhas"
-          width="820"
-          height="1003"
-          loading="lazy"
-          decoding="async"
-        />
-        <figcaption>
-          Dra. Amanda no 59º Congresso Brasileiro de Cirurgia Plástica, em Campinas, em 2023.
-        </figcaption>
-      </figure>
     </section>
     <!-- acompanhamento -->
     <section class="areasMore wrap">

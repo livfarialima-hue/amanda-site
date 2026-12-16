@@ -11,7 +11,7 @@
           ></a
         >
         <div class="footlinks">
-          <a href="/">Início</a><a href="/#resultados">Antes e depois</a><a href="/dra-amanda-schroeder/">Dra. Amanda</a
+          <a href="/">Página inicial</a><a href="/#resultados">Antes e depois</a><a href="/dra-amanda-schroeder/">Dra. Amanda</a
           ><a href="#consulta">Consulta</a><a href="#clinica">Clínica LIV</a>
         </div>
       </div>
@@ -36,7 +36,7 @@
       ><a href="/privacidade/">Privacidade</a
       ><button id="privacy-open" data-privacy-settings>Preferências de privacidade</button
       ><a class="toTop" href="#topo"
-        >Voltar ao início<svg
+        >Voltar ao topo<svg
           width="17"
           height="17"
           viewBox="0 0 24 24"

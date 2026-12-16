@@ -201,7 +201,15 @@ function nextSteps(html) {
   let destination;
   if (id) {
     destination = "#" + id;
-    html = html.replace(bio, section => section.replace("</p>", "</p>" + route));
+    html = html.replace(bio, section => {
+      if (section.includes('class="space wrap duo bio"') && section.includes('href="/dra-amanda-schroeder/"')) {
+        const procedures = html.includes('id="areas"') ? "#areas" : "/procedimentos/";
+        const choices = '<div class="am-options am-bio-links">' + route +
+          '<a href="' + procedures + '">Ver procedimentos <span aria-hidden="true">→</span></a></div>';
+        return section.replace('<div class="buttons">', choices + '<div class="buttons">');
+      }
+      return section.replace("</p>", "</p>" + route);
+    });
   } else if (html.includes('id="consulta"')) {
     // Individual breast and body pages already have a detailed visit, but
     // the booking button used to be several sections away.

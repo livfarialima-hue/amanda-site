@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { insertCases, galleryAssets, staticCases } from "./galeria.mjs";
+import { navigation } from "./navegacao.mjs";
 import { campaignEntry } from "./entradas.mjs";
 import { areaRoutes, renderArea } from "./areas.mjs";
 
@@ -101,6 +102,8 @@ const assets = [
   "areas.css",
   "entradas.css",
   "leitura.css",
+  "navegacao.css",
+  "navegacao.js",
   "areas.js",
   "face.css",
   "institucional.css",
@@ -137,8 +140,8 @@ export function planSiteOutput(root, files) {
 export function stylesheetVersioner(root, entries) {
   const versions = new Map();
   for (const [file, entry] of entries) {
-    const style = /^campanhas\/(?:conversion-pages|secondary-conversion|content-library|site-enhancements|galeria|face\/(?:face|institucional|entradas|leitura))\.css$/;
-    const behavior = /^campanhas\/(?:galeria|face\/(?:face|areas)|tracking-loader|article-conversion|secondary-conversion|conversion-tracking|site-enhancements|landing-behavior|otoplasty-campaign|procedure-marketing)\.js$/;
+    const style = /^campanhas\/(?:conversion-pages|secondary-conversion|content-library|site-enhancements|galeria|face\/(?:face|institucional|entradas|leitura|navegacao))\.css$/;
+    const behavior = /^campanhas\/(?:galeria|face\/(?:face|areas|navegacao)|tracking-loader|article-conversion|secondary-conversion|conversion-tracking|site-enhancements|landing-behavior|otoplasty-campaign|procedure-marketing)\.js$/;
     if (!style.test(file) && !behavior.test(file)) continue;
     const content = readFileSync(path.join(root, entry.source), "utf8").replace(/\r\n/g, "\n");
     versions.set(file, createHash("sha256").update(content).digest("hex").slice(0, 12));
@@ -151,6 +154,7 @@ export function stylesheetVersioner(root, entries) {
 
 export function writeSiteOutput(root, output, entries) {
   const versionStyles = stylesheetVersioner(root, entries);
+  const hasNavigation = entries.has("campanhas/face/navegacao.js");
   const reading = entries.has("campanhas/face/leitura.css")
     ? '<link rel="stylesheet" media="screen and (max-width: 767px)" href="/campanhas/face/leitura.css">\n'
     : "";
@@ -164,14 +168,14 @@ export function writeSiteOutput(root, output, entries) {
         .replaceAll("https://draamandaschroeder.com.br/campanhas/assets/resultados/lifting-cervical-caso-05.webp",
           "https://draamandaschroeder.com.br/campanhas/assets/amanda-profissional-hero.webp")
         .replace(/(<template data-case-photo><img\b[^>]*?)\ssrc="[^"]*\/resultados\/antes-depois-mama-abdomen-(frente|perfil|obliqua)\.webp"/g,
-          '$1 data-case-view="$2"')
-        .replace("</head>", reading + "</head>");
+          '$1 data-case-view="$2"');
       if (page.includes("antes-depois-mama-abdomen-") ||
           (page.includes("data-combined-case") && (!page.includes("Confirmar idade e ver fotos") ||
             (page.match(/data-case-view=/g) || []).length !== (file === "abdominoplastia/index.html" ? 2 : 3)))) {
         throw new Error("Revisar acesso às fotos em " + file);
       }
-      writeFileSync(dest, versionStyles(page), "utf8");
+      const navigable = hasNavigation ? navigation(file, page) : page;
+      writeFileSync(dest, versionStyles(navigable.replace("</head>", reading + "</head>")), "utf8");
     } else copyFileSync(path.join(root, entry.source), dest);
   }
 }

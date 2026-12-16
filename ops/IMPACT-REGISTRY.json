@@ -2149,7 +2149,10 @@
       "ownerFiles": [
         "scripts/face/build.mjs",
         "netlify/functions/lib/marketing-prefill.mjs",
-        "scripts/face/render.mjs"
+        "scripts/face/render.mjs",
+        "scripts/face/navegacao.mjs",
+        "scripts/face/navegacao.js",
+        "scripts/face/navegacao.css"
       ],
       "consumerFiles": [
         "index.html",
@@ -2227,7 +2230,10 @@
         "scripts/face/entradas.css",
         "scripts/face/leitura.css",
         "scripts/face/entradas.mjs",
-        "scripts/face/entradas.test.mjs"
+        "scripts/face/entradas.test.mjs",
+        "scripts/face/navegacao.mjs",
+        "scripts/face/navegacao.js",
+        "scripts/face/navegacao.css"
       ],
       "requiredTestFiles": [
         "scripts/face/build.test.mjs",

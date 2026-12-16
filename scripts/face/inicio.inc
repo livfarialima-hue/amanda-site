@@ -11,7 +11,7 @@
         ></a
       >
       <nav id="menu" aria-label="Navegação principal">
-        <a href="/dra-amanda-schroeder/">A cirurgiã</a>
+        <a href="#medica">A cirurgiã</a>
         <a href="#face">Face</a>
         <a href="#mamas">Mamas</a>
         <a href="#corpo">Corpo</a>
@@ -132,7 +132,7 @@
             O que você gostaria de mudar e o que faz questão de preservar? <span>A consulta com a Dra. Amanda começa por aí.</span>
           </p>
         </div>
-        <a href="/dra-amanda-schroeder/" class="portrait" aria-label="Conhecer a formação da Dra. Amanda">
+        <a href="#medica" class="portrait" aria-label="Conheça a Dra. Amanda">
           <div class="frame">
             <img
               src="/campanhas/assets/amanda-profissional-hero.webp"
@@ -287,7 +287,7 @@
         </p>
         <div class="buttons">
           <a class="textlink" href="/dra-amanda-schroeder/"
-            >Conhecer a formação da Dra. Amanda<svg
+            >Ver perfil completo<svg
               width="17"
               height="17"
               viewBox="0 0 24 24"

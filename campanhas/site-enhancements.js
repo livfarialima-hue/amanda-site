@@ -1171,6 +1171,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var originUrl = safeUrl(origin.url);
     if (!isSameSite(originUrl)) return;
+    if (isHome(originUrl) && document.querySelector('a.am-origin[href="/"]')) return;
 
     var nav = document.createElement('nav');
     nav.className = 'journey-return';

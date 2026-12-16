@@ -19,7 +19,7 @@
       </div>
     </div>
     <div class="bottom">
-      <a href="/" target="_top">Voltar ao início</a
+      <a href="/">Página inicial</a
       ><button id="privacy-open" data-privacy-settings type="button">Preferências de privacidade</button>
       <a class="line" href="/procedimentos/" target="_blank" rel="noreferrer noopener"
         >Todos os procedimentos

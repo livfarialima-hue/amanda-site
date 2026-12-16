@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Volta à página inicial e perfil da Dra. Amanda · 16/12/2026
+
+A revisão ficou na pasta principal. Na página inicial, “A cirurgiã” e a foto levam à apresentação breve. O perfil completo organiza a formação e as publicações em duas seções expansíveis. A barra compacta acompanha a leitura. “Página inicial” volta à página principal e “Voltar ao topo” permanece na página atual. Os atalhos para procedimentos e consulta aproveitam os destinos existentes. Os canais de contato e a seleção das fotos foram mantidos.
+
+A prévia passou pelos percursos de retorno em 54 páginas no celular e no computador, com 108 verificações de volta e 54 de teclado no menu móvel. Também foram conferidas 19 larguras na página inicial, no perfil e na abdominoplastia, além da abertura das seções e da volta pelo perfil sem JavaScript. Em 390 × 844, a altura inicial do perfil passou de 9.127 para 6.767 pixels com as seções recolhidas. Os 3.758 testes locais passaram. Nenhum ganho de conversão foi medido.
+
+Daniel autorizou somente a versão local. Continuam pendentes a conferência clínica, as autorizações das imagens e as demais validações já registradas. O site público permanece sem alterações nesta etapa.
+
 ## Acesso às fotos de mama e abdômen · 16/12/2026
 
 **Conferir prioritariamente a versão pública com a Dra. Amanda.** Na leitura das 12 rotas, encontrei elementos de imagem desse caso e nenhum aviso de 18 anos no HTML de sete páginas. São abdominoplastia, contorno corporal, mama, mamoplastia redutora, mastopexia, mastopexia com prótese e prótese de mama. Essa leitura não confirma todas as condições de exibição. Conferir proteção dos arquivos, consentimentos e necessidade de retirada do material. O site público não foi alterado.
