@@ -128,6 +128,10 @@ async function withWebhookEnvironment(run, { automationMode = "active" } = {}) {
   }
 }
 
+function permittedContact() {
+  return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
+}
+
 test("semantic assessment recovers an Amanda route and answers from the human context", async () => {
   await withWebhookEnvironment(async () => {
     const requests = [];
@@ -137,6 +141,7 @@ test("semantic assessment recovers an Amanda route and answers from the human co
       requests.push({ url, options });
       if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
         const body = JSON.parse(options.body);
+        if (body.action === "get_patient_relationship") return permittedContact();
         if (body.action === "append_lead") {
           appendLeadCalls += 1;
           if (appendLeadCalls === 1) {
@@ -260,6 +265,7 @@ test("an unresolved safe route asks one contextual clarification instead of stay
       requests.push({ url, options });
       if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
         const body = JSON.parse(options.body);
+        if (body.action === "get_patient_relationship") return permittedContact();
         if (body.action === "append_lead") {
           return new Response(JSON.stringify({
             ok: true,
@@ -507,6 +513,7 @@ test("route recovery reevaluates the reply after discovering a former patient", 
       requests.push({ url, options });
       if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
         const body = JSON.parse(options.body);
+        if (body.action === "get_patient_relationship") return permittedContact();
         if (body.action === "append_lead") {
           appendLeadCalls += 1;
           if (appendLeadCalls === 1) {
@@ -599,6 +606,7 @@ test("a first generic inquiry with a semantically approved uncoded greeting is a
       requests.push({ url, options });
       if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
         const body = JSON.parse(options.body);
+        if (body.action === "get_patient_relationship") return permittedContact();
         if (body.action === "append_lead") {
           return new Response(JSON.stringify({
             ok: true,

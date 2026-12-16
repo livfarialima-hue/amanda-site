@@ -1707,6 +1707,38 @@ test("conversion gate rejects a CTA from a later stage when validation is called
   });
 });
 
+for (const reason of ["recusa", "indisponível", "erro"]) {
+  test("preferência final impede envio e libera a reserva para nova validação: " + reason, async () => {
+    const input = { from:"+5511900000001", to:"+5511900000000", eventId:"synthetic-pref-" + reason,
+      body:"Posso ajudar com a consulta.", currentText:"Qual o valor da consulta?", conversationAction:respond };
+    const events = [];
+    const deps = {
+      ...fakeBlobs(), now:1_000_000,
+      recordDurableConversationTurnImpl:async()=>({status:"completed"}),
+      appendConversationTurnImpl:async()=>({status:"completed"}),
+      beforeSendImpl:async()=>{ events.push("context"); return true; },
+      checkContactPreferenceImpl:async()=>{
+        events.push("preference");
+        if (reason === "erro") throw new Error("synthetic timeout");
+        if (reason === "indisponível") return null;
+        return { shouldSend:false, status:"blocked_contact_preference" };
+      },
+      sendYCloudPatientTextImpl:async()=>{ events.push("send"); return {status:"completed"}; },
+    };
+    const denied = await sendControlledPatientReply(input, deps);
+    assert.equal(denied.status, reason === "recusa" ? "blocked_contact_preference" : "deferred");
+    assert.equal(denied.errorCode, reason === "recusa" ? "contact_preference_no_bot" : "contact_preference_unavailable");
+    assert.deepEqual(events, ["context", "preference"]);
+    const valid = { ...deps, now:1_010_000, checkContactPreferenceImpl:async()=>{
+      events.push("new preference"); return {shouldSend:true};
+    }};
+    const retry = await sendControlledPatientReply(input, valid);
+    assert.equal(retry.status, "completed");
+    assert.equal((await sendControlledPatientReply(input, valid)).errorCode, "already_sent");
+    assert.deepEqual(events, ["context", "preference", "context", "new preference", "context", "send"]);
+  });
+}
+
 for (const failure of ['false', 'throw']) {
   test('pre-send check failure remains retryable without an uncertain send: '+failure, async () => {
     const blobs=fakeBlobs(); let checks=0, sends=0;

@@ -81,6 +81,11 @@ export function normalizePatientRelationship(value) {
   };
 }
 
+// Check the original Sheets response. Normalization supplies defaults for missing fields.
+export function hasVerifiedContactPreference(raw) {
+  return raw?.contactPreferenceChecked === true && typeof raw.neverBotReply === "boolean";
+}
+
 export function blocksAutomatedPatientMessages(value) {
   return normalizePatientRelationship(value).neverBotReply;
 }

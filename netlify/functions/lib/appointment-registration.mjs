@@ -4,7 +4,7 @@ import { allowsPatientSideEffects } from "./automation-mode.mjs";
 import { sendControlledPatientReply } from "./outbound-reply-gate.mjs";
 import { readConversationTurns } from "./conversation-memory.mjs";
 import { confirmNoHumanControl, getHumanResumeControl } from "./human-resume-queue.mjs";
-import { normalizePatientRelationship } from "./patient-relationship.mjs";
+import { hasVerifiedContactPreference, normalizePatientRelationship } from "./patient-relationship.mjs";
 import { callClassificationSheets } from "./sheets-classification-client.mjs";
 import { isExtremeNight } from "./extreme-night-policy.mjs";
 import { usableKnownPatientName, usableProfileName } from "./profile-name.mjs";
@@ -75,17 +75,27 @@ function current(job, now) {
   return job && now >= job.receivedAt && now - job.receivedAt < 23 * HOUR && now < job.slot;
 }
 
-async function available(job, deps) {
+async function checkRegistrationContact(job, deps) {
   const { phone, professional, selectionId, opportunityId, scheduledDate, scheduledTime } = job;
-  const result = await (deps.lookup || callClassificationSheets)("get_patient_relationship", {
-    patient: { phone, professional, registration: { selectionId, opportunityId, scheduledDate, scheduledTime } },
-  });
-  const raw = result.data?.relationship;
+  let result;
+  try {
+    result = await (deps.lookup || callClassificationSheets)("get_patient_relationship", {
+      patient: { phone, professional, registration: { selectionId, opportunityId, scheduledDate, scheduledTime } },
+    });
+  } catch {
+    return { shouldSend: false };
+  }
+  const raw = result?.data?.relationship;
+  if (result?.status !== "completed" || !hasVerifiedContactPreference(raw)) return { shouldSend: false };
+  if (raw.neverBotReply || raw.neverFollowUp === true || raw.suspendAutomaticFollowUp === true) {
+    return { shouldSend: false, status: "blocked_contact_preference" };
+  }
   const relationship = normalizePatientRelationship(raw);
-  return result.status === "completed" && raw?.registrationPending === true &&
-    raw.neverBotReply === false && raw.neverFollowUp === false && raw.suspendAutomaticFollowUp === false &&
+  const shouldSend = raw.registrationPending === true &&
+    raw.neverFollowUp === false && raw.suspendAutomaticFollowUp === false &&
     !relationship.hasPendingHumanTask &&
     !relationship.found && ["unknown", "new_lead", "engaged_lead"].includes(relationship.state);
+  return { shouldSend };
 }
 
 async function send(job, key, deps, reminder = false) {
@@ -104,7 +114,8 @@ async function send(job, key, deps, reminder = false) {
     return control ? control.status === "bruna_resumed" :
       (deps.noControl || confirmNoHumanControl)(job.phone);
   };
-  if (!await stillCurrent() || !await available(job, deps)) return false;
+  const checkContactPreferenceImpl = () => checkRegistrationContact(job, deps);
+  if (!await stillCurrent() || !(await checkContactPreferenceImpl()).shouldSend) return false;
   const result = await (deps.reply || sendControlledPatientReply)({
     from: job.from, to: job.phone, eventId, parentEventId: job.anchor,
     professional: job.professional, opportunityId: job.opportunityId,
@@ -113,7 +124,7 @@ async function send(job, key, deps, reminder = false) {
     conversationAction: { action: "respond", allowHoldingReply: false,
       replyContract: { version: "reply-contract-v1", allowedResponseKind: "direct_answer",
         maxQuestions: 1, maxLinks: 0, allowCta: false, allowAppointmentConfirmation: false } },
-  }, { beforeSendImpl: stillCurrent });
+  }, { beforeSendImpl: stillCurrent, checkContactPreferenceImpl });
   if (result.status !== "completed") return false;
   const entry = await read(store, key);
   if (entry?.data?.anchor === job.anchor) {

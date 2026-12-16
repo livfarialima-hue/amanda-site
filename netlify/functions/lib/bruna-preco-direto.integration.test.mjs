@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { planAutomation, enrichAutomationPlanFromConversation } from './whatsapp-automation.mjs';
+import { needsMinorReview } from './patient-turn-context.mjs';
 import { buildSurgicalPriceSuggestedReply, buildSurgicalPriceHoldingReply } from './surgical-price-review.mjs';
 import { buildConsultationInformationReply } from './patient-replies.mjs';
 import { decideConversationAction } from './conversation-action-controller.mjs';
@@ -272,4 +273,54 @@ test('a idade informada pelo paciente exige revisão antes de preço ou agenda, 
   }
   assert.equal(planFor('Quanto custa o lifting cervical?', [clinic('A equipe tem 15 anos de experiência.')]).reason,
     'lifting_price_range_direct');
+});
+
+// Synthetic declarations, including a request made on behalf of a relative.
+for (const [declaration, question] of [
+  ['Tenho só 15 anos.', 'Quanto custa o lifting cervical?'],
+  ['Eu estou com 16 anos.', 'Quanto custa a lipo de papada?'],
+  ['Tô com apenas dezessete anos.', 'Quanto custa o lifting facial?'],
+  ['Minha filha está com 15 anos.', 'Quanto custa a otoplastia?'],
+  ['Meu sobrinho tem só oito aninhos.', 'Quanto custa a otoplastia?'],
+  ['É pra minha irmã de 16 anos.', 'Quanto custa o lifting cervical?'],
+  ['Vou completar 17 anos em março.', 'Quanto custa a lipo de papada?'],
+  ['Minha idade é 16.', 'Quanto custa a otoplastia?'],
+  ['Tenho só 15.', 'Quanto custa o lifting facial?'],
+]) test('idade em linguagem natural exige revisão de preço e agenda • ' + declaration, () => {
+  const {body, action} = replyFor(question);
+  const history = [patient(declaration), clinic('Obrigada por explicar.')];
+  for (const [currentText, recentConversation] of [[declaration + ' ' + question, []], [question, history]]) {
+    assert.equal(needsMinorReview(currentText, recentConversation), true);
+    const plan = planFor(currentText, recentConversation);
+    assert.equal(plan.reason, 'pediatric_review');
+    assert.equal(plan.automaticAllowed, false);
+    assert.equal(validateOutboundReply({body, currentText, recentConversation, conversationAction: action}).allowed, false);
+  }
+  assert.equal(planFor('Quero agendar uma consulta com a Dra. Amanda.', history).reason, 'pediatric_review');
+});
+
+test('idade em linguagem natural distingue duração, adulto, valores e falas da clínica', () => {
+  const question = 'Quanto custa o lifting cervical?';
+  for (const text of [
+    'Minha filha, de 15 anos, quer saber o valor.', 'Ela é menor.', 'É para um menino de nove anos.',
+    'Tenho 16 e queria saber o preço.', 'Tenho quase 18 anos.', 'Tenho menos de 18 anos.',
+    'Tenho 35 anos e meu filho está com 15 anos.', 'Tenho 15 anos de idade.',
+  ]) assert.equal(needsMinorReview(text), true, text);
+  for (const text of [
+    'Estou com 18 anos.', 'Tenho só 21 anos.', 'Minha irmã está com 36 anos.',
+    'Tenho 18 anos, não sou menor de idade.', 'Fiz a cirurgia há 15 anos.',
+    'Estou com 16 anos de pós-operatório.', 'Tenho só 15 anos de experiência.',
+    'Vou completar 17 anos de casada.', 'Tenho 15 anos de prótese.',
+    'A prótese tem 15 anos.', 'Tenho 15 anos com essa prótese.', 'Completei 15 anos desde a cirurgia.',
+    'Fiz a cirurgia tem 15 anos.', 'Tem 15 anos que fiz a cirurgia.', 'Tem 15?',
+    'Tenho só 15 mil.', 'Tenho 15.000 reais.', 'Tenho 15/01 livre.', 'Qual o menor valor?',
+  ]) {
+    assert.equal(needsMinorReview(text), false, text);
+    assert.equal(planFor(question, [patient(text)]).reason, 'lifting_price_range_direct', text);
+  }
+  for (const turn of [
+    clinic('Sua filha está com 16 anos?'),
+    {role: 'assistant', source: 'human', text: 'Tenho só 15 anos.'},
+    patient('[Transcrição incerta de áudio] Estou com 16 anos.'),
+  ]) assert.equal(needsMinorReview(question, [turn]), false);
 });

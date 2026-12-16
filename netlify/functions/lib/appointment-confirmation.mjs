@@ -687,7 +687,7 @@ function hasAttendanceConfirmationContext(recentConversation) {
 
 function canSelectAppointment(currentText) {
   // A time inside a refusal, question or change request is not a selection.
-  if (!hasSelectionIntent(currentText) || asksForAppointmentAlternatives(currentText) || isRescheduleRequest(currentText) ||
+  if (!hasSelectionIntent(currentText) || asksForAppointmentAlternatives(currentText) || mentionsAppointmentChange(currentText) ||
       /[?？]/.test(currentText) ||
       /\b(?:nao|desisti|vou pensar|ainda estou decidindo|talvez|se der|preciso conferir|vou verificar|deixa pra depois)\b/.test(normalize(currentText))) return false;
 
@@ -1153,7 +1153,7 @@ function hasConfirmedAppointmentContext(recentConversation, at) {
   if (!isConfirmation(message) || /\b(?:nao|ainda falta|aguardando|cancelad[oa])\b/.test(normalize(message))) return null;
   // A new date proposed after the closing was never confirmed by the team.
   if (turns.slice(outgoing+1).some(turn => extractDate(turn.text, at) || extractTime(turn.text) ||
-      isRescheduleRequest(turn.text))) return null;
+      mentionsAppointmentChange(turn.text))) return null;
 
   let scheduledDate = null;
   let scheduledTime = null;
@@ -1187,16 +1187,81 @@ function isPatientConfirmation(text) {
   ].some((pattern) => pattern.test(comparable));
 }
 
-function isRescheduleRequest(text) {
+// A possible change can veto a booking. Suspending reminders requires a clear request.
+function mentionsAppointmentChange(text) {
   const comparable = normalize(text);
 
   const actionable = comparable.replace(
     /\b(?:nao (?:quero|preciso|vou|gostaria de|e para)|sem|prefiro nao|nao) (?:cancelar|remarcar|reagendar|desmarcar|mudar (?:o )?horario|trocar (?:o )?dia)\b/g, "");
   if (/\b(?:mudar|trocar|alterar) (?:o |a )?(?:horario|dia|data|consulta)\b/.test(actionable)) return true;
 
-  return /\b(?:remarcar|reagendar|outro horario|outro dia|nao (?:posso|consigo|poderei) (?:ir|comparecer|estar presente)|nao vou conseguir|cancelar|desmarcar)\b/.test(
+  return /\b(?:remarcar|reagendar|adiar|antecipar|outro horario|outro dia|outra data|nao (?:posso|consigo|poderei|vou|irei) (?:ir|comparecer|estar presente)|nao vou conseguir|cancelar|desmarcar)\b/.test(
     actionable,
   );
+}
+
+function isAlternativeAppointmentTime(text) {
+  if (!/^(?:para|pra|pro) /.test(text)) return false;
+  const alternative = text.replace(/^(?:para|pra|pro) /, "");
+  const when = alternative
+    .replace(/\b(?:as )?\d{1,2}(?:h\d{0,2}|:\d{2})$/, "")
+    .trim().replace(/\b(?:de manha|pela manha|a tarde|a noite)$/, "").trim();
+  return !when || Object.hasOwn(WEEKDAYS, when) ||
+    /^(?:outro (?:dia|horario)|outra data|hoje|amanha|mais (?:cedo|tarde))$/.test(when) ||
+    /^(?:(?:o )?dia )?\d{1,2}(?:\/\d{1,2}(?:\/\d{2,4})?)?$/.test(when);
+}
+
+function isRescheduleRequest(text, history) {
+  // A question mark in a greeting says nothing about the following request.
+  const message = String(text || "").trim().replace(
+    /^(?:(?:oi|ol[aá]|bom dia|boa tarde|boa noite|bruna)[\s,!.]+)*tudo (?:bem|bom|certo)\s*[?？]+\s*/iu, "");
+  const question = /[?？]/.test(message);
+  let request = normalize(message)
+    .replace(/^(?:(?:oi|ola|bom dia|boa tarde|boa noite|bruna|por favor|infelizmente|desculp[ea](?: mas)?|surgiu um imprevisto|tive um imprevisto|eu) )+/, "")
+    .replace(/ (?:porque |pois )?(?:tive um imprevisto|surgiu um imprevisto|estou doente|vou viajar)$/, "")
+    .replace(/(?: (?:por favor|obrigad[oa]|agradeco))+$/, "");
+
+  // Keep the affirmative part of an explicit correction, never the negated verb.
+  const correction = request.match(
+    /^nao quero (cancelar|desmarcar|remarcar|reagendar)(?: a consulta)? (?:mas )?(?:preciso|prefiro|quero|so|apenas) (?:so |apenas )?(.+)$/,
+  );
+  if (correction) {
+    const alternative = /^(?:cancelar|desmarcar)$/.test(correction[1])
+      ? /^(?:remarcar|reagendar|trocar|mudar|alterar)\b/
+      : /^(?:cancelar|desmarcar)\b/;
+    if (!alternative.test(correction[2])) return false;
+    request = correction[2];
+  }
+
+  if (request === "nao vou conseguir") return !question && hasAttendanceConfirmationContext(history);
+  const absence = request.match(/^(?:(?:hoje|amanha) )?nao (?:vou conseguir|posso|consigo|poderei|vou poder|vou|irei) (?:ir|comparecer|estar presente)\b/);
+  if (absence) {
+    request = request.slice(absence[0].length).trim()
+      .replace(/^(?:a|na|na minha|a minha|ao|no) (?:consulta|avaliacao|retorno|clinica|consultorio)\b/, "").trim()
+      .replace(/^(?:(?:de )?(?:hoje|amanha)|(?:nesse|neste|no mesmo) (?:horario|dia))\b/, "").trim();
+    if (!request) return !question;
+    request = request.replace(/^e /, "");
+    if (!/^(?:preciso|quero|podemos|pode|poderia|gostaria de|prefiro) /.test(request)) return false;
+  }
+  if (/^nao (?:posso|consigo|poderei|vou conseguir) (?:nesse|neste|no mesmo) (?:horario|dia)$/.test(request)) return !question;
+  if (/^(?:preciso de |quero |prefiro |tem |pode ser |poderia ser )?outr(?:o (?:horario|dia)|a data)$/.test(request)) {
+    return !question || /^(?:tem|pode ser|poderia ser) /.test(request);
+  }
+
+  // "Preciso remarcar?" asks for information. "Pode remarcar?" asks for action.
+  if ((question || request.startsWith("posso ")) &&
+      !/^(?:pode|podemos|poderia|(?:voces )?podem|posso (?:trocar|mudar|alterar)) /.test(request)) return false;
+  request = request.replace(/^(?:preciso|quero|prefiro|gostaria de|queria|vou precisar|tenho que|vou ter que|favor|pode|podemos|poderia|(?:voces )?podem|posso) /, "");
+  const action = request.match(/^(remarcar|reagendar|cancelar|desmarcar|trocar|mudar|alterar|adiar|antecipar)\b/);
+  if (!action) return false;
+
+  // Match the entire object. "Data da viagem" and "consulta do meu filho" do
+  // not refer to the appointment just because they contain "data" or "consulta".
+  const target = request.slice(action[0].length).trim();
+  const appointment = target.match(/^(?:a |o )?(?:minha |meu )?(?:(?:horario|dia|data)(?: d[ao] (?:minha |meu )?(?:consulta|avaliacao|retorno))?|consulta|agendamento|retorno|avaliacao)(?: de (?:hoje|amanha))?\b/);
+  if (!appointment && /^(?:trocar|mudar|alterar|adiar|antecipar)$/.test(action[1])) return false;
+  const rest = target.slice(appointment?.[0].length ?? 0).trim();
+  return !rest || isAlternativeAppointmentTime(rest);
 }
 
 export function detectPatientAppointmentReply({
@@ -1205,6 +1270,13 @@ export function detectPatientAppointmentReply({
   at = new Date(),
   appointmentScheduled = false,
 } = {}) {
+  const latest = Array.isArray(recentConversation) ? recentConversation.at(-1) : null;
+  // The webhook may already have appended this turn. It cannot invalidate
+  // the appointment it answers or supply a replacement date from its own text.
+  if (["user", "patient"].includes(latest?.role) && latest.text === currentText) {
+    if (audioAppointmentEvidence(latest)) return null;
+    recentConversation = recentConversation.slice(0, -1);
+  }
   if (audioAppointmentEvidence({ text: currentText })) return null;
   recentConversation = appointmentTextHistory(recentConversation);
   const baseDate = new Date(at);
@@ -1216,7 +1288,7 @@ export function detectPatientAppointmentReply({
   );
   if (!context && !appointmentScheduled) return null;
 
-  if (isRescheduleRequest(currentText)) {
+  if (isRescheduleRequest(currentText, recentConversation)) {
     return {
       ...(context || {}),
       state: "reschedule_requested",

@@ -70,6 +70,8 @@ test("webhook keeps contextual consultation wording through the actual outbound 
   let modelCalls = 0;
   t.mock.method(globalThis, "fetch", async (url, options) => {
     const data = JSON.parse(options.body);
+    if (url === sheets && data.action === "get_patient_relationship")
+      return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
     if (url === sheets) return new Response(JSON.stringify(data.action === "get_conversation_context"
       ? { ok: true, turns: history, professional: "amanda", opportunityId: "synthetic-sol61" }
       : { ok: true, sent: true, updated: true, duplicate: false, routed: true, routeStatus: "resolved",
@@ -148,7 +150,7 @@ async function simulateProfileRequest(t, scenario) {
   assert.match(approved, /voltar em março/);
   assert.doesNotMatch(approved, /garant|promet|já reservei|antes e depois/i);
   const store = new Map(), calls = [], sent = [], logs = [];
-  let version = 0, claimed = false;
+  let version = 0, claimed = false, preferenceReads = 0;
   const now = Date.now;
   let elapsed = 0;
   t.mock.method(Date, "now", () => now() + elapsed);
@@ -176,6 +178,18 @@ async function simulateProfileRequest(t, scenario) {
     }
     const data = JSON.parse(options.body);
     if (url === sheets) {
+      if (data.action === "get_patient_relationship") {
+        preferenceReads++;
+        if (scenario === "human-during-check") {
+          const { markHumanTakeover } = await import("./human-resume-queue.mjs");
+          await markHumanTakeover({phone, eventId:"synthetic-check", at:new Date().toISOString()});
+        }
+        if (scenario === "newer-during-check") {
+          const { markLatestInboundForReply } = await import("./reply-debounce.mjs");
+          await markLatestInboundForReply({phone, eventId:"synthetic-update", eventAt:"2026-10-13T14:04:00Z"});
+        }
+        return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
+      }
       const full = data.action === "get_conversation_context" && data.conversation?.historyMode === "full";
       if (full) elapsed += 5_900;
       return Response.json({ok: true, inserted: true, routed: true, routeStatus: "resolved_by_open_opportunity",
@@ -232,12 +246,13 @@ async function simulateProfileRequest(t, scenario) {
   assert.equal(calls[0].currentMessage, [turns[1], turns[3], turns[2], current].map(turn => turn.text).join("\n"));
   assert.ok(elapsed >= 30_900);
   if (scenario === "late-human") assert.ok(claimed, "inject takeover only after the send claim");
+  if (scenario.endsWith("-during-check")) assert.equal(preferenceReads, 1);
   const normalized = value => value.replace(/\s+/g, " ").trim();
   assert.deepEqual(sent.map(normalized), ["approved","link-only"].includes(scenario) ? [normalized(approved)] : [], diagnostic());
   assert.equal(result.aiReviewTopic, scenario === "timeout" ? "instagram_timeout" : undefined);
   if (scenario === "approved") assert.equal(result.automaticWorkFinished, true);
   if (scenario === "timeout") assert.equal(result.automaticWorkFinished, false);
 }
-for (const scenario of ["approved", "link-only", "newer", "human", "late-human", "veto", "timeout"]) {
+for (const scenario of ["approved", "link-only", "newer", "human", "late-human", "human-during-check", "newer-during-check", "veto", "timeout"]) {
   test("four fragments and a slow Instagram decision: " + scenario, t => simulateProfileRequest(t, scenario));
 }

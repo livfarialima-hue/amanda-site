@@ -190,6 +190,86 @@ test("records a rescheduling request without treating a thank-you as confirmatio
   );
 });
 
+test("mudanças em outros compromissos não suspendem o lembrete da consulta", () => {
+  for (const currentText of [
+    "Quero mudar a data da viagem.", "Preciso alterar a data de vencimento da fatura.",
+    "Não vou conseguir viajar.", "Não posso ir ao cinema.", "Não vou conseguir cancelar o voo.",
+    "Não vou conseguir comparecer ao trabalho.", "Não posso ir trabalhar amanhã.",
+    "Não posso comparecer à reunião.", "Não vou conseguir.", "Não vou conseguir ir ao trabalho.",
+    "Preciso remarcar o exame, a consulta está confirmada.", "Quero cancelar a viagem para ir à consulta.",
+    "Gostaria de cancelar minha cirurgia.", "Preciso remarcar a consulta do dentista.",
+    "Minha tia quer remarcar.", "Preciso mudar a consulta do meu filho.", "Outro dia eu ligo.",
+  ]) {
+    assert.equal(detectPatientAppointmentReply({ currentText, appointmentScheduled: true }), null, currentText);
+  }
+});
+
+test("prazo, política, hipóteses e recusas não são pedidos de mudança", () => {
+  for (const currentText of [
+    "Até quando posso remarcar a consulta?", "Qual é o prazo para cancelar?",
+    "Qual é o prazo para trocar a data da consulta?", "Posso trocar a data até quando?",
+    "Como faço para remarcar?", "Tem multa para cancelar?", "É possível remarcar?",
+    "Preciso remarcar?", "Se eu não puder ir, posso reagendar?", "Talvez precise de outro horário.",
+    "Não precisa remarcar.", "Prefiro não alterar o horário.", "Não quero mudar a data.",
+    "Não tenho interesse em cancelar.", "Não quero cancelar nem remarcar.",
+    "Confirmo minha presença, não vou remarcar.",
+    "Não quero cancelar/remarcar.", "Posso cancelar a consulta", "Posso remarcar?",
+    "Pensei em cancelar, mas vou comparecer.", "Só quero confirmar, sem alterar a data.",
+    "Quero remarcar, mas ainda não decidi.", "Confirmo a consulta, não quero outro dia.",
+    "Oi, tudo bem? Qual o prazo para remarcar a consulta?",
+    "Preciso remarcar o exame porque vou viajar.",
+    "Vou cancelar a consulta do dentista porque estou doente.",
+    "Quero remarcar a consulta, mas mudei de ideia.",
+    "Oi, tudo bem? Preciso remarcar a consulta?",
+  ]) {
+    assert.equal(detectPatientAppointmentReply({ currentText, appointmentScheduled: true }), null, currentText);
+  }
+});
+
+test("pedido direto e impossibilidade de ir sinalizam revisão da consulta já marcada", () => {
+  const reminder = {
+    role: "assistant",
+    text: "Sua consulta ficou agendada para 18/12/2026 às 14h. Pode confirmar sua presença?",
+  };
+  for (const currentText of [
+    "Oi, gostaria de remarcar minha consulta, por favor!", "Preciso cancelar a consulta.",
+    "Oi, tudo bem? Preciso remarcar minha consulta.",
+    "Preciso desmarcar minha consulta, tive um imprevisto.",
+    "Preciso remarcar minha consulta porque vou viajar.",
+    "Por favor, pode remarcar a consulta para quarta de manhã?",
+    "Não vou conseguir comparecer amanhã, estou doente.",
+    "Desculpa, mas não consigo ir à consulta de amanhã.",
+    "Posso trocar a data?", "Podemos reagendar para outro dia?", "Pode mudar o horário da consulta?",
+    "Preciso de outro horário.", "Pode ser outro dia?", "Quero alterar minha consulta para amanhã.",
+    "Podem reagendar para o dia 22/12 às 10h?", "Preciso adiar minha consulta para terça-feira.",
+    "Não quero cancelar, preciso remarcar.", "Não quero reagendar, prefiro cancelar.",
+    "Não quero cancelar a consulta, só trocar o dia.", "Não consigo ir nesse horário.",
+    "Não quero cancelar, quero apenas remarcar.", "Não consigo comparecer e preciso reagendar.",
+    "Não vou comparecer.", "Não posso ir.", "Amanhã não consigo ir à consulta.",
+    "Surgiu um imprevisto, não poderei comparecer.", "Não vou conseguir ir, podemos remarcar?",
+    "Não consigo nesse horário.", "Não poderei estar presente.", "Infelizmente não vou conseguir.",
+  ]) {
+    assert.equal(detectPatientAppointmentReply({ currentText }), null, currentText);
+    for (const recentConversation of [[reminder], [reminder, { role: "user", text: currentText }]]) {
+      const reply = detectPatientAppointmentReply({ currentText, recentConversation, at: "2026-12-16T13:00:00Z" });
+      assert.deepEqual(reply, {
+        state: "reschedule_requested", scheduledDate: "2026-12-18", scheduledTime: "14:00",
+      }, currentText);
+    }
+  }
+});
+
+test("áudio não autoriza a alteração, mesmo com consulta agendada", () => {
+  const currentText = "Quero remarcar a consulta.";
+  for (const prefix of ["[Transcrição automática de áudio]", "[Transcrição incerta de áudio]", "[Áudio]"]) {
+    assert.equal(detectPatientAppointmentReply({ currentText: prefix + " " + currentText, appointmentScheduled: true }), null);
+  }
+  assert.equal(detectPatientAppointmentReply({
+    currentText, appointmentScheduled: true,
+    recentConversation: [{ role: "user", messageType: "audio", text: currentText }],
+  }), null);
+});
+
 test("recognizes an exact numbered option from the proposed slots", () => {
   const result = detectPatientAppointmentSelection({
     currentText: "Pode ser a segunda opção, por favor",

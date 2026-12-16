@@ -66,6 +66,9 @@ test("a nighttime price request for another surgery alerts and acknowledges rece
     requests.push({ url, options });
 
     if (url === SHEETS_URL) {
+      if (JSON.parse(options.body).action === "get_patient_relationship") {
+        return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
+      }
       return new Response(
         JSON.stringify({
           ok: true,

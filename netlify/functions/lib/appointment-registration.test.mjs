@@ -19,7 +19,7 @@ const input = {
 function setup() {
   let clock = start, last = { role: "user", eventId: "in" };
   const calls = [], map = new Map();
-  const relationship = { registrationPending: true, neverBotReply: false, neverFollowUp: false, suspendAutomaticFollowUp: false,
+  const relationship = { registrationPending: true, contactPreferenceChecked: true, neverBotReply: false, neverFollowUp: false, suspendAutomaticFollowUp: false,
     relationshipState: "unknown", found: false };
   const deps = {
     env: { WHATSAPP_AUTOMATION_MODE: "active", APPOINTMENT_REGISTRATION_ENABLED: "true" },
@@ -39,9 +39,12 @@ function setup() {
     control: async () => null,
     noControl: async () => true,
     lookup: async () => ({ status: "completed", data: { relationship } }),
-    reply: async (args, { beforeSendImpl }) => {
+    reply: async (args, { beforeSendImpl, checkContactPreferenceImpl }) => {
       const validation = validateOutboundReply(args);
       assert.equal(validation.allowed, true, validation.reason);
+      if (!await beforeSendImpl()) return { status: "superseded" };
+      const preference = await checkContactPreferenceImpl();
+      if (!preference.shouldSend) return { status: preference.status || "blocked" };
       if (!await beforeSendImpl()) return { status: "superseded" };
       calls.push(args.body);
       last = { role: "assistant", source: "bruna", eventId: args.eventId + ":bruna" };
@@ -263,6 +266,47 @@ test("no automatic effect without opt-in switch, fresh read or future slot", asy
   await beginRegistration(input, { ...deps, env: { WHATSAPP_AUTOMATION_MODE: "active" } });
   await beginRegistration(input, { ...deps, lookup: async () => ({ status: "failed" }) });
   assert.deepEqual(calls, []);
+});
+
+test("registration requires a verified preference, even when the other flags permit contact", async () => {
+  for (const flags of [
+    { contactPreferenceChecked: undefined },
+    { contactPreferenceChecked: false },
+    { neverBotReply: undefined },
+    { neverBotReply: "false" },
+    { neverBotReply: true },
+  ]) {
+    const { deps, calls, relationship } = setup();
+    Object.assign(relationship, flags);
+    assert.equal(await beginRegistration(input, deps), false);
+    assert.deepEqual(calls, []);
+  }
+});
+
+test("registration and its reminder stop if the preference changes or cannot be checked before sending", async () => {
+  for (const reminder of [false, true]) {
+    for (const failure of ["optout", "unverified", "missing", "exception"]) {
+      const { deps, calls, relationship, advance } = setup();
+      if (reminder) {
+        assert.equal(await beginRegistration(input, deps), true);
+        advance(2);
+      }
+      const lookup = deps.lookup;
+      let reads = 0;
+      deps.lookup = async () => {
+        if (++reads === 1) return lookup();
+        if (failure === "optout") relationship.neverBotReply = true;
+        if (failure === "unverified") relationship.contactPreferenceChecked = false;
+        if (failure === "missing") return null;
+        if (failure === "exception") throw new Error("lookup unavailable");
+        return lookup();
+      };
+      if (reminder) await processRegistrationReminders(deps);
+      else assert.equal(await beginRegistration(input, deps), false);
+      assert.equal(reads, 2);
+      assert.equal(calls.length, reminder ? 1 : 0, failure);
+    }
+  }
 });
 
 test("choice with data requests only the missing item and never auto-confirms", async () => {

@@ -40,14 +40,33 @@ export function hasSpecificPatientRequest(text, { procedure, marketingPrefill = 
   return marketingPrefill || /[?？]|\b(?:como|onde|qual|quais|quanto|quantos|quando|por que|da pra|da para|posso|poderia|gostaria de saber|queria saber|preciso saber|minha duvida|voces|tenho medo|tenho receio|me preocupa)\b/.test(value);
 }
 
-// Only a patient's own words can establish an age for a commercial hold.
-// Do not read a price comparison ("menor valor"), an ad ID or a time since
-// surgery ("há 15 anos") as the age of the person asking for care.
+// An age can refer to the patient or a relative. Require a declaration, not
+// just a number from a campaign, an amount or time since surgery.
+const teenAge = "(?:1[0-7]|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete)";
+const minorAge = "(?:0?[0-9]|um|dois|tres|quatro|cinco|seis|sete|oito|nove|" + teenAge + ")";
+const ageSubject = "(?:filh[oa]|net[oa]|sobrinh[oa]|irmao?|menin[oa]|paciente|el[ae])";
+const ageQualifier = "(?:so |apenas |somente |quase )?";
+const ageStatement = "(?:tenho|(?:estou|esta|to|ta) com|idade(?: de| e)?:?|" + ageSubject + " tem) " + ageQualifier;
+const ageWithUnit = new RegExp("\\b(?:" + ageStatement + "|tem " + ageQualifier +
+  "|(?:completei|completou|fiz|fez|(?:vou|vai) (?:fazer|completar)) |" + ageSubject + ",? (?:de|com) )" +
+  minorAge + "\\s*(?:anos?|aninhos?)\\b", "g");
+// Without "anos", require a personal declaration and a clause boundary.
+// "Tem 15?", "tenho 15 mil", "tenho 15.000" and "tenho 15/01" are not ages.
+const shortTeenAge = new RegExp("\\b" + ageStatement + teenAge +
+  "(?=$|[.!?,;](?!\\d)| e (?:quero|queria|gostaria|preciso|posso)\\b)");
+const durationAfterYears = /^ (?:de (?:experiencia|carreira|formad[oa]|trabalho|profissao|casamento|casad[oa]|pos[- ]?operatorio|operad[oa]|cirurgia|plastica|tratamento|protese|silicone)|que (?:eu )?(?:operei|me operei|fiz)|desde|com (?:a |essa |esta )?(?:protese|silicone))\b/;
+
 function statesMinorAge(text) {
-  const value = foldMarketingText(text);
-  return /\b(?:sou (?:de )?menor|menor de idade|menor de 18 anos|crianca|adolescente|infantil|pediatric[ao])\b/.test(value) ||
-    /\b(?:tenho|tem|completei|completou|vou fazer|filh[oa] de|net[oa] de|sobrinh[oa] de|paciente de|idade(?: de)?)\s+(?:[0-9]|1[0-7]|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete)\s*anos?\b(?! de (?:experiencia|carreira|formad[oa]|trabalho|profissao|casamento|pos[- ]?operatorio))/.test(value) ||
-    /(?:^|[.!?,;]\s*|\bm26\w+-\w+\s+)(?:[0-9]|1[0-7])\s*anos?\s*(?:[.!?,;]|$)/.test(value);
+  const value = foldMarketingText(text).replace(/\bnao (?:sou|e) (?:mais )?(?:de )?menor(?: de idade)?\b/g, " ");
+  if (/\b(?:sou (?:de )?menor|el[ae] e (?:de )?menor|menor de idade|menor de 18 anos|crianca|adolescente|infantil|pediatric[ao])\b/.test(value) ||
+      /\b(?:tenho|tem|estou com|esta com) (?:quase|menos de) 18 anos\b/.test(value) ||
+      shortTeenAge.test(value) ||
+      /(?:^|[.!?,;]\s*|\bm26\w+-\w+\s+)(?:[0-9]|1[0-7])\s*anos?\s*(?:[.!?,;]|$)/.test(value)) return true;
+  for (const match of value.matchAll(ageWithUnit)) {
+    if (match[0].startsWith("tem ") && /\b(?:cirurgia|protese|implante|silicone|operei) $/.test(value.slice(0, match.index))) continue;
+    if (!durationAfterYears.test(value.slice(match.index + match[0].length))) return true;
+  }
+  return false;
 }
 
 export function needsMinorReview(text, history = []) {

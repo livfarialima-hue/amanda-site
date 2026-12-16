@@ -673,6 +673,9 @@ test("image webhook acknowledges the photo as Bruna and keeps human review", asy
     requests.push({ url, options });
 
     if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
+      if (JSON.parse(options.body).action === "get_patient_relationship") {
+        return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
+      }
       return new Response('{"ok":true}', { status: 200 });
     }
 

@@ -90,6 +90,8 @@ for (const mode of ["approved","veto","human"]) test("payment webhook "+mode, as
   const turns=[{...history[0],at:"2026-12-10T14:01:00Z",eventId:"prior-payment-"+mode}];
   t.mock.method(globalThis,"fetch",async(url,opts)=>{
     const data=JSON.parse(opts.body);
+    if (url === SHEETS_URL && data.action === "get_patient_relationship")
+      return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
     if(url===SHEETS_URL)return Response.json({ok:true,turns,updated:true,routed:true,routeStatus:"resolved",sent:true,
       professional:"amanda",opportunityId:"synthetic-payment-"+mode,humanTakeoverToday:mode==="human",patientRelationship:{found:false}});
     if(url==="https://api.openai.com/v1/responses"){

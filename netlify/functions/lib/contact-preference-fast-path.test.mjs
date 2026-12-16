@@ -3,11 +3,10 @@ import test from "node:test";
 
 import {
   guardAutomaticContactPreference,
-  hasFreshPatientRelationship,
   shouldLoadBotKnowledgeContext,
 } from "../ycloud-webhook.mjs";
 
-test("a relationship returned by append_lead avoids a second Sheets lookup", async () => {
+test("a refusal after append_lead overrides the previous permission", async () => {
   let lookupCalls = 0;
   const result = await guardAutomaticContactPreference(
     {
@@ -15,20 +14,57 @@ test("a relationship returned by append_lead avoids a second Sheets lookup", asy
       fallbackRelationship: {
         lookupStatus: "completed",
         relationshipState: "new_lead",
+        contactPreferenceChecked: true,
         neverBotReply: false,
       },
     },
     {
       lookupPatientRelationshipImpl: async () => {
         lookupCalls += 1;
-        throw new Error("the verified relationship should be reused");
+        return { ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: true } };
       },
     },
   );
 
-  assert.equal(lookupCalls, 0);
+  assert.equal(lookupCalls, 1);
+  assert.equal(result.shouldSend, false);
+  assert.equal(result.errorCode, "contact_preference_no_bot");
+  assert.equal(result.lookupStatus, "completed");
+  assert.equal(result.status, "blocked_contact_preference");
+});
+
+const allowedRelationship = { contactPreferenceChecked: true, neverBotReply: false };
+for (const [scenario, lookup] of [
+  ["timeout", async () => ({ ok: false, errorCode: "timeout", relationship: allowedRelationship })],
+  ["exception", async () => { throw Error("synthetic unavailable"); }],
+  ["empty response", async () => undefined],
+  ["no relationship", async () => ({ ok: true, relationship: null })],
+  ["unknown check", async () => ({ ok: true, relationship: { neverBotReply: false } })],
+  ["failed check", async () => ({ ok: true, relationship: { ...allowedRelationship, contactPreferenceChecked: false } })],
+  ["missing preference", async () => ({ ok: true, relationship: { contactPreferenceChecked: true } })],
+  ["ambiguous preference", async () => ({ ok: true, relationship: { ...allowedRelationship, neverBotReply: "false" } })],
+]) {
+  test("permission cannot be inferred on " + scenario, async () => {
+    for (const fallbackRelationship of [null, { ...allowedRelationship, lookupStatus: "completed" }]) {
+      const result = await guardAutomaticContactPreference(
+        { phone: "+5511900000000", fallbackRelationship },
+        { lookupPatientRelationshipImpl: lookup },
+      );
+      assert.equal(result.shouldSend, false);
+      assert.equal(result.errorCode, "contact_preference_unavailable");
+    }
+  });
+}
+
+test("a current explicit permission allows a reply even when follow-ups are disabled", async () => {
+  const result = await guardAutomaticContactPreference(
+    { phone: "+5511900000000" },
+    { lookupPatientRelationshipImpl: async () => ({
+      ok: true, relationship: { ...allowedRelationship, neverFollowUp: true, contactPreferencesFound: false },
+    }) },
+  );
   assert.equal(result.shouldSend, true);
-  assert.equal(result.lookupStatus, "reused_append_lead");
+  assert.equal(result.lookupStatus, "completed");
 });
 
 test("the fast path keeps the no-bot contact preference fail closed", async () => {
@@ -80,10 +116,8 @@ test("an unverified fallback still requires the authoritative lookup", async () 
   assert.equal(lookupCalls, 1);
   assert.equal(result.shouldSend, false);
   assert.equal(result.lookupStatus, "completed");
-  assert.equal(
-    hasFreshPatientRelationship({ lookupStatus: "not_returned" }),
-    false,
-  );
+  assert.equal(result.errorCode, "contact_preference_no_bot");
+  assert.equal(result.status, "blocked_contact_preference");
 });
 
 test("a deterministic Meta opening skips the knowledge lookup", () => {

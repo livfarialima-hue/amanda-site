@@ -117,6 +117,8 @@ async function turn(
     const data = JSON.parse(opts.body);
     if (url === settings.GOOGLE_SHEETS_WEBHOOK_URL) {
       calls.push(data);
+      if (data.action === "get_patient_relationship")
+        return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
       if (data.action === "get_available_slots" && simulatedSlots.length)
         return Response.json({ ok: true, slots: simulatedSlots });
       if (data.action === "record_patient_commitment")

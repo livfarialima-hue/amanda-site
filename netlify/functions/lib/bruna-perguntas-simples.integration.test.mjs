@@ -68,6 +68,7 @@ function requestFor(payload) {
 }
 
 const scenarios=['fragmented_faq','unknown_alert_delivered','unknown_alert_failed','unknown_holding_alert_failed','unknown_email_delivered_whatsapp_failed','semantic_veto','fragmented_correction','knowledge_partial_veto','partial_answer','partial_alert_failed','partial_human_race'];
+scenarios.push('faq_late_refusal', 'faq_preference_failure', 'partial_late_refusal');
 for (const [index,scenario] of scenarios.entries()) {
   test(`actual webhook FAQ and recovery contract: ${scenario}`,async t=>{
     const phone=`+55119000000${50+index}`;
@@ -80,7 +81,7 @@ for (const [index,scenario] of scenarios.entries()) {
     t.mock.method(console,'log',()=>{});
     const sent=[],actions=[];let semanticCalls=0,semanticInput,alertDelivered=false;
     const partial=scenario.startsWith('partial_');
-    const unknown=scenario!=='fragmented_faq';
+    const unknown=scenario!=='fragmented_faq' && !scenario.startsWith('faq_');
     const failure=['unknown_alert_failed','unknown_holding_alert_failed','partial_alert_failed'].includes(scenario);
     const text=scenario==='fragmented_correction'?'Na verdade quero otoplastia. Vocês fazem deep plane?':scenario==='semantic_veto'?'Vocês fazem deep plane?':scenario==='unknown_holding_alert_failed'?'Qual é a anestesia da minha cirurgia?':
       partial?'Tem estacionamento? Qual equipamento específico é usado nessa técnica?':unknown?'Qual equipamento específico é usado nessa técnica?':'Vocês fazem deep plane?';
@@ -91,7 +92,10 @@ for (const [index,scenario] of scenarios.entries()) {
         actions.push(data);
         if(data.action==='get_bot_knowledge_context' && (scenario==='knowledge_partial_veto'||partial))return Response.json({ok:true,candidates:[{id:'KB-PARKING',mode:'Automática',risk:'Baixo',subject:'Estacionamento',answer:'A clínica tem estacionamento.'}]});
         if(data.action==='send_review_alert_email'){alertDelivered=!failure;return new Response(JSON.stringify(failure?{ok:false}:{ok:true,sent:true}),{status:failure?500:200});}
-        if(data.action==='get_patient_relationship')return Response.json({ok:true,relationship:{state:'new_lead',neverBotReply:false}});
+        if (data.action === 'get_patient_relationship') {
+          if (scenario === 'faq_preference_failure') throw new Error('synthetic connection failure');
+          return Response.json({ok:true,relationship:{state:'new_lead',contactPreferenceChecked:true,neverBotReply:scenario.endsWith('late_refusal')}});
+        }
         if(data.action==='get_conversation_context'&&scenario==='partial_human_race'&&alertDelivered)return Response.json({ok:true,turns:[...turns,{role:'assistant',source:'human',text:'A equipe já respondeu.',at:'2026-09-27T14:08:30Z',eventId:'synthetic-human-new'}]});
         return new Response(JSON.stringify(data.action==='get_conversation_context'?{ok:true,turns,professional:'amanda',opportunityId:scenario}:
           {ok:true,updated:true,duplicate:false,routed:true,routeStatus:'resolved',professional:'amanda',opportunityId:scenario,humanTakeoverToday:false,patientRelationship:{found:false}}),{status:200});
@@ -113,6 +117,14 @@ for (const [index,scenario] of scenarios.entries()) {
       {livInboundBackground:true},{registerInboundRecoveryImpl:async()=>({status:'completed'})});
     const result=await response.json(),replies=sent.filter(m=>m.to===phone),alerts=actions.filter(a=>a.action==='send_review_alert_email');
     assert.ok(semanticCalls>0,JSON.stringify(result));
+    if (scenario.endsWith('late_refusal') || scenario === 'faq_preference_failure') {
+      assert.equal(actions.filter(a=>a.action==='get_patient_relationship').length,1,JSON.stringify(result));
+      assert.equal(replies.length,0);
+      assert.equal(result.automaticWorkFinished, scenario !== 'faq_preference_failure');
+      if (scenario === 'faq_preference_failure') assert.equal(result.aiActiveStatus,'deferred');
+      assert.equal(actions.some(a=>a.action==='record_bot_knowledge_usage'),false);
+      return;
+    }
     if(scenario==='knowledge_partial_veto') assert.equal(semanticInput.approvedKnowledge[0]?.id,'KB-PARKING');
     if(scenario==='fragmented_correction'){
       assert.equal(semanticInput.procedureContext,'otoplastia');

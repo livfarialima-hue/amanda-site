@@ -64,6 +64,8 @@ for (const [topic, reference] of [
 
     if (url === SHEETS_URL) {
       const body = JSON.parse(options.body);
+      if (body.action === "get_patient_relationship")
+        return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
 
       if (body.action === "append_lead") {
         return new Response(
@@ -209,6 +211,9 @@ test("a structured lifting prefill never asks for schedule preference", async ()
 
     if (url === SHEETS_URL) {
       const body = JSON.parse(options.body);
+
+      if (body.action === "get_patient_relationship")
+        return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
 
       if (body.action === "append_lead") {
         return new Response(

@@ -357,7 +357,7 @@ function dependencies() {
     }),
     isHumanResumeClaimCurrentImpl: async () => true,
     updateHumanResumeDeliveryStateImpl: async () => ({ status: "completed" }),
-    callClassificationSheetsImpl: async () => ({ status: "completed", data: { relationship: { state: "unknown" } } }),
+    callClassificationSheetsImpl: async () => ({ status: "completed", data: { relationship: { state: "unknown", contactPreferenceChecked: true, neverBotReply: false } } }),
     getDurableConversationContextImpl: async () => ({ status: "completed", turns: [], pendingCommitments: [] }),
     sendYCloudPatientTextImpl: async (input) => {
       patientMessages.push(input);
@@ -433,7 +433,7 @@ for (const scenario of ['stored_cervical','site_cervical','latest_cervical']) {
         assert.equal(payload.knowledge.procedure,expected);
         return {status:'completed',data:{candidates:[]}};
       }
-      return {status:'completed',data:{relationship:{state:'unknown'}}};
+      return {status:'completed',data:{relationship:{state:'unknown',contactPreferenceChecked:true,neverBotReply:false}}};
     };
     deps.runOpenAIShadowImpl=async payload=>{
       modelCalls++;
@@ -520,7 +520,7 @@ for (const scenario of ["address", "invoice", "parking", "transit", "semantic_ve
         assert.equal(payload.knowledge.professional, scenario === "unknown_professional" ? "" : "amanda");
         return { status: "completed", data: { candidates: [] } };
       }
-      return { status: "completed", data: { relationship: { ...relationship, neverBotReply: scenario === "opt_out" && ++relationshipReads > 1 } } };
+      return { status: "completed", data: { relationship: { ...relationship, contactPreferenceChecked: true, neverBotReply: scenario === "opt_out" && ++relationshipReads > 1 } } };
     };
     deps.getDurableConversationContextImpl = async () => ({ status: "completed", turns: [], pendingCommitments: [{ eventId: "synthetic-clinical-task", kind: "care", status: "pending", owner: "human_team" }] });
     deps.readConversationTurnsImpl = async () => ({ status: "completed", turns: ++historyReads > 1 && ["new_human", "new_patient"].includes(scenario)
@@ -626,10 +626,23 @@ test("simple information can be answered while the previous human task stays own
   assert.equal(deps.completions[0].options.controlStatus, "waiting_human");
 });
 
+test("a verified opt-out at intake leaves the conversation with the team", async () => {
+  const deps = dependencies();
+  deps.callClassificationSheetsImpl = async () => ({
+    status: "completed",
+    data: { relationship: { contactPreferenceChecked: true, neverBotReply: true } },
+  });
+  const result = await processHumanResumeJob(job(), { env: ACTIVE_ENV, now: NOW, ...deps });
+  assert.equal(result.status, "waiting_human");
+  assert.equal(result.reason, "contact_preference_no_bot");
+  assert.equal(deps.patientMessages.length, 0);
+  assert.equal(deps.completions[0].options.controlStatus, "waiting_human");
+});
+
 test("an opt-out recorded during response generation cancels the send", async () => {
   const deps = dependencies();
   let reads = 0;
-  deps.callClassificationSheetsImpl = async () => ({ status: "completed", data: { relationship: { state: "new_lead", neverBotReply: ++reads > 1 } } });
+  deps.callClassificationSheetsImpl = async () => ({ status: "completed", data: { relationship: { state: "new_lead", contactPreferenceChecked: true, neverBotReply: ++reads > 1 } } });
   deps.runOpenAIShadowImpl = async () => ({ status: "completed", decision: {
     route: "standard_reply", automaticAllowed: true, confidence: "high", urgent: false,
     suggestedReply: "A consulta é individual e serve para entender seus objetivos.", reviewReason: "",
@@ -637,6 +650,42 @@ test("an opt-out recorded during response generation cancels the send", async ()
   const result = await processHumanResumeJob(job(), { env: ACTIVE_ENV, now: NOW, ...deps });
   assert.equal(result.status, "superseded");
   assert.equal(deps.patientMessages.length, 0);
+});
+
+test("unverified preferences defer a resume both at intake and immediately before dispatch", async () => {
+  for (const stage of [1, 4]) {
+    for (const raw of [
+      { neverBotReply: false },
+      { contactPreferenceChecked: false, neverBotReply: false },
+      { contactPreferenceChecked: true },
+      { contactPreferenceChecked: true, neverBotReply: "false" },
+      null,
+      new Error("lookup unavailable"),
+    ]) {
+      const deps = dependencies();
+      const verified = deps.callClassificationSheetsImpl;
+      let reads = 0, retries = 0;
+      deps.callClassificationSheetsImpl = async () => {
+        if (++reads !== stage) return verified();
+        if (raw instanceof Error) throw raw;
+        return { status: "completed", data: { relationship: raw } };
+      };
+      deps.rescheduleHumanResumeImpl = async () => {
+        retries++;
+        return { status: "completed" };
+      };
+      deps.runOpenAIShadowImpl = async () => ({ status: "completed", decision: {
+        route: "standard_reply", automaticAllowed: true, confidence: "high", urgent: false,
+        suggestedReply: "A consulta é individual e serve para entender seus objetivos.", reviewReason: "",
+      } });
+      const result = await processHumanResumeJob(job(), { env: ACTIVE_ENV, now: NOW, ...deps });
+      assert.equal(result.status, "contact_context_unavailable");
+      assert.equal(reads, stage);
+      assert.equal(retries, 1);
+      assert.equal(deps.patientMessages.length, 0);
+      assert.equal(deps.completions.length, 0);
+    }
+  }
 });
 
 test("a newer patient message arriving during reasoning invalidates the older answer", async () => {
@@ -662,7 +711,7 @@ test("an expired WhatsApp window creates only a human review", async () => {
 
 test("postoperative urgency alerts without a waiting promise even at night", async () => {
   const deps = dependencies();
-  deps.callClassificationSheetsImpl = async () => ({ status: "completed", data: { relationship: { state: "active_postop" } } });
+  deps.callClassificationSheetsImpl = async () => ({ status: "completed", data: { relationship: { state: "active_postop", contactPreferenceChecked: true, neverBotReply: false } } });
   const result = await processHumanResumeJob(job({ text: "Estou com falta de ar e dor no peito", receivedAt: "2026-07-29T04:00:00Z" }), { env: ACTIVE_ENV, now: EXTREME_NIGHT_NOW, ...deps });
   assert.equal(result.reason, "possible_urgent_symptoms");
   assert.equal(deps.alerts[0].urgent, true);
@@ -1936,7 +1985,7 @@ for (const stage of [1, 2, 3, 4]) {
   test('morning context failure at lookup '+stage+' stays queued without becoming human takeover', async()=>{
     const deps=dependencies(); let calls=0; const retries=[]; const emails=[];
     const input=job({morningResume:true,attempts:3,receivedAt:new Date(NOW-4*3600000).toISOString(),text:'Quero saber sobre lifting facial com a Dra. Amanda.',recentConversation:[{role:'assistant',source:'bruna',text:'Como já é madrugada, retomaremos por aqui pela manhã.'}]});
-    deps.callClassificationSheetsImpl=async(action,payload,options)=>{assert.equal(options.timeoutMs,20000);return ++calls===stage?{status:'failed',errorCode:'timeout'}:{status:'completed',data:{relationship:{state:'unknown'}}};};
+    deps.callClassificationSheetsImpl=async(action,payload,options)=>{assert.equal(options.timeoutMs,20000);return ++calls===stage?{status:'failed',errorCode:'timeout'}:{status:'completed',data:{relationship:{state:'unknown',contactPreferenceChecked:true,neverBotReply:false}}};};
     deps.rescheduleHumanResumeImpl=async(_job,dueAt)=>{retries.push(dueAt);return {status:'completed'};};
     deps.sendReviewAlertEmailCopyImpl=async payload=>{emails.push(payload);return {status:'completed'};};
     const result=await processHumanResumeJob(input,{env:{...ACTIVE_ENV,WHATSAPP_HUMAN_RESUME_BACKGROUND_ENABLED:'true'},now:NOW,...deps});

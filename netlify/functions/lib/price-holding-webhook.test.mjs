@@ -11,6 +11,10 @@ const SHEETS_URL = "https://sheets.example.test/webhook";
 const YCLOUD_URL =
   "https://api.ycloud.com/v2/whatsapp/messages";
 
+function permittedContact() {
+  return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
+}
+
 test('fragmented price scope keeps one obligation and emits no second holding or alert', async t => {
   const settings={YCLOUD_WEBHOOK_SECRET:WEBHOOK_SECRET,YCLOUD_API_KEY:'synthetic',GOOGLE_SHEETS_WEBHOOK_URL:SHEETS_URL,
     GOOGLE_SHEETS_WEBHOOK_SECRET:'synthetic',WHATSAPP_AUTOMATION_MODE:'active',WHATSAPP_INBOUND_BACKGROUND_ENABLED:'true',
@@ -59,6 +63,7 @@ for(const scenario of ['complete','price_only','blefaroplastia_price','semantic_
     t.mock.method(globalThis,'fetch',async(url,options)=>{
       const data=JSON.parse(options.body);
       if(url===SHEETS_URL){
+        if (data.action === "get_patient_relationship") return permittedContact();
         actions.push(data);
         if(data.action==='record_patient_commitment'){
           order.push('commitment');return Response.json(scenario.endsWith('commitment_unconfirmed')?{ok:true}:
@@ -130,6 +135,7 @@ for (const scenario of ['remote_approved_text', 'remote_approved_audio', 'remote
     t.mock.method(globalThis, 'fetch', async (url, options) => {
       const data = JSON.parse(options.body);
       if (url === SHEETS_URL) {
+        if (data.action === "get_patient_relationship") return permittedContact();
         actions.push(data);
         if (data.action === 'send_review_alert_email') { order.push('alert'); return Response.json({ok:!alertFailure,sent:!alertFailure},{status:alertFailure?500:200}); }
         return Response.json(data.action === 'get_conversation_context' ? {ok:true,turns,professional:'amanda',opportunityId:scenario} :
@@ -203,6 +209,7 @@ for (const scenario of ['photo_price_complete','composed_photo_price_complete','
     ];
     t.mock.method(globalThis,'fetch',async(url,options)=>{
       const data=JSON.parse(options.body);
+      if (url === SHEETS_URL && data.action === "get_patient_relationship") return permittedContact();
       if(url===SHEETS_URL)return new Response(JSON.stringify(data.action==='get_conversation_context'?{ok:true,turns,professional:'amanda',opportunityId:scenario}:
         {ok:true,sent:true,updated:true,duplicate:false,routed:true,routeStatus:'resolved',professional:'amanda',opportunityId:scenario,humanTakeoverToday:false,patientRelationship:{found:false}}),{status:200});
       if(url==='https://api.openai.com/v1/responses'){
@@ -255,6 +262,7 @@ for (const scenario of ['both_topics','both_topics_semantic_veto']) {
       {role:'assistant',source:'bruna',text:'Sobre lifting facial, você prefere entender como funciona o procedimento ou como são definidos os valores?',at:'2026-10-04T13:34:00Z',eventId:'synthetic-followup'}];
     t.mock.method(globalThis,'fetch',async(url,options)=>{
       const data=JSON.parse(options.body);
+      if (url === SHEETS_URL && data.action === "get_patient_relationship") return permittedContact();
       if(url===SHEETS_URL)return new Response(JSON.stringify(data.action==='get_conversation_context'?{ok:true,turns,professional:'amanda',opportunityId:scenario}:
         {ok:true,sent:true,updated:true,duplicate:false,routed:true,routeStatus:'resolved',professional:'amanda',opportunityId:scenario,humanTakeoverToday:false,patientRelationship:{found:false}}),{status:200});
       if(url==='https://api.openai.com/v1/responses'){
@@ -299,6 +307,7 @@ test('webhook keeps technique explanation beside an approved price in the actual
   ];
   t.mock.method(globalThis,'fetch',async(url,options)=>{
     const data = JSON.parse(options.body);
+    if (url === SHEETS_URL && data.action === "get_patient_relationship") return permittedContact();
     if (url === SHEETS_URL) return new Response(JSON.stringify(data.action==='get_conversation_context'
       ? {ok:true,turns,professional:'amanda',opportunityId:'synthetic-education'}
       : {ok:true,updated:true,duplicate:false,routed:true,routeStatus:'resolved',professional:'amanda',opportunityId:'synthetic-education',humanTakeoverToday:false,patientRelationship:{found:false}}),{status:200});
@@ -348,6 +357,7 @@ for (const scenario of ['bundle', 'bundle_combined_price', 'bundle_alert_failure
     t.mock.method(globalThis,'fetch',async(url,options)=>{
       const data=JSON.parse(options.body);
       if(url===SHEETS_URL) {
+        if (data.action === "get_patient_relationship") return permittedContact();
         if(data.action==='send_review_alert_email') {order.push('email');return new Response(JSON.stringify(scenario==='bundle_alert_failure'?{ok:false}:{ok:true,sent:true}),{status:scenario==='bundle_alert_failure'?500:200});}
         return new Response(JSON.stringify(data.action==='get_conversation_context'
           ? {ok:true,turns:scenario==='bundle_late_cache'?[]:turns,professional:'amanda',opportunityId:scenario}
@@ -401,6 +411,7 @@ test("a polite range acceptance supplies the approved draft and sends exactly th
   ];
   t.mock.method(globalThis,"fetch",async(url,options)=>{
     const data=JSON.parse(options.body);
+    if (url === SHEETS_URL && data.action === "get_patient_relationship") return permittedContact();
     if(url===SHEETS_URL)return new Response(JSON.stringify(data.action==="get_conversation_context"
       ? {ok:true,turns,professional:"amanda",opportunityId:"synthetic-courtesy"}
       : {ok:true,updated:true,duplicate:false,routed:true,routeStatus:"resolved",professional:"amanda",opportunityId:"synthetic-courtesy",humanTakeoverToday:false,patientRelationship:{found:false}}),{status:200});
@@ -452,6 +463,7 @@ for (const scenario of ["unavailable", "cervical", "human_takeover"]) {
     t.mock.method(globalThis, "fetch", async (url, options) => {
       const input = JSON.parse(options.body);
       if (url === SHEETS_URL) {
+        if (input.action === "get_patient_relationship") return permittedContact();
         const body = input.action === "get_conversation_context"
           ? { ok: true, turns: [priorTurn], professional: "amanda", opportunityId: `synthetic-${scenario}` }
           : { ok: true, updated: true, duplicate: false, routed: true, routeStatus: "resolved",
@@ -596,6 +608,7 @@ test("a first lifting price question receives the approved range without an aler
     requests.push({ url, options });
 
     if (url === SHEETS_URL) {
+      if (JSON.parse(options.body).action === "get_patient_relationship") return permittedContact();
       return new Response(
         JSON.stringify({
           ok: true,
@@ -794,6 +807,7 @@ test("an accepted otoplasty range offer is delivered once through the full webho
 
     if (url === SHEETS_URL) {
       const input = JSON.parse(options.body);
+      if (input.action === "get_patient_relationship") return permittedContact();
       if (input.action === "get_conversation_context") {
         return new Response(
           JSON.stringify({
@@ -1125,6 +1139,7 @@ test("first-contact price deadline reaches the WhatsApp adapter exactly once thr
     }
     if(url===SHEETS_URL){
       const data=JSON.parse(options.body);
+      if (data.action === "get_patient_relationship") return permittedContact();
       return Response.json({ok:true,inserted:true,updated:false,routed:true,routeStatus:"resolved",professional:"amanda",
         opportunityId:"synthetic-op",humanTakeoverToday:false,pendingCommitments:[],patientRelationship:{found:false},
         ...(data.action==="get_conversation_context"?{historyMode:"full",turns:[],coverage:{availableTurns:0,
@@ -1192,6 +1207,7 @@ for (const scenario of [
     t.mock.method(globalThis,"fetch",async (url,options) => {
       const data = JSON.parse(options.body);
       if (url === SHEETS_URL) {
+        if (data.action === "get_patient_relationship") return permittedContact();
         if (data.action === "send_review_alert_email") return Response.json({ok:!scenario.fail,sent:!scenario.fail},{status:scenario.fail?503:200});
         return Response.json({ok:true,updated:true,routed:true,routeStatus:"resolved",professional:"daniel",
           opportunityId:"test-daniel",humanTakeoverToday:false, turns,

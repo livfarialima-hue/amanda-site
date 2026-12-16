@@ -977,6 +977,7 @@ async function deliverControlledReply(
     getStoreImpl = getStore,
     now = Date.now(),
     beforeSendImpl = null,
+    checkContactPreferenceImpl = null,
   } = {},
 ) {
   const validate = candidate => validateOutboundReply({
@@ -1057,6 +1058,22 @@ async function deliverControlledReply(
       return entry?.data?.status === "processing" && entry.data.claimToken === claim.claimToken;
     } });
   if (receipt.status !== "completed") return { status: receipt.status === "duplicate" ? "duplicate" : "blocked", errorCode: "ledger_receipt_unavailable" };
+  // Read permission once per actual attempt, after preparing the durable receipt.
+  // Recheck human activity below, including activity during the preference lookup.
+  if (checkContactPreferenceImpl) {
+    let preference;
+    try {
+      preference = await checkContactPreferenceImpl();
+    } catch {
+      preference = null;
+    }
+    if (preference?.shouldSend !== true) {
+      await updateClaim(claim, "released", { getStoreImpl, now });
+      return preference?.status === "blocked_contact_preference"
+        ? { status: "blocked_contact_preference", errorCode: "contact_preference_no_bot" }
+        : { status: "deferred", errorCode: "contact_preference_unavailable" };
+    }
+  }
   const finalCheck = await checkBeforeAttempt();
   if (finalCheck) return finalCheck;
   // The durable attempt marker is the last operation before invoking the provider.

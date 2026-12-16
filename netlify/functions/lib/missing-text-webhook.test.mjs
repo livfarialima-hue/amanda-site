@@ -5,6 +5,10 @@ import test from "node:test";
 
 import webhook from "../ycloud-webhook.mjs";
 
+function permittedContact() {
+  return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
+}
+
 for (const scenario of ["parking", "transit", "semantic_veto"]) {
   test(`actual inbound answers known clinic logistics without a holding: ${scenario}`, async t => {
     const settings={YCLOUD_WEBHOOK_SECRET:"synthetic-logistics-secret",YCLOUD_API_KEY:"synthetic",GOOGLE_SHEETS_WEBHOOK_URL:"https://sheets.example.test/webhook",GOOGLE_SHEETS_WEBHOOK_SECRET:"synthetic",WHATSAPP_AUTOMATION_MODE:"active",WHATSAPP_HUMAN_REPLY_GUARD_MS:"0",WHATSAPP_REPLY_DEBOUNCE_DETERMINISTIC_MS:"0",WHATSAPP_REPLY_DEBOUNCE_AI_MS:"0",OPENAI_API_KEY:"synthetic",WHATSAPP_ALERT_NUMBER:""};
@@ -16,6 +20,7 @@ for (const scenario of ["parking", "transit", "semantic_veto"]) {
     t.mock.method(globalThis,"fetch",async(url,options)=>{
       const data=JSON.parse(options.body);
       if(url===settings.GOOGLE_SHEETS_WEBHOOK_URL){
+        if (data.action === "get_patient_relationship") return permittedContact();
         if(data.action==="get_conversation_context")return Response.json({ok:true,turns:history,professional:"amanda"});
         if(data.action==="get_bot_knowledge_context")return Response.json({ok:true,candidates:[]});
         return Response.json({ok:true,routed:true,routeStatus:"resolved",professional:"amanda",patientRelationship:{found:false,state:"new_lead"}});
@@ -94,6 +99,7 @@ test("a text event with an omitted body receives one safe clarification", async 
 
     if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
       const requestBody = JSON.parse(options.body);
+      if (requestBody.action === "get_patient_relationship") return permittedContact();
       if (requestBody.action === "append_lead") {
         return new Response(
           JSON.stringify({
@@ -231,6 +237,7 @@ test("an unsupported inbound event receives one safe clarification without infer
 
     if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
       const requestBody = JSON.parse(options.body);
+      if (requestBody.action === "get_patient_relationship") return permittedContact();
       if (requestBody.action === "append_lead") {
         return new Response(
           JSON.stringify({

@@ -2,9 +2,13 @@
 
 ## Versão única da Bruna e do site da Dra. Amanda · 15/12/2026
 
-A versão de trabalho `2026-12-15.integrada` está em `reestruturacao-site`. Para a revisão de 01/01/2027, usar o HEAD dessa branch e o recibo em `ops/CHANGE-CANDIDATE.json`. Os registros abaixo descrevem etapas anteriores. As ramificações de atendimento, Meta, agradecimentos, fornecedores, prévias e galerias ficam como histórico. Manter as fotos de antes e depois, com o caso 07 na terceira posição dos dois liftings. A revisão também orienta como conferir a especialidade, o acompanhamento e os limites do procedimento.
+A versão de trabalho `2026-12-16.integrada` está em `reestruturacao-site`. Para a revisão de 01/01/2027, usar o HEAD dessa branch e o recibo em `ops/CHANGE-CANDIDATE.json`. Os registros abaixo descrevem etapas anteriores. As ramificações de atendimento, Meta, agradecimentos, fornecedores, prévias e galerias ficam como histórico. Manter as fotos de antes e depois, com o caso 07 na terceira posição dos dois liftings. A revisão também orienta como conferir a especialidade, o acompanhamento e os limites do procedimento.
 
 Conferir a apresentação das fotos com a médica, a Central em uso, o manual e os custos e limites da Netlify. O cadastro automático continua condicionado a uma Central compatível e autorização separada. Preservar a revisão humana. Antes de publicar, validar conversas com o modelo real, histórico completo e áudio, renovar as leituras dos destinos e obter a autorização para o commit exato. Não ativar anúncios, agenda v2 ou cobranças. O pacote de 14/12 anterior à Central v193 permanece como histórico para comparação de funcionalidades. Não restaurar seu código sobre as versões atuais.
+
+### Conferência da Bruna em 16/12/2026
+
+A mesma versão de trabalho inclui a revisão dos pedidos de remarcação, da identificação de menores e da preferência de contato no envio. Antes da liberação, validar com a Central o tempo da nova consulta e o tratamento de recusas e de falhas temporárias. Acompanhar os lembretes de consultas mantidas. Os testes locais usam serviços simulados. Permanecem os limites de publicação acima.
 
 ## Histórico da preparação
 

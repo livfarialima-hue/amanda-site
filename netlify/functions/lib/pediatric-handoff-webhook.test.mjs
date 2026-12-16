@@ -99,6 +99,9 @@ test("a pediatric review sends one bounded acknowledgement only after the intern
 
     if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
       const request = JSON.parse(options.body);
+      if (request.action === "get_patient_relationship") {
+        return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
+      }
       if (request.action === "get_bot_knowledge_context") {
         return new Response(
           JSON.stringify({ ok: true, candidates: [], pendingQuestion: null }),

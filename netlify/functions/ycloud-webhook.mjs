@@ -266,6 +266,7 @@ import {
 import {
   applyPatientRelationshipPolicy,
   blocksAutomatedPatientMessages,
+  hasVerifiedContactPreference,
   isKnownPatientRelationship,
   buildPatientCommitment,
   reusablePriceCommitment,
@@ -3223,18 +3224,6 @@ async function completeOpenAIActive({
         });
       }
 
-      const contactPreferenceGuard =
-        await guardAutomaticContactPreference({
-          phone: to,
-          fallbackRelationship: patientRelationship,
-        });
-      if (!contactPreferenceGuard.shouldSend) {
-        return {
-          status: contactPreferenceGuard.status,
-          replySent: false,
-        };
-      }
-
       const pendingHoldingReply =
         pediatricReviewAcknowledgement ||
         buildUnknownHoldingReply({
@@ -3257,7 +3246,7 @@ async function completeOpenAIActive({
           replySent: false,
         };
       }
-      const holdingResult = await sendControlledPatientReply({
+      const holdingResult = await sendInboundPatientReply({patientRelationship, replyDebounceMarkerStatus}, {
         from,
         to,
         eventId: `${input.eventId}-unknown-holding`,
@@ -3280,9 +3269,11 @@ async function completeOpenAIActive({
           const at = new Date(turn.at || "").getTime();
           return at > receivedAt || (at === receivedAt && turn.role === "assistant");
         })) return false;
-        const preference = await guardAutomaticContactPreference({ phone: to });
-        return preference.shouldSend && preference.lookupStatus === "completed";
+        return true;
       } } : {});
+      if (["blocked_contact_preference", "deferred"].includes(holdingResult.status)) {
+        return { status: holdingResult.status, errorCode: holdingResult.errorCode, replySent: false };
+      }
       await recordAutomaticReplyOperationally({
         result: holdingResult,
         eventId: `${input.eventId}-unknown-holding`,
@@ -3388,18 +3379,6 @@ async function completeOpenAIActive({
       return { status: "completed_no_reply", replySent: false, errorCode };
     }
 
-    const contactPreferenceGuard =
-      await guardAutomaticContactPreference({
-        phone: to,
-        fallbackRelationship: patientRelationship,
-      });
-    if (!contactPreferenceGuard.shouldSend) {
-      return {
-        status: contactPreferenceGuard.status,
-        replySent: false,
-      };
-    }
-
     if (pendingDetails.length && !selectedDeterministicReply) {
       await queueAiSafetyFallback(true);
       return {status:"completed_no_reply",replySent:false,errorCode:"pending_details"};
@@ -3473,7 +3452,7 @@ async function completeOpenAIActive({
         }
       }
     }
-    const replyResult = await sendControlledPatientReply({
+    const replyResult = await sendInboundPatientReply({patientRelationship, replyDebounceMarkerStatus}, {
       from, to, eventId: input.eventId, body: patientBody,
       currentText: input.text, recentConversation: input.recentConversation,
       opportunityId: input.opportunityId, professional: input.professional,
@@ -3485,6 +3464,9 @@ async function completeOpenAIActive({
       if (latest.status !== "completed") throw new Error("inbound_marker_unavailable");
       return latest.shouldProcess && await confirmNoHumanControl(to);
     }} : {});
+    if (["blocked_contact_preference", "deferred"].includes(replyResult.status)) {
+      return { status: replyResult.status, errorCode: replyResult.errorCode, replySent: false };
+    }
     if (timeoutCopy) writeOperationalLog({source:"approved_price_timeout",category:"reply_control",
       reason:"delivery_result",sourceId:input.eventId,fields:{status:replyResult.status}});
     const observer = observeAcceptedReply(writerTask && !selectedDeterministicReply ? () => writerTask(input.eventId) : undefined,
@@ -3639,14 +3621,6 @@ async function lookupPatientRelationship(
   });
 }
 
-export function hasFreshPatientRelationship(relationship) {
-  return Boolean(
-    relationship &&
-      typeof relationship === "object" &&
-      relationship.lookupStatus === "completed",
-  );
-}
-
 export async function guardAutomaticContactPreference(
   {
     phone,
@@ -3656,40 +3630,76 @@ export async function guardAutomaticContactPreference(
     lookupPatientRelationshipImpl = lookupPatientRelationship,
   } = {},
 ) {
-  const reuseFreshRelationship =
-    hasFreshPatientRelationship(fallbackRelationship);
-  const lookup = reuseFreshRelationship
-    ? deliveryResult(true, null, "none", {
-        relationship: fallbackRelationship,
-      })
-    : await lookupPatientRelationshipImpl(phone);
-  const relationship = lookup.ok
-    ? lookup.relationship
-    : fallbackRelationship;
-
-  if (blocksAutomatedPatientMessages(relationship)) {
+  // A prior refusal is sufficient to stop. A prior permission can be revoked.
+  if (blocksAutomatedPatientMessages(fallbackRelationship)) {
     return {
       shouldSend: false,
       status: "blocked_contact_preference",
-      relationship,
-      lookupStatus: reuseFreshRelationship
-        ? "reused_append_lead"
-        : lookup.ok
-          ? "completed"
-          : lookup.errorCode,
+      errorCode: "contact_preference_no_bot",
+      relationship: fallbackRelationship,
+      lookupStatus: "reused_append_lead",
     };
   }
-
+  let lookup;
+  try {
+    lookup = await lookupPatientRelationshipImpl(phone);
+  } catch {
+    lookup = { ok: false, errorCode: "request_failed" };
+  }
+  const relationship = lookup?.relationship ?? null;
+  // Honor an explicit refusal even when the rest of the preference record is incomplete.
+  if (lookup?.ok === true && blocksAutomatedPatientMessages(relationship)) {
+    return {
+      shouldSend: false,
+      status: "blocked_contact_preference",
+      errorCode: "contact_preference_no_bot",
+      relationship,
+      lookupStatus: "completed",
+    };
+  }
+  if (lookup?.ok !== true || !hasVerifiedContactPreference(relationship)) {
+    return {
+      shouldSend: false,
+      status: "blocked",
+      errorCode: "contact_preference_unavailable",
+      relationship: null,
+      lookupStatus: lookup?.errorCode && lookup.errorCode !== "none" ? lookup.errorCode : "unverified",
+    };
+  }
   return {
     shouldSend: true,
     status: "allowed",
     relationship,
-    lookupStatus: reuseFreshRelationship
-      ? "reused_append_lead"
-      : lookup.ok
-        ? "completed"
-        : lookup.errorCode,
+    lookupStatus: "completed",
   };
+}
+
+function sendInboundPatientReply({patientRelationship, replyDebounceMarkerStatus}, args, deps = {}) {
+  // A patient or the team can write during the Sheets read. Keep the stricter
+  // checks already provided by the background and partial-answer paths.
+  const stillCurrent = async () => {
+    const latest = await checkLatestInboundReply({
+      phone: args.to,
+      eventId: args.parentEventId ?? args.eventId,
+      markerStatus: replyDebounceMarkerStatus,
+    });
+    if (!latest.shouldProcess) return false;
+    if (latest.status === "failed") throw new Error("inbound_marker_unavailable");
+    if (latest.status === "completed") {
+      if (await confirmNoHumanControl(args.to)) return true;
+      return (await getHumanResumeControl(args.to))?.status === "bruna_resumed";
+    }
+    // Local development can operate without durable inbound markers.
+    if (process.env.NETLIFY === "true" || process.env.CONTEXT) throw new Error("inbound_marker_unavailable");
+    const control = await getHumanResumeControl(args.to);
+    return !control || control.status === "bruna_resumed";
+  };
+  return sendControlledPatientReply(args, {
+    beforeSendImpl: deps.beforeSendImpl ?? stillCurrent,
+    checkContactPreferenceImpl: () => guardAutomaticContactPreference({
+      phone: args.to, fallbackRelationship: patientRelationship,
+    }),
+  });
 }
 
 async function sendAppointmentEmailNotification(
@@ -4111,18 +4121,6 @@ async function sendCurrentInboundReply({
     };
   }
 
-  const contactPreferenceGuard =
-    await guardAutomaticContactPreference({
-      phone: to,
-      fallbackRelationship: patientRelationship,
-    });
-  if (!contactPreferenceGuard.shouldSend) {
-    return {
-      status: contactPreferenceGuard.status,
-      errorCode: "contact_preference_no_bot",
-    };
-  }
-
   let replyFamilyClaim = null;
   if (replyFamily) {
     replyFamilyClaim = await claimPatientReplySlot({
@@ -4146,7 +4144,7 @@ async function sendCurrentInboundReply({
 
   let result;
   try {
-    result = await sendControlledPatientReply({
+    result = await sendInboundPatientReply({patientRelationship, replyDebounceMarkerStatus}, {
       from,
       to,
       eventId,
@@ -7414,6 +7412,7 @@ export async function handleYCloudWebhook(
     "completed",
     "duplicate",
     "blocked",
+    "blocked_contact_preference",
     "superseded",
   ]);
   const leadRoutingFinished =

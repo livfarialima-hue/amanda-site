@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "changeId": "BRUNA-AMANDA-UNICA-1512",
-  "title": "Versão única da Bruna e do site da Dra. Amanda com formação, continuidade e antes e depois",
+  "title": "Versão única do site e da Bruna com galerias, formação e revisão da agenda, da idade e da preferência de contato",
   "status": "tested_local",
   "baseCommit": "f4d0895c5efa2ed484acedd29980717e5a61a25b",
   "authorization": {
@@ -131,15 +131,18 @@
       "netlify/functions/lib/commercial-contact.test.mjs",
       "netlify/functions/lib/consultation-payment.test.mjs",
       "netlify/functions/lib/consultation-question-bundle.mjs",
+      "netlify/functions/lib/contact-preference-fast-path.test.mjs",
       "netlify/functions/lib/conversation-action-controller.mjs",
       "netlify/functions/lib/conversation-action-controller.test.mjs",
       "netlify/functions/lib/conversation-guidelines.mjs",
       "netlify/functions/lib/conversation-guidelines.test.mjs",
       "netlify/functions/lib/extreme-night-policy.mjs",
+      "netlify/functions/lib/extreme-night-webhook.test.mjs",
       "netlify/functions/lib/face-contact.integration.test.mjs",
       "netlify/functions/lib/human-resume-policy.mjs",
       "netlify/functions/lib/human-resume-policy.test.mjs",
       "netlify/functions/lib/human-resume-processor.test.mjs",
+      "netlify/functions/lib/human-resume-queue.test.mjs",
       "netlify/functions/lib/human-review-envelope.mjs",
       "netlify/functions/lib/inbound-burst-context.mjs",
       "netlify/functions/lib/inbound-recovery.mjs",
@@ -155,10 +158,13 @@
       "netlify/functions/lib/openai-shadow.mjs",
       "netlify/functions/lib/openai-shadow.test.mjs",
       "netlify/functions/lib/outbound-reply-gate.mjs",
+      "netlify/functions/lib/outbound-reply-gate.test.mjs",
+      "netlify/functions/lib/overnight-webhook.test.mjs",
       "netlify/functions/lib/patient-relationship.mjs",
       "netlify/functions/lib/patient-replies.mjs",
       "netlify/functions/lib/patient-replies.test.mjs",
       "netlify/functions/lib/patient-turn-context.mjs",
+      "netlify/functions/lib/pediatric-handoff-webhook.test.mjs",
       "netlify/functions/lib/price-holding-webhook.test.mjs",
       "netlify/functions/lib/scheduled-followup-context-review.mjs",
       "netlify/functions/lib/semantic-reply-policy.mjs",
@@ -172,6 +178,7 @@
       "netlify/functions/lib/whatsapp-automation.test.mjs",
       "netlify/functions/lib/ycloud-recovery.test.mjs",
       "netlify/functions/lib/ycloud-review-alert.mjs",
+      "netlify/functions/lib/ycloud-review-alert.test.mjs",
       "netlify/functions/ycloud-recovery.mjs",
       "netlify/functions/ycloud-webhook.mjs",
       "netlify/plugins/bruna-checks/index.js",
@@ -365,6 +372,7 @@
       "netlify/functions/human-resume.mjs",
       "netlify/functions/lib/ai-usage.mjs",
       "netlify/functions/lib/appointment-confirmation.mjs",
+      "netlify/functions/lib/appointment-registration.mjs",
       "netlify/functions/lib/appointment-review-store.mjs",
       "netlify/functions/lib/appointment-suggestions.mjs",
       "netlify/functions/lib/approved-price-timeout.mjs",
@@ -395,8 +403,10 @@
       "netlify/functions/lib/lifting-information.mjs",
       "netlify/functions/lib/openai-shadow.mjs",
       "netlify/functions/lib/outbound-reply-gate.mjs",
+      "netlify/functions/lib/patient-relationship.mjs",
       "netlify/functions/lib/patient-replies.mjs",
       "netlify/functions/lib/patient-reply-throttle.mjs",
+      "netlify/functions/lib/patient-turn-context.mjs",
       "netlify/functions/lib/procedure-answers.mjs",
       "netlify/functions/lib/procedure-answers.test.mjs",
       "netlify/functions/lib/professional-fact-review.mjs",
@@ -454,7 +464,8 @@
       "Sem ampliar campanhas, duplicar respostas, disparar retomadas ou atribuir consultas a simples cliques.",
       "Somente prévia local. Daniel pediu aguardar nova autorização depois de conferir as galerias. Confirmar termos, anonimato e apresentação das fotos com a Dra. Amanda antes de liberar, além do saldo Netlify.",
       "Terra baixo somente para aberturas elegíveis com resposta aprovada. Sol médio para incertezas. Pausa bloqueia retomada comercial.",
-      "Um único commit de trabalho e de futura publicação em reestruturacao-site. Os testes, a prévia com fotos, a seleção do procedimento e a conversa da Bruna devem usar a mesma fonte. Preservar as confirmações anteriores e os registros da versão ativa."
+      "Um único commit de trabalho e de futura publicação em reestruturacao-site. Os testes, a prévia com fotos, a seleção do procedimento e a conversa da Bruna devem usar a mesma fonte. Preservar as confirmações anteriores e os registros da versão ativa.",
+      "Dúvidas e alterações alheias à consulta não suspendem os lembretes. A revisão de menores precede preços e horários sem interferir na triagem de urgências. Uma recusa ou a falta de uma resposta válida da Central bloqueia o envio automático. Não repetir envios já confirmados."
     ],
     "liveReadOnlyPreflight": [
       {
@@ -668,19 +679,20 @@
       "npm.cmd run ops:check",
       "npm.cmd run site:build",
       "npm.cmd run site:check",
-      "npm.cmd test"
+      "npm.cmd test",
+      "node --test netlify/functions/lib/appointment-confirmation.test.mjs netlify/functions/lib/appointment-registration.test.mjs netlify/functions/lib/appointment-review-webhook.test.mjs netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs netlify/functions/lib/bruna-perguntas-simples.integration.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/bruna-sol61.integration.test.mjs netlify/functions/lib/consultation-payment.test.mjs netlify/functions/lib/contact-preference-fast-path.test.mjs netlify/functions/lib/extreme-night-webhook.test.mjs netlify/functions/lib/face-contact.integration.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/human-resume-queue.test.mjs netlify/functions/lib/missing-text-webhook.test.mjs netlify/functions/lib/openai-shadow.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/overnight-webhook.test.mjs netlify/functions/lib/pediatric-handoff-webhook.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/semantic-route-recovery-webhook.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs"
     ],
     "results": [
-      "Integração na pasta principal, branch reestruturacao-site. Escopo conferido em 212 arquivos. As imagens de campanhas/assets são as mesmas da revisão 94036692.",
-      "3.599 testes locais passaram, sem falhas, cancelamentos ou testes ignorados. Foram corrigidas três divergências da integração envolvendo o primeiro contato e o reconhecimento de perguntas sobre preço da lipo de papada.",
-      "Arquitetura, verificação técnica do site, geração das 12 rotas de face e mapa com 54 páginas sem erros. Conferidos 2.106 links, 92 percursos em quatro larguras e 54 verificações de texto em três larguras.",
-      "As sete opções de antes e depois carregaram no Chrome em larguras de celular e computador. Caso 07 em terceiro nos dois liftings, caso combinado de mama e abdômen identificado como tal. O conjunto de mensagens iniciais do WhatsApp permaneceu igual nas 54 páginas.",
-      "Aviso de privacidade conferido em 162 combinações de página e largura. Aceite, reabertura e recusa verificados em 11 páginas. Nenhuma mensagem enviada.",
-      "Resultado exclusivamente local. O modelo real, o histórico completo, o áudio, o manual no Drive, a revisão das fotos e a compatibilidade com a Central continuam pendentes antes de publicação autorizada."
+      "Rodada final na pasta principal em 16/12/2026. 3.649 testes locais passaram. Nenhuma falha, cancelamento ou teste ignorado. Verificações de arquitetura, escopo e diff sem erros.",
+      "Mensagens sintéticas chegaram até a fronteira de envio ou de atualização da consulta. Pedidos claros de mudança foram reconhecidos. Viagem, exame, trabalho, negação e dúvida sobre prazo não suspenderam os lembretes na simulação.",
+      "A idade informada na mensagem ou no histórico bloqueou valores e horários para menores, inclusive na entrada de anúncios. Valores em dinheiro e tempo de recuperação não foram tratados como idade nos controles.",
+      "Releitura da preferência antes do envio. Recusa posterior, indisponibilidade, resposta incompleta, atividade mais recente e intervenção humana impediram a resposta nas simulações. Uma tentativa sem envio pode ser revalidada sem duplicar uma entrega já registrada.",
+      "Verificação independente de 56 casos sintéticos. Nenhuma mensagem enviada. Sem alterações em campanhas, páginas, mídias, Google ou configuração de produção.",
+      "As 54 páginas, o antes e depois e os textos da integração d0d51d1b foram preservados. O ensaio local não valida o modelo real, o áudio, a latência, o histórico completo ou o comportamento dos serviços externos."
     ]
   },
   "rollback": {
-    "local": "Se necessário, reverter a integração em novo commit pelo primeiro pai f4d0895c, preservando os originais, registros históricos, recibos e as alterações posteriores. Não reaplicar conversas nem refazer reservas.",
+    "local": "Para isolar as correções de 16/12, reverter apenas o commit dessas correções sobre d0d51d1b. Se necessário, reverter a integração em novo commit pelo primeiro pai f4d0895c, preservando os originais, registros históricos, recibos e as alterações posteriores. Não reaplicar conversas nem refazer reservas.",
     "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações."
   },
   "monitoring": {
@@ -699,7 +711,8 @@
       "Separar custo e tempo por modelo, pausas, restrições de horário, encaminhamentos e conversão em consulta.",
       "Validar domínio, páginas, arquivos e saúde da Bruna sem envio de teste.",
       "Verificar a continuidade entre as galerias, botões, intenção do contato e primeira resposta. Rever comparações de orçamento sem julgamento, desconto ou promessa de resultado.",
-      "Verificar cobertura de cada pergunta e demora sem duplicidade. Conferir manualmente pedidos de revisão, agendamento, recusas e pagamentos."
+      "Verificar cobertura de cada pergunta e demora sem duplicidade. Conferir manualmente pedidos de revisão, agendamento, recusas e pagamentos.",
+      "Conferir pedidos reais de remarcação, negativas, casos de menores, indisponibilidade da Central e latência da verificação final. Interromper envios se ocorrer contato após recusa, duplicidade ou envio sem verificação."
     ]
   },
   "externalChecksPending": [
@@ -711,5 +724,39 @@
     "ac5f7bac685ef23e11c33ef2f4099bfb95266dac",
     "1a528c892850b47e28186c427a6b93da4bd99031",
     "28d383165fdd4c40eefd570bccca0fd5968f67d7"
-  ]
+  ],
+  "localRevision": {
+    "baseCommit": "d0d51d1bda8d8c300c6194e31509445a1bd18a63",
+    "scope": [
+      "netlify/functions/human-resume.mjs",
+      "netlify/functions/lib/appointment-confirmation.mjs",
+      "netlify/functions/lib/appointment-confirmation.test.mjs",
+      "netlify/functions/lib/appointment-registration.mjs",
+      "netlify/functions/lib/appointment-registration.test.mjs",
+      "netlify/functions/lib/appointment-review-webhook.test.mjs",
+      "netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
+      "netlify/functions/lib/bruna-perguntas-simples.integration.test.mjs",
+      "netlify/functions/lib/bruna-preco-direto.integration.test.mjs",
+      "netlify/functions/lib/bruna-sol61.integration.test.mjs",
+      "netlify/functions/lib/consultation-payment.test.mjs",
+      "netlify/functions/lib/contact-preference-fast-path.test.mjs",
+      "netlify/functions/lib/extreme-night-webhook.test.mjs",
+      "netlify/functions/lib/face-contact.integration.test.mjs",
+      "netlify/functions/lib/human-resume-processor.test.mjs",
+      "netlify/functions/lib/human-resume-queue.test.mjs",
+      "netlify/functions/lib/missing-text-webhook.test.mjs",
+      "netlify/functions/lib/openai-shadow.test.mjs",
+      "netlify/functions/lib/outbound-reply-gate.mjs",
+      "netlify/functions/lib/outbound-reply-gate.test.mjs",
+      "netlify/functions/lib/overnight-webhook.test.mjs",
+      "netlify/functions/lib/patient-relationship.mjs",
+      "netlify/functions/lib/patient-turn-context.mjs",
+      "netlify/functions/lib/pediatric-handoff-webhook.test.mjs",
+      "netlify/functions/lib/price-holding-webhook.test.mjs",
+      "netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
+      "netlify/functions/lib/ycloud-review-alert.test.mjs",
+      "netlify/functions/ycloud-webhook.mjs"
+    ],
+    "observed": "16/12/2026 às 06h44 BRT. Netlify em 8c302dac, serviço ycloud-webhook com versão 2026-12-07.1. A resposta da Central foi verificada pelo contrato local de ContactPreferences.gs da v193 registrada e por simulações. Sem consulta de dados individuais ou disparo real."
+  }
 }

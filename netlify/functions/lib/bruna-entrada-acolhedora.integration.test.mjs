@@ -10,7 +10,7 @@ import { planAutomation } from "./whatsapp-automation.mjs";
 import { metaLiftingEntry } from "./patient-replies.mjs";
 
 // Signed synthetic inbound -> real webhook/policy/send boundary; no network or patient data.
-async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history } = {}) {
+async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history, preference } = {}) {
   const env = {
     YCLOUD_WEBHOOK_SECRET: "synthetic-welcome-secret", YCLOUD_API_KEY: "synthetic-key",
     GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.example.test/webhook", GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic-secret",
@@ -27,10 +27,17 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
   } });
   t.mock.method(console, "log", () => {});
-  const models = [], patientMessages = [], leads = [], previews = [], alerts = [];
+  const models = [], patientMessages = [], leads = [], previews = [], alerts = [], appointmentChanges = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     const body = JSON.parse(options.body);
     if (url === env.GOOGLE_SHEETS_WEBHOOK_URL) {
+      if (body.action === "update_appointment_status") {
+        appointmentChanges.push(body.appointment.state);
+        return Response.json({ ok:true, updated:true });
+      }
+      if (body.action === "get_patient_relationship") {
+        return preference ? preference(body) : Response.json({ok:true, relationship:{contactPreferenceChecked:true, neverBotReply:false}});
+      }
       if (body.action === "send_review_alert_email") {
         if (failAlert) return Response.json({ ok: false }, {status:400});
         alerts.push(body);
@@ -99,7 +106,46 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
     }),
   } : {}) });
   assert.equal(response.status, 200);
-  return { models, result: await response.json(), patientMessages, leads, previews, alerts };
+  return { models, result: await response.json(), patientMessages, leads, previews, alerts, appointmentChanges };
+}
+
+for (const [text, changes] of [
+  ["Vou trocar o dia da viagem.", []],
+  ["Preciso remarcar o exame, a consulta está confirmada.", []],
+  ["Qual o prazo para trocar o dia da consulta?", []],
+  ["Não posso ir ao trabalho amanhã, mas a consulta está mantida.", []],
+  ["Não tenho interesse em cancelar.", []],
+  ["Confirmo minha presença, não vou remarcar.", []],
+  ["Quero remarcar minha consulta.", ["reschedule_requested"]],
+  ["Oi, tudo bem? Preciso remarcar minha consulta.", ["reschedule_requested"]],
+  ["Pode confirmar minha presença.", ["confirmed"]],
+]) {
+  test("a Central recebe apenas a intenção de agenda declarada: " + text, async t => {
+    const { appointmentChanges } = await exercise(t, {
+      delivery: {professional:"amanda", routed:true, routeStatus:"resolved",
+        patientRelationship:{found:true, relationshipState:"appointment_scheduled"}},
+      history: [],
+      message: {type:"text", text:{body:text}},
+    });
+    assert.deepEqual(appointmentChanges, changes);
+  });
+}
+
+for (const [name, response, expected] of [
+  ["recusa posterior", () => Response.json({ok:true, relationship:{contactPreferenceChecked:true, neverBotReply:true}}), 0],
+  ["falha da Central", () => Response.json({ok:false}, {status:503}), 0],
+  ["checagem incompleta", () => Response.json({ok:true, relationship:{neverBotReply:false}}), 0],
+  ["preferência verificada", () => Response.json({ok:true, relationship:{contactPreferenceChecked:true, neverBotReply:false}}), 1],
+]) {
+  test("primeiro contato após append_lead respeita " + name, async t => {
+    const lookups = [];
+    const { patientMessages } = await exercise(t, {
+      delivery: {patientRelationship:{found:false, relationshipState:"unknown", contactPreferenceChecked:true, neverBotReply:false}},
+      preference: body => { lookups.push(body.patient.phone); return response(); },
+    });
+    assert.deepEqual(lookups, ["+5511900000097"]);
+    assert.equal(patientMessages.length, expected);
+  });
 }
 
 test("unavailable first contact welcomes once without inventing interest or routing", async t => {
@@ -354,6 +400,25 @@ for (const [body, source, detail] of [
   test("A complete written variant wins over the original mapped ID: " + reference, async t => {
     const { leads } = await fromAd(t, h02(body), { message });
     assert.equal(leads[0].lead.reference, h02(reference));
+  });
+  test("Meta respeita idade em linguagem natural na mensagem ou no histórico • " + reference, async t => {
+    const sameTurn = body === cervical;
+    const { result, leads, patientMessages, previews } = await fromAd(t, sameTurn
+      ? plain + "\nTenho só 15 anos. Quanto custa o lifting cervical?"
+      : body + "\nQuero agendar uma consulta com a Dra. Amanda.", {
+      message,
+      history: sameTurn ? [] : [
+        {role:"user", source:"patient", eventId:"synthetic-age", text:"Minha filha está com 16 anos."},
+        {role:"assistant", source:"bruna", eventId:"synthetic-clinic", text:"Obrigada por explicar."},
+      ],
+    });
+    assert.equal(leads[0].lead.reference, reference);
+    assert.equal(result.automation.reason, "pediatric_review");
+    assert.equal(result.appointmentReviewQueued, false);
+    assert.equal(result.appointmentNeedsPreference, false);
+    assert.equal(result.conversationAction.followupPolicy, "none");
+    assert.ok(!previews.some(p => /PRICE-RANGE/.test(p.deterministicReplyCode || "")));
+    assert.deepEqual(patientMessages, []);
   });
 }
 

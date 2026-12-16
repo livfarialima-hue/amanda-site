@@ -44,7 +44,7 @@ import {
 import { sendYCloudPatientText } from "./lib/ycloud-patient-message.mjs";
 import { sendYCloudReviewAlert, sendReviewAlertEmailCopy } from "./lib/ycloud-review-alert.mjs";
 import { buildHumanReviewEnvelope, formatHumanReviewEnvelope } from "./lib/human-review-envelope.mjs";
-import { applyPatientRelationshipPolicy, blocksAutomatedPatientMessages } from "./lib/patient-relationship.mjs";
+import { applyPatientRelationshipPolicy, blocksAutomatedPatientMessages, hasVerifiedContactPreference } from "./lib/patient-relationship.mjs";
 import { callClassificationSheets } from "./lib/sheets-classification-client.mjs";
 import { getDurableConversationContext } from "./lib/conversation-ledger.mjs";
 import {
@@ -122,9 +122,16 @@ function hasNewerConversationActivity(job, turns) {
 async function readCurrentRelationship(job, dependencies = {}) {
   const lookup = dependencies.callClassificationSheetsImpl || callClassificationSheets;
   const env = dependencies.env || process.env;
-  return lookup("get_patient_relationship", { patient: { phone: job.phone, professional: job.professional || "", includeIdentity: false } }, {
-    env, timeoutMs: isHumanResumeBackgroundEnabled(env) ? 20_000 : 8_000,
-  });
+  let result;
+  try {
+    result = await lookup("get_patient_relationship", { patient: { phone: job.phone, professional: job.professional || "", includeIdentity: false } }, {
+      env, timeoutMs: isHumanResumeBackgroundEnabled(env) ? 20_000 : 8_000,
+    });
+  } catch {
+    return null;
+  }
+  const raw = result?.data?.relationship;
+  return result?.status === "completed" && hasVerifiedContactPreference(raw) ? raw : null;
 }
 
 function limitedText(value, maximumLength = 260) {
@@ -268,12 +275,12 @@ async function sendPatientMessage(
     const latest = await read(job.phone);
     if (latest?.status !== "completed") { contextError = "context_unavailable"; return false; }
     if (hasNewerConversationActivity(job, latest.turns)) return false;
-    const lookup = await readCurrentRelationship(job, dependencies);
-    if (lookup.status !== "completed" || !lookup.data?.relationship) { contextError = "contact_context_unavailable"; return false; }
-    if (blocksAutomatedPatientMessages(lookup.data.relationship)) return false;
+    const relationship = await readCurrentRelationship(job, dependencies);
+    if (!relationship) { contextError = "contact_context_unavailable"; return false; }
+    if (blocksAutomatedPatientMessages(relationship)) return false;
     if (conversationAction?.action === CONVERSATION_ACTIONS.RESPOND &&
-        applyPatientRelationshipPolicy({ route: "standard_reply", automaticAllowed: true }, lookup.data.relationship).automaticAllowed === false) {
-      const side = buildAdministrativeSideAnswer({ text: job.text, professional: lookup.data.relationship.professional || job.professional, relationship: lookup.data.relationship });
+        applyPatientRelationshipPolicy({ route: "standard_reply", automaticAllowed: true }, relationship).automaticAllowed === false) {
+      const side = buildAdministrativeSideAnswer({ text: job.text, professional: relationship.professional || job.professional, relationship });
       if (!job.administrativeSideQuestionId || side?.decision.replyCode !== job.administrativeSideQuestionId) return false;
     }
     return currentCheck(job);
@@ -556,9 +563,9 @@ export async function processHumanResumeJob(
     };
   }
 
-  const relationshipLookup = await readCurrentRelationship(job, dependencies);
-  if (relationshipLookup.status !== "completed" || !relationshipLookup.data?.relationship) return retryJob(job, "contact_context_unavailable", dependencies);
-  job.patientRelationship = relationshipLookup.data.relationship;
+  const relationship = await readCurrentRelationship(job, dependencies);
+  if (!relationship) return retryJob(job, "contact_context_unavailable", dependencies);
+  job.patientRelationship = relationship;
   if (blocksAutomatedPatientMessages(job.patientRelationship)) return alertOnly(job, "contact_preference_no_bot", dependencies);
   const readDurable = dependencies.getDurableConversationContextImpl || getDurableConversationContext;
   const durable = await readDurable({ phone: job.phone, opportunityId: job.opportunityId, professional: job.professional, limit: 20 }, {

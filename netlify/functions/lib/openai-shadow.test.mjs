@@ -2547,6 +2547,10 @@ test("an exact event duplicate without durable completion remains recoverable", 
   }
 });
 
+function permittedContact() {
+  return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
+}
+
 test("active mode sends only the high-confidence OpenAI reply", async () => {
   const environmentKeys = [
     "YCLOUD_WEBHOOK_SECRET",
@@ -2582,6 +2586,7 @@ test("active mode sends only the high-confidence OpenAI reply", async () => {
     requests.push({ url, options });
 
     if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
+      if (JSON.parse(options.body).action === "get_patient_relationship") return permittedContact();
       return new Response(
         JSON.stringify({
           ok: true,
@@ -2739,6 +2744,7 @@ test("active mode answers every request in the recent unanswered patient block",
 
     if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
       const sheetsRequest = JSON.parse(options.body);
+      if (sheetsRequest.action === "get_patient_relationship") return permittedContact();
       if (sheetsRequest.action === "get_conversation_context") {
         return new Response(
           JSON.stringify({
@@ -2961,6 +2967,7 @@ test("the real multi-part lifting question uses the approved complete reply inst
 
     if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
       const sheetsRequest = JSON.parse(options.body);
+      if (sheetsRequest.action === "get_patient_relationship") return permittedContact();
       if (sheetsRequest.action === "get_conversation_context") {
         return new Response(
           JSON.stringify({
@@ -3160,6 +3167,7 @@ test("active AI interprets a colloquial procedure question without punctuation",
     requests.push({ url, options });
 
     if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
+      if (JSON.parse(options.body).action === "get_patient_relationship") return permittedContact();
       return new Response(
         JSON.stringify({
           ok: true,
@@ -3407,6 +3415,7 @@ test("a structured lipo prefill recovers one transient Sheets failure without ju
 
     if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
       const requestBody = JSON.parse(options.body);
+      if (requestBody.action === "get_patient_relationship") return permittedContact();
       if (requestBody.action === "append_lead") {
         appendLeadAttempts += 1;
         if (appendLeadAttempts === 1) {
@@ -3584,6 +3593,7 @@ test("a later price question with an updated lead does not reintroduce Bruna whe
     requests.push({ url, options });
 
     if (url === process.env.GOOGLE_SHEETS_WEBHOOK_URL) {
+      if (JSON.parse(options.body).action === "get_patient_relationship") return permittedContact();
       return new Response(
         JSON.stringify({
           ok: true,

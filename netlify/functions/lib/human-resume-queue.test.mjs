@@ -157,7 +157,7 @@ test("queue, processor and outbound gate send one receipt and keep the human tas
     env: { WHATSAPP_AUTOMATION_MODE: "active" },
     readConversationTurnsImpl: async () => ({ status: "completed", turns: [] }),
     getDurableConversationContextImpl: async () => ({ status: "completed", turns: [], pendingCommitments: [] }),
-    callClassificationSheetsImpl: async () => ({ status: "completed", data: { relationship: { state: "new_lead" } } }),
+    callClassificationSheetsImpl: async () => ({ status: "completed", data: { relationship: { state: "new_lead", contactPreferenceChecked: true, neverBotReply: false } } }),
     isHumanResumeClaimCurrentImpl: async job => (await import("./human-resume-queue.mjs")).isHumanResumeClaimCurrent(job, { getStoreImpl }),
     updateHumanResumeDeliveryStateImpl: (job, updates) => updateHumanResumeDeliveryState(job, updates, { getStoreImpl, now }),
     completeHumanResumeImpl: (job, options) => completeHumanResume(job, { ...options, getStoreImpl, now }),

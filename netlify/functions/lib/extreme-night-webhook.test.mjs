@@ -63,6 +63,8 @@ test("between midnight and 6am the webhook sends one short receipt and prepares 
 
     if (url === SHEETS_URL) {
       const body = JSON.parse(options.body);
+      if (body.action === "get_patient_relationship")
+        return Response.json({ ok: true, relationship: { contactPreferenceChecked: true, neverBotReply: false } });
       if (body.action === "send_review_alert_email") {
         return new Response('{"ok":true,"sent":true}', {
           status: 200,
