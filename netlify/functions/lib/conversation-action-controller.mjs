@@ -5,7 +5,7 @@ import { buildReplyContinuityContext } from "./reply-continuity.mjs";
 import {
   latestConsultationModality, isClearInformationAcceptance, isPersonalAppearanceConcern, isPatientPhotoAssessmentRequest,
   isPriceAmountInquiry, isConsultationCostInquiry, isProcedureExplanationInquiry, resolveOfferedInformationChoice,
-  withoutNegatedSchedulingMentions, asksCostToBook, declinesPriceWithoutNewRequest, hasDeclinedPrice,
+  withoutNegatedSchedulingMentions, wantsInformationOnly, asksCostToBook, declinesPriceWithoutNewRequest, hasDeclinedPrice,
 } from "./patient-turn-context.mjs";
 import {
   BRUNA_CONVERSION_EXPERIENCE_VERSION,
@@ -55,8 +55,6 @@ const KNOWN_PROCEDURE_PATTERN =
   /\b(?:lifting|mini[-\s]?lifting|cervicoplastia|lipo(?:aspira[cç][ãa]o)?(?:\s+de\s+papada)?|papada|blefaroplastia|p[áa]lpebra|otoplastia|orelha|rinoplastia|mamoplastia|mastopexia|pr[óo]tese|abdominoplastia|braquioplastia|cruroplastia|ninfoplastia|ginecomastia)\b/i;
 const PAYMENT_PATTERN =
   /\b(?:parcel(?:a|ado|amento|ar)|cart[ãa]o|pix|desconto|[àa]\s+vista|forma(?:s)?\s+de\s+pagamento)\b/i;
-const INFORMATION_ONLY_PATTERN =
-  /\b(?:(?:ainda|s[oó]|apenas) (?:estou|t[oô]) (?:pesquisando|comparando)|(?:estou|t[oô]) (?:s[oó]|apenas) (?:pesquisando|comparando)|(?:s[oó]|apenas|somente) (?:quero|queria|preciso) (?:saber|entender|informa[cç][oõ]es)|(?:quero|queria|preciso) (?:s[oó]|apenas|somente) (?:saber|entender|uma informa[cç][aã]o|informa[cç][oõ]es))\b/i;
 const SCHEDULING_PATTERN =
   /\b(?:agenda|agendar|agendamento|marcar|hor[áa]rios?|disponibilidade|vagas?|data|dia|manh[ãa]|tarde)\b/i;
 const LOCATION_PATTERN =
@@ -608,8 +606,9 @@ function buildReplyContract({
     withoutNegatedSchedulingMentions(String(turn?.text || "")) !== String(turn?.text || "") ||
     EXPLICIT_DEFERRAL_PATTERN.test(String(turn?.text || "")) ||
     /\b(?:n[aã]o\s+(?:quero|pretendo|vou)\s+(?:agendar|marcar)|s[oó]\s+(?:estou\s+)?pesquisando|sem\s+interesse)\b/i.test(String(turn?.text || "")));
-  const informationOnly = hasDeclinedPrice(value) || INFORMATION_ONLY_PATTERN.test(value) ||
-    history.some(turn => !clinicTurn(turn) && INFORMATION_ONLY_PATTERN.test(turn?.text));
+  const researchOnly = wantsInformationOnly(value, history);
+  const informationOnly = hasDeclinedPrice(value) || researchOnly;
+  const mayInviteAfterRange = protectedApprovedRange && !declinesAvailability && !researchOnly;
   const mayOfferAvailability = !informationOnly && !declinesAvailability && !declinedEarlier && !priorAvailabilityOffer;
   const continuity = buildReplyContinuityContext({currentMessage:text,recentConversation:history});
   const personalAnswer = isPersonalAppearanceConcern(continuity.patientAnswer) ||
@@ -636,7 +635,7 @@ function buildReplyContract({
     if (intents.includes("price_consultation") && mayOfferAvailability) {
       allowedCtaTypes.push(BRUNA_CTA_TYPES.AVAILABILITY);
     }
-    if (protectedApprovedRange && !declinesAvailability) {
+    if (mayInviteAfterRange) {
       allowedCtaTypes.push(BRUNA_CTA_TYPES.INFORMATION);
       // A surgical range permits information only. Scheduling requires a new request.
     }
@@ -650,7 +649,7 @@ function buildReplyContract({
     (
       intents.includes("scheduling") ||
       (intents.includes("price_consultation") && mayOfferAvailability) ||
-      (protectedApprovedRange && !declinesAvailability) ||
+      mayInviteAfterRange ||
       approvedLiftingInformation || approvedGeneralInformation || consultationNextStep === "offer_availability"
     );
 

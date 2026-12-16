@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "changeId": "BRUNA-AMANDA-UNICA-1512",
-  "title": "Versão única do site e da Bruna com revisão dos textos, galerias, formação, agenda, idade e preferência de contato",
+  "title": "Versão única do site e da Bruna com revisão dos textos, galerias, formação, agenda, idade e preferência de contato e da conversa no WhatsApp",
   "status": "tested_local",
   "baseCommit": "f4d0895c5efa2ed484acedd29980717e5a61a25b",
   "authorization": {
@@ -27,6 +27,7 @@
       "apps-script/clinica-liv-leads/Orcamentos.test.mjs",
       "apps-script/clinica-liv-leads/site-contrast.test.mjs",
       "braquioplastia/index.html",
+      "campanhas/HISTORICO-ESTRATEGICO-AQUISICAO.md",
       "campanhas/NORTE-ESTRATEGICO-GOOGLE-ADS.md",
       "campanhas/article-conversion.js",
       "campanhas/assets/amanda-hero-480.webp",
@@ -125,6 +126,7 @@
       "netlify/functions/lib/bruna-model-config.mjs",
       "netlify/functions/lib/bruna-observation.mjs",
       "netlify/functions/lib/bruna-perguntas-simples.integration.test.mjs",
+      "netlify/functions/lib/bruna-policy/CHANGELOG.md",
       "netlify/functions/lib/bruna-policy/manifest.json",
       "netlify/functions/lib/bruna-ponte-consulta.integration.test.mjs",
       "netlify/functions/lib/bruna-preco-direto.integration.test.mjs",
@@ -298,6 +300,8 @@
       "avaliacao-facial/index.html",
       "blefaroplastia/index.html",
       "braquioplastia/index.html",
+      "campanhas/HISTORICO-ESTRATEGICO-AQUISICAO.md",
+      "campanhas/NORTE-ESTRATEGICO-GOOGLE-ADS.md",
       "campanhas/article-conversion.js",
       "campanhas/assets/conteudos/videos/medo-de-resultados-exagerados-poster.webp",
       "campanhas/assets/conteudos/videos/olhar-envelhecido-blefaroplastia-poster.webp",
@@ -355,6 +359,7 @@
       "contorno-corporal/index.html",
       "docs/ARQUITETURA-JORNADA-PACIENTE.md",
       "docs/GOVERNANCA-OPERACIONAL-LOCAL-E-DRIVE.md",
+      "docs/estrategia-abordagem-bruna.md",
       "dra-amanda-schroeder/index.html",
       "google-ads-scripts/google-ads-search-review-email.js",
       "index.html",
@@ -381,21 +386,28 @@
       "netlify/functions/lib/appointment-registration.mjs",
       "netlify/functions/lib/appointment-review-store.mjs",
       "netlify/functions/lib/appointment-suggestions.mjs",
+      "netlify/functions/lib/appointment-suggestions.test.mjs",
       "netlify/functions/lib/approved-price-timeout.mjs",
       "netlify/functions/lib/attribution-journey-store.mjs",
       "netlify/functions/lib/bruna-conversion-experience.mjs",
+      "netlify/functions/lib/bruna-conversion-experience.test.mjs",
+      "netlify/functions/lib/bruna-policy/CHANGELOG.md",
       "netlify/functions/lib/bruna-policy/conversation-evals.jsonl",
+      "netlify/functions/lib/bruna-policy/manifest.json",
       "netlify/functions/lib/bruna-policy/procedure-answers.json",
       "netlify/functions/lib/bruna-policy/rules.jsonl",
+      "netlify/functions/lib/bruna-preco-direto.integration.test.mjs",
       "netlify/functions/lib/business-number-registry.mjs",
       "netlify/functions/lib/consultation-question-bundle.mjs",
       "netlify/functions/lib/conversation-action-controller.mjs",
       "netlify/functions/lib/conversation-guidelines.mjs",
+      "netlify/functions/lib/conversation-guidelines.test.mjs",
       "netlify/functions/lib/conversation-ledger.mjs",
       "netlify/functions/lib/conversation-memory.mjs",
       "netlify/functions/lib/external-professional-context.mjs",
       "netlify/functions/lib/extract-inbound-text.mjs",
       "netlify/functions/lib/extreme-night-policy.mjs",
+      "netlify/functions/lib/face-contact.integration.test.mjs",
       "netlify/functions/lib/human-resume-dispatch.mjs",
       "netlify/functions/lib/human-resume-policy.mjs",
       "netlify/functions/lib/human-resume-processor.mjs",
@@ -408,9 +420,11 @@
       "netlify/functions/lib/lead-classifier.mjs",
       "netlify/functions/lib/lifting-information.mjs",
       "netlify/functions/lib/openai-shadow.mjs",
+      "netlify/functions/lib/openai-shadow.test.mjs",
       "netlify/functions/lib/outbound-reply-gate.mjs",
       "netlify/functions/lib/patient-relationship.mjs",
       "netlify/functions/lib/patient-replies.mjs",
+      "netlify/functions/lib/patient-replies.test.mjs",
       "netlify/functions/lib/patient-reply-throttle.mjs",
       "netlify/functions/lib/patient-turn-context.mjs",
       "netlify/functions/lib/procedure-answers.mjs",
@@ -423,6 +437,7 @@
       "netlify/functions/lib/semantic-reply-policy.mjs",
       "netlify/functions/lib/surgical-price-policy.mjs",
       "netlify/functions/lib/surgical-price-review.mjs",
+      "netlify/functions/lib/surgical-price-review.test.mjs",
       "netlify/functions/lib/whatsapp-automation.mjs",
       "netlify/functions/lib/ycloud-appointment-reminder.mjs",
       "netlify/functions/lib/ycloud-patient-message.mjs",
@@ -489,13 +504,14 @@
       "Terra baixo somente para aberturas elegíveis com resposta aprovada. Sol médio para incertezas. Pausa bloqueia retomada comercial.",
       "Um único commit de trabalho e de futura publicação em reestruturacao-site. Os testes, a prévia com fotos, a seleção do procedimento e a conversa da Bruna devem usar a mesma fonte. Preservar as confirmações anteriores e os registros da versão ativa.",
       "Dúvidas e alterações alheias à consulta não suspendem os lembretes. A revisão de menores precede preços e horários sem interferir na triagem de urgências. Uma recusa ou a falta de uma resposta válida da Central bloqueia o envio automático. Não repetir envios já confirmados.",
-      "A revisão editorial de 16/12 preserva preço da consulta, identificação profissional, limites de indicação, riscos, credenciais, imagens, rotas, links de contato, texto pré-preenchido, atribuição e privacidade. Sem nova indicação, promessa ou oferta."
+      "A revisão editorial de 16/12 preserva preço da consulta, identificação profissional, limites de indicação, riscos, credenciais, imagens, rotas, links de contato, texto pré-preenchido, atribuição e privacidade. Sem nova indicação, promessa ou oferta.",
+      "A redação não cria disponibilidade ou reserva, envio, valor, indicação médica, consentimento nem obrigação de resposta. Preservar limites de preço, revisão humana, prioridade de urgência, silêncio, autoria virtual e histórico."
     ],
     "liveReadOnlyPreflight": [
       {
         "contract": "appointment-registration",
         "system": "LEADS, Apps Script, Netlify, WhatsApp",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 16/12/2026 às 08h14 BRT. GET /api/ycloud/webhook no domínio da Amanda respondeu ok, automação e assinatura ativas, prompt bruna-concierge-2026-12-07.1, diretrizes modulares e redação paralela em sombra. Sem execução de conversa real ou validação da entrega."
       },
       {
         "contract": "appointment-reminders",
@@ -510,27 +526,27 @@
       {
         "contract": "bruna-claim-shadow",
         "system": "Bruna, Central",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 16/12/2026 às 08h14 BRT. GET /api/ycloud/webhook no domínio da Amanda respondeu ok, automação e assinatura ativas, prompt bruna-concierge-2026-12-07.1, diretrizes modulares e redação paralela em sombra. Sem execução de conversa real ou validação da entrega."
       },
       {
         "contract": "bruna-conversation-safety",
         "system": "Netlify",
-        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar."
+        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar. 16/12/2026 às 08h14 BRT. GET /api/ycloud/webhook no domínio da Amanda respondeu ok, automação e assinatura ativas, prompt bruna-concierge-2026-12-07.1, diretrizes modulares e redação paralela em sombra. Sem execução de conversa real ou validação da entrega."
       },
       {
         "contract": "bruna-global-price-reference",
         "system": "Netlify, GitHub",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 16/12/2026 às 08h14 BRT. GET /api/ycloud/webhook no domínio da Amanda respondeu ok, automação e assinatura ativas, prompt bruna-concierge-2026-12-07.1, diretrizes modulares e redação paralela em sombra. Sem execução de conversa real ou validação da entrega."
       },
       {
         "contract": "bruna-model-runtime",
         "system": "Bruna, Central",
-        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar."
+        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar. 16/12/2026 às 08h14 BRT. GET /api/ycloud/webhook no domínio da Amanda respondeu ok, automação e assinatura ativas, prompt bruna-concierge-2026-12-07.1, diretrizes modulares e redação paralela em sombra. Sem execução de conversa real ou validação da entrega."
       },
       {
         "contract": "bruna-regression-governance",
         "system": "Google Drive, Netlify, OpenAI",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 16/12/2026 às 08h14 BRT. GET /api/ycloud/webhook no domínio da Amanda respondeu ok, automação e assinatura ativas, prompt bruna-concierge-2026-12-07.1, diretrizes modulares e redação paralela em sombra. Sem execução de conversa real ou validação da entrega."
       },
       {
         "contract": "central-agenda-compatibilidade",
@@ -555,7 +571,7 @@
       {
         "contract": "google-ads-acquisition-conversion",
         "system": "Apps Script, Google Sheets LEADS, Google Ads, Meta Ads, Netlify, Google Drive",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 16/12/2026 às 08h14 BRT. GET /api/ycloud/webhook no domínio da Amanda respondeu ok, automação e assinatura ativas, prompt bruna-concierge-2026-12-07.1, diretrizes modulares e redação paralela em sombra. Sem execução de conversa real ou validação da entrega."
       },
       {
         "contract": "patient-care-milestones",
@@ -565,7 +581,7 @@
       {
         "contract": "patient-journey-funnel-followups",
         "system": "Apps Script, Netlify, Google Sheets LEADS, Google Ads, Meta Ads, YCloud",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 16/12/2026 às 08h14 BRT. GET /api/ycloud/webhook no domínio da Amanda respondeu ok, automação e assinatura ativas, prompt bruna-concierge-2026-12-07.1, diretrizes modulares e redação paralela em sombra. Sem execução de conversa real ou validação da entrega."
       },
       {
         "contract": "patient-lifecycle-governance",
@@ -585,7 +601,7 @@
       {
         "contract": "reply-continuity",
         "system": "Netlify, LEADS, Google Drive",
-        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+        "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação. 16/12/2026 às 08h14 BRT. GET /api/ycloud/webhook no domínio da Amanda respondeu ok, automação e assinatura ativas, prompt bruna-concierge-2026-12-07.1, diretrizes modulares e redação paralela em sombra. Sem execução de conversa real ou validação da entrega."
       },
       {
         "contract": "site-editorial-copy",
@@ -595,7 +611,7 @@
       {
         "contract": "website-conversation-continuity",
         "system": "Netlify, LEADS, Google Drive",
-        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar."
+        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar. 16/12/2026 às 08h14 BRT. GET /api/ycloud/webhook no domínio da Amanda respondeu ok, automação e assinatura ativas, prompt bruna-concierge-2026-12-07.1, diretrizes modulares e redação paralela em sombra. Sem execução de conversa real ou validação da entrega."
       },
       {
         "contract": "ycloud-delivery-cost-observability",
@@ -706,7 +722,10 @@
       "npm.cmd run ops:check",
       "npm.cmd run site:build",
       "npm.cmd run site:check",
-      "npm.cmd test"
+      "npm.cmd test",
+      "node --test --test-reporter=spec --test-force-exit netlify/functions/lib/bruna-conversion-experience.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs netlify/functions/lib/appointment-suggestions.test.mjs netlify/functions/lib/conversation-action-controller.test.mjs netlify/functions/lib/patient-turn-context.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/face-contact.integration.test.mjs netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs netlify/functions/lib/patient-replies.test.mjs netlify/functions/lib/bruna-ponte-consulta.integration.test.mjs netlify/functions/lib/bruna-marketing-care.integration.test.mjs netlify/functions/lib/surgical-price-review.test.mjs netlify/functions/lib/surgical-price-policy.test.mjs netlify/functions/lib/bruna-conversa-natural.integration.test.mjs netlify/functions/lib/openai-shadow.test.mjs",
+      "node --test --test-reporter=spec netlify/functions/lib/bruna-policy/regression-governance.test.mjs netlify/functions/lib/bruna-runtime.test.mjs scripts/check-operational-consistency.test.mjs scripts/check-bruna-release.test.mjs",
+      "node --test --test-reporter=spec --test-name-pattern=\"automatic send is bound|otoplasty evaluation|evaluation|appointment\" apps-script/clinica-liv-leads/Retomadas.test.mjs netlify/functions/lib/bruna-acolhimento.integration.test.mjs netlify/functions/lib/patient-replies.test.mjs"
     ],
     "results": [
       "Validação anterior, no commit 12b90bfd, antes da revisão dos textos.",
@@ -718,11 +737,15 @@
       "As 54 páginas, o antes e depois e os textos da integração d0d51d1b foram preservados. O ensaio local não valida o modelo real, o áudio, a latência, o histórico completo ou o comportamento dos serviços externos.",
       "Revisão dos textos em 16/12/2026 sobre 12b90bfd. Foram 215 testes específicos de site e jornada e 3.649 testes na suíte completa, com sobreposição. Nenhuma falha. Conferidos escopo, arquitetura, sintaxe, links, SEO, diff e montagem local com 206 arquivos e 54 páginas.",
       "Comparação em memória com 12b90bfd. Texto alterado em 53 páginas, privacidade sem alteração. Foram preservados os 5.792 atributos comparados de navegação, mídia, identificação e comportamento, assim como os valores em reais. As descrições revisadas também foram atualizadas nos metadados.",
-      "Conferência em navegador da prévia local nas 54 rotas a 390 e 1440 px, sem erros de página ou estouro horizontal. Busca de artigos testada nas duas larguras. Sem envio ao WhatsApp. Sem estender ou renovar a aprovação médica das versões anteriores."
+      "Conferência em navegador da prévia local nas 54 rotas a 390 e 1440 px, sem erros de página ou estouro horizontal. Busca de artigos testada nas duas larguras. Sem envio ao WhatsApp. Sem estender ou renovar a aprovação médica das versões anteriores.",
+      "Bruna em 16/12/2026. Revisão de comunicação sobre 213e12d5 na pasta principal. 828 testes focados passaram. A primeira suíte completa detectou que uma explicação de otoplastia é reconhecida por texto exato no piloto de retomadas. Mantida a redação anterior desse trecho, sem alterar a Central. Os 78 testes selecionados dessa integração e das respostas passaram.",
+      "Versão final da revisão do WhatsApp. 3.658 testes locais passaram, sem falhas, cancelamentos ou casos ignorados. Escopo, arquitetura, diff, build e verificação das 54 páginas sem erros. Conferidas separadamente 21 variações de pesquisa na mensagem atual, no histórico e em falas da equipe.",
+      "Conversas sintéticas e serviços simulados nos testes. Não houve contato com pacientes, avaliação paga com modelo real, publicação ou ativação. Histórico completo e áudio com o modelo real, conferência clínica e projeção do manual no Drive permanecem pendentes. Sem evidência de ganho em consultas.",
+      "Após alinhar os identificadores da versão 2026-12-16.integrada.2 no manifesto e no manual, passaram 28 testes de consistência. Repetidos e aprovados os 3.658 testes, build e verificação das 54 páginas. Mesmas referências monetárias identificadas nos módulos alterados."
     ]
   },
   "rollback": {
-    "local": "Para desfazer somente a revisão editorial, reverter seu commit sobre 12b90bfd, mantendo os demais trabalhos. Para isolar as correções de 16/12, reverter apenas o commit dessas correções sobre d0d51d1b. Se necessário, reverter a integração em novo commit pelo primeiro pai f4d0895c, preservando os originais, registros históricos, recibos e as alterações posteriores. Não reaplicar conversas nem refazer reservas.",
+    "local": "Para isolar a revisão de conversa, reverter seu commit sobre 213e12d5 mantendo o trabalho posterior e os registros. Sem replay, reenvio ou alteração na agenda. Para desfazer somente a revisão editorial, reverter seu commit sobre 12b90bfd, mantendo os demais trabalhos. Para isolar as correções de 16/12, reverter apenas o commit dessas correções sobre d0d51d1b. Se necessário, reverter a integração em novo commit pelo primeiro pai f4d0895c, preservando os originais, registros históricos, recibos e as alterações posteriores. Não reaplicar conversas nem refazer reservas.",
     "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações."
   },
   "monitoring": {
@@ -743,12 +766,14 @@
       "Verificar a continuidade entre as galerias, botões, intenção do contato e primeira resposta. Rever comparações de orçamento sem julgamento, desconto ou promessa de resultado.",
       "Verificar cobertura de cada pergunta e demora sem duplicidade. Conferir manualmente pedidos de revisão, agendamento, recusas e pagamentos.",
       "Conferir pedidos reais de remarcação, negativas, casos de menores, indisponibilidade da Central e latência da verificação final. Interromper envios se ocorrer contato após recusa, duplicidade ou envio sem verificação.",
-      "Verificar no celular e no computador a leitura, os casos aprovados e o caminho da dúvida ou do pedido de horário até o WhatsApp. Comparar conversas e consultas realizadas por origem e procedimento com a mesma janela de observação."
+      "Verificar no celular e no computador a leitura, os casos aprovados e o caminho da dúvida ou do pedido de horário até o WhatsApp. Comparar conversas e consultas realizadas por origem e procedimento com a mesma janela de observação.",
+      "Rever primeiro caso espontâneo de cada fluxo alterado e as primeiras 48 horas. Conferir se respondeu à dúvida, aproveitou o histórico e respeitou a pausa. Medir continuidade útil em 24 horas e consultas realizadas em 30 dias por oportunidade e origem."
     ]
   },
   "externalChecksPending": [
     "Antes de publicar, obter aprovação específica para o mesmo HEAD da branch principal, conferir as fotos com a médica, histórico e versão de cada destino, saldo da Netlify, modelo real, histórico completo e áudio, compatibilidade da Central e sincronização documental. Não ativar campanhas, recursos de cadastro ou de agenda por este recibo.",
-    "Antes de publicar, submeter a redação à médica e rever as galerias com base no Manual de Publicidade Médica do CFM, inclusive a de pálpebras com três casos e a de mama e abdômen com um caso em três vistas. Mesmas fotos na prévia local. Permanece a divergência anterior do manual da Bruna com a projeção do Drive."
+    "Antes de publicar, submeter a redação à médica e rever as galerias com base no Manual de Publicidade Médica do CFM, inclusive a de pálpebras com três casos e a de mama e abdômen com um caso em três vistas. Mesmas fotos na prévia local. Permanece a divergência anterior do manual da Bruna com a projeção do Drive.",
+    "Bruna no WhatsApp em 16/12. Validar conversas completas e áudio com o modelo real, revisar textos e faixas com a médica, conferir a Central e a projeção do manual antes de liberar o conjunto autorizado."
   ],
   "integratedSources": [
     "94036692dac4db1b2fcdcff46d1a6a8e1c83efdc",
@@ -860,5 +885,36 @@
       "scripts/face/preco-lifting.inc",
       "scripts/face/procedimentos.inc"
     ]
+  },
+  "brunaCommunicationRevision": {
+    "baseCommit": "213e12d5ab21a5ffd2ec92e29cd610d3fc0e2911",
+    "observed": "16/12/2026 às 08h14 BRT. GET /api/ycloud/webhook no domínio da Amanda respondeu ok, automação e assinatura ativas, prompt bruna-concierge-2026-12-07.1, diretrizes modulares e redação paralela em sombra. Sem execução de conversa real ou validação da entrega.",
+    "scope": [
+      "campanhas/HISTORICO-ESTRATEGICO-AQUISICAO.md",
+      "campanhas/NORTE-ESTRATEGICO-GOOGLE-ADS.md",
+      "docs/estrategia-abordagem-bruna.md",
+      "netlify/functions/lib/appointment-suggestions.mjs",
+      "netlify/functions/lib/appointment-suggestions.test.mjs",
+      "netlify/functions/lib/bruna-conversion-experience.mjs",
+      "netlify/functions/lib/bruna-conversion-experience.test.mjs",
+      "netlify/functions/lib/bruna-policy/CHANGELOG.md",
+      "netlify/functions/lib/bruna-policy/manifest.json",
+      "netlify/functions/lib/bruna-preco-direto.integration.test.mjs",
+      "netlify/functions/lib/conversation-action-controller.mjs",
+      "netlify/functions/lib/conversation-guidelines.mjs",
+      "netlify/functions/lib/conversation-guidelines.test.mjs",
+      "netlify/functions/lib/face-contact.integration.test.mjs",
+      "netlify/functions/lib/openai-shadow.test.mjs",
+      "netlify/functions/lib/patient-replies.mjs",
+      "netlify/functions/lib/patient-replies.test.mjs",
+      "netlify/functions/lib/patient-turn-context.mjs",
+      "netlify/functions/lib/surgical-price-policy.mjs",
+      "netlify/functions/lib/surgical-price-review.mjs",
+      "netlify/functions/lib/surgical-price-review.test.mjs",
+      "netlify/functions/ycloud-webhook.mjs"
+    ],
+    "operationalContext": "Leitura qualitativa em 16/12 de atendimento recente, LEADS, CRM e exportação automática do Drive. Cobertura parcial. Não inferir entrega, abandono ou impacto de conversão. Dados originais permaneceram nos sistemas privados.",
+    "version": "2026-12-16.integrada.2",
+    "drivePreflight": "Metadados lidos em 16/12/2026. A cópia do manual no Drive mantém o SHA-256 registrado em 14/12 no manifesto. O texto novo está apenas no repositório."
   }
 }

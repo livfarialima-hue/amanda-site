@@ -118,6 +118,26 @@ export function mentionsFacialFocus(body) {
   return /\b(?:foco(?: (?:principal|profissional))?(?: (?:dela|da (?:dra\.? )?amanda))?(?: e| esta)?|focad[ao]|especialista|especializada|voltada|dedicada|dedica(?:-se)?|atua(?:cao)? (?:principalmente|especialmente)|se concentra)\s+(?:(?:em|n[ao]s?|aos?|as?|para|com|o|de|da)\s+){0,3}(?:(?:cirurgias?|procedimentos?|plastica|regiao)\s+(?:(?:da|do|de|na)\s+)?)?(?:face(?! (?:interna|externa|anterior|posterior))|rosto|facial|faciais)\b/.test(text);
 }
 
+// This only suppresses unsolicited invitations. A price question still gets
+// its answer and an explicit request to book follows the appointment owner.
+function researching(value) {
+  const text = foldMarketingText(value);
+  return /\b(?:estou|to) (?:(?:so|apenas|somente|ainda) )?(?:pesquisando|comparando|me planejando|me programando)\b/.test(text) ||
+    /\b(?:so|apenas|somente) (?:(?:quero|queria|preciso|gostaria de) )?(?:pesquisando|comparando|saber|entender|informacoes|(?:os? )?(?:valor(?:es)?|precos?)|(?:pra |para )?(?:ter uma (?:ideia|nocao)|me programar|me planejar))\b/.test(text) ||
+    /\b(?:quero|queria|preciso) (?:so|apenas|somente) (?:saber|entender|uma informacao|informacoes)\b/.test(text) ||
+    /\b(?:vou|preciso|quero|tenho que) (?:antes |primeiro )?(?:conversar|falar|decidir|ver) com (?:o |a )?(?:meu marido|minha esposa|minha familia|meu companheiro|minha companheira|minha mae|meu pai)\b/.test(text);
+}
+
+export function wantsInformationOnly(currentText, recentConversation = []) {
+  if (researching(currentText)) return true;
+  if (!Array.isArray(recentConversation)) return false;
+  return recentConversation.slice(-16).some(turn => {
+    if (turn?.role === "assistant" || turn?.direction === "OUT" ||
+        ["bruna", "human", "human_team", "equipe_humana", "clinica_autoria_desconhecida"].includes(turn?.source)) return false;
+    return researching(turn?.text);
+  });
+}
+
 // Remove only a locally negated scheduling phrase. Keep other clauses (including
 // a positive request after "mas") so a refusal is neither consent nor a global veto.
 export function withoutNegatedSchedulingMentions(value) {

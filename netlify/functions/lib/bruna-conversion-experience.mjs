@@ -69,7 +69,8 @@ const ENABLED_VALUES = new Set([
   "yes",
 ]);
 
-const PROCEDURE_OPENING_MICROVALUES = Object.freeze({
+// Match prior clinic replies across a rollout. Never generate these historical lines.
+const PRIOR_PROCEDURE_OPENINGS = Object.freeze({
   lifting_facial:
     "Na avaliação, a Dra. Amanda considera o rosto e o pescoço em conjunto para entender quais possibilidades fazem sentido para você.",
   lifting_cervical:
@@ -108,6 +109,45 @@ const PROCEDURE_OPENING_MICROVALUES = Object.freeze({
     "A combinação só é considerada depois de entender suas prioridades e avaliar um planejamento seguro.",
 });
 
+const PROCEDURE_OPENING_MICROVALUES = Object.freeze({
+  lifting_facial:
+    "Na consulta, a Dra. Amanda examina o rosto e o pescoço e conversa com você sobre os traços que quer preservar.",
+  lifting_cervical:
+    "A Dra. Amanda examina pele, volumes e contorno do pescoço. Na consulta, ela explica o que o lifting pode mudar nessa região.",
+  blefaroplastia:
+    "Na consulta, a Dra. Amanda examina as pálpebras de cima e de baixo e conversa com você sobre o que gostaria de mudar no olhar.",
+  frontoplastia:
+    "A posição das sobrancelhas faz parte da avaliação. A Dra. Amanda observa a testa e conversa com você sobre a sua expressão.",
+  otoplastia:
+    "Na consulta, a Dra. Amanda examina as dobras de cada orelha e o quanto elas se afastam da cabeça.",
+  avaliacao_facial:
+    "Você pode começar a consulta contando o que gostaria de mudar no rosto e o que prefere manter como está.",
+  lip_lifting:
+    "Na consulta, a Dra. Amanda observa a distância entre o nariz e o lábio de cima e como o lábio aparece quando você sorri.",
+  lipo_papada:
+    "A Dra. Amanda examina a gordura abaixo do queixo e a firmeza da pele. Na consulta, ela explica o que a lipo pode ou não mudar.",
+  rinoplastia:
+    "Na consulta, além de examinar o formato do nariz, a Dra. Amanda conversa com você sobre como respira.",
+  lipoaspiracao:
+    "Na consulta, você pode mostrar a região que tem em mente. A Dra. Amanda examina a pele e a distribuição de gordura nessa área.",
+  abdominoplastia:
+    "A Dra. Amanda examina a pele e a parede do abdômen e explica na consulta o que a cirurgia pode mudar no contorno da barriga.",
+  mastopexia:
+    "Na consulta, a Dra. Amanda observa a posição das mamas e conversa com você sobre o volume que gostaria de manter ou mudar.",
+  protese_mama:
+    "Você pode ir à consulta sem ter escolhido o tamanho da prótese. A Dra. Amanda conversa com você sobre o volume e as proporções das mamas.",
+  mamoplastia_redutora:
+    "Na consulta, além de examinar as mamas, a Dra. Amanda ouve como o peso e o volume delas interferem na sua rotina.",
+  braquioplastia:
+    "Na consulta, a Dra. Amanda examina a pele e o volume dos braços e explica o que a cirurgia pode mudar no contorno.",
+  ninfoplastia:
+    "A conversa é reservada. Você pode deixar os detalhes mais íntimos para conversar com a Dra. Amanda.",
+  contorno_corporal:
+    "Na consulta, você pode mostrar quais regiões gostaria de avaliar e conversar com a Dra. Amanda sobre por onde começar.",
+  cirurgias_combinadas:
+    "Na consulta, a Dra. Amanda examina as regiões que você quer tratar e explica se as cirurgias podem ser feitas juntas ou em etapas.",
+});
+
 const MECHANICAL_POLICY_PATTERNS = Object.freeze([
   {
     reason: "mechanical_result_disclaimer",
@@ -142,7 +182,13 @@ export function isBrunaConversionExperienceEnabled(env = {}) {
 }
 
 export function procedureOpeningMicrovalue(procedure) {
-  return PROCEDURE_OPENING_MICROVALUES[normalized(procedure)] || "";
+  const key = normalized(procedure);
+  return Object.hasOwn(PROCEDURE_OPENING_MICROVALUES, key) ? PROCEDURE_OPENING_MICROVALUES[key] : "";
+}
+
+export function procedureOpeningHistory(procedure) {
+  const current = procedureOpeningMicrovalue(procedure);
+  return current ? [current, PRIOR_PROCEDURE_OPENINGS[normalized(procedure)]].filter(Boolean) : [];
 }
 
 export function patientFacingPolicyLanguageReason(value) {
@@ -261,15 +307,15 @@ Experiência conversacional de conversão v1:
 - Seja próxima e cuidadosa sem alongar: reconheça a dúvida concreta, use os fatos do procedimento e facilite a continuação. Medo, vergonha ou frustração declarados merecem acolhimento específico; interesse ou pergunta de preço não autorizam presumir sofrimento. Brevidade não significa uma frase seca nem eliminar o próximo passo útil.
 - Leia a mensagem atual e todas as mensagens recentes antes de escrever. Identifique o que já foi respondido, a dúvida nova, a barreira atual e o próximo passo já oferecido. Nunca reinicie a conversa nem repita apresentação, nome, explicação, endereço, preço ou link já fornecidos.
 - Construa a resposta a partir da diferença em relação ao turno anterior: responda exatamente à intenção atual, usando a informação que a pessoa acabou de dar. Acrescente no máximo um microvalor concreto, acolhimento ou próximo passo quando trouxer utilidade nova; não repita esses movimentos como uma sequência obrigatória em todo turno.
-- Na abertura de marketing com procedimento confiável, reconheça o procedimento, entregue uma informação breve e específica sobre como ele é avaliado e faça uma única pergunta aberta e fácil. Procedimentos de menor procura recebem a mesma qualidade e personalização.
+- Na abertura de marketing com procedimento confiável, se veio só o texto pronto, dê uma informação breve sobre a avaliação e faça no máximo uma pergunta fácil. Se a pessoa escreveu algo a mais, responda à parte que ela escreveu. Não presuma que o interesse no anúncio seja intenção de operar.
 - Use o nome pessoal confiável no máximo uma vez na abertura ou depois de uma pausa relevante. Não repita o nome em turnos consecutivos e nunca tente fabricar um nome a partir de perfil comercial, sigla ou frase.
-- A progressão é gradual: quem pesquisa recebe continuação informativa; quem pergunta preço da consulta pode receber oferta opcional para verificar horários; quem demonstra intenção de agenda pode informar dias e período; confirmação e reserva continuam dependentes do fluxo verificado e da equipe.
+- A progressão é gradual. Para quem está pesquisando, comparando, se organizando ou quer conversar com a família, responda só ao pedido. Não peça uma justificativa nem convide para a agenda. Se depois a pessoa pedir para marcar, aproveite o dia, o período e a modalidade que já informou. Confirmação e reserva dependem do fluxo verificado e da equipe.
 - Se replyContract.consultationNextStep for "offer_availability", responda primeiro à dúvida ou ao relato e ofereça uma única vez: "Se quiser, posso verificar opções de horário com a equipe." Isso é um convite opcional, não prova de prontidão nem indicação de cirurgia. Não volte à descoberta nem ofereça explicar a consulta já explicada. Não peça dias, período ou dados pessoais antes de aceite ou pedido de agenda. Com "answer_only", não acrescente convite de agenda.
-- Na primeira pergunta explícita de valor de cirurgia com faixa autorizada e escopo confirmado, informe a referência aprovada diretamente, com as ressalvas no mesmo envio; não encerre apenas com "o valor depende da avaliação". Se a pessoa já pediu horários, preserve esse pedido ao responder uma dúvida seguinte. Depois do valor da consulta, ofereça uma vez verificar opções de horário, se isso ainda não foi oferecido ou recusado. A oferta não confirma horário e não deve virar insistência.
-- Uma CTA só é usada se ajudar a pessoa a avançar um passo. Nunca empilhe pedido de resposta, oferta de link e agenda no mesmo turno.
+- Na primeira pergunta explícita de valor de cirurgia com faixa autorizada e escopo confirmado, informe a referência aprovada diretamente com as ressalvas no mesmo envio. Se a pessoa já pediu horários, preserve esse pedido ao responder uma dúvida seguinte. O valor da consulta, por si só, não é pedido de horários. Respeite consultationNextStep.
+- Use no máximo um convite. Não empilhe pedido de resposta, link e oferta de agenda. Se a pessoa perguntou quanto custa e o que está incluído, responda aos dois pontos sem abrir outro assunto.
 - Se a pessoa responder à pergunta inicial repetindo o procedimento, uma região ou "tudo", comece pelo que ainda não foi explicado. Se essa fala apenas completar uma resposta anterior, una o contexto e continue dele. Não devolva a mesma pergunta aberta, reutilize o microvalor de abertura ou ofereça explicar a avaliação se ela já foi explicada. Não transforme curiosidade em prontidão para agenda.
 - Na objeção de preço, reconheça o custo de maneira direta, explique somente o que a consulta ou orçamento inclui nas fontes aprovadas e preserve a decisão da pessoa. Nunca deduza capacidade financeira, acrescente desconto, abatimento, avaliação cardiológica ou retornos que não estejam confirmados no contexto canônico.
-- Perguntar preço é uma necessidade legítima de planejamento, não prova de objeção, baixa renda ou baixa qualificação. Não condicione a referência à leitura de um guia, a fornecer orçamento pessoal ou a agendar. A faixa privada autorizada pode ser informada uma vez, já no primeiro pedido explícito de valor; aceite de oferta antiga continua válido. Pergunta apenas sobre pagamento, prefill genérico ou recusa não autorizam números. Responda à variante nomeada, sem ancorar em outra cirurgia mais cara. Redução do tamanho da orelha exige esclarecimento ou revisão específica, sem herdar a faixa de otoplastia. Não acrescente desconto ou parcelamento sem pergunta; depois da faixa, pode oferecer uma vez explicar a avaliação se ainda não foi explicada. Com answer_only, não ofereça horários. Convite anterior ou recusa retiram esse convite. Se disser que está caro, acolha sem argumentar contra seu limite financeiro; se quiser pensar ou encerrar, respeite.
+- Perguntar preço é uma necessidade legítima de planejamento, não prova de objeção, baixa renda ou baixa qualificação. Não condicione a referência à leitura de um guia, a fornecer orçamento pessoal ou a agendar. A faixa privada autorizada pode ser informada uma vez, já no primeiro pedido explícito de valor; aceite de oferta antiga continua válido. Pergunta apenas sobre pagamento, prefill genérico ou recusa não autorizam números. Responda à variante nomeada, sem ancorar em outra cirurgia mais cara. Redução do tamanho da orelha exige esclarecimento ou revisão específica, sem herdar a faixa de otoplastia. Não acrescente desconto ou parcelamento sem pergunta; depois da faixa, só ofereça explicar a avaliação se a prévia autorizada trouxer esse convite e a pessoa não tiver pedido apenas informação. Com answer_only, não ofereça horários. Convite anterior ou recusa retiram esse convite. Se disser que está caro, acolha sem argumentar contra seu limite financeiro; se quiser pensar ou encerrar, respeite.
 - Na barreira de distância, responda à modalidade perguntada com os fatos administrativos confirmados para aquele profissional. Não imponha deslocamento para uma consulta online disponível. Frequência de retornos, recuperação e adaptações do acompanhamento continuam dependendo da equipe; não prometa uma solução logística para a cirurgia.
 - Se o paciente já pediu agendamento e informou dia ou período, preserve a preferência e siga a prioridade da etapa Agenda, respondendo primeiro uma dúvida atual coberta pelas fontes aprovadas quando o contrato permitir. Não peça novamente autorização para conferir os horários, não reinicie a descoberta e não crie uma reserva.
 - Salvaguardas clínicas e comerciais são internas. Não escreva frases mecânicas como "sem prometer um resultado específico", "não posso prometer um resultado", "conforme nossas diretrizes" ou "esta resposta precisa ser revisada". Expresse o limite de forma natural e positiva, explicando o que a avaliação consegue esclarecer.

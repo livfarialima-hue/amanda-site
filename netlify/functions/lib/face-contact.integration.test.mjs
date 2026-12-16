@@ -1002,3 +1002,15 @@ for (const [answer, options] of [
     noBooking(calls);
   });
 }
+
+for (const message of [
+  "Estou comparando preços. Quanto custa a consulta com a Dra. Amanda?",
+  "É só pra ter uma ideia. Qual o valor da consulta?",
+  "Preciso conversar com meu marido. Quanto custa a consulta com a Dra. Amanda?",
+]) test("resposta curta e sem consulta à agenda quando a pessoa pesquisa · " + message, async t => {
+  const {sent, calls} = await costTurn(t, "Qual é a sua dúvida?", message);
+  assert.equal(sent.length,1);
+  assert.match(sent[0], /consulta presencial.*R\$ 500/);
+  assert.doesNotMatch(sent[0], /pix|parcelamento|cirurgia|como posso|agenda|horários?|preferência|\?/i);
+  noBooking(calls);
+});

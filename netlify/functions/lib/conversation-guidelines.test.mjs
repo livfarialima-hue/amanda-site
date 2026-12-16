@@ -701,8 +701,8 @@ test("playbook keeps acknowledged human commitments silent and clarifies generic
 test("full instructions retain the reviewed local opening policy, including the adapter suffix", async () => {
   const { createHash } = await import("node:crypto");
   const { buildConversationInstructions } = await import("./conversation-guidelines.mjs");
-  for (const [enabled, hash] of [[false, "02d5f9afd727d7e0b7d0f775ea8298c6c1352759e98da6e4fa64e9467feb5b2f"],
-    [true, "0a7af613cc09c135b6c11fae2f621dd042f7f1346c65d983607766a9e2555b16"]]) {
+  for (const [enabled, hash] of [[false, "5abdf69282bb34e00012c16b324d29b7eb1a285f25198ce8526df1521d864883"],
+    [true, "1eccfbc4b79a6f98ffa7262d84945a80247c21c3238d30870958daf252f0e541"]]) {
     const options = { conversionExperienceEnabled: enabled };
     const full = buildConversationInstructions({ ...options, mode: "full" });
     assert.match(full, /Leia o bloco completo antes de responder.*preserve as datas informadas/);
@@ -711,6 +711,9 @@ test("full instructions retain the reviewed local opening policy, including the 
     assert.match(full, /Não transfira essas formas de pagamento à teleconsulta/);
     assert.match(full, /Registro de Qualificação de Especialista.*CFM/);
     assert.match(full, /Sem comparar categorias nem usar medo/);
+    assert.match(full, /Pode responder em uma frase.*Não encene digitação/);
+    assert.match(full, /Se o pedido já está claro, não peça o nome/);
+    if (enabled) assert.match(full, /comparando.*responda só ao pedido.*Se depois a pessoa pedir para marcar/);
     assert.equal(createHash("sha256").update(full).digest("hex"), hash);
     assert.equal(buildConversationInstructions(options), full);
     assert.equal(buildConversationInstructions({ ...options, mode: "modular" }), full);

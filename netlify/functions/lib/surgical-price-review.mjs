@@ -1,6 +1,6 @@
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { resolveContactIdentity, usableProfileFirstName } from "./profile-name.mjs";
-import { asksPapadaStartingPrice, resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern } from "./patient-turn-context.mjs";
+import { asksPapadaStartingPrice, resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern, wantsInformationOnly } from "./patient-turn-context.mjs";
 import { approvedProcedureInformationFacts } from "./lifting-information.mjs";
 import { hasApprovedGlobalSurgicalPriceDisclosure, isAutomaticSurgicalPriceProcedure, hasIsolatedLipoPapadaScope, hasBlefaroplastiaRangeScope, BLEFAROPLASTIA_PRICE_LINE, facialPriceLines, earPriceScope, SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
 import { isDirectSiteRequest } from "./site-content.mjs";
@@ -18,7 +18,11 @@ export function globalCompositionReply(text, history) {
   if (!/^(?:isso [eé] s[oó] honor[aá]rios?\?\s*)?o hospital (?:entra|est[aá] inclu[ií]do)\??$/i.test(String(text).trim())) return "";
   return HOSPITAL_REFERENCE;
 }
-const HOSPITAL_REFERENCE = "A referência global considera as despesas hospitalares. O hospital escolhido pode mudar o total. No orçamento individual, a equipe discrimina o que está incluído e o que é cobrado à parte.";
+const HOSPITAL_REFERENCE = "A referência global considera as despesas hospitalares. O total pode mudar conforme o hospital. O orçamento mostra o que está incluído e o que é cobrado à parte.";
+const PAYMENT_TERMS = "O pagamento pode ser parcelado antecipadamente, com quitação antes da cirurgia. Há desconto à vista.";
+const CERVICAL_RANGE = "entre R$ 18 mil e R$ 26 mil";
+const CERVICAL_REFERENCE = `Para você ter uma noção de valores, a cervicoplastia (lifting cervical) tem uma referência ${CERVICAL_RANGE}.`;
+const OTOPLASTY_RANGE = "entre R$ 8 mil e R$ 14 mil";
 const CONSULTATION_PRICE = 500;
 const PRICE_GUIDES = Object.freeze({
   facial: Object.freeze({
@@ -285,7 +289,7 @@ function priceGuideParagraph(procedure, recentConversation) {
   if (!guide || alreadyShared) {
     return "";
   }
-  return `Este conteúdo explica de forma simples o que costuma compor o valor de ${guide.label}: ${safeLink(priceGuideUrl(guide))}`;
+  return `Aqui você pode ver o que entra no orçamento de ${guide.label}.\n${safeLink(priceGuideUrl(guide))}`;
 }
 
 function requestedPriceGuide(procedure, currentText, recentConversation) {
@@ -350,8 +354,8 @@ function otoplastyOverviewParagraphs({
   if (!OTOPLASTY_OVERVIEW_REQUEST_PATTERN.test(patientContext)) return [];
 
   return [
-    "Sobre a diferença: “otomodelação” é um nome usado para abordagens diferentes, então a comparação depende da técnica a que a pessoa se refere. Em geral, esse nome aparece associado a correções mais limitadas. Já a otoplastia permite um planejamento mais completo de projeção, dobras e assimetrias, de acordo com cada orelha.",
-    "Na avaliação, a Dra. Amanda examina as duas orelhas, entende o resultado que você busca e explica qual possibilidade faz sentido, além de conversar sobre cicatrizes, anestesia e recuperação antes de qualquer decisão.",
+    "“Otomodelação” é um nome usado para abordagens diferentes, em geral para correções mais limitadas. Na otoplastia, o planejamento considera projeção, dobras e assimetrias de cada orelha.",
+    "A Dra. Amanda examina as duas orelhas e ouve o que você gostaria de mudar. Na consulta, vocês conversam sobre as opções, cicatrizes, anestesia e recuperação.",
   ];
 }
 
@@ -369,19 +373,19 @@ function clarificationFor(
   const hello = greeting(patientName);
 
   if (!procedure) {
-    return `${hello} Para te passar a faixa correta, você me conta qual cirurgia está pesquisando? Os valores mudam conforme o procedimento.`;
+    return `${hello} Você pode me contar qual cirurgia está pesquisando?`;
   }
 
   if (procedure === "mastopexia") {
-    return `${hello} Para eu te passar uma referência correta, você está pesquisando mastopexia com ou sem prótese? Os valores variam entre essas possibilidades, e o orçamento final depende da avaliação.`;
+    return `${hello} Você está pensando em fazer a mastopexia com ou sem prótese? Isso muda o valor. O orçamento é feito depois da avaliação.`;
   }
 
   if (procedure === "cirurgias_combinadas") {
-    return `${hello} Para eu te passar uma referência correta, quais cirurgias você está pensando em combinar? Os valores variam conforme a combinação, e o orçamento final depende da avaliação.`;
+    return `${hello} Quais cirurgias você está pensando em fazer juntas? O valor depende dessa combinação e o orçamento é feito depois da avaliação.`;
   }
 
   if (procedure === "contorno_corporal") {
-    return `${hello} Para eu te passar uma referência correta, qual região ou cirurgia de contorno corporal você está pesquisando? Os valores variam conforme o procedimento.`;
+    return `${hello} O valor depende da cirurgia. Qual região do corpo você gostaria de avaliar?`;
   }
 
   if (procedure === "avaliacao_facial") {
@@ -400,7 +404,7 @@ function clarificationFor(
   }
 
   const label = PROCEDURE_LABELS[procedure] || "esse procedimento";
-  return `${hello} É uma dúvida importante. Para ${label}, preciso confirmar a referência atual antes de te passar um valor responsável. Posso verificar e continuar por aqui.`;
+  return `${hello} Preciso confirmar os valores atuais para ${label}. Posso verificar e te responder por aqui.`;
 }
 
 export function getSurgicalPriceReference(procedure) {
@@ -465,19 +469,19 @@ export function buildSurgicalInitialPriceReply({
     return [
       directPriceGreeting(patientName, recentConversation, introduceBruna),
       HOSPITAL_REFERENCE,
-      "A extensão do lifting, as regiões tratadas e a necessidade de outros procedimentos também influenciam o valor. A Dra. Amanda define o plano com você na avaliação.",
+      "A extensão do lifting e a combinação com outras cirurgias também influenciam o valor. Na avaliação, a Dra. Amanda conversa com você sobre quais regiões tratar.",
     ].filter(Boolean).join("\n\n");
   }
   const asksAboutTerms = INITIAL_PRICE_TERMS_PATTERN.test(
     String(currentText || ""),
   );
   const paymentContext = asksAboutTerms
-    ? "O orçamento reúne os itens aplicáveis. O pagamento pode ser parcelado antecipadamente, com quitação antes da cirurgia, e há desconto à vista."
+    ? `O orçamento mostra o que está incluído e o que é cobrado à parte. ${PAYMENT_TERMS}`
     : "";
   const initialExplanation =
     procedure === "lifting_cervical"
-      ? "Ter uma noção de valor ajuda no planejamento. Na cervicoplastia, o valor depende da extensão do tratamento do pescoço e de possíveis associações à face, definidas na avaliação."
-      : "É natural querer saber o valor antes de decidir. A Dra. Amanda confirma o valor exato após a avaliação, conforme o planejamento da cirurgia.";
+      ? "O valor da cervicoplastia depende da extensão da cirurgia no pescoço e pode mudar se incluir o rosto. A Dra. Amanda avalia essas opções na consulta."
+      : "O valor depende do que será feito na cirurgia. A Dra. Amanda confirma o orçamento depois da avaliação.";
   const guide = requestedPriceGuide(procedure, currentText, recentConversation);
   const otoplastyOverview = otoplastyOverviewParagraphs({
     procedure,
@@ -564,7 +568,7 @@ export function buildSurgicalPriceSuggestedReply({
     return buildSurgicalPriceHoldingReply({patientName, procedure, recentConversation, currentText, introduceBruna});
   }
   const paymentContext = /parcel|pagamento|desconto|[àa]\s+vista|quantas?\s+vezes/i.test(currentText)
-    ? "O pagamento pode ser parcelado antecipadamente, com quitação antes da cirurgia, e há desconto à vista."
+    ? PAYMENT_TERMS
     : "";
   if (directToPatient || procedure === 'lipo_papada' || approvedBlefaroplastia) {
     const opening = directToPatient && includeGreeting && introduceBruna && !recentConversation.length
@@ -572,25 +576,29 @@ export function buildSurgicalPriceSuggestedReply({
     const range = procedure === 'lifting_facial'
       ? facialReferenceParagraph(currentText, recentConversation, opening)
       : procedure === 'lifting_cervical'
-        ? 'Para você ter uma noção de valores, a cervicoplastia (lifting cervical) tem uma referência entre R$ 18 mil e R$ 26 mil.'
+        ? (opening
+          ? `Para a cervicoplastia (lifting cervical), a estimativa fica ${CERVICAL_RANGE}.`
+          : CERVICAL_REFERENCE)
         : procedure === 'lipo_papada'
-          ? 'A lipo de papada isolada tem uma referência entre R$ 12 mil e R$ 18 mil.'
+          ? 'Para a lipo de papada isolada, a estimativa fica entre R$ 12 mil e R$ 18 mil.'
           : approvedBlefaroplastia ? BLEFAROPLASTIA_PRICE_LINE
-          : 'Para você ter uma noção de valores, a otoplastia tem uma referência entre R$ 8 mil e R$ 14 mil.';
+          : opening
+            ? `Para a otoplastia, a estimativa fica ${OTOPLASTY_RANGE}.`
+            : `A otoplastia tem uma referência ${OTOPLASTY_RANGE}.`;
     return [
       includeGreeting ? directPriceGreeting(patientName, recentConversation, introduceBruna) + (opening ? " 😊" : "") : '',
       procedure === "lifting_facial" && faceHospitalQuestion(currentText)
         ? "A referência global considera as despesas hospitalares." : "",
       range,
       opening ? FIRST_PRICE_DISCLOSURE : SURGICAL_PRICE_DISCLOSURE,
-      approvedBlefaroplastia ? (opening
+      approvedBlefaroplastia
         ? 'Na consulta, a Dra. Amanda examina as pálpebras e explica as opções e o acompanhamento pós-operatório.'
-        : 'Na avaliação, a Dra. Amanda ouve o que te incomoda e examina as pálpebras para definir o que faz sentido para você. Você também pode esclarecer como será o acompanhamento pós-operatório.') : '',
+        : '',
       ...otoplastyOverviewParagraphs({procedure,currentText,recentConversation}),
       paymentContext,
       LOCATION_REQUEST_PATTERN.test(currentText) && !hasClinicLocationInConversation(recentConversation) ? CLINIC_LOCATION_REPLY.split('\n')[0] : '',
       requestedPriceGuide(procedure, currentText, recentConversation),
-      offerNextStep ? opening?.invitation || priceNextStep(recentConversation, currentText, procedure) : '',
+      offerNextStep && !wantsInformationOnly(currentText, recentConversation) ? opening?.invitation || priceNextStep(recentConversation, currentText, procedure) : '',
     ].filter(Boolean).join('\n\n');
   }
   if (procedure === "lifting_cervical") {
@@ -611,7 +619,7 @@ export function buildSurgicalPriceSuggestedReply({
           )
         : waitingGreeting(patientName),
       location,
-      "Para você ter uma noção de valores, a cervicoplastia (lifting cervical) tem uma referência entre R$ 18 mil e R$ 26 mil.",
+      CERVICAL_REFERENCE,
       SURGICAL_PRICE_DISCLOSURE,
       paymentContext,
       guide,
@@ -649,7 +657,7 @@ export function buildSurgicalPriceSuggestedReply({
 
   const priceContext = [
     waitingGreeting(patientName),
-    `Como referência inicial, ${priceReference.label} tem uma faixa entre ${formatBRL(priceReference.rangeMinimum)} e ${formatBRL(priceReference.rangeMaximum)}.`,
+    `Para ${priceReference.label}, a estimativa fica entre ${formatBRL(priceReference.rangeMinimum)} e ${formatBRL(priceReference.rangeMaximum)}.`,
   ].join(" ");
   const budgetContext =
     SURGICAL_PRICE_DISCLOSURE;
@@ -661,7 +669,7 @@ export function buildSurgicalPriceSuggestedReply({
     recentConversation,
     procedureGuide,
   )
-    ? `Entenda como funcionam esses gastos: ${safeLink(priceGuideUrl(procedureGuide))}`
+    ? `Veja o que entra no orçamento.\n${safeLink(priceGuideUrl(procedureGuide))}`
     : "";
   return [
     priceContext,
@@ -745,8 +753,8 @@ export function buildSurgicalPriceHoldingReply({
   const earScope = !procedure || procedure === 'otoplastia' ? earPriceScope(currentText, recentConversation) : '';
   if (earScope) return [opening,
     earScope === 'size'
-      ? 'Para a redução do tamanho das orelhas, vou confirmar a referência adequada com a equipe e continuar por aqui. O planejamento e o valor dependem da avaliação com a Dra. Amanda.'
-      : 'Quando você fala em reduzir a orelha, quer diminuir o tamanho ou corrigir o afastamento em relação à cabeça? Isso muda o procedimento e a referência de valor.',
+      ? 'Vou confirmar com a equipe os valores para a redução do tamanho das orelhas e te responder por aqui. O plano e o orçamento dependem da avaliação com a Dra. Amanda.'
+      : 'Você quer diminuir o tamanho da orelha ou corrigir o afastamento em relação à cabeça? Isso muda a cirurgia e o valor.',
   ].join('\n\n');
   const unresolvedFacialProcedure =
     !procedure || procedure === "avaliacao_facial";
@@ -758,8 +766,8 @@ export function buildSurgicalPriceHoldingReply({
 
   if (unresolvedFacialProcedure) {
     const clarification = procedure === "avaliacao_facial"
-        ? "Consigo te orientar sobre valores. Como “cirurgia facial” pode envolver procedimentos diferentes, qual região ou procedimento você está pesquisando — pálpebras, rosto ou pescoço/papada? Assim consigo verificar a referência correta para você."
-        : "Consigo te orientar sobre valores. Você quer saber o valor de qual procedimento?";
+        ? "Você quer saber o valor de uma cirurgia nas pálpebras, no rosto, no pescoço ou na papada?"
+        : "Você quer saber o valor de qual procedimento?";
     return [
       opening,
       location,
@@ -782,7 +790,7 @@ export function buildSurgicalPriceHoldingReply({
           : "a faixa atual de valor desse procedimento";
   const paymentContext =
     /parcel|quantas?\s+vezes|desconto|[àa]\s+vista/i.test(text)
-      ? "De forma geral, o pagamento cirúrgico pode ser parcelado antecipadamente, com quitação antes do procedimento, e há desconto à vista."
+      ? PAYMENT_TERMS
       : "";
 
   const approved = approvedProcedureInformationFacts({text:currentText,procedure,recentConversation});

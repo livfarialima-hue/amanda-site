@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { validateOutboundReply } from "./outbound-reply-gate.mjs";
+import { decideConversationAction } from "./conversation-action-controller.mjs";
 import {
   buildAppearanceDistressReviewReply,
   buildAdministrativeSideAnswer,
@@ -16,6 +18,7 @@ import {
   buildMissingInboundTextClarificationReply,
   buildOfficialChannelsReply,
   buildPatientReply,
+  consultationPlanningReply,
   hasClinicLocationInConversation,
   hasConsultationExplanationInConversation,
   hasPendingReactivationHandoff,
@@ -24,13 +27,26 @@ import {
   shouldSendOpenAIPatientReply,
 } from "./patient-replies.mjs";
 
+function assertConsultationReplyAllowed(body, currentText, procedure, marketingPrefill = false) {
+  const plan = {
+    route: "standard_reply", automaticAllowed: true, professional: "amanda", procedure, marketingPrefill,
+    reason: marketingPrefill ? "known_procedure" : "consultation_information_request",
+  };
+  const conversationAction = decideConversationAction({ text: currentText, plan, conversionExperienceEnabled: true });
+  const result = validateOutboundReply({ body, currentText, procedure, professional: "amanda", conversationAction });
+  assert.equal(result.allowed, true, `${procedure} — ${result.reason}`);
+}
+
 test("approved clinic logistics answer the whole simple question without waiting or invented conditions", () => {
-  for (const text of ["Tem estacionamento ai", "Vocês têm estacionamento?", "Há estacionamento no local?", "O estacionamento é gratuito?"]) {
+  for (const text of ["Tem estacionamento ai", "Vocês têm estacionamento?", "Há estacionamento no local?", "O estacionamento é pago?"]) {
     const answer = buildAdministrativeSideAnswer({ text, professional: "amanda" });
     assert.equal(answer?.decision.suggestedReply, CLINIC_PARKING_REPLY, text);
     assert.equal(answer?.decision.replyWording, "approved_exact");
     assert.doesNotMatch(answer.decision.suggestedReply, /recebi|retorno|avisad|R\$|gratuito|\?/i);
   }
+  const parking = buildAdministrativeSideAnswer({ text: "O estacionamento é gratuito?", professional: "amanda" });
+  assert.equal(parking.decision.suggestedReply, "Não. Há estacionamento pago no local.");
+  assert.equal(parking.decision.replyWording, "approved_exact");
   for (const text of ["Tem metrô perto?", "Fica perto da estação Pinheiros?", "Qual é a estação de metrô mais próxima?"]) {
     assert.equal(buildAdministrativeSideAnswer({ text, professional: "amanda" })?.decision.suggestedReply, CLINIC_TRANSIT_REPLY, text);
   }
@@ -173,9 +189,9 @@ test("answers a generic insurance question without malformed wording", () => {
     introduceBruna: false,
   });
 
-  assert.match(reply, /^Claro\./);
-  assert.match(reply, /apresentada ao seu plano de saúde/i);
-  assert.match(reply, /eventual solicitação de reembolso/i);
+  assert.match(reply, /^A consulta com a Dra\. Amanda é particular\./);
+  assert.match(reply, /nota fiscal para você pedir reembolso ao seu plano de saúde/i);
+  assert.match(reply, /aprovação depende das regras do seu contrato e da análise do plano/i);
   assert.doesNotMatch(reply, /ao plano seu convênio/i);
   assert.doesNotMatch(reply, /reembolso garantido|garantia de reembolso/i);
 });
@@ -188,8 +204,8 @@ test("answers blepharoplasty insurance without promising coverage or pushing sch
 
   assert.equal(
     reply,
-    "Pode ser avaliado, sim. Na consulta, a Dra. Amanda verifica se há indicação funcional além da estética, como possível impacto no campo visual. A autorização e a eventual cobertura dependem da análise do convênio.\n\n" +
-      "A consulta é particular e emitimos a documentação necessária quando houver indicação.",
+    "A autorização e a cobertura da blefaroplastia dependem da análise do convênio. Na consulta, a Dra. Amanda verifica se há indicação funcional, por exemplo, se as pálpebras atrapalham o campo visual.\n\n" +
+      "A consulta é particular. Se houver indicação, emitimos a documentação necessária.",
   );
   assert.doesNotMatch(reply, /mais chance|garant|manhã|tarde|horário/i);
 });
@@ -214,21 +230,21 @@ test("does not invent insurance guidance for another or unknown procedure", () =
 for (const [procedure, detail] of [
   ["lifting_cervical", /contorno do pescoço/],
   ["lifting_facial", /rosto e o pescoço/],
-  ["otoplastia", /dobras e assimetrias de cada orelha/],
-  ["blefaroplastia", /pálpebras superiores e inferiores/],
+  ["otoplastia", /dobras de cada orelha.*se afastam da cabeça/],
+  ["blefaroplastia", /pálpebras de cima e de baixo/],
   ["frontoplastia", /posição das sobrancelhas/],
-  ["avaliacao_facial", /rosto como um todo/],
-  ["lip_lifting", /lábio, o nariz e o sorriso/],
+  ["avaliacao_facial", /mudar no rosto.*manter como está/],
+  ["lip_lifting", /nariz e o lábio de cima.*sorri/],
   ["lipo_papada", /gordura abaixo do queixo/],
-  ["rinoplastia", /função nasal/],
-  ["lipoaspiracao", /distribuição de volume/],
-  ["abdominoplastia", /parede abdominal/],
-  ["mastopexia", /proporções das mamas/],
-  ["protese_mama", /possibilidades de planejamento/],
-  ["mamoplastia_redutora", /sintomas que a pessoa relata/],
-  ["braquioplastia", /contorno dos braços/],
-  ["contorno_corporal", /regiões que mais importam/],
-  ["cirurgias_combinadas", /planejamento seguro/],
+  ["rinoplastia", /formato do nariz.*como respira/],
+  ["lipoaspiracao", /distribuição de gordura/],
+  ["abdominoplastia", /parede do abdômen/],
+  ["mastopexia", /posição das mamas.*volume/],
+  ["protese_mama", /tamanho da prótese.*proporções das mamas/],
+  ["mamoplastia_redutora", /peso e o volume.*rotina/],
+  ["braquioplastia", /pele e o volume dos braços.*contorno/],
+  ["contorno_corporal", /regiões gostaria de avaliar.*por onde começar/],
+  ["cirurgias_combinadas", /cirurgias podem ser feitas juntas ou em etapas/],
 ]) {
   test(`evaluation prefill explains ${procedure} before asking one question`, () => {
     for (const patientName of ["", "Carla"]) {
@@ -237,6 +253,7 @@ for (const [procedure, detail] of [
         patientName, procedure, conversionExperienceEnabled: true,
       });
       assert.match(reply, detail);
+      assertConsultationReplyAllowed(reply, "Gostaria de entender melhor como funciona a avaliação.", procedure, true);
       const history = [{ role: "assistant", source: "bruna", text: reply }];
       const alreadyExplained = hasConsultationExplanationInConversation(history, procedure);
       assert.equal(alreadyExplained, true);
@@ -262,7 +279,7 @@ test("short evaluation prefill invites context only on a named first turn", () =
   const input = { currentText: "Gostaria de entender a avaliação.", procedure: "otoplastia",
     patientName: "Carla", conversionExperienceEnabled: true };
   const reply = buildMarketingPrefilledOpeningReply(input);
-  assert.match(reply, /dobras e assimetrias.*formato ou na posição das orelhas\?$/);
+  assert.match(reply, /dobras de cada orelha.*formato ou na posição das orelhas\?$/);
   assert.doesNotMatch(buildMarketingPrefilledOpeningReply({ ...input, introduceBruna: false }), /formato ou na posição/);
   assert.doesNotMatch(buildMarketingPrefilledOpeningReply({ ...input, conversionExperienceEnabled: false }), /formato ou na posição/);
   assert.match(buildMarketingPrefilledOpeningReply({ ...input, patientName: "" }), /Como posso te chamar\?$/);
@@ -424,7 +441,8 @@ test("conversion opening preserves privacy for ninfoplastia without asking intim
   });
 
   assert.match(reply, /Posso te orientar sobre ninfoplastia/);
-  assert.match(reply, /A conversa é reservada/);
+  assert.match(reply, /A conversa é reservada.*detalhes mais íntimos para conversar com a Dra\. Amanda/);
+  assertConsultationReplyAllowed(reply, "Gostaria de entender melhor como funciona a avaliação.", "ninfoplastia", true);
   assert.match(reply, /Qual é a sua principal dúvida sobre a avaliação\?/);
   assert.equal((reply.match(/\?/g) || []).length, 1);
   assert.doesNotMatch(reply, /o que incomoda|foto|imagem|agendar/i);
@@ -527,7 +545,7 @@ test("price fallback stays concise and does not invite an unapproved range", () 
     procedure: "blefaroplastia",
   });
 
-  assert.match(reply, /preço antes de decidir/);
+  assert.match(reply, /preço depende do que a cirurgia vai incluir/);
   assert.match(reply, /confirma o valor exato depois da avaliação/);
   assert.equal((reply.match(/\?/g) || []).length, 0);
   assert.doesNotMatch(reply, /faixa|R\$ 18 mil|R\$ 26 mil|consulta presencial/i);
@@ -551,7 +569,7 @@ test("explains the consultation gradually without anticipating price or a link",
   assert.match(reply, /avaliação de lifting facial começa com uma conversa/);
   assert.match(reply, /face e o pescoço em repouso e em movimento/);
   assert.match(reply, /Você não precisa decidir nada nesse momento/);
-  assert.match(reply, /O que seria mais útil entender agora sobre lifting facial\?/);
+  assert.match(reply, /O que mais você gostaria de saber\?$/);
   assert.equal((reply.match(/\?/g) || []).length, 1);
   assert.doesNotMatch(reply, /R\$ 500/);
   assert.doesNotMatch(reply, /abatido se a cirurgia/);
@@ -568,13 +586,13 @@ test("answers the consultation value directly and invites the next step without 
 
   assert.match(reply, /^Olá, Renata!/);
   assert.match(reply, /consulta presencial com a Dra\. Amanda custa R\$ 500/i);
-  assert.match(reply, /Na avaliação, a Dra\. Amanda entende o que você gostaria de mudar/i);
+  assert.match(reply, /Na avaliação, a Dra\. Amanda examina a região e explica as opções/i);
   assert.match(reply, /sem obrigação de decidir pela cirurgia/i);
   assert.match(reply, /Pix, débito ou parcelamento/i);
   assert.match(reply, /nota fiscal/i);
   assert.match(reply, /R\. Pais Leme, 215/);
   assert.match(reply, /CEP 05424-150/);
-  assert.match(reply, /Se fizer sentido para você, posso verificar opções de horário\./i);
+  assert.match(reply, /Se quiser, posso verificar opções de horário\./i);
   assert.equal((reply.match(/\?/g) || []).length, 0);
   assert.doesNotMatch(
     reply,
@@ -611,7 +629,7 @@ test("keeps a consultation price reply especially short when the evaluation was 
     [
       "Claro. A consulta presencial com a Dra. Amanda custa R$ 500.",
       "O pagamento pode ser feito por Pix, débito ou parcelamento, com emissão de nota fiscal.",
-      "Se fizer sentido para você, posso verificar opções de horário.",
+      "Se quiser, posso verificar opções de horário.",
     ].join("\n\n"),
   );
   assert.doesNotMatch(reply, /avaliação|examina|possibilidades|decidir/i);
@@ -637,6 +655,19 @@ test("conversion consultation-price reply is concise and does not repeat already
   );
   assert.doesNotMatch(reply, /avaliação|examina|possibilidades|decidir/i);
   assert.doesNotMatch(reply, /Pais Leme|05424-150|Google Maps/i);
+});
+
+test("uma pergunta só de preço com resposta breve autorizada não repete a avaliação nem antecipa o pagamento", () => {
+  for (const procedure of ["", "lifting_facial", "otoplastia", "blefaroplastia"]) {
+    const input = { procedure, consultationPriceRequested: true, conciseFee: true, conversionExperienceEnabled: true };
+    const body = buildConsultationInformationReply({ ...input, consultationNextStep: "answer_only" });
+    assert.equal(body, "A consulta presencial com a Dra. Amanda custa R$ 500.");
+    assertConsultationReplyAllowed(body, "Quanto custa a consulta?", procedure);
+    const additional = buildConsultationInformationReply({ ...input, locationRequested: true });
+    assert.match(additional, /R\$ 500.*Pais Leme/s);
+    const offer = buildConsultationInformationReply({ ...input, consultationNextStep: "offer_availability" });
+    assert.equal(offer, body + " Se quiser, posso verificar opções de horário com a equipe.");
+  }
 });
 
 test("conversion consultation-price reply includes the address only when it was requested and is new", () => {
@@ -737,8 +768,17 @@ test("every known procedure evaluation ends with one low-friction question inste
       introduceBruna: false,
     });
 
-    assert.match(reply, new RegExp(`avaliação de ${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i"), procedure);
-    assert.match(reply, new RegExp(`O que seria mais útil entender agora sobre ${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\?`, "i"), procedure);
+    const evaluation = procedure === "avaliacao_facial" ? label : `avaliação de ${label}`;
+    assert.ok(reply.toLowerCase().includes(evaluation), procedure);
+    assert.match(reply, /O que mais você gostaria de saber\?$/, procedure);
+    const planning = consultationPlanningReply(procedure);
+    assert.match(planning, /orçamento individual/, procedure);
+    assert.match(planning, /Se houver indicação/, procedure);
+    for (const body of [reply, planning]) {
+      assert.doesNotMatch(body, /avaliação de avaliação|cirurgias combinadas faz sentido/i, procedure);
+      assertConsultationReplyAllowed(body, "Como funciona a avaliação?", procedure);
+      assert.equal(hasConsultationExplanationInConversation([{role: "assistant", source: "bruna", text: body}], procedure), true, procedure);
+    }
     assert.equal((reply.match(/\?/g) || []).length, 1, procedure);
     assert.doesNotMatch(reply, /indicação, recuperação ou valores/i, procedure);
     assert.doesNotMatch(reply, /o que mais incomoda/i, procedure);
@@ -761,11 +801,14 @@ test("the ninfoplastia evaluation is reserved, procedural and conversational", (
   assert.equal(
     reply,
     "Olá, Gessica! Eu sou a Bruna, assistente da Clínica LIV Faria Lima. " +
-      "A avaliação de ninfoplastia é feita de forma individual e reservada. " +
-      "A Dra. Amanda começa entendendo o que você busca, avalia a região com cuidado e explica as possibilidades, os limites e como seria a recuperação. " +
-      "Você não precisa decidir nada nesse momento.\n\n" +
-      "O que seria mais útil entender agora sobre ninfoplastia?",
+      "A avaliação de ninfoplastia é individual e reservada. Não precisa contar detalhes íntimos por aqui. " +
+      "A Dra. Amanda ouve suas dúvidas, examina a região e explica o que a cirurgia pode mudar, os limites e como seria a recuperação. " +
+      "Você não precisa decidir na hora.\n\n" +
+      "O que mais você gostaria de saber?",
   );
+  const withLocation = buildConsultationInformationReply({ procedure: "ninfoplastia", availabilityRequested: true });
+  assert.match(withLocation, /individual e reservada.*Google Maps.*manhã ou tarde/s);
+  assertConsultationReplyAllowed(withLocation, "Quais os horários?", "ninfoplastia");
   assert.doesNotMatch(reply, /o que incomoda|envie|foto|imagem|orçamento|R\$/i);
   assert.equal((reply.match(/\?/g) || []).length, 1);
 });

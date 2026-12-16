@@ -180,3 +180,19 @@ test("orientações de objeção ficam na revisão da Amanda, com limites de con
     }
   }
 });
+
+test("previous and current explanations belong to the same procedure, never to the patient", async () => {
+  const { hasConsultationExplanationInConversation } = await import("./patient-replies.mjs");
+  for (const text of [
+    "Na avaliação, a Dra. Amanda considera o rosto e o pescoço em conjunto para entender quais possibilidades fazem sentido para você.",
+    procedureOpeningMicrovalue("lifting_facial"),
+  ]) {
+    const history = [{ role: "assistant", source: "bruna", text: "Olá! " + text }];
+    assert.equal(hasConsultationExplanationInConversation(history, "lifting_facial"), true);
+    assert.equal(hasConsultationExplanationInConversation(history, "lifting_cervical"), false);
+    assert.equal(hasConsultationExplanationInConversation([{ role: "patient", text }], "lifting_facial"), false);
+  }
+  assert.match(procedureOpeningMicrovalue("lifting_facial"), /traços que quer preservar/);
+  assert.match(procedureOpeningMicrovalue("protese_mama"), /sem ter escolhido o tamanho/);
+  assert.doesNotMatch(procedureOpeningMicrovalue("ninfoplastia"), /foto|mostr|descrev/i);
+});

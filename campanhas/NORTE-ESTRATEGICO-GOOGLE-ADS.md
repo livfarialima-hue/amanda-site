@@ -1,5 +1,11 @@
 # Norte estratégico de aquisição e conversão
 
+## Da pesquisa à consulta no WhatsApp · revisão local de 16/12/2026
+
+Facilitar a decisão começa por resolver a dúvida que a pessoa trouxe do site ou do anúncio. Quem diz que está pesquisando, organizando os gastos ou conversando com a família pode receber o valor solicitado e autorizado sem convite para marcar. Se mais tarde pedir uma consulta, aproveitar o contexto e verificar apenas o que falta para a agenda. Manter a distinção entre preferência, reserva e comparecimento.
+
+Avaliar a mudança pela continuidade útil em 24 horas e pelas consultas realizadas em 30 dias, por oportunidade, procedimento e origem. Acompanhar também repetições, pedidos sem resposta e convites após recusa. Não atribuir perda de interesse a uma conversa curta. Sem mudanças em campanhas, classificação ou valores.
+
 ## Primeiro pedido de preço cirúrgico no WhatsApp · candidato local de 14/12/2026
 
 Quando a pessoa pede um valor, o procedimento está claro e a faixa já é autorizada, responder na primeira mensagem. Quem escolheu uma região no site já deu parte do contexto. A Bruna deve aproveitar essa informação e deixar a conversa aberta depois da resposta. Perguntar primeiro apenas se a informação ausente mudar a referência ou o encaminhamento. Quem só pesquisa, recusa contato ou já relatou uma preocupação não precisa responder de novo. Uma conversa sobre preço não autoriza agenda.

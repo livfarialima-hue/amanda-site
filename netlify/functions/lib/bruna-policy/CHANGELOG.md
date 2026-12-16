@@ -1,5 +1,7 @@
 # Fase 1 — candidato local de 1 de dezembro de 2026
 
+2026-12-16.integrada.2 · Candidata local. Redação das aberturas, consulta, dúvidas de preço e passagem para a agenda. A pesquisa explícita dispensa novos convites. As explicações e as perguntas de preferência anteriores continuam reconhecidas. Preservados os fatos do catálogo, as faixas e as revisões obrigatórias.
+
 2026-12-07.1 — 37 redações aprovadas para a conversa sobre procedimentos. 43 redações de equipe permanecem fora do catálogo automático.
 
 Etapa 2A — O catálogo approved-facts.json preserva os fatos educativos da versão 2026-12-01.2. source aponta ao trecho versionado de produção e sourceHash autentica o texto exato desse trecho. referencePage preserva a referência histórica, quando disponível. approved descreve o uso legado; approvedBy e approvedAt ficam nulos quando não há recibo nominal. Novas frases literais do site exigem a revisão da etapa B.

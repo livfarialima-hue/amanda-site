@@ -417,3 +417,21 @@ test("outra data exclui o dia inteiro e outro horário exclui apenas as opções
   assert.doesNotMatch(review("Tem outro horário à tarde? Não quero agendar."),/\d\d:\d\d|copiar/);
   assert.doesNotMatch(review("Tem outro horário depois das 18h?"),/\d\d:\d\d|copiar/);
 });
+
+test("o pedido de preferência não recomeça a conversa e mantém o contexto para uma resposta curta", async () => {
+  const { firstVisitPreferenceAnswer } = await import("./appointment-suggestions.mjs");
+  const text = buildAppointmentPreferenceCollectionReply({patientName:"Lia"});
+  assert.doesNotMatch(text, /Olá|Bruna|Lia|reservad|confirmad/i);
+  assert.match(text,/Quais dias.*período.*conferir a agenda/);
+  const opening = buildAppointmentPreferenceCollectionReply({patientName:"Lia", introduceBruna:true});
+  assert.match(opening, /^Olá, Lia! Eu sou a Bruna/);
+  for (const question of [text,opening,"Quais dias da semana e qual período você prefere para a equipe conferir a agenda da Dra. Amanda?"]) {
+    const history = [
+      {role:"patient",source:"paciente",text:"Quero marcar uma consulta.",at:"2026-12-15T15:00:00Z"},
+      {role:"assistant",source:"bruna",text:question,at:"2026-12-15T15:01:00Z"},
+    ];
+    const answer = firstVisitPreferenceAnswer("À tarde",history,"2026-12-15T15:02:00Z");
+    assert.equal(answer?.when,"à tarde");
+    assert.equal(answer?.manual,true);
+  }
+});

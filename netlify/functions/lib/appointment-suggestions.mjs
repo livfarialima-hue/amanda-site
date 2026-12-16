@@ -196,6 +196,9 @@ export function hasAppointmentPreferenceInConversation(
     .some((turn) => hasAppointmentPreference(turn?.text));
 }
 
+const PREFERENCE_QUESTION = "Quais dias da semana e qual período ficam melhores para você? Assim a equipe pode conferir a agenda da Dra. Amanda.";
+const PRIOR_PREFERENCE_QUESTION = "Quais dias da semana e qual período você prefere para a equipe conferir a agenda da Dra. Amanda?";
+
 export function buildAppointmentPreferenceCollectionReply({
   patientName,
   confirmPriorPreference = false,
@@ -204,19 +207,16 @@ export function buildAppointmentPreferenceCollectionReply({
 } = {}) {
   const firstName = usableProfileFirstName(patientName);
   const greeting = firstName ? `Olá, ${firstName}!` : "Olá!";
-  const introduction = introduceBruna
-    ? ` ${BRUNA_INTRODUCTION}`
-    : "";
+  const opening = introduceBruna ? `${greeting} ${BRUNA_INTRODUCTION} ` : "";
 
   if (feeReply) {
-    return greeting + introduction + " " + feeReply + (confirmPriorPreference
+    return opening + feeReply + (confirmPriorPreference
       ? " Se mudou sua preferência de horário, pode me avisar por aqui."
-      : " Me diga quais dias e qual período você prefere para eu conferir até duas opções com a equipe.");
+      : " Me diga quais dias e qual período ficam melhores para você. A equipe pode conferir até duas opções.");
   }
-  if (confirmPriorPreference) {
-    return greeting + introduction + " Para a consulta com a Dra. Amanda, a preferência de horário que você indicou continua valendo?";
-  }
-  return `${greeting}${introduction} Quais dias da semana e qual período você prefere para a equipe conferir a agenda da Dra. Amanda?`;
+  return opening + (confirmPriorPreference
+    ? "A preferência de horário que você passou para a consulta com a Dra. Amanda continua valendo?"
+    : PREFERENCE_QUESTION);
 }
 
 export function isAppointmentPreferenceReply(
@@ -680,7 +680,7 @@ export function firstVisitPreferenceAnswer(text, history, at) {
       /\b(?:retorno|cancelar|remarcar|daniel|online|video|teleconsulta|depois das|antes das|semana que vem|amanha)\b/.test(normalize(request.text))) return null;
   const value = normalize(text).replace(/[!?. ]+$/,"");
   const questionText = String(question.text || "");
-  if (questionText.endsWith("Quais dias da semana e qual período você prefere para a equipe conferir a agenda da Dra. Amanda?") &&
+  if ((questionText.endsWith(PREFERENCE_QUESTION) || questionText.endsWith(PRIOR_PREFERENCE_QUESTION)) &&
       !hasAppointmentPreference(request.text)) {
     const window = requestedWindow(text);
     if (window && !/quanto custa/.test(value)) return window;

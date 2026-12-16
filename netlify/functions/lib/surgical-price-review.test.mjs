@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildMarketingPrefilledOpeningReply } from "./patient-replies.mjs";
+import { FIRST_PRICE_DISCLOSURE, hasOnlyApprovedSurgicalAmounts } from "./surgical-price-policy.mjs";
 
 test("lifting facial acolhe a primeira dúvida sem antecipar agenda nem inventar o escopo", () => {
   const currentText = "Olá! Gostaria de uma referência de valores para o lifting facial.";
@@ -81,6 +82,24 @@ import {
   isSurgicalPriceReview,
 } from "./surgical-price-review.mjs";
 
+test("straightforward first price questions get the approved estimate right after the greeting", () => {
+  for (const [procedure, topic, estimate] of [
+    ["lifting_cervical", "o lifting cervical", "Para a cervicoplastia (lifting cervical), a estimativa fica entre R$ 18 mil e R$ 26 mil."],
+    ["otoplastia", "a otoplastia", "Para a otoplastia, a estimativa fica entre R$ 8 mil e R$ 14 mil."],
+    ["lipo_papada", "a lipo de papada", "Para a lipo de papada isolada, a estimativa fica entre R$ 12 mil e R$ 18 mil."],
+    ["blefaroplastia", "a blefaroplastia", "Para a blefaroplastia superior e inferior na mesma cirurgia, a estimativa fica entre R$ 10 mil e R$ 18 mil."],
+  ]) {
+    const reply = buildSurgicalPriceSuggestedReply({
+      procedure, currentText: `Quanto custa ${topic}?`, directToPatient: true,
+    });
+    const [, range, disclosure] = reply.split("\n\n");
+    assert.equal(range, estimate, procedure);
+    assert.equal(disclosure, FIRST_PRICE_DISCLOSURE, procedure);
+    assert.ok(hasOnlyApprovedSurgicalAmounts(reply), procedure);
+    assert.doesNotMatch(reply, /agendar|marcar|horários/i);
+  }
+});
+
 test("creates an empathetic first price response and answers payment terms briefly", () => {
   const reply = buildSurgicalInitialPriceReply({
     patientName: "Eliana",
@@ -93,7 +112,7 @@ test("creates an empathetic first price response and answers payment terms brief
   });
 
   assert.match(reply, /^Olá, Eliana! Eu sou a Bruna/);
-  assert.match(reply, /orçamento reúne os itens aplicáveis/i);
+  assert.match(reply, /orçamento mostra o que está incluído e o que é cobrado à parte/i);
   assert.match(reply, /parcelado antecipadamente/i);
   assert.match(reply, /quitação antes da cirurgia/i);
   assert.match(reply, /desconto à vista/i);
@@ -115,7 +134,7 @@ test("the first known lifting price response answers without a mandatory continu
     procedure: "lifting_facial",
   });
 
-  assert.match(reply, /é natural querer saber o valor antes de decidir/i);
+  assert.match(reply, /A Dra\. Amanda confirma o orçamento depois da avaliação/i);
   assert.equal((reply.match(/\?/g) || []).length, 0);
   assert.doesNotMatch(reply, /o que mais te incomoda/i);
   assert.doesNotMatch(reply, /qual cirurgia ou qual região/i);
@@ -148,7 +167,7 @@ test("the first cervical price response legacy information no longer imposes a r
     reply,
     [
       "Claro, Adriana.",
-      "Ter uma noção de valor ajuda no planejamento. Na cervicoplastia, o valor depende da extensão do tratamento do pescoço e de possíveis associações à face, definidas na avaliação.",
+      "O valor da cervicoplastia depende da extensão da cirurgia no pescoço e pode mudar se incluir o rosto. A Dra. Amanda avalia essas opções na consulta.",
     ].join("\n\n"),
   );
   assert.doesNotMatch(reply, /R\$ 18 mil|R\$ 26 mil/);
@@ -179,7 +198,7 @@ test("the real adult otoplasty question answers the safe comparison before price
   assert.match(reply, /projeção, dobras e assimetrias/i);
   assert.match(reply, /examina as duas orelhas/i);
   assert.match(reply, /cicatrizes, anestesia e recuperação/i);
-  assert.match(reply, /é natural querer saber o valor antes de decidir/i);
+  assert.match(reply, /A Dra\. Amanda confirma o orçamento depois da avaliação/i);
   assert.doesNotMatch(reply, /quanto-custa-cirurgia-plastica-facial-sao-paulo/);
   assert.doesNotMatch(
     reply,
@@ -207,7 +226,7 @@ test("does not repeat the otoplasty overview after the clinic answered it", () =
   });
 
   assert.equal((reply.match(/otomodelação/gi) || []).length, 0);
-  assert.match(reply, /é natural querer saber o valor antes de decidir/i);
+  assert.match(reply, /A Dra\. Amanda confirma o orçamento depois da avaliação/i);
 });
 
 test("the short price question receives a concise direct copy", () => {
@@ -218,7 +237,7 @@ test("the short price question receives a concise direct copy", () => {
   });
 
   assert.match(reply, /^Olá, Queila! Eu sou a Bruna/);
-  assert.match(reply, /é natural querer saber o valor antes de decidir/i);
+  assert.match(reply, /A Dra\. Amanda confirma o orçamento depois da avaliação/i);
   assert.equal((reply.match(/\?/g) || []).length, 0);
   assert.doesNotMatch(reply, /o que mais te incomoda/i);
   assert.doesNotMatch(reply, /técnica|complexidade|equipe|hospital|anestesia|materiais/i);
@@ -251,7 +270,7 @@ test("the approved Brenda lifting reply legacy information contains no mandatory
     reply,
     [
       "Claro, Brenda.",
-      "É natural querer saber o valor antes de decidir. A Dra. Amanda confirma o valor exato após a avaliação, conforme o planejamento da cirurgia.",
+      "O valor depende do que será feito na cirurgia. A Dra. Amanda confirma o orçamento depois da avaliação.",
     ].join("\n\n"),
   );
   assert.doesNotMatch(reply, /R\$\s*\d/);
@@ -267,7 +286,7 @@ test("consultation price suggestion explains the value and next step without uns
   assert.match(reply, /R\$ 500/);
   assert.match(reply, /Pix, débito ou parcelamento/);
   assert.match(reply, /nota fiscal/);
-  assert.match(reply, /Na avaliação, a Dra\. Amanda entende o que você gostaria de mudar/);
+  assert.match(reply, /Na avaliação, a Dra\. Amanda examina a região e explica as opções/);
   assert.match(reply, /sem obrigação de decidir pela cirurgia/);
   assert.match(reply, /Pais Leme, 215/);
   assert.match(reply, /posso verificar opções de horário/i);
@@ -517,7 +536,7 @@ test("generic facial price asks one neutral clarification without promising a re
     reply,
     /^Olá, Karina! Eu sou a Bruna, assistente da Clínica LIV Faria Lima\./,
   );
-  assert.match(reply, /pálpebras, rosto ou pescoço\/papada/i);
+  assert.match(reply, /nas pálpebras, no rosto, no pescoço ou na papada/i);
   assert.equal((reply.match(/\?/g) || []).length, 1);
   assert.doesNotMatch(reply, /te retorno|equipe|aguard/i);
   assert.doesNotMatch(reply, /parcel|desconto|R\$/i);
@@ -727,7 +746,7 @@ test("the first lifting price answer stays concise when a guide is already in th
     ],
   });
 
-  assert.match(reply, /é natural querer saber o valor antes de decidir/i);
+  assert.match(reply, /A Dra\. Amanda confirma o orçamento depois da avaliação/i);
   assert.equal((reply.match(/\?/g) || []).length, 0);
   assert.doesNotMatch(reply, /o que mais te incomoda/i);
   assert.doesNotMatch(reply, /R\$ 18 mil|R\$ 26 mil/);
@@ -741,7 +760,7 @@ test("the first body price answer uses the body composition guide", () => {
     procedure: "abdominoplastia",
   });
 
-  assert.match(reply, /é natural querer saber o valor antes de decidir/i);
+  assert.match(reply, /A Dra\. Amanda confirma o orçamento depois da avaliação/i);
   assert.equal((reply.match(/\?/g) || []).length, 0);
   assert.doesNotMatch(reply, /R\$ 18 mil|R\$ 26 mil/);
   assert.doesNotMatch(reply, /quanto-custa-cirurgia-plastica-corporal-sao-paulo/);

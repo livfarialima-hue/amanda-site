@@ -324,3 +324,28 @@ test('idade em linguagem natural distingue duração, adulto, valores e falas da
     patient('[Transcrição incerta de áudio] Estou com 16 anos.'),
   ]) assert.equal(needsMinorReview(question, [turn]), false);
 });
+
+test("pesquisa pede a referência autorizada sem convite, inclusive em duas mensagens", () => {
+  for (const [text, history, range] of [
+    ["Estou pesquisando, quanto custa o lifting facial?", [], /26 mil e R\$ 42 mil/],
+    ["Ainda estou comparando. Quanto custa a blefaroplastia?", [], /10 mil e R\$ 18 mil/],
+    ["E quanto custa a otoplastia?", [patient("É só pra ter uma ideia.")], /8 mil e R\$ 14 mil/],
+  ]) {
+    const { body, validation, action } = replyFor(text, history);
+    assert.match(body, range);
+    assert.match(body, /não é um orçamento fechado/);
+    assert.doesNotMatch(body, /se quiser|posso te explicar|me conta|horários|agendar|\?/i);
+    assert.deepEqual(action.replyContract.allowedCtaTypes, []);
+    assert.equal(validation.allowed, true, JSON.stringify(validation));
+  }
+});
+
+test("uma pesquisa anterior não impede que a pessoa peça para marcar depois", () => {
+  const history = [patient("Estou comparando preços."), clinic("A consulta presencial com a Dra. Amanda custa R$ 500.")];
+  const text = "Agora quero agendar uma consulta com a Dra. Amanda.";
+  const action = decideConversationAction({text, plan:planFor(text,history), recentConversation:history,
+    messageType:"text", conversionExperienceEnabled:true});
+  assert.equal(action.action, "respond");
+  assert.deepEqual(action.replyContract.allowedCtaTypes, ["preference_capture"]);
+  assert.equal(action.replyContract.allowAppointmentConfirmation, false);
+});

@@ -1,3 +1,11 @@
+## 16/12/2026 · conversa da Bruna no WhatsApp · revisão local
+
+Em testes com perguntas fictícias sobre preço, dizer que se estava comparando ainda permitia uma oferta de horários. Uma leitura qualitativa de conversas curtas também mostrou que a pergunta sobre dias e período pode ficar sem resposta no recorte observado. Isso não permite concluir que houve desistência.
+
+A hipótese é que responder ao pedido sem acrescentar outra decisão facilite o retorno espontâneo de quem está pesquisando. A Bruna deve preservar o contexto quando a pessoa quiser marcar. Nenhuma mudança em preços, mídia ou cadência de contato.
+
+Rever o candidato em 01/01/2027. Se houver publicação autorizada, conferir o primeiro caso e as primeiras 48 horas. Depois de 30 dias completos, comparar períodos equivalentes por origem e procedimento, contando cada oportunidade uma vez. Separar novas dúvidas ou objetivos relatados em 24 horas de agradecimentos. Conferir consultas realizadas em 30 dias, pedidos de agenda perdidos, repetições e recusas. Manter se o atendimento responder às dúvidas e preservar a passagem para consulta. Rever se aumentarem omissões ou repetição. Suspender a alteração diante de valor indevido, invasão de atendimento humano ou contato após recusa.
+
 ## 2026-10-15 — complementos de comunicação publicados no Google Ads
 
 ## Referência particular de valores pela Bruna · candidato de 14/12/2026

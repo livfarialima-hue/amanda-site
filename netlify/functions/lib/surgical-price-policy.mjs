@@ -125,7 +125,7 @@ export function hasBlefaroplastiaRangeScope(currentText, recentConversation = []
 }
 
 export const BLEFAROPLASTIA_PRICE_LINE =
-  'Para te dar uma ideia de investimento, a blefaroplastia superior e inferior tem uma faixa de referência entre R$ 10 mil e R$ 18 mil.';
+  'Para a blefaroplastia superior e inferior na mesma cirurgia, a estimativa fica entre R$ 10 mil e R$ 18 mil.';
 
 export function containsPreviouslySharedBlefaroplastiaRange(body) {
   return /(?<![\d.,])(?:r\$\s*)?10(?:[.,]000(?:,00)?|\s*mil)?\s*(?:a|ate|e|[-–])\s*(?:r\$\s*)?18(?:[.,]000(?:,00)?|\s*mil)\b/i

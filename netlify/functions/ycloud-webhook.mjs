@@ -9,7 +9,7 @@ import { archiveEnabled, archiveRecordFromEnvelope, queueConversationArchive } f
 import { isReactionMessageType } from "./lib/inbound-message-kind.mjs";
 import { extractInboundText } from "./lib/extract-inbound-text.mjs";
 import { audioTranscriptionEnabled, transcribeYCloudAudio } from "./lib/audio-transcription.mjs";
-import { PENDING_AUDIO_TEXT, priceSubjectQuestion, latestConsultationModality, needsMinorReview } from "./lib/patient-turn-context.mjs";
+import { PENDING_AUDIO_TEXT, priceSubjectQuestion, latestConsultationModality, needsMinorReview, wantsInformationOnly } from "./lib/patient-turn-context.mjs";
 export { extractInboundText } from "./lib/extract-inbound-text.mjs";
 import { refreshInboundReplyContext } from "./lib/inbound-reply-context.mjs";
 import { buildConsultationQuestionBundle } from './lib/consultation-question-bundle.mjs';
@@ -2833,7 +2833,12 @@ async function completeOpenAIActive({
               consultationNextStep: conversationAction?.replyContract?.consultationNextStep,
               consultationContextPreviouslyShared,
               briefOpening: introduceBruna,
-              conciseFee: Boolean(openingContext(input.text).referrer || /\br\$\s*\d+\s+(?:a )?consulta\b/i.test(input.text)) &&
+              conciseFee: Boolean(
+                (!unansweredPatientBlock.multipleRequests &&
+                  conversationAction?.replyContract?.unresolvedIntents?.length === 1 &&
+                  conversationAction.replyContract.unresolvedIntents[0] === "price_consultation" &&
+                  wantsInformationOnly(input.text)) ||
+                openingContext(input.text).referrer || /\br\$\s*\d+\s+(?:a )?consulta\b/i.test(input.text)) &&
                 !/como funciona|pagamento|parcel|endere[çc]o|nota fiscal|pix|hor[áa]rio/i.test(input.text),
               consultationPriceRequested:
                 isConsultationPriceRequest(input.text),
