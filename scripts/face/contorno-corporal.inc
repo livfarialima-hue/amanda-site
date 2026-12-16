@@ -296,22 +296,7 @@
       </div>
     </section>
     <span class="legacy-anchor" id="auxiliary-team"></span><!-- acompanhamento -->
-    <section class="feedback wrap" aria-label="Avaliações públicas">
-      <div class="eyebrow">Experiência de quem consultou</div>
-      <h2>Como é ser atendida <em>pela Dra. Amanda?</em></h2>
-      <p>
-        Nas avaliações públicas, pacientes falam sobre a clareza das explicações, o cuidado ao discutir
-        as opções e a atenção nos retornos.
-      </p>
-      <a
-        class="textlink"
-        href="https://share.google/GGGUczihC6EOlCO4E"
-        target="_blank"
-        rel="noopener noreferrer"
-        title="Abrir em nova aba"
-        >Ler avaliações no Google<!-- icone out 15 --></a
-      >
-    </section>
+    <!-- avaliações em destaque -->
     <span class="legacy-anchor" id="faq"></span>
     <section class="wrap space duo visit" id="consulta">
       <div>

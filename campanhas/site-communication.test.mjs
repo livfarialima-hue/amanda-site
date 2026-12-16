@@ -112,6 +112,15 @@ test('editorial inventory covers the requested scope without adding public route
   }
 });
 
+// Only this one outbound link was removed from each of these source pages.
+// Keep the original audit hashes for all other destinations and tracking fields.
+const previousReviewPosition = new Map([
+  ['avaliacao-facial/index.html', 30], ['blefaroplastia/index.html', 28], ['index.html', 35],
+  ['injetaveis/index.html', 27], ['lifting-cervical/index.html', 30], ['lifting-facial/index.html', 34],
+  ['lipo-de-papada/index.html', 27], ['otoplastia-adulto/index.html', 30],
+  ['otoplastia-infantil/index.html', 29], ['otoplastia/index.html', 26],
+]);
+
 test('all revised pages preserve link destinations, attribution and operational scripts', () => {
   for (const page of currentPages) {
     const html = read(page.file);
@@ -125,6 +134,13 @@ test('all revised pages preserve link destinations, attribution and operational 
     }
     const snapshot=page.file===adultVariant?html.replace(addedTimes,""):html;
     const navigation = [...snapshot.matchAll(/\b(?:href|data-track|data-procedure|data-cta-location|data-attribution-code)="[^"]*"/g)].map(match => match[0]);
+    if (previousReviewPosition.has(page.file)) {
+      const reviewLink = 'href="https://share.google/GGGUczihC6EOlCO4E"';
+      assert.ok(!navigation.includes(reviewLink), page.file);
+      assert.doesNotMatch(html, /data-google-review-tabs|data-clinic-review-url/, page.file);
+      assert.equal((html.match(/<blockquote>[^<]+<\/blockquote>/g) || []).length, 3, page.file);
+      navigation.splice(previousReviewPosition.get(page.file), 0, reviewLink);
+    }
     if (page.file === consultationGuide) {
       // Check the added MP4 destination separately, preserving the entire audited navigation.
       const videoLink = 'href="' + liftingVideo + '"';

@@ -2197,6 +2197,7 @@
         "scripts/face/inicio.inc",
         "scripts/face/amanda.inc",
         "scripts/face/avaliacao.inc",
+        "scripts/face/avaliacoes.inc",
         "scripts/face/blefaroplastia.inc",
         "scripts/face/lifting-facial.inc",
         "scripts/face/preco-blefaroplastia.inc",

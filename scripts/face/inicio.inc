@@ -646,32 +646,7 @@
         </div>
       </div>
     </div>
-    <section class="feedback wrap" aria-label="Avaliações públicas">
-      <div class="eyebrow">Avaliações no Google</div>
-      <h2>Como foi <em>o atendimento?</em></h2>
-      <p>
-        Leia os relatos de pacientes sobre a consulta e os retornos com a Dra. Amanda.
-      </p>
-      <a
-        class="textlink"
-        href="https://share.google/GGGUczihC6EOlCO4E"
-        target="_blank"
-        rel="noopener noreferrer"
-        title="Abrir em nova aba"
-        >Ler avaliações no Google<svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M5 19 19 5M5 5h14v14" /></svg
-      ></a>
-    </section>
+    <!-- avaliações em destaque -->
     <span class="legacy-anchor" id="faq"></span><!-- consulta --><span
       class="legacy-anchor"
       id="clinica-liv"

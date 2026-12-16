@@ -81,6 +81,26 @@ function consultationSection(source, home) {
   return home ? visit + guides : guides + visit;
 }
 
+// The same excerpts are used throughout. Only the dedicated section leads with a quote.
+function patientReviews(source, featured) {
+  const [first, more, extra] = source.split("<!-- mais avaliações -->");
+  if (!first || !more || extra !== undefined) throw new Error("Revisar trechos de avaliações");
+  const label = featured
+    ? "<span>Ler mais avaliações</span><span>Mostrar menos</span>"
+    : "Avaliações de pacientes";
+  const quotes = featured ? more : '<small>Trechos de avaliações no Google</small>' + first + more;
+  const details = `<details class="am-reviews">
+    <summary>${label}</summary>
+    <div class="am-quotes">${quotes}</div>
+  </details>`;
+  if (!featured) return details;
+  return `<section class="feedback wrap" id="avaliacoes" aria-label="Avaliações públicas">
+    <div class="eyebrow">Avaliações no Google</div>
+    <h2>Como foi <em>o atendimento?</em></h2>
+    ${first}${details}
+  </section>`;
+}
+
 export function render(name, root = siteRoot) {
   const read = (file) => {
     const source = readFileSync(path.join(root, "scripts/face", file), "utf8");
@@ -106,6 +126,7 @@ export function render(name, root = siteRoot) {
   const area = Object.hasOwn(areaRoutes, name);
   const template = area ? renderArea(name, current, read) : read(name + ".inc");
   const body = template
+    .replace(/<!-- avaliações( em destaque)? -->/g, (_, featured) => patientReviews(read("avaliacoes.inc"), featured))
     .replace(/<!-- (acompanhamento|consulta|rodape-institucional) -->/g, (_, part) => read(part + ".inc"))
     .replace("<!-- barra-institucional -->", () => read("barra-institucional.inc").trimEnd())
     .replace("<!-- cardiology -->", () => read("cardiologia.inc"))

@@ -272,25 +272,7 @@
                   aria-hidden="true"
                 >
                   <path d="M5 19 19 5M5 5h14v14" /></svg></a
-              ><a
-                class="textlink"
-                href="https://share.google/GGGUczihC6EOlCO4E"
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Abrir em nova aba"
-                >Avaliações no Google<svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M5 19 19 5M5 5h14v14" /></svg
-              ></a>
+              >
             </div>
           </div>
           <figure class="diploma">
@@ -404,6 +386,7 @@
           </figure>
         </div>
       </details>
+      <!-- avaliações -->
     </div>
     <span class="legacy-anchor" id="cuidado"></span>
     <section id="planejamento" class="space forest">

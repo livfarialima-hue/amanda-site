@@ -657,6 +657,38 @@ test("Os endereços com âncora dos anúncios preservam a seção de destino", (
   assert.match(pages["/"], /id="rejuvenescimento-facial"><\/span>\s*<details class="cg-fold home-cases" id="resultados">/);
 });
 
+test("Avaliações permanecem na página e reproduzem os trechos existentes sem abrir abas", () => {
+  const quotes = html => (html.match(/<blockquote>[^<]+<\/blockquote>/g) || []).sort();
+  const originals = quotes(read("index.html"));
+  assert.equal(new Set(originals).size, 3);
+  const featured = [routes.inicio, routes.mama, routes["contorno-corporal"]];
+  const compact = [routes.amanda, routes.avaliacao, routes.blefaroplastia, routes["lifting-facial"],
+    routes["preco-blefaroplastia"], routes["preco-lifting"]];
+  for (const route of [...featured, ...compact]) {
+    const html = pages[route];
+    const panels = html.match(/<details class="am-reviews">[\s\S]*?<\/details>/g) || [];
+    assert.equal(panels.length, 1, route);
+    assert.deepEqual(quotes(html), originals, route);
+    const panel = panels[0];
+    assert.doesNotMatch(panel, /<a\b|<cite\b|<iframe\b|<script\b|data-track|onclick=/, route);
+    if (featured.includes(route)) {
+      const section = html.match(/<section\b[^>]*id="avaliacoes"[^>]*>[\s\S]*?<\/section>/)[0];
+      assert.match(section, /Avaliações no Google[\s\S]*?<blockquote>[\s\S]*?<\/blockquote>\s*<details/, route);
+      assert.match(panel, /Ler mais avaliações/, route);
+      assert.equal(quotes(panel).length, 2, route);
+    } else {
+      assert.match(panel, /<summary>Avaliações de pacientes<\/summary>[\s\S]*?no Google/, route);
+      assert.equal(quotes(panel).length, 3, route);
+    }
+  }
+  assert.match(pages[routes.amanda], /id="pesquisa"[\s\S]*?<\/details>\s*<details class="am-reviews">/);
+  for (const slug of ["injetaveis", "lifting-cervical", "lipo-de-papada", "otoplastia",
+    "otoplastia-adulto", "otoplastia-infantil"]) {
+    assert.equal(quotes(read(slug + "/index.html")).length, 3, slug);
+  }
+  assert.doesNotMatch(read("campanhas/site-enhancements.js"), /data-google-review-tabs|clinicReviewUrl/);
+});
+
 test("As 54 rotas mantêm zoom, retorno, atalhos e estilos, com perguntas locais e sem duplicar a apresentação", t => {
   const entries = planSiteOutput(root, planStaticArtifact({ root }).files);
   const css = "campanhas/face/leitura.css";
@@ -678,6 +710,7 @@ test("As 54 rotas mantêm zoom, retorno, atalhos e estilos, com perguntas locais
     assert.match(html, /navegacao\.css\?v=[0-9a-f]{12}/, file);
     assert.match(html, /navegacao\.js\?v=[0-9a-f]{12}/, file);
     assert.equal(html.split('id="am-shortcuts"').length, 2, file);
+    assert.doesNotMatch(html, /share\.google\/GGGUczihC6EOlCO4E|data-google-review-tabs|data-clinic-review-url/, file);
     const panels = [...html.matchAll(/<details class="am-answer[^"]*"><summary>([^<]+)<\/summary><div class="am-reply"><p>([^<]+)<\/p><a href="([^"]+)"[\s\S]*?<\/a><\/div><\/details>/g)];
     assert.equal(panels.length, html.split('<details class="am-answer').length - 1, file);
     assert.equal(panels.length > 0, file !== "privacidade/index.html", file);

@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Avaliações na própria página · 16/12/2026
+
+Na inicial e nas páginas de mama e contorno corporal, um relato já aparece e “Ler mais avaliações” abre outros dois na própria página. O perfil da Dra. Amanda, a avaliação facial, duas páginas de cirurgias e dois guias de preço usam uma seção expansível. São trechos fixos de três avaliações que constavam no site, reproduzidos sem nomes nos novos blocos. Nas seis páginas que já exibiam relatos, eles foram preservados. Os 20 links de saída e a abertura simultânea de abas foram retirados. Como chegar e os contatos foram mantidos.
+
+Conferidas as 54 rotas, com os 307 links de WhatsApp preservados. Em 36 verificações de abertura e fechamento, nenhuma mudança de endereço, abertura de aba ou salto de leitura. A inicial também passou em testes com toque simulado, teclado e sem JavaScript. Passaram os 64 testes focados e os 3.760 testes da suíte local.
+
+Conferir com a Dra. Amanda a autorização de uso dos relatos antes da publicação. A prévia não consulta o Google em tempo real. Publicação não autorizada.
+
 ## Acesso ao perfil da Dra. Amanda · 16/12/2026
 
 Na página inicial, “Perfil da Dra. Amanda” e “Ver vídeo” ficam logo após a formação da cirurgiã. A linha separa essa dupla dos atalhos para a consulta e as cirurgias da face. A revisão local preservou os destinos e o conteúdo das demais páginas. Foram conferidas oito larguras de 320 a 1440 pixels e, em celular simulado e computador, a navegação por teclado, a reprodução do vídeo, o perfil, o retorno e os dois atalhos. Os 53 testes do site e a verificação técnica das 54 rotas passaram. Sem publicação.

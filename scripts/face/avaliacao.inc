@@ -453,13 +453,8 @@
       </div>
       <div>
         <a class="more" href="/dra-amanda-schroeder/#formacao">Formação e pesquisa →</a
-        ><a
-          class="more"
-          href="https://share.google/GGGUczihC6EOlCO4E"
-          target="_blank"
-          rel="noopener noreferrer"
-          >Ler avaliações no Google ↗</a
         >
+        <!-- avaliações -->
       </div>
     </section>
     <span class="legacy-anchor" id="seguranca-integrada"></span>
@@ -592,25 +587,7 @@
               stroke-width="1.5"
             >
               <path d="M5 19 18 6M6 6h12v12" /></svg></a
-          ><a
-            class="line"
-            href="https://share.google/GGGUczihC6EOlCO4E"
-            target="_blank"
-            rel="noreferrer noopener"
-            >Avaliações no Google
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              width="15"
-              height="15"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1.5"
-            >
-              <path d="M5 19 18 6M6 6h12v12" /></svg
-          ></a>
+          >
         </div>
       </div>
       <div>

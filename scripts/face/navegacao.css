@@ -86,7 +86,7 @@ body :is(.am-bar a, a.am-origin,.am-options a,a.am-profile):is(:hover,:focus-vis
   text-decoration: underline;
   text-underline-offset: 5px;
 }
-body .am-bar :is(a,button):focus-visible, body a.am-origin:focus-visible, body .am-academic summary:focus-visible {
+body .am-bar :is(a,button):focus-visible, body a.am-origin:focus-visible, body .am-background summary:focus-visible {
   outline: 2px solid #8c5331;
   outline-offset: 2px;
 }
@@ -168,9 +168,9 @@ body main #medica.cg-bio a.am-profile span { color: #8c5331; }
 
 /* Academic information is always available by keyboard and without scripts. */
 .amanda .am-background { padding-bottom: clamp(28px,4vw,56px); }
-.amanda details.am-academic { border-top: 1px solid #d9d8cc; }
-.amanda details.am-academic:last-child { border-bottom: 1px solid #d9d8cc; }
-.amanda .am-academic > summary {
+.amanda .am-background > details { border-top: 1px solid #d9d8cc; }
+.amanda .am-background > details:last-child { border-bottom: 1px solid #d9d8cc; }
+.amanda .am-background > details > summary {
   display: flex;
   justify-content: space-between;
   gap: 14px;
@@ -180,12 +180,12 @@ body main #medica.cg-bio a.am-profile span { color: #8c5331; }
   font: 450 clamp(22px,2vw,29px)/1.18 var(--serif);
   list-style: none;
 }
-.amanda .am-academic > summary::after {
+.amanda .am-background > details > summary::after {
   content: "+";
   font: 400 24px/1 var(--sans);
   color: #8c5331;
 }
-.amanda .am-academic[open] > summary::after { content: "−"; }
+.amanda .am-background > details[open] > summary::after { content: "−"; }
 .amanda .am-academic .duo { padding-block: 18px 32px; }
 .amanda .am-academic h2 { margin-top: 0; }
 .inicio #medica .buttons { margin-top: 8px; gap: 12px 20px; flex-wrap: wrap; }
@@ -219,6 +219,58 @@ body main #medica.cg-bio a.am-profile span { color: #8c5331; }
   }
   .inicio #medica .buttons .playball { width: 29px; height: 29px; }
 }
+
+/* Patient reviews expand in place, including when scripts are disabled. */
+body :is(.feedback,.trust,.personnel) details.am-reviews {
+  min-width: 0;
+  max-width: 58ch;
+  padding: 0;
+  border: 0;
+  margin: 6px 0 0;
+}
+body :is(.feedback,.trust,.personnel) details.am-reviews > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  min-height: 44px;
+  padding: 4px 0;
+  color: #145448;
+  cursor: pointer;
+  font: 600 15px/1.45 var(--sans);
+  letter-spacing: normal;
+  list-style: none;
+}
+body main .am-reviews summary::-webkit-details-marker,
+body main .am-reviews:not([open]) summary span + span,
+body main .am-reviews[open] summary span:first-child { display: none; }
+body main .am-reviews summary:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 5px; }
+body :is(.feedback,.trust,.personnel) .am-reviews summary::after { content: "+"; font: 400 22px/1 var(--sans); color: #8c5331; }
+body :is(.feedback,.trust,.personnel) .am-reviews[open] summary::after { content: "−"; }
+body main .am-quotes { text-align: left; max-width: 60ch; padding: 6px 0; }
+@media (min-width: 741px) {
+  body main .trust:has(.am-reviews) { grid-template-columns: 1.2fr 1fr; align-items: start; }
+  body main .personnel .planning:has(.am-reviews) { align-items: start; }
+}
+@media (max-width: 740px) {
+  /* On small screens the portrait follows the text visually but precedes it in the DOM. */
+  body main .personnel .planning > figure { overflow-anchor: none; }
+}
+body main .am-quotes small { font: 500 14px/1.5 var(--sans); color: #52645d; }
+body main .am-quotes blockquote {
+  margin: 10px 0;
+  color: var(--ink);
+  font: 400 16px/1.58 var(--sans);
+}
+body main .am-quotes blockquote + blockquote { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 18px; }
+body main .feedback > blockquote {
+  max-width: 42ch;
+  margin: 0 auto;
+  font: 400 clamp(21px, 2vw, 26px)/1.4 var(--serif);
+  text-wrap: pretty;
+}
+body main .feedback .am-reviews { margin: 12px auto 0; }
+body main .feedback .am-quotes { padding: 0 4px; }
 
 /* A question expands at its point of reading. Only its final link changes location. */
 .amanda .am-profile-origin {
