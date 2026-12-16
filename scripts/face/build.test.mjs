@@ -291,7 +291,9 @@ test("Início e perfil oferecem caminhos por região e preservam o motivo do con
       assert.ok(areas.includes('href="' + path + '"'), route + " → " + path);
     if (name === "inicio") {
       assert.match(html, /<h1>Cirurgia plástica\s*<em>Face, mamas e corpo<\/em>/);
-      assert.ok(html.indexOf(areas) < html.indexOf('id="medica"'));
+      assert.ok(html.indexOf(areas) > html.indexOf('id="clinica"'));
+      assert.equal((html.match(/id="areas"/g) || []).length, 1);
+      assert.equal((areas.match(/class="row"/g) || []).length, 4);
       assert.ok(html.includes('href="/dra-amanda-schroeder/"'));
     } else {
       assert.match(html, /<h1>Dra. Amanda\s*<em>Schroeder<\/em>/);
@@ -742,13 +744,14 @@ test("As 54 rotas mantêm zoom, retorno, atalhos e estilos, com perguntas locais
     for (const [, anchor] of menu.matchAll(/href="#([^"]+)"/g)) assert.ok(ids(html).includes(anchor), file + "#" + anchor);
     if (file === "index.html") {
       const order = [
-        'href="#areas">Escolher a área', 'id="areas"', 'id="medica"', "é ela quem opera",
+        'href="#medica">Sobre a cirurgiã', 'id="medica"', "é ela quem opera",
         ">Perfil da Dra. Amanda<", 'data-film="amanda"', 'class="am-options am-bio-links"',
         "<summary>Como é a consulta?", 'href="#face">Cirurgias da face',
         'id="face"', 'id="mamas"', 'id="corpo"', 'id="resultados"', 'id="equipe"',
-        'id="daniel-added"', 'class="team-training"', 'class="nudge"',
+        'id="daniel-added"', 'class="team-training"',
         'aria-label="Avaliações públicas"', 'id="consulta"', 'class="visit-care"', 'class="fee"',
-        'class="faqs"', 'class="prices"', 'id="clinica-liv"',
+        'class="faqs"', 'class="prices"', 'id="clinica-liv"', 'id="clinica"',
+        'id="areas"', 'class="nudge"', 'data-cta-location="content"', '</main>',
       ];
       let previous = -1;
       for (const marker of order) {

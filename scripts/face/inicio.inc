@@ -181,7 +181,7 @@
                   d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7l-1.7-.8c-.5-.2-.8-.1-1.2.4l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
                 /></svg
               >Pedir horários</a
-            ><a class="textlink" href="#areas">Escolher a área ↓</a>
+            ><a class="textlink" href="#medica">Sobre a cirurgiã ↓</a>
           </div>
           <p class="location">
             <svg
@@ -202,65 +202,6 @@
         </div>
       </div>
     </section>
-    <nav id="areas" class="routes wrap v-routes" aria-label="Escolha por interesse">
-      <a class="row" href="/avaliacao-facial/"
-        ><span><strong>Face e pescoço</strong><small>Pálpebras, papada e contorno do rosto</small></span
-        ><svg
-          width="21"
-          height="21"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
-      ><a class="row" href="/mama/"
-        ><span><strong>Mamas</strong><small>Queda, volume e desconforto</small></span
-        ><svg
-          width="21"
-          height="21"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
-      ><a class="row" href="/contorno-corporal/"
-        ><span><strong>Corpo</strong><small>Abdômen, flacidez e gordura localizada</small></span
-        ><svg
-          width="21"
-          height="21"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
-      ><a class="row" href="/procedimentos/"
-        ><span><strong>Ver todos os procedimentos</strong></span
-        ><svg
-          width="21"
-          height="21"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M3 12h17m-6-6 6 6-6 6" /></svg
-      ></a>
-    </nav>
     <span class="legacy-anchor" id="quem-conduz"></span><span class="legacy-anchor" id="sobre"></span
     ><span class="legacy-anchor" id="trajetoria-amanda"></span>
     <section class="space wrap duo bio" id="medica">
@@ -275,7 +216,7 @@
         />
       </figure>
       <div>
-        <div class="eyebrow">Conheça a cirurgiã</div>
+        <div class="eyebrow">Formação e atendimento</div>
         <h2>Dra. Amanda <em>Schroeder</em></h2>
         <p>
           A primeira consulta é com a própria Dra. Amanda. Depois do exame, ela explica o que é possível
@@ -596,56 +537,6 @@
     <span class="legacy-anchor" id="rejuvenescimento-facial"></span>
     <!-- fotos inicio -->
     <span class="legacy-anchor" id="seguranca-integrada"></span><!-- acompanhamento -->
-    <div class="nudge">
-      <div class="wrap">
-        <p>
-          Você pode falar com a equipe pelo WhatsApp sobre a consulta e os horários,
-          mesmo sem saber qual cirurgia procurar.
-        </p>
-        <div class="buttons">
-          <a class="textlink" href="/procedimentos/"
-            >Todos os procedimentos<svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 19 19 5M5 5h14v14" /></svg></a
-          ><a
-            class="btn outline"
-            data-chat="equipe"
-            data-track="whatsapp"
-            data-procedure="home"
-            data-cta-location="content"
-            data-prefill-intent="consultation"
-            href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20uma%20d%C3%BAvida%20com%20a%20equipe%20sobre%20a%20primeira%20consulta%20com%20a%20Dra.%20Amanda."
-            ><svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 17a10 10 0 1 1 3 3l-5 1.5Z" />
-              <path
-                stroke="none"
-                fill="currentColor"
-                d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7l-1.7-.8c-.5-.2-.8-.1-1.2.4l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
-              /></svg
-            >Tirar uma dúvida</a
-          >
-        </div>
-      </div>
-    </div>
     <!-- avaliações em destaque -->
     <span class="legacy-anchor" id="faq"></span><!-- consulta --><span
       class="legacy-anchor"
@@ -734,6 +625,105 @@
         </div>
       </div>
     </section>
+    <nav id="areas" class="areasMore wrap" aria-label="Escolha por interesse">
+      <h2>Cirurgias <em>por área</em></h2>
+      <div class="routes">
+        <a class="row" href="/avaliacao-facial/"
+          ><span><strong>Face e pescoço</strong><small>Pálpebras, papada e contorno do rosto</small></span
+          ><svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+        ><a class="row" href="/mama/"
+          ><span><strong>Mamas</strong><small>Queda, volume e desconforto</small></span
+          ><svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+        ><a class="row" href="/contorno-corporal/"
+          ><span><strong>Corpo</strong><small>Abdômen, flacidez e gordura localizada</small></span
+          ><svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+        ><a class="row" href="/procedimentos/"
+          ><span><strong>Ver todos os procedimentos</strong></span
+          ><svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 12h17m-6-6 6 6-6 6" /></svg
+        ></a>
+      </div>
+    </nav>
+    <div class="nudge">
+      <div class="wrap">
+        <p>
+          Você pode falar com a equipe pelo WhatsApp sobre a consulta e os horários,
+          mesmo sem saber qual cirurgia procurar.
+        </p>
+        <div class="buttons">
+          <a
+            class="btn outline"
+            data-chat="equipe"
+            data-track="whatsapp"
+            data-procedure="home"
+            data-cta-location="content"
+            data-prefill-intent="consultation"
+            href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20tirar%20uma%20d%C3%BAvida%20com%20a%20equipe%20sobre%20a%20primeira%20consulta%20com%20a%20Dra.%20Amanda."
+            ><svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 17a10 10 0 1 1 3 3l-5 1.5Z" />
+              <path
+                stroke="none"
+                fill="currentColor"
+                d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7l-1.7-.8c-.5-.2-.8-.1-1.2.4l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
+              /></svg
+            >Tirar uma dúvida</a
+          >
+        </div>
+      </div>
+    </div>
   </main>
   <!-- rodape-institucional -->
 </body>

@@ -304,7 +304,8 @@
       banner.replaceChildren(panel);
       banner.classList.add("v-consent");
       banner.setAttribute("role", "region");
-      (get(".v-routes") || hero).after(banner);
+      // The home directory is at the end. Keep consent with the introduction.
+      (get(".inicio #medica") || get(".v-routes") || hero).after(banner);
     }
     const mo = new MutationObserver(() => {
       placeConsent();

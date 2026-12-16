@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Escolha por área na página inicial · 16/12/2026
+
+O atalho “Sobre a cirurgiã” leva à apresentação da Dra. Amanda. Os exemplos de face, mamas e corpo e a galeria continuam no percurso. Depois da equipe, avaliações, consulta, custos e clínica, a lista “Cirurgias por área” dá acesso a face e pescoço, mamas, corpo e todos os procedimentos. O convite para tirar uma dúvida encerra a página sem exigir a escolha de uma cirurgia. Os atalhos do menu permanecem disponíveis desde o começo.
+
+Comparação com dc488637 em 54 rotas. A inicial preservou os argumentos e os dez links de WhatsApp. Foi retirado um link repetido de procedimentos. O aviso de privacidade permanece na introdução, após a apresentação da médica. Verificação em nove larguras de 320 a 1440 pixels e dos caminhos com toque simulado. Passaram 65 testes focados e 3.761 testes locais, além da verificação técnica do site.
+
+Hipótese para a página inicial. Quem ainda está pesquisando poderá entender o atendimento antes de escolher uma área. Após eventual publicação autorizada, comparar por origem e dispositivo os acessos aos procedimentos, as conversas e as consultas realizadas. Sem publicação ou evidência de ganho de conversão.
+
 ## Avaliações na própria página · 16/12/2026
 
 Na inicial e nas páginas de mama e contorno corporal, um relato já aparece e “Ler mais avaliações” abre outros dois na própria página. O perfil da Dra. Amanda, a avaliação facial, duas páginas de cirurgias e dois guias de preço usam uma seção expansível. São trechos fixos de três avaliações que constavam no site, reproduzidos sem nomes nos novos blocos. Nas seis páginas que já exibiam relatos, eles foram preservados. Os 20 links de saída e a abertura simultânea de abas foram retirados. Como chegar e os contatos foram mantidos.

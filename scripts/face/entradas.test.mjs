@@ -80,10 +80,19 @@ test("As chamadas de avaliação facial usam as mesmas etapas e preservam o atal
   visit("/avaliacao-facial/");
 });
 
-test("A primeira tela apresenta a consulta e o procedimento antes de mostrar os casos", () => {
+test("A abertura leva à apresentação e a escolha por área encerra a leitura, após a clínica", () => {
   const home = page("/");
-  assert.match(home, /class="textlink" href="#areas">Escolher a área ↓/);
-  assert.match(home, /id="areas"[\s\S]*?id="resultados"[\s\S]*?Escolha um procedimento para ver os casos/);
+  const hero = home.split('data-section="hero"')[1].split("</section>")[0];
+  assert.match(hero, /class="textlink" href="#medica">Sobre a cirurgiã ↓/);
+  assert.doesNotMatch(hero, /#areas|Escolher a área/);
+  assert.match(home, /id="resultados"[\s\S]*?Escolha um procedimento para ver os casos/);
+  const closing = home.split('id="clinica"')[1].split("</main>")[0];
+  assert.match(closing, /<\/section>\s*<nav id="areas"[\s\S]*?<\/nav>\s*<div class="nudge">/);
+  assert.equal((closing.match(/href="\/procedimentos\/"/g) || []).length, 1);
+  assert.match(closing, /mesmo sem saber qual cirurgia procurar[\s\S]*?data-chat="equipe"[\s\S]*?Tirar uma dúvida/);
+});
+
+test("As aberturas e a informação de quem acompanha a cirurgia continuam independentes da galeria", () => {
   for (const path of ["/", "/dra-amanda-schroeder/"]) {
     const html = page(path);
     assert.match(html, /id="consulta"[\s\S]*?class="visit-care">\s*<h3>Quem vai me operar\?<\/h3>\s*<p>Se houver cirurgia, a Dra\. Amanda realiza o procedimento e acompanha você nos retornos\./);

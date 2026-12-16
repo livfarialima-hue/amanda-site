@@ -1939,12 +1939,14 @@ body.inicio #consulta:not(:target) .visit-care {
 }
 .inicio .team-training[open] summary::after { content: "−"; }
 .inicio .team-training p { padding: 6px 0 8px; }
-.inicio .nudge .wrap > p { max-width: 65ch; margin: 0; }
 .inicio .feedback + .legacy-anchor + .visit { border-top: 1px solid var(--line); }
+.inicio .areasMore { padding-block: clamp(38px,5vw,66px) 12px; }
+.inicio .areasMore h2 { margin: 0 0 10px; }
+.inicio .areasMore h2 em { color: var(--gold); }
+.inicio .nudge .wrap > p { max-width: 65ch; margin: 0; }
 @media (max-width: 740px) {
-  /* The fixed mobile bar already offers both WhatsApp actions. With
-     scripting off the inline contact remains available instead. */
-  body.inicio.journey .nudge [data-cta-location="content"] { display: none; }
-  .inicio .nudge .wrap { gap: 4px; padding-block: 24px 14px; }
-  .inicio .nudge .buttons { display: flex; flex-wrap: wrap; }
+  .inicio .areasMore { text-align: left; padding-bottom: 0; }
+  .inicio .nudge .wrap { gap: 16px; padding-block: 24px 30px; }
+  .inicio .nudge .buttons .btn { width: 100%; }
+  .inicio .nudge .buttons .btn svg { display: block; }
 }
