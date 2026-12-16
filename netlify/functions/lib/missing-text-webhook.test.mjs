@@ -1,3 +1,4 @@
+import { readBrunaUserInput } from "../../../scripts/bruna-test-input.mjs";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
@@ -20,7 +21,7 @@ for (const scenario of ["parking", "transit", "semantic_veto"]) {
         return Response.json({ok:true,routed:true,routeStatus:"resolved",professional:"amanda",patientRelationship:{found:false,state:"new_lead"}});
       }
       if(url==="https://api.openai.com/v1/responses"){
-        const input=JSON.parse(data.input),h=input.policyHints;
+        const input=readBrunaUserInput(data.input),h=input.policyHints;
         assert.match(h.deterministicReplyCode,/^ADMIN-SIDE-(?:PARKING|TRANSIT)-01$/);
         assert.doesNotMatch(h.deterministicReplyPreview,/recebi|retorno|avisad/i);
         return Response.json({model:"synthetic",output_text:JSON.stringify({route:scenario==="semantic_veto"?"human_review":"standard_reply",confidence:"high",automaticAllowed:scenario!=="semantic_veto",urgent:false,professional:"amanda",procedure:"unknown",replyCode:h.deterministicReplyCode,suggestedReply:h.deterministicReplyPreview,reviewReason:scenario==="semantic_veto"?"wait_for_team":"",

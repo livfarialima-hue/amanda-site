@@ -1,18 +1,23 @@
+import { readBrunaUserInput } from "../../../scripts/bruna-test-input.mjs";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
 import { handleYCloudWebhook } from "../ycloud-webhook.mjs";
+import { scheduleHumanResume } from "./human-resume-queue.mjs";
+import { refreshInboundReplyContext } from "./inbound-reply-context.mjs";
 import { extractInboundText } from "./extract-inbound-text.mjs";
 import { planAutomation } from "./whatsapp-automation.mjs";
+import { metaLiftingEntry } from "./patient-replies.mjs";
 
 // Signed synthetic inbound -> real webhook/policy/send boundary; no network or patient data.
-async function exercise(t, { mode = "active", delivery = {}, message = {} } = {}) {
+async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history } = {}) {
   const env = {
     YCLOUD_WEBHOOK_SECRET: "synthetic-welcome-secret", YCLOUD_API_KEY: "synthetic-key",
     GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.example.test/webhook", GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic-secret",
     WHATSAPP_AUTOMATION_MODE: mode, WHATSAPP_HUMAN_REPLY_GUARD_MS: "0",
-    WHATSAPP_REPLY_DEBOUNCE_DETERMINISTIC_MS: "0", WHATSAPP_INBOUND_BACKGROUND_ENABLED: "false",
-    WHATSAPP_ALERT_NUMBER: undefined, OPENAI_API_KEY: undefined,
+    WHATSAPP_REPLY_DEBOUNCE_DETERMINISTIC_MS: "0", WHATSAPP_REPLY_DEBOUNCE_AI_MS: "0",
+    WHATSAPP_INBOUND_BACKGROUND_ENABLED: "false", BRUNA_CONVERSION_EXPERIENCE_V1: draft ? "1" : undefined,
+    WHATSAPP_ALERT_NUMBER: alertTeam ? "+5511900000099" : undefined, OPENAI_API_KEY: confirmCandidate ? "synthetic" : undefined,
   };
   const previous = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
   for (const [key, value] of Object.entries(env)) {
@@ -22,18 +27,47 @@ async function exercise(t, { mode = "active", delivery = {}, message = {} } = {}
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
   } });
   t.mock.method(console, "log", () => {});
-  const patientMessages = [], leads = [];
+  const models = [], patientMessages = [], leads = [], previews = [], alerts = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     const body = JSON.parse(options.body);
     if (url === env.GOOGLE_SHEETS_WEBHOOK_URL) {
+      if (body.action === "send_review_alert_email") {
+        if (failAlert) return Response.json({ ok: false }, {status:400});
+        alerts.push(body);
+        return Response.json({ ok: true, sent: true });
+      }
       if (body.action === "append_lead") {
         leads.push(body);
         return Response.json({ ok: true, inserted: false, updated: false, routed: false, routeStatus: "pending",
           professional: "unknown", patientRelationship: { found: false, relationshipState: "unknown" }, ...delivery });
       }
+      if (body.action === "get_available_slots") return Response.json({ok:true, slots:typeof slots === "function" ? slots() : slots});
+      if (body.action === "record_patient_commitment") return Response.json({ok:true, created:true});
       return Response.json({ ok: true });
     }
+    if (url === "https://api.openai.com/v1/responses") {
+      models.push([body.model,body.reasoning.effort]);
+      const input = readBrunaUserInput(body.input);
+      const h = input.policyHints;
+      previews.push(h);
+      if (!draft && !h?.deterministicReplyPreview) return Response.json({}, { status: 503 });
+      const decision = {
+        route: "standard_reply", confidence: "high", automaticAllowed: true, urgent: false,
+        professional: "amanda", procedure: h.deterministicReplyProcedure || "",
+        replyCode: h.deterministicReplyCode,
+        suggestedReply: h.deterministicReplyPreview,
+        reviewReason: "",
+        conversationState: { activeTopic: "avaliação", patientAct: "statement", refersToEventId: "",
+          lastClinicQuestion: "", lastClinicOffer: "", unresolvedQuestions: [], factsAlreadyProvided: [],
+          owner: "bruna", nextExpectedAction: "aguardar", ambiguity: "", contextConfidence: "high" },
+        ...draft?.(input, previews.length, body.instructions ?? body.input[0].content[0].text),
+      };
+      return Response.json({ model: "synthetic", output: [{ type: "message", content: [
+        { type: "output_text", text: JSON.stringify(decision) },
+      ] }] });
+    }
     assert.equal(url, "https://api.ycloud.com/v2/whatsapp/messages");
+    if (alertTeam && body.to === env.WHATSAPP_ALERT_NUMBER) return failAlert ? Response.json({}, {status:400}) : Response.json({ status: "accepted" });
     assert.equal(body.to, "+5511900000097");
     patientMessages.push(body.text.body);
     return Response.json({ status: "accepted" });
@@ -48,9 +82,24 @@ async function exercise(t, { mode = "active", delivery = {}, message = {} } = {}
   const signature = createHmac("sha256", env.YCLOUD_WEBHOOK_SECRET).update(`${timestamp}.${rawBody}`).digest("hex");
   const response = await handleYCloudWebhook(new Request("http://localhost/api/ycloud/webhook", {
     method: "POST", body: rawBody, headers: { "YCloud-Signature": `t=${timestamp},s=${signature}` },
-  }));
+  }), {}, {
+    ...(history ? {appendConversationTurnImpl:async turn=>({
+      status:"completed",historyBefore:history,historyAfter:[...history,turn],
+    })} : {}),
+    ...(delivery.duplicate ? {readOutboundReplyStatusImpl:async()=>"sent"} : {}),
+    scheduleMorningImpl: (input, options) => scheduleHumanResume(input, {...options, getStoreImpl: () => ({
+      getWithMetadata: async () => null, get: async () => null, setJSON: async () => ({modified:true}),
+    })}),
+    ...(previousText ? {
+    refreshInboundReplyContextImpl: input => refreshInboundReplyContext(input, {
+      readConversationTurnsImpl: async () => ({status:"completed", turns:[{
+        role:"user", source:"patient", text:previousText, eventId:"synthetic-first",
+        at:new Date(Date.parse(input.receivedAt)-13000).toISOString(),
+      }]}),
+    }),
+  } : {}) });
   assert.equal(response.status, 200);
-  return { result: await response.json(), patientMessages, leads };
+  return { models, result: await response.json(), patientMessages, leads, previews, alerts };
 }
 
 test("unavailable first contact welcomes once without inventing interest or routing", async t => {
@@ -113,4 +162,966 @@ test("provider errors, referral copy and quoted context cannot become patient te
   assert.equal(extractInboundText({ type: "unsupported", errors: [{ message: "Quero lifting" }],
     referral: { headline: "Lifting facial", body: "Quero saber valores" }, context: { text: { body: "Preço" } } }), "");
   assert.equal(extractInboundText({ text: { body: "Pergunta atual" }, content: { text: { body: "Outro conteúdo" } } }), "Pergunta atual");
+});
+
+const facial = "Olá! Quero saber sobre lifting facial com a Dra. Amanda. Ref. M26F01W-C06H01";
+const cervical = "Olá! Quero saber sobre lifting cervical com a Dra. Amanda. Ref. M26C01W-C07H01";
+const h02 = body => body.replace(/H01$/, "H02");
+
+async function fromAd(t, body, options = {}) {
+  const { delivery, message, ...other } = options;
+  return exercise(t, { confirmCandidate: true, ...other,
+    message: { type: "text", text: { body }, ...message },
+    delivery: { professional: "amanda", routeStatus: "resolved", routed: true, ...delivery } });
+}
+
+const siteIntro = "Olá! Gostaria de tirar uma dúvida com a equipe sobre o lifting facial com a Dra. Amanda.";
+const siteMessage = { template_id: "procedure_evaluation_v1" };
+const reset = "Posso te orientar sobre o lifting facial. Qual é a sua principal dúvida?";
+
+test("a real question after the site button reaches the approved answer in the first turn", async t => {
+  const full = siteIntro + "\nQual é a estação de metrô mais próxima?";
+  const { previews, leads, patientMessages, result } = await fromAd(t, full, { message: siteMessage });
+  assert.equal(leads[0].lead.text, full);
+  assert.equal(leads[0].lead.templateId, siteMessage.template_id);
+  assert.equal(previews.length, 1);
+  assert.equal(previews[0].deterministicReplyCode, "ADMIN-SIDE-TRANSIT-01");
+  assert.equal(patientMessages.length, 1);
+  assert.match(patientMessages[0], /Bruna.*estação Pinheiros do metrô/s);
+  assert.doesNotMatch(patientMessages[0], /dúvida|\?|horário|agend|R\$/i);
+  assert.equal(result.appointmentReviewQueued, false);
+});
+
+test("an indirect question after a site button takes precedence over a generic draft", async t => {
+  const full = siteIntro + " Moro bem longe, dá pra fazer a primeira por vídeo";
+  const inputs = [];
+  const { previews, patientMessages, result } = await fromAd(t, full, {
+    message: { ...siteMessage, customerProfile: { name: "Imoveis" } },
+    draft: (input, n, instructions) => {
+      inputs.push({ input, instructions });
+      return { procedure: "lifting_facial", replyCode: n === 1 ? "MARKETING-PREFILL-OPENING-01" : input.policyHints.deterministicReplyCode,
+        suggestedReply: n === 1 ? reset : input.policyHints.deterministicReplyPreview };
+    },
+  });
+  assert.equal(previews.length, 2, JSON.stringify(result));
+  assert.equal(previews[0].deterministicReplyCode, "AMANDA-CONSULTA-INFO-01");
+  assert.equal(inputs[0].input.currentMessage, full);
+  assert.match(inputs[0].instructions, /o que a pessoa quer resolver agora/);
+  assert.equal(inputs[1].input.continuityRevision.styleFailure, "pergunta_ja_informada");
+  assert.equal(patientMessages.length, 1, JSON.stringify(result));
+  assert.match(patientMessages[0], /Bruna.*consulta online/s);
+  assert.doesNotMatch(patientMessages[0], /Imoveis|chamar|dúvida|agendar|\?/i);
+  assert.equal(result.appointmentReviewQueued, false);
+});
+
+test("a second generic draft stays with the team and never produces a third attempt", async t => {
+  const { previews, patientMessages, alerts } = await fromAd(t, siteIntro + " E se eu já tiver feito outra avaliação?", {
+    alertTeam: true, message: siteMessage, draft: () => ({ procedure: "lifting_facial", replyCode: "", suggestedReply: reset }),
+  });
+  assert.equal(previews.length, 2);
+  assert.equal(alerts.length, 1);
+  assert.match(JSON.stringify(alerts[0]), /outra avaliação/);
+  assert.deepEqual(patientMessages, []);
+});
+
+test("an unlisted question gets the contextual answer without a stock opening or a name request", async t => {
+  const text = siteIntro + " Eu desço em Pinheiros? Vou de metrô, não de carro.";
+  const { patientMessages, previews, leads } = await fromAd(t, text, {
+    message: { ...siteMessage, customerProfile: { name: "Imoveis" } },
+    draft: () => ({ procedure: "lifting_facial", replyCode: "", replyWording: "contextual",
+      suggestedReply: "A clínica fica próxima à estação Pinheiros do metrô." }),
+  });
+  assert.equal(leads[0].lead.text, text);
+  assert.equal(previews.length, 1);
+  assert.equal(previews[0].deterministicReplyCode, undefined);
+  assert.equal(patientMessages.length, 1);
+  assert.match(patientMessages[0], /Bruna.*estação Pinheiros do metrô/s);
+  assert.doesNotMatch(patientMessages[0], /chamar|Imoveis|dúvida|horário|\?/i);
+});
+
+test("an indirect request identified by the reader does not need a matching FAQ or punctuation", async t => {
+  const { previews, patientMessages } = await fromAd(t, "Pra estacionar por aí é tranquilo", {
+    message: { customerProfile: { name: "Imoveis" } },
+    draft: (_input, n) => ({
+      procedure: "", replyCode: "", replyWording: "contextual",
+      suggestedReply: n === 1 ? "Em que posso te ajudar?" : "Há estacionamento pago no local.",
+      conversationState: { activeTopic: "acesso de carro", patientAct: "question", refersToEventId: "",
+        lastClinicQuestion: "", lastClinicOffer: "", unresolvedQuestions: ["Onde posso estacionar?"],
+        factsAlreadyProvided: [], owner: "bruna", nextExpectedAction: "explicar o acesso", ambiguity: "",
+        contextConfidence: "high" },
+    }),
+  });
+  assert.equal(previews.length, 2);
+  assert.equal(patientMessages.length, 1);
+  assert.match(patientMessages[0], /Bruna.*estacionamento pago/s);
+  assert.doesNotMatch(patientMessages[0], /chamar|ajudar|tranquilo|\?/i);
+});
+
+test("a site question plus a second request never gets just the parking answer", async t => {
+  const text = siteIntro + " Tem estacionamento? E qual a estação de metrô mais próxima?";
+  const { patientMessages, previews } = await fromAd(t, text, {
+    message: siteMessage, draft: (_input, n) => ({ procedure: "lifting_facial", replyCode: "",
+      suggestedReply: n === 1 ? "Há estacionamento pago no local."
+        : "Há estacionamento pago no local. A clínica fica próxima à estação Pinheiros do metrô." }),
+  });
+  assert.equal(previews.length, 2);
+  assert.equal(previews[0].deterministicReplyCode, undefined);
+  assert.equal(patientMessages.length, 1);
+  assert.match(patientMessages[0], /estacionamento pago.*estação Pinheiros/s);
+});
+
+test("an unavailable assessment does not ask a person with a clear question to start over", async t => {
+  const { result, patientMessages, alerts } = await exercise(t, {
+    alertTeam: true,
+    message: { type: "text", text: { body: "Dá pra levar acompanhante na primeira consulta?" } },
+  });
+  assert.equal(result.semanticRouteAssessmentEligible, true);
+  assert.equal(result.semanticRouteClarificationSent, false);
+  assert.equal(alerts.length, 1);
+  assert.match(JSON.stringify(alerts[0]), /acompanhante/);
+  assert.deepEqual(patientMessages, []);
+});
+
+test("a targeted first clarification is preserved when the professional is unknown", async t => {
+  const question = "Você quer saber sobre uma primeira consulta ou sobre um retorno?";
+  const { previews, result, patientMessages } = await exercise(t, {
+    confirmCandidate: true, message: { type: "text", text: { body: "Como é a consulta pra quem já foi aí uma vez?" } },
+    draft: () => ({ professional: "unknown", procedure: "", replyCode: "CONTEXT-CLARIFY-01",
+      reviewReason: "context_clarification:tipo_consulta", suggestedReply: question }),
+  });
+  assert.equal(previews.length, 1);
+  assert.equal(result.leadRouted, false);
+  assert.equal(patientMessages.length, 1, JSON.stringify(result));
+  assert.ok(patientMessages[0].endsWith(question), patientMessages[0]);
+});
+
+for (const [body, source, detail] of [
+  [facial, "120251254720680627", /traços quer preservar/],
+  [cervical, "120251248762170627", /contorno do pescoço e da mandíbula/],
+]) {
+  const [plain, reference] = body.split(" Ref. ");
+  const message = { referral: { source_type: "ad", source_id: source, body: "Preço e agendamento" } };
+  test("Meta keeps the opening when only the suffix is deleted: " + reference, async t => {
+    const { result, patientMessages, leads, previews } = await fromAd(t, plain, { message });
+    assert.equal(leads.length, 1);
+    assert.equal(leads[0].lead.text, plain);
+    assert.equal(leads[0].lead.reference, reference);
+    assert.equal(leads[0].lead.platform, "Meta");
+    assert.equal(leads[0].lead.referenceCategory, "meta_coded");
+    assert.equal(result.automation.marketingPrefill, true);
+    assert.equal(result.conversationAction.followupPolicy, "none");
+    assert.equal(result.appointmentReviewQueued, false);
+    assert.equal(result.appointmentNeedsPreference, false);
+    assert.equal(previews[0].deterministicReplyCode, "MARKETING-PREFILL-OPENING-01");
+    assert.equal(patientMessages.length, 1);
+    assert.match(patientMessages[0], detail);
+    assert.doesNotMatch(patientMessages[0], /R\$|horários?|agendar|Ref\.|M26|preço/i);
+  });
+  for (const [question, expected] of [
+    ["Quais são os horários?", /Quais dias da semana e qual período/],
+    ["Onde fica a clínica?", /Pais Leme, 215.*Pinheiros/],
+  ]) test("Meta with mapped ID and deleted suffix answers only the appended FAQ: " + reference + " " + question, async t => {
+    const { result, leads, patientMessages } = await fromAd(t, plain + "\n" + question, { message });
+    assert.equal(leads[0].lead.reference, reference);
+    assert.equal(patientMessages.length, 1);
+    assert.match(patientMessages[0], expected);
+    assert.doesNotMatch(patientMessages[0], /agendad[ao]|confirmad[ao]|R\$|Ref\.|M26|vagas/i);
+    assert.equal(result.appointmentReviewQueued, false);
+  });
+  for (const opening of [plain, body]) {
+    const label = reference + (opening === plain ? " by ad ID" : " with suffix");
+    test("Meta price request from a minor is withheld for the team: " + label, async t => {
+      const { result, patientMessages, leads, previews } = await fromAd(t,
+        opening + "\nTenho 15 anos. Quanto custa a cirurgia?", { message });
+      assert.equal(leads[0].lead.reference, reference);
+      assert.equal(result.automation.reason, "pediatric_review");
+      assert.equal(result.appointmentReviewQueued, false);
+      assert.equal(result.appointmentNeedsPreference, false);
+      assert.equal(result.conversationAction.followupPolicy, "none");
+      assert.ok(!previews.some(p => /PRICE-RANGE/.test(p.deterministicReplyCode || "")));
+      assert.deepEqual(patientMessages, []);
+    });
+    test("Meta answers both requested amounts for an adult: " + label, async t => {
+      const { result, patientMessages } = await fromAd(t,
+        opening + "\nTem como me passar o valor da consulta e da cirurgia?", { message });
+      assert.equal(result.automation.reason, "consultation_question_bundle");
+      assert.equal(patientMessages.length, 1);
+      assert.match(patientMessages[0], /R\$ 500/);
+      assert.match(patientMessages[0], body === facial ? /R\$ 42 mil/ : /R\$ 26 mil/);
+      assert.equal(result.appointmentReviewQueued, false);
+    });
+  }
+  test("A complete written variant wins over the original mapped ID: " + reference, async t => {
+    const { leads } = await fromAd(t, h02(body), { message });
+    assert.equal(leads[0].lead.reference, h02(reference));
+  });
+}
+
+for (const [source, platform, category, reference] of [
+  ["120000000000000013", "Meta", "meta_ad_id", "META-AD-120000000000000013"],
+  ["", "WhatsApp direto", "whatsapp_uncoded", "WHATSAPP-DIRETO-SEM-CODIGO"],
+]) test("A phrase alone never creates campaign credit: " + category, async t => {
+  const { leads, result, previews } = await fromAd(t, facial.split(" Ref. ")[0], {
+    message: source ? { referral: { source_type: "ad", source_id: source } } : {},
+  });
+  assert.equal(leads[0].lead.referenceCategory, category);
+  assert.equal(leads[0].lead.reference, reference);
+  assert.equal(leads[0].lead.platform, platform);
+  assert.equal(result.automation.marketingPrefill, false);
+  assert.notEqual(previews[0]?.deterministicReplyCode, "MARKETING-PREFILL-OPENING-01");
+});
+
+// The test model confirms the actual server preview. It cannot manufacture
+// a passing message if the candidate is absent or vetoed at the send gate.
+for (const [body, detail, source] of [
+  [facial, /traços quer preservar/, "120251254720680627"],
+  [cervical, /contorno do pescoço e da mandíbula/, "120251248762170627"],
+  [h02(facial), /traços quer preservar/],
+  [h02(cervical), /contorno do pescoço e da mandíbula/],
+]) test("Meta first contact recognizes only the approved " + body.split("Ref. ")[1], async t => {
+  const { result, patientMessages, leads, previews } = await fromAd(t, body, { message: source
+    ? { referral: { source_type: "ad", source_id: source, body: "Preço e agendamento" } }
+    : { customerProfile: { name: "Imoveis" } } });
+  assert.equal(result.automation.marketingPrefill, true);
+  assert.equal(result.appointmentReviewQueued, false);
+  assert.equal(result.appointmentNeedsPreference, false);
+  assert.equal(result.conversationAction.followupPolicy, "none");
+  assert.equal(leads[0].lead.text, body);
+  assert.equal(leads[0].lead.reference, body.split("Ref. ")[1]);
+  assert.equal(previews[0].deterministicReplyCode, "MARKETING-PREFILL-OPENING-01");
+  assert.equal(patientMessages.length, 1);
+  assert.match(patientMessages[0], detail);
+  assert.match(patientMessages[0], source ? /^Olá, Rosana! Eu sou a Bruna/ : /^Olá! Eu sou a Bruna/);
+  assert.equal(patientMessages[0].match(/\?/g)?.length, 1);
+  assert.doesNotMatch(patientMessages[0], /como posso te chamar|R\$|agendar|ref\.|M26|Imoveis|vagas|preço|promoção/i);
+});
+
+for (const [body, addition, expected, excluded] of [
+  [facial, "Onde fica a clínica?", /Pais Leme, 215.*Pinheiros/, /horário|R\$/],
+  [h02(cervical), "Qual o endereço?", /Pais Leme, 215.*Pinheiros/, /horário|R\$/],
+  [h02(facial), "Faz consulta online?", /consulta online/i, /R\$|presencial/i],
+  [cervical, "Tem estacionamento?", /estacionamento pago/, /gratuito/],
+  [facial, "Quais os horários?", /Quais dias da semana e qual período/, /agendad[oa]|reserva|confirmado/i],
+  [h02(cervical), "Quero agendar uma consulta", /Quais dias da semana e qual período/, /agendad[oa]|reserva|confirmado/i],
+  [cervical, "Preciso me planejar financeiramente.", /valor da consulta ou sobre uma faixa/, /R\$|horário/],
+  [h02(facial), "Quanto custa a consulta?", /consulta presencial.*R\$/, /mil|faixa/],
+  [facial, "Quanto custa a cirurgia?", /lifting facial.*R\$/, /cervicoplastia/],
+  [h02(cervical), "Quanto custa a cirurgia?", /cervicoplastia.*R\$/, /lifting facial/],
+  [facial, "Aceita convênio?", /particular/i, /garantido/],
+]) test("Meta uses the actual addition for " + body.slice(-13) + " " + addition, async t => {
+  const full = body + "\n" + addition;
+  const { result, patientMessages, leads, previews } = await fromAd(t, full);
+  assert.equal(leads[0].lead.text, full);
+  assert.equal(leads[0].lead.reference, body.split("Ref. ")[1]);
+  assert.equal(result.appointmentReviewQueued, false);
+  assert.notEqual(previews[0].deterministicReplyCode, "MARKETING-PREFILL-OPENING-01");
+  assert.equal(patientMessages.length, 1);
+  assert.match(patientMessages[0], expected);
+  assert.doesNotMatch(patientMessages[0], excluded);
+  assert.doesNotMatch(patientMessages[0], /M26|traços quer preservar|entender melhor sobre essa região/);
+});
+
+for (const addition of ["Onde fica? E qual o tempo de recuperação?", "Quero agendar na terça à tarde", "Não quero agendar."]) {
+  test("Meta never substitutes a generic reply or new preference for " + addition, async t => {
+    const { previews, patientMessages, result } = await fromAd(t, facial + " " + addition);
+    assert.ok(previews.length);
+    assert.notEqual(previews[0].deterministicReplyCode, "MARKETING-PREFILL-OPENING-01");
+    assert.notEqual(previews[0].deterministicReplyCode, "AMANDA-AGENDA-PREFERENCE-01");
+    assert.equal(result.appointmentReviewQueued, false);
+    assert.deepEqual(patientMessages, []);
+  });
+}
+
+for (const [condition, options] of [
+  ["human", { delivery: { humanTakeoverToday: true } }],
+  ["opt out", { delivery: { patientRelationship: { neverBotReply: true } } }],
+  ["off", { mode: "off" }], ["shadow", { mode: "shadow" }],
+  ["unavailable semantic review", { confirmCandidate: false }],
+]) test("Meta first contact respects " + condition, async t => {
+  const { patientMessages } = await fromAd(t, h02(cervical), options);
+  assert.deepEqual(patientMessages, []);
+});
+
+test("known relationship does not receive the new acquisition message", async t => {
+  const { patientMessages } = await fromAd(t, facial, {
+    delivery: { patientRelationship: { found: true, relationshipState: "former_patient" } },
+  });
+  assert.doesNotMatch(patientMessages.join(" "), /traços quer preservar/);
+});
+
+test("Meta code, procedure, template and literal introduction must agree", () => {
+  const input = { text: facial, procedure: "lifting_facial", reference: "M26F01W-C06H01" };
+  for (const patch of [{ procedure: "lifting_cervical" }, { reference: "M26F01W-C01H01" },
+    { reference: "M26F02S-C06H01" }, { reference: "M26F01W-C06H03" }, { reference: "G26LIFT" }]) {
+    assert.equal(metaLiftingEntry({ ...input, ...patch }), null);
+  }
+  const plain = facial.split(" Ref. ")[0];
+  assert.deepEqual(metaLiftingEntry({ ...input, text: plain, reference: h02(input.reference) }), {});
+  for (const text of [plain + " Não quero agendar.", plain + " Estou com dor.", plain + " Onde fica a clínica? Não quero agendar.",
+    plain + " Ref. M26F01W-C06H01X Onde fica a clínica?", cervical.split(" Ref. ")[0],
+    facial + "X", "Ref. M26F01W-C06H01", facial.replace("saber", "perguntar"),
+    facial + " Não quero agendar.", facial + " Quais os horários? Tenho 14 anos.", facial + " Onde fica? Estou com dor."]) {
+    assert.deepEqual(metaLiftingEntry({ ...input, text }), {});
+  }
+});
+
+for (const [text, expected] of [
+  ["Boa noite! As lipo de papada são a partir de quanto?", true],
+  ["Lipo de papada a partir de qto?", true],
+  ["Qto custa a lipo de papada?", true],
+  ["A partir de quanto tempo depois da lipo de papada posso trabalhar?", false],
+  ["A partir de quanto tempo posso fazer uma consulta?", false],
+]) test("informal amount or duration " + text, () => {
+  assert.equal(planAutomation({text, messageType:"text"}).reason === "lipo_papada_price_range_direct", expected);
+});
+
+test("first night reply keeps travel questions and an independently verified fee", async t => {
+  const {patientMessages, result} = await fromAd(t,
+    "Moro em outro estado e vou viajar. Qual o valor da consulta e quais datas? Qual a faixa para rosto e pescoço juntos? Quantos dias preciso ficar em SP após a cirurgia?",
+    {message:{sendTime:"2026-10-04T05:20:00Z"}});
+  assert.equal(patientMessages.length,1);
+  assert.match(patientMessages[0], /online.*500.*São Paulo.*agenda.*rosto e pescoço.*madrugada/s);
+  assert.doesNotMatch(patientMessages[0], /mil\b|\d+ dias/);
+  assert.equal(result.extremeNightMorningResumeStatus,"scheduled");
+});
+
+test("night price confirmation preserves the preference without reserving", async t => {
+  const {patientMessages, result} = await fromAd(t,
+    "Dra. Amanda, como funciona a avaliação para redução com mastopexia sem implantes? Tenho disponibilidade na quinta. A consulta é R$ 500, certo?",
+    {message:{sendTime:"2026-10-04T04:20:00Z"}});
+  assert.match(patientMessages[0], /500.*datas que você indicou.*mastopexia sem implantes/s);
+  assert.equal(result.appointmentReviewQueued,false);
+});
+
+test("booking added in a separate turn takes priority over the site introduction", async t => {
+  const {patientMessages} = await fromAd(t, "Gostaria de agendar", {
+    previousText:"Olá! Tenho interesse em lifting facial com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação."
+  });
+  assert.equal(patientMessages.length,1);
+  assert.match(patientMessages[0], /dias.*período/);
+  assert.doesNotMatch(patientMessages[0], /entender agora|reservad/);
+});
+
+test("the appended preference is recorded only after the alert and commitment", async t => {
+  const {patientMessages,result} = await fromAd(t,
+    "Olá! Tenho interesse em lifting facial com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação. Gostaria de agendar na quinta de manhã.",
+    {alertTeam:true});
+  assert.equal(result.commitmentSyncStatus,"completed");
+  assert.equal(patientMessages.length,1);
+  assert.match(patientMessages[0], /quinta de manhã.*conferir a agenda/);
+  assert.doesNotMatch(patientMessages[0], /quais dias|reservad|confirmado/i);
+});
+
+test("informal amount after site interest survives the outbound checks", async t => {
+  const {patientMessages} = await fromAd(t, "As lipo de papada são a partir de quanto?", {
+    previousText:"Olá! Gostaria de tirar uma dúvida com a equipe da Dra. Amanda sobre lipo de papada."
+  });
+  assert.match(patientMessages[0], /isolada.*12 mil.*18 mil.*hospital/s);
+});
+
+for (const failAlert of [false,true]) test("another provider requires a confirmed handoff, failed=" + failAlert, async t => {
+  const {patientMessages} = await exercise(t,{alertTeam:true,failAlert,confirmCandidate:true,
+    message:{type:"text",text:{body:"Boa tarde, gostaria de saber o valor da consulta do Dr. Eduardo. Foi uma indicação."}}});
+  assert.equal(patientMessages.length,failAlert ? 0 : 1);
+  if (!failAlert) assert.match(patientMessages[0], /Encaminhei.*profissional indicado/);
+  assert.doesNotMatch(patientMessages.join(" "), /unknown|Amanda|500/);
+});
+
+import { readFileSync } from "node:fs";
+import { openingContext } from "./marketing-prefill.mjs";
+import { buildMorningResumeOpening } from "./extreme-night-policy.mjs";
+import { SURGICAL_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
+import { globalCompositionReply } from "./surgical-price-review.mjs";
+import { coalesceUnansweredPatientBlock } from "./inbound-burst-context.mjs";
+import { validateOutboundReply } from "./outbound-reply-gate.mjs";
+import { classifyHumanResume } from "./human-resume-policy.mjs";
+
+const bank = JSON.parse(readFileSync(new URL("./bruna-48.json", import.meta.url),"utf8").replace(/^\uFEFF/,"")).casos;
+const ad = "Olá! Tenho interesse em lifting facial com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação.";
+const priceAd = "Olá! Gostaria de uma faixa geral de valores para o lifting facial como ponto de partida.";
+const routed = {professional:"amanda",routed:true,routeStatus:"routed",inserted:true};
+const amounts = /R\$|mil\b/;
+const checks = {
+  1:[/encaminhei/i,/equipe/i],2:[/pálpebras/],3:[/sua mãe/,/avaliação/],4:[/sexta/,/confi/,/manhã ou à tarde/],
+  5:[/consulta online/],6:[/dias/,/período/],7:[/lifting cervical/,/pescoço/],8:[/Pais Leme/],
+  9:[/12 mil e R\$ 18 mil/,/global/,/avaliação/],13:[/500/,/12 mil e R\$ 18 mil/,/global/],
+  14:[/500/,/rosto e pescoço juntos/,/equipe/],17:[/500/,/Pais Leme/,/estacionamento pago/],
+  18:[/presencial.*500/,/online.*500/],19:[/online/,/exterior/,/particular/,/reembolso/,/depende/],
+  20:[/Pix/,/nota fiscal/],21:[/Pais Leme/,/710/,/estação Pinheiros/],22:[/500/],
+  23:[/online.*500/,/Pais Leme/],24:[/online.*500/,/rosto e pescoço juntos/,/quanto tempo/],
+  25:[/dias/,/período/],26:[/quinta cedo/],27:[/sexta depois das 17h/],
+  28:[/sexta de manhã/],29:[/mês/,/17 às 16h/],30:[/500/,/sexta à tarde/],
+  33:[/500/,/Amanda/],34:[/equipe/,/profissional/],35:[/profissional|especialidade/],36:[/online.*500/],
+  44:[/consulta/],
+};
+assert.equal(new Set(bank.map(c=>c.id)).size,48);
+for (const [index,c] of bank.entries()) test(c.id+" "+c.contexto+" → "+c.esperado.rota, async t=>{
+  const n=index+1;
+  assert.equal(c.id,"B"+String(n).padStart(2,"0"));
+  const prefix = n<=5 ? (n===3 ? ad.replace("facial","cervical") : ad) : n===8 ? priceAd : "";
+  const own=c.entrada.join("\n");
+  const body=[prefix,own].filter(Boolean).join("\n");
+  if (prefix) {
+    assert.equal(openingContext(body).addition,own);
+    const block=coalesceUnansweredPatientBlock({currentText:own,currentAt:"2026-12-09T15:00:05Z",currentEventId:"b",
+      recentConversation:[{role:"user",source:"paciente",eventId:"a",at:"2026-12-09T15:00:00Z",text:prefix}]});
+    assert.equal(openingContext(block.text).addition,own);
+    assert.ok(openingContext(block.text).origin);
+  }
+  if (n===16) {
+    const history=[{role:"assistant",source:"bruna",text:SURGICAL_PRICE_DISCLOSURE}];
+    assert.match(globalCompositionReply(body,history),/global considera as despesas hospitalares/);
+    assert.equal(globalCompositionReply(body,[]),"");
+    return;
+  }
+  if ([31,32].includes(n)) {
+    const history=[{role:"assistant",source:"bruna",text:"A consulta online custa R$ 500."}];
+    if(n===32) history.push({role:"assistant",source:"equipe_humana",text:"Consulta confirmada."});
+    const response=buildMorningResumeOpening({currentText:"sexta",recentConversation:history});
+    if(n===32) assert.equal(response,"");
+    else {assert.match(response,/online.*sexta/); assert.doesNotMatch(response,/500|presencial/);}
+    return;
+  }
+  const plan=planAutomation({text:body,messageType:n===48?"audio":"text"});
+  const delivery=n===34||n===35||n===43?{}:{...routed};
+  if(n===41) delivery.humanTakeoverToday=true;
+  if(n===45) Object.assign(delivery,{inserted:false,duplicate:true,duplicateReason:"message_id"});
+  if(n===33) assert.equal(openingContext(body).referrer,"other");
+  if(n===35) assert.equal(plan.professional,null);
+  const {models,result,patientMessages,alerts,previews}=await exercise(t,{delivery,alertTeam:true,confirmCandidate:n!==43,
+    failAlert:n===42, previousText:n===44?priceAd:"",
+    draft:n===35?()=>({professional:"unknown",procedure:"",replyCode:"CONTEXT-CLARIFY-01",
+      reviewReason:"context_clarification:professional",suggestedReply:"Qual profissional ou especialidade você procura?"}):undefined,
+    message:n===48?{type:"audio",audio:{id:"unavailable"},errors:[]}:{type:"text",text:{body},errors:[],
+      ...(n===30?{sendTime:"2026-12-09T01:05:00-03:00"}:{})}});
+  const response=patientMessages.join("\n");
+  assert.ok(patientMessages.length<=1);
+  assert.doesNotMatch(response,/unknown|consulta (?:está )?confirmada|horário reservado|agendei/i);
+  if ([6,9,10,11,13,17,18,19,20,21,22,23,25,33,36].includes(n))
+    assert.deepEqual(models[0],["gpt-6.1-terra","low"]);
+  if ([1,14,15,24,27,42,46,47].includes(n))
+    assert.deepEqual(models[0],["gpt-6.2-sol","medium"]);
+  if (n===27) assert.match(response,/somente sexta depois das 17h/);
+  const required = checks[n===10||n===11 ? 9:n];
+  if(required) for(const re of required) assert.match(response,re,JSON.stringify([result.automation,result.aiActiveStatus,response]));
+  else {
+    assert.ok([12,15,37,38,39,40,41,42,43,45,46,47,48].includes(n));
+    assert.equal(response,"");
+  }
+  if([1,2,3,4,5,8,44].includes(n)) assert.doesNotMatch(response,/lifting|mil\b/i);
+  if([14,18,19,20,22,24,34,35,36].includes(n)) assert.doesNotMatch(response,/mil\b|700|cirurgia isolada/);
+  if(n===34||n===35) assert.doesNotMatch(response,amounts);
+  if(n===22||n===33) assert.ok(response.length<250);
+  if(n===17) assert.equal(validateOutboundReply({body:response.replace(/Sim, há estacionamento pago no local\./,""),
+    currentText:body,selectedCopy:{},conversationAction:{action:"respond"}}).allowed,false);
+  if(n===28) assert.doesNotMatch(response,/quinta/);
+  if(n===30) assert.equal(result.extremeNightMorningResumeStatus,"scheduled");
+  if(n===36) assert.doesNotMatch(response,/agendar|horário|período|\?/);
+  if(n===38) assert.equal(plan.reason,"commercial_solicitation_or_partnership");
+  if(n===39) assert.equal(classifyHumanResume({text:body,preliminaryPlan:plan}).action,"no_action");
+  if(n===41) assert.equal(result.humanTakeoverToday,true);
+  if(n===42||n===43) {assert.equal(result.reviewAlertQueued,true);assert.equal(alerts.length,n===42?0:1);}
+  if(n===45) {assert.equal(result.duplicate,true);assert.equal(alerts.length,0);}
+  if(n===47) assert.equal(plan.reason,"possible_urgent_symptoms");
+  if(n===48) assert.equal(previews.length,0);
+  if([12,15,46,47].includes(n)) assert.ok(result.reviewAlertQueued||alerts.length);
+});
+
+
+import { evidenceTopics, observeReading, measureOpportunities } from "./bruna-observation.mjs";
+test("48 blind reader inputs, consistent, missing and contradictory evidence without outbound authority", async()=>{
+  for(const {entrada} of bank) {
+    const text=entrada.join("\n");
+    const pedidos=evidenceTopics(text).map(tema=>({tema,evidencia:text}));
+    for(const kind of ["consistent","review","contradiction"]) {
+      const result=await observeReading(entrada,async request=>{
+        assert.deepEqual(request.input,entrada);
+        assert.ok(!("esperado" in request));
+        return {pedidos:kind==="consistent"?pedidos:kind==="review"?pedidos.slice(1):[{tema:"appointment",evidencia:"horário fictício 99h"}],
+          ambiguidades:kind==="review"&&!pedidos.length?["unsure"]:[]};
+      });
+      assert.equal(result.status,kind);
+      assert.equal(result.automaticAllowed,false);
+      assert.ok(!JSON.stringify(result).includes(text));
+    }
+  }
+});
+test("only verified patient outcomes count, with mature windows, rescheduling and failed call cost",()=>{
+  const row={id:"one",eligible:true,delivered:true,identityVerified:true,visitsComplete:true,openedAt:0,isNew:true,
+    compatibleOffer:true,readyToSchedule:true,visits:[{id:"1",seriesId:"a",start:1,updatedAt:1,rescheduled:true},
+      {id:"2",seriesId:"a",start:2,updatedAt:2,first:true,attended:true},{id:"3",cancelled:true,start:3}],
+    calls:[{eventId:"a",version:"a",attempt:1,cost:1,failed:true},{eventId:"a",version:"a",attempt:2,cost:2}]};
+  const report=measureOpportunities([row,row,{...row,id:"two",identityVerified:false,delivered:false}],31*86400000);
+  assert.equal(report.opportunities,2);
+  assert.equal(report.costPerOpportunity,3);
+  assert.deepEqual(report.rates.visit30d,{eligible:2,yes:1,unknown:1});
+  assert.deepEqual(report.rates.attendance,{eligible:2,yes:1,unknown:1});
+  assert.deepEqual(report.rates.continued24h,{eligible:1,yes:0,unknown:1});
+  assert.equal(measureOpportunities([row],500).rates.visit30d.eligible,0);
+});
+test("different opportunity, different professional or intervening human ends the unanswered block",()=>{
+  for (const prior of [{opportunityId:"2"},{professional:"daniel"},{role:"assistant",source:"equipe_humana"}]) {
+    const block=coalesceUnansweredPatientBlock({currentText:"e a consulta?",currentEventId:"b",currentAt:"2026-12-09T15:00:05Z",
+      opportunityId:"1",professional:"amanda",recentConversation:[{role:"user",text:"quanto custa o lifting?",at:"2026-12-09T15:00:00Z",...prior}]});
+    assert.equal(block.coalesced,false);
+  }
+});
+test("answer only wins over an inconsistent CTA permission",()=>{
+  const result=validateOutboundReply({body:"Posso verificar horários?",currentText:"Quanto custa?",conversationAction:{
+    action:"respond",replyContract:{consultationNextStep:"answer_only",allowedCtaTypes:["availability_exploration"],allowCta:true}}});
+  assert.equal(result.allowed,false);
+});
+test("a failed request for a human never claims team receipt",async t=>{
+  const {patientMessages,result}=await exercise(t,{delivery:routed,alertTeam:true,failAlert:true,message:{type:"text",text:{body:ad+"\nQuero falar com uma pessoa"}}});
+  assert.equal(result.reviewAlertQueued,true);
+  assert.deepEqual(patientMessages,[]);
+});
+
+
+import {reviewScheduledFollowupContext} from "./scheduled-followup-context-review.mjs";
+test("a night opt-out also vetoes future follow-up before inference",async t=>{
+  const text=bank[38].entrada[0];
+  const {result,patientMessages}=await exercise(t,{delivery:routed,alertTeam:true,confirmCandidate:true,
+    message:{type:"text",text:{body:text},sendTime:"2026-12-09T01:05:00-03:00"}});
+  assert.deepEqual(patientMessages,[]);
+  assert.equal(result.extremeNightMorningResumeStatus,"not_scheduled");
+  const review=await reviewScheduledFollowupContext({body:"Olá!",recentConversation:[{direction:"IN",text}]},
+    {env:{OPENAI_API_KEY:"synthetic"},fetchImpl:()=>assert.fail()});
+  assert.equal(review.allowed,false);
+  assert.equal(review.reasonCode,"contact_refused");
+});
+test("a revised draft missing parking never reaches the transport incomplete",async t=>{
+  const {patientMessages}=await exercise(t,{delivery:routed,alertTeam:true,confirmCandidate:true,
+    message:{type:"text",text:{body:bank[16].entrada[0]}},
+    draft:input=>({suggestedReply:input.policyHints.deterministicReplyPreview.replace(/Sim, há estacionamento pago no local\./,"")})});
+  for(const reply of patientMessages) assert.match(reply,/estacionamento pago/);
+});
+
+test("night preserves both date and period alternatives and never accepts either", async t=>{
+  const text="Quanto custa a consulta? Tenho disponibilidade na terça, 5 de janeiro, pela manhã, e na quarta, 6 de janeiro, o dia todo. Vocês têm horário?";
+  const {patientMessages,result}=await exercise(t,{delivery:routed,alertTeam:true,confirmCandidate:true,
+    message:{type:"text",text:{body:text},sendTime:"2026-12-09T01:05:00-03:00"}});
+  assert.match(patientMessages[0],/terça, 5 de janeiro, pela manhã ou quarta, 6 de janeiro, o dia todo.*conferir a agenda/s);
+  assert.equal(result.extremeNightMorningResumeStatus,"scheduled");
+  assert.doesNotMatch(patientMessages[0],/reservado|confirmad[oa]/);
+});
+for(const n of [1,2,3,4,5,8,23,33,34,35]) test("separate opening turns "+n,async t=>{
+  const previousText=n<=5?(n===3?ad.replace("facial","cervical"):ad):n===8?priceAd:n===23?bank[22].entrada.slice(0,-1).join("\n"):"Boa tarde";
+  const {patientMessages}=await exercise(t,{delivery:n===34||n===35?{}:routed,alertTeam:true,confirmCandidate:true,
+    previousText,message:{type:"text",text:{body:bank[n-1].entrada.at(-1)}},
+    draft:n===35?()=>({professional:"unknown",procedure:"",replyCode:"CONTEXT-CLARIFY-01",
+      reviewReason:"context_clarification:professional",suggestedReply:"Qual profissional ou especialidade você procura?"}):undefined});
+  assert.equal(patientMessages.length,1);
+  for(const re of checks[n]) assert.match(patientMessages[0],re);
+  if(n<=5||n===8) assert.doesNotMatch(patientMessages[0],/lifting|mil\b/i);
+});
+
+import { requestedWindow } from "./appointment-suggestions.mjs";
+test("hard time limits, previous information and individual evaluation",()=>{
+  for(const text of ["Só posso sexta até as 16h","Somente consigo sexta a partir das 17h","Apenas posso sexta de manhã"]) {
+    assert.equal(requestedWindow(text)?.strict,true);
+    assert.match(requestedWindow(text).detail,/somente sexta/);
+  }
+  assert.equal(planAutomation({messageType:"text",text:"Já enviei minha disponibilidade, pode verificar?"}).reason,"existing_patient_administrative_followup");
+  assert.equal(planAutomation({messageType:"text",text:"Pela foto tenho indicação de cirurgia?"}).reason,"individual_assessment");
+});
+test("latest inbound pause prevents even approved automated follow-up",async()=>{
+  for(const text of ["Vou pensar e te aviso","Ficou fora do meu orçamento","Achei acima do orçamento, vou pensar","Vou deixar pra depois","Preciso pensar melhor"]) {
+    assert.equal(planAutomation({messageType:"text",text}).reason,"patient_paused");
+    const review=await reviewScheduledFollowupContext({body:"Olá!",humanApproved:true,
+      recentConversation:[{direction:"IN",text},{direction:"OUT",text:"Tudo bem."}]},
+      {env:{OPENAI_API_KEY:"synthetic"},fetchImpl:()=>assert.fail("no inference on pause")});
+    assert.equal(review.reasonCode,"patient_paused");
+    assert.equal(review.allowed,false);
+  }
+  assert.equal(openingContext("Vou pensar. Quanto custa a consulta?").paused,false);
+});
+
+const directCase = (t, body, options={}) => exercise(t,{delivery:routed, alertTeam:true, confirmCandidate:true,
+  message:{type:"text",text:{body},errors:[]}, ...options});
+for (const [suffix, expected] of [
+  ["",/ouve.*examina.*limites/i],
+  ["Queria melhorar região dos olhos",/região dos olhos/],
+  ["A avaliação é através de uma consulta presencial?",/Sim,.*presencial/],
+  ["Gostaria de agendar",/dias.*período/],
+]) test("site reference keeps the patient's own request "+suffix, async t=>{
+  const r=await directCase(t,ad+"\nRef. SITE-lifting-facial-preco\n"+suffix);
+  assert.equal(r.patientMessages.length,1,JSON.stringify([r.result.aiActiveReason,r.previews[0]?.reason]));
+  assert.match(r.patientMessages[0],expected);
+  assert.ok(r.patientMessages[0].length<300);
+});
+for (const q of ["É endoscópico?","Que tipo de anestesia costuma ser utilizada?"])
+for (const failAlert of [false,true]) test("technique before price, receipt "+q+failAlert,async t=>{
+  const r=await directCase(t,priceAd+"\n"+q,{failAlert});
+  assert.equal(r.patientMessages.length,failAlert?0:1);
+  if(!failAlert){
+    assert.match(r.patientMessages[0],q.startsWith("É")?/endoscópica/:/anestesia/);
+    assert.doesNotMatch(r.patientMessages[0],amounts);
+  }
+});
+for(const veto of [false,true]) test("second reader respects veto "+veto,async t=>{
+  const r=await directCase(t,"Quanto custa a consulta com a Dra. Amanda?",{draft:(_,n)=>n>1?{}:
+    veto?{route:"human_review",automaticAllowed:false,suggestedReply:""}:{confidence:"medium"}});
+  assert.deepEqual(r.models.map(m=>m[0]),veto?["gpt-6.1-terra"]:["gpt-6.1-terra","gpt-6.2-sol"]);
+  assert.equal(r.patientMessages.length,veto?0:1);
+});
+for (const [question, code, range] of [
+  ["Valor da lipo de papada? E a consulta?", "LIPO-PAPADA-PRICE-RANGE-01", /12 mil e R\$ 18 mil/],
+  ["Qual o valor da lipo de papada? E o da avaliação?", "LIPO-PAPADA-PRICE-RANGE-01", /12 mil e R\$ 18 mil/],
+  ["Quanto custa a consulta? E a lipo de papada?", "LIPO-PAPADA-PRICE-RANGE-01", /12 mil e R\$ 18 mil/],
+  ["Quanto custa a consulta online? E a lipo de papada?", "LIPO-PAPADA-PRICE-RANGE-01", /12 mil e R\$ 18 mil/],
+  ["Quanto custa a consulta? E a blefaroplastia?", "BLEFAROPLASTIA-PRICE-RANGE-01", /10 mil e R\$ 18 mil/],
+  ["Qual o valor da consulta e da lipo de papada?", "LIPO-PAPADA-PRICE-RANGE-01", /12 mil e R\$ 18 mil/],
+  ["Quanto custa a consulta e o lifting facial?", "LIFTING-PRICE-RANGE-01", /26 mil e R\$ 42 mil/],
+]) test("bundled price exposes the approved component and keeps one reply • "+question, async t=>{
+  let instructions;
+  const r=await directCase(t,question,{draft:(_input,_n,text)=>{ instructions=text; return {}; }});
+  assert.equal(r.previews.length,1);
+  assert.equal(r.previews[0].deterministicReplyCode,"AMANDA-CONSULTA-BUNDLE-01");
+  assert.equal(r.previews[0].bundledPriceCode,code);
+  assert.ok(!Object.hasOwn(r.previews[0],"bundledPricePlan"));
+  assert.match(instructions,/policyHints\.bundledPriceCode.*sem somar.*replyCode AMANDA-CONSULTA-BUNDLE-01/);
+  assert.equal(r.alerts.length,0);
+  assert.equal(r.patientMessages.length,1);
+  assert.match(r.patientMessages[0],question.includes("online") ? /consulta online.*R\$ 500/ : /consulta presencial.*R\$ 500/);
+  assert.match(r.patientMessages[0],range);
+  assert.match(r.patientMessages[0],/não é um orçamento fechado/);
+  assert.equal((r.patientMessages[0].match(/R\$/g)||[]).length,3);
+});
+test("bundled price never overrides the reader's veto", async t=>{
+  const r=await directCase(t,"Valor da lipo de papada? E a consulta?",{draft:()=>({
+    route:"human_review",automaticAllowed:false,replyCode:"",suggestedReply:""})});
+  assert.equal(r.previews[0].bundledPriceCode,"LIPO-PAPADA-PRICE-RANGE-01");
+  assert.equal(r.models.length,1);
+  assert.equal(r.patientMessages.length,0);
+  assert.equal(r.alerts.length,1);
+  const alert = r.alerts[0].alert.messageText;
+  assert.match(alert,/Sugestão para copiar após conferir:[\s\S]+500[\s\S]+12 mil[\s\S]+18 mil[\s\S]+não é um orçamento fechado/iu);
+});
+test("a combined procedure cannot borrow the isolated range inside a bundle", async t=>{
+  const r=await directCase(t,"Quanto custa a lipo de papada com platisma? E a consulta?");
+  assert.equal(r.previews[0].deterministicReplyCode,"AMANDA-CONSULTA-BUNDLE-01");
+  assert.ok(!Object.hasOwn(r.previews[0],"bundledPriceCode"));
+  assert.doesNotMatch(r.patientMessages.join(" "),/mil\b/);
+  assert.equal(r.alerts.length,1);
+});
+test("a second question inherits the fee only for a clear, adjacent subject",async()=>{
+  const {consultationQuestionTopics}=await import("./patient-turn-context.mjs");
+  const {hasIsolatedLipoPapadaScope}=await import("./surgical-price-policy.mjs");
+  for(const text of [
+    "Quanto custa a consulta? E a lipo de papada é segura?",
+    "Quanto custa a consulta? E o lifting cervical é indicado para mim?",
+    "Quanto custa a consulta? E a lipo de papada não quero!",
+    "Quanto custa a consulta? Não quero saber o preço da cirurgia. E a lipo de papada?",
+    "Quanto custa a consulta? Vocês enviam fotos? E a lipo de papada?",
+  ]) assert.ok(!consultationQuestionTopics(text).includes("price_surgery"),text);
+  for(const text of [
+    "Quanto custa a consulta online? E a lipo de papada com platisma?",
+    "Quanto custa a consulta? E a lipo de papada com retirada de pele?",
+    "Quanto custa o preenchimento? E a lipo de papada?",
+    "Quanto custa a consulta? E a lipo de papada junto com fios?",
+  ]) assert.equal(hasIsolatedLipoPapadaScope(text),false,text);
+});
+test("agenda review has a trace and reaches the team",async t=>{
+  const r=await directCase(t,"Queria marcar",{draft:()=>({route:"appointment_review",automaticAllowed:false,replyCode:"",suggestedReply:""})});
+  assert.equal(r.result.aiActiveReason,"appointment_review");
+  assert.equal(r.alerts.length,1);
+  assert.equal(r.patientMessages.length,0);
+});
+
+test("price before booking never starts a preference interview",async t=>{
+  const r=await directCase(t,"Quero saber o valor do lifting facial antes de agendar a consulta.");
+  assert.ok(!r.previews.some(p=>p.deterministicReplyCode==="AMANDA-AGENDA-PREFERENCE-01"));
+  assert.doesNotMatch(r.patientMessages.join(" "),/quais dias|qual período/i);
+});
+test("a brief evaluation can be followed by a bare price question", async ()=>{
+  const {priceChoiceRequest,PRICE_SUBJECT_QUESTION}=await import("./patient-turn-context.mjs");
+  const last={role:"assistant",source:"bruna",text:"Na avaliação de otoplastia, a Dra. Amanda ouve o que você gostaria de melhorar, examina as orelhas e explica as opções e os limites. O que gostaria de esclarecer?"};
+  assert.equal(priceChoiceRequest("Valor",[last]),PRICE_SUBJECT_QUESTION);
+});
+
+for(const text of ["Somo é a avaliação?", "Sei que depende da avaliação presencial. Gostaria de saber o valor do lifting facial antes de agendar a consulta.",
+  "Obrigada! Assim que puder vou agendar a consulta (minha mãe é a interessada)",
+  "Gostaria de verificar os horários, mas também preciso falar com algum funcionário. Em que número posso ligar?"]) {
+  test("no premature scheduling for "+text, async t=>{
+    const r=await directCase(t,text);
+    assert.ok(!r.previews.some(p=>p.deterministicReplyCode==="AMANDA-AGENDA-PREFERENCE-01"));
+    if (text.includes("funcionário")) assert.equal(r.alerts.length,1);
+    if (text.includes("puder")) assert.equal(r.patientMessages.length,0);
+  });
+}
+test("fee and requested booking share a single answer",async t=>{
+  const r=await directCase(t,"Gostaria de saber o valor da consulta e marcar uma avaliação");
+  assert.match(r.patientMessages.join(" "),/500.*dias.*período/i,JSON.stringify([r.previews[0]?.reason,r.previews[0]?.deterministicReplyCode,r.result.aiActiveReason]));
+});
+
+test("a cervical mini request cannot inherit the facial mini price",async t=>{
+  const r=await directCase(t,"Tenho interesse apenas no minilifting cervical isolado. Quero uma faixa de valores antes de agendar a consulta.",{
+    draft:()=>({replyCode:"LIFTING-PRICE-RANGE-01",procedure:"lifting_facial",suggestedReply:"O minilifting custa R$ 18 mil."})});
+  assert.doesNotMatch(r.patientMessages.join(" "),amounts);
+  assert.equal(r.alerts.length,1);
+  assert.equal(r.result.automation.reason,"individual_assessment");
+});
+
+// Outcomes at the simulated transport boundary. Warmth must not introduce claims or a second sales question.
+for (const [request, expected, forbidden] of [
+  ["Queria marcar", /agenda.*Amanda|Amanda.*agenda/i, /reservad|agendad/i],
+  ["Dia 17 às 16h dá?", /17 às 16h.*mês\?/i, /confirmado|reservado|agendado|confira o mês/i],
+  ["Valor da lipo de papada? E a consulta?", /500.*12 mil.*18 mil/s, /Pix|parcelamento|débito/i],
+  ["Qual o valor da consulta online? Tem nota?", /online.*500.*nota fiscal/is, /presencial|Pix|parcelamento/i],
+  ["Qual o valor da consulta? Vocês emitem nota fiscal?", /500.*nota fiscal/is, /Pix|parcelamento/i],
+  [ad+"\nNão moro em SP. Quero online", /consulta online/i, /exterior|horário|agendar/i],
+  [ad+"\nTenho medo de ficar artificial", /natural|características/i, /garant|vai ficar|indicado|agendar|foto|R\$/i],
+  [ad+"\nNão quero perder minha expressão", /expressão/i, /garant|vai ficar|indicado|agendar|foto|R\$/i],
+  ["Você é um robô?", /assistente virtual|atendimento automatizado/i, /agendar|valor|cirurgia/i],
+]) test("audit 15 • "+request.slice(-50),async t=>{
+  const r=await directCase(t,request);
+  assert.equal(r.patientMessages.length,1,JSON.stringify([r.result.automation?.reason,r.result.aiActiveReason,r.previews[0]?.deterministicReplyCode]));
+  const msg=r.patientMessages[0];
+  assert.match(msg,expected);
+  assert.doesNotMatch(msg,forbidden);
+  assert.ok((msg.match(/\?/g)||[]).length<=1);
+});
+for(const text of ["Não quero falar com robô", "Prefiro falar com uma pessoa", "Tem como falar com alguém da equipe?"]) {
+  test("audit 15 • "+text,async t=>{
+    const r=await directCase(t,ad+"\n"+text);
+    assert.equal(r.result.automation.reason,"human_requested");
+    assert.equal(r.alerts.length,1);
+    if (text.includes("robô")) {
+      assert.equal(r.models.length,0);
+      assert.equal(r.patientMessages.length,0);
+    }
+    assert.doesNotMatch(r.patientMessages.join(" "),/consulta|agendar|valor|R\$|cirurgia|horários|não.*contato/i);
+  });
+}
+test("audit 15 • no false handoff or invented clinical answer",async t=>{
+  const r=await directCase(t,"Prefiro falar com um atendente",{failAlert:true});
+  assert.equal(r.patientMessages.length,0);
+  for(const x of ["Não quero falar com a equipe","Não preciso de um atendente","Prefiro não falar com uma pessoa"])
+    assert.equal(openingContext(x).human,false);
+  assert.equal(openingContext("Não quero falar com robô e não me chamem mais").stop,true);
+});
+
+test("audit 15 • preserve travel choice, without assuming the patient selected video", async t=>{
+  const r=await directCase(t,bank[23].entrada.join("\n"));
+  assert.match(r.patientMessages.join(" "),/presencial.*500.*opção online.*500/is);
+  assert.equal(r.alerts.length,1);
+});
+test("audit 15 • a refusal to speak with automation is distinct from a refusal of contact",async t=>{
+  const r=await directCase(t,"Não quero falar com robô e não me chamem mais.");
+  assert.equal(r.result.automation.reason,"contact_refused");
+  assert.equal(r.patientMessages.length,0);
+});
+test("audit 15 • never route a neutral identity question to a physician by inference",()=>{
+  assert.equal(planAutomation({text:"Você é um robô?"}).professional,null);
+});
+test("audit 15 • separate concern supersedes the site invitation",async t=>{
+  const r=await directCase(t,"Tenho receio de perder minha expressão.",{previousText:ad});
+  assert.match(r.patientMessages.join(" "),/expressão.*limites/s);
+  assert.doesNotMatch(r.patientMessages.join(" "),/foto|R\$|horários|[?]/i);
+});
+test("audit 15 • a mixed clinical question cannot use the simple reassurance",async t=>{
+  const r=await directCase(t,ad+"\nTenho medo de ficar artificial. Já operei. Quanto fica refazer a cirurgia?");
+  assert.equal(r.patientMessages.length,0);
+  assert.equal(r.alerts.length,1);
+});
+test("audit 15 • no in-person payment terms on a video visit",async()=>{
+  const {buildConsultationQuestionBundle} = await import("./consultation-question-bundle.mjs");
+  const text="Qual o valor da consulta online? Quais as formas de pagar a consulta?";
+  const bundle=buildConsultationQuestionBundle({text,plan:planAutomation({text})});
+  assert.doesNotMatch(bundle?.body || "",/Pix|parcelamento|débito/i);
+});
+
+test("confirmed consultation fee falls back to the approved source before delivery",async t=>{
+  const r=await directCase(t,"É R$ 700 a consulta, né?",{draft:()=>({
+    replyWording:"contextual",
+    suggestedReply:"Olá, Rosana! Eu sou a Bruna, assistente da Clínica LIV Faria Lima. A consulta presencial com a Dra. Amanda custa R$ 500. Na avaliação, ela ouve o que você busca.",
+  })});
+  assert.equal(r.patientMessages.length,1,r.result.aiActiveReason);
+  assert.match(r.patientMessages[0],/R\$ 500/);
+  assert.doesNotMatch(r.patientMessages[0],/700|Na avaliação/);
+});
+test("a simple unrouted online booking asks for the professional despite an overly specific draft",async t=>{
+  const r=await directCase(t,"Quero marcar consulta, vocês fazem online?",{delivery:{},
+    draft:()=>({professional:"amanda",procedure:"",replyCode:"",
+      suggestedReply:"Olá! A Dra. Amanda atende por consulta online."})});
+  assert.equal(r.patientMessages.length,1);
+  assert.match(r.patientMessages[0],/profissional|especialidade/);
+  assert.doesNotMatch(r.patientMessages[0],/Amanda|R\$|confirmei/);
+});
+
+test("an explicit booking after a generic site introduction collects preferences despite an informational draft",async t=>{
+  const r=await directCase(t,ad+"\nGostaria de agendar",{draft:()=>({replyCode:"",
+    suggestedReply:"Olá! Na avaliação, a Dra. Amanda explica as opções e os limites."})});
+  assert.match(r.patientMessages.join(" "),/quais dias.*qual período/i,r.result.aiActiveReason);
+  assert.doesNotMatch(r.patientMessages.join(" "),/na avaliação|reservei|agendei/i);
+});
+
+test("the explicit booking path preserves a review veto",async t=>{
+  const r=await directCase(t,ad+"\nGostaria de agendar",{draft:()=>({
+    route:"human_review",automaticAllowed:false,replyCode:"",suggestedReply:"",
+  })});
+  assert.equal(r.patientMessages.length,0);
+  assert.equal(r.alerts.length,1);
+});
+
+test("B06 asks for a preference when the model sends a bare hours question to appointment review", async t => {
+  const r = await directCase(t, "Quais os horários da consulta com a Amanda?", {
+    draft: () => ({route:"appointment_review", automaticAllowed:false, procedure:"unknown", replyCode:"", suggestedReply:""}),
+  });
+  assert.equal(r.patientMessages.length, 1, r.result.aiActiveReason);
+  assert.match(r.patientMessages[0], /quais dias.*qual período/i);
+  assert.doesNotMatch(r.patientMessages[0], /confirmad|reservad/i);
+  assert.equal(r.alerts.length, 0);
+});
+
+test("B06 preserves human review when the model flags it explicitly", async t => {
+  const r = await directCase(t, "Quais os horários da consulta com a Dra. Amanda?", {
+    draft: () => ({route:"human_review", automaticAllowed:false, replyCode:"", suggestedReply:""}),
+  });
+  assert.equal(r.patientMessages.length, 0);
+  assert.equal(r.alerts.length, 1);
+});
+
+test("a personal opening with matching procedure can use approved wording when the model omits its code", async t => {
+  const r = await directCase(t, ad + "\nNa verdade são as pálpebras", {
+    draft: () => ({professional:"amanda", procedure:"blefaroplastia", replyCode:"",
+      suggestedReply:"A Dra. Amanda pode avaliar suas pálpebras.", replyWording:"contextual"}),
+  });
+  assert.equal(r.patientMessages.length, 1, r.result.aiActiveReason);
+  assert.match(r.patientMessages[0], /pálpebras/i);
+});
+
+test("explicit site booking presents verified slots before asking for preferences", async t => {
+  t.mock.method(Date, "now", () => Date.parse("2026-12-10T12:00:00Z"));
+  const slot = {professional:"Dra. Amanda", room:"Sala 1", day:"segunda-feira", date:"14/12/2026", time:"14:00"};
+  const r = await directCase(t, ad + "\nGostaria de agendar", {slots:[slot]});
+  assert.equal(r.patientMessages.length, 1, r.result.aiActiveReason);
+  assert.match(r.patientMessages[0], /14\/12.*14:00.*Esse horário funciona/s);
+  assert.doesNotMatch(r.patientMessages[0], /quais dias|confirmada|reservado/i);
+});
+
+test("explicit online question confirms the modality before giving the fee", async t => {
+  const r = await directCase(t, "Qual o valor da consulta com a Dra. Amanda? Teria como ser consulta online?");
+  assert.match(r.patientMessages.join(" "), /Sim, pode ser online.*consulta online.*R\$ 500/s);
+});
+
+test("another provider's fee creates a task with an explicit response even when the clinic cannot help", async () => {
+  const {buildPatientCommitment} = await import("./patient-relationship.mjs");
+  const messageText = "Gostaria de saber o valor da consulta do Dr. Paulo.";
+  const task = buildPatientCommitment({eventId:"synthetic-provider", phone:"+5511900000001",
+    plan:planAutomation({text:messageText}), messageText,
+    semanticDecision:{route:"human_review", reviewReason:"surgical_price_review"}});
+  assert.equal(task.kind, "human_review");
+  assert.match(task.summary, /profissional indicado.*preço|profissional indicado.*valor/);
+  assert.match(task.summary, /Responder pelo WhatsApp mesmo se/);
+});
+
+const matchingSlot = {professional:"Dra. Amanda", room:"Sala 1", day:"quarta-feira", date:"16/12/2026", time:"14:00", durationMinutes:90};
+for (const request of ["Quais os horários da consulta com a Amanda?", "Queria marcar", "Quero marcar na quarta à tarde"]) {
+  test("verified first visit suggests a real option without involving staff: "+request, async t=>{
+    t.mock.method(Date,"now",()=>Date.parse("2026-12-10T12:00:00Z"));
+    const r = await directCase(t,request,{slots:[matchingSlot]});
+    assert.match(r.patientMessages.join(" "),/16\/12\/2026.*14:00.*funciona/s,JSON.stringify([r.result.automation,r.result.aiActiveReason,r.alerts[0]?.alert.messageText]));
+    assert.equal(r.alerts.length,0);
+    assert.equal(r.patientMessages.length,1);
+    assert.doesNotMatch(r.patientMessages[0],/reservad|confirmad|quais dias/i);
+  });
+}
+test("a missing month is a single clarification before calling the team", async t=>{
+  const r=await directCase(t,"Dia 17 às 16h dá?");
+  assert.match(r.patientMessages.join(" "),/17 às 16h de qual mês/);
+  assert.equal(r.alerts.length,0,JSON.stringify([r.result.automation,r.result.aiActiveReason,r.alerts[0]?.alert.messageText]));
+});
+test("a matching first visit lost at recheck never sends a stale time", async t=>{
+  t.mock.method(Date,"now",()=>Date.parse("2026-12-10T12:00:00Z"));
+  let reads=0;
+  const r=await directCase(t,"Quero marcar na quarta à tarde",{slots:()=>++reads===1?[matchingSlot]:[]});
+  assert.equal(reads,2);
+  assert.equal(r.patientMessages.length,0);
+  assert.equal(r.alerts.length,1);
+  assert.match(r.alerts[0].alert.messageText,/quarta à tarde/);
+  assert.doesNotMatch(r.alerts[0].alert.messageText,/14:00/);
+});
+test("a blocked appointment or a different day cannot replace the requested window", async t=>{
+  t.mock.method(Date,"now",()=>Date.parse("2026-12-10T12:00:00Z"));
+  const r=await directCase(t,"Quero marcar na quarta à tarde",{slots:[{...matchingSlot,blocked:true},
+    {...matchingSlot,day:"quinta-feira",date:"17/12/2026"}]});
+  assert.doesNotMatch(r.patientMessages.join(" "),/14:00|17\/12/);
+  assert.equal(r.alerts.length,1);
+  assert.match(r.alerts[0].alert.messageText,/Rascunho para completar/);
+});
+
+test("staff receives a complement instead of the fee already in the patient's message", async t=>{
+  const r=await directCase(t,"Qual é a média para rosto e pescoço juntos? E quanto é a consulta?");
+  assert.equal(r.alerts.length,1);
+  const staff=r.alerts[0].alert.messageText;
+  assert.match(staff,/Sugestão para copiar após conferir:\nPara rosto e pescoço juntos/);
+  assert.doesNotMatch(staff,/R\$|Eu sou a Bruna|mil\b/);
+  assert.match(r.patientMessages[0],/500/);
+  assert.doesNotMatch(r.patientMessages[0],/copiar|preencher|Sugestão|Conferir se/);
+});
+test("a third-party fee is a draft to verify, never the clinic default fee",async t=>{
+  const r=await directCase(t,"Qual o preço da consulta do Dr. Paulo?");
+  assert.equal(r.alerts.length,1);
+  const staff=r.alerts[0].alert.messageText;
+  assert.match(staff,/Rascunho para completar.*\n.*\[PROFISSIONAL\].*\[VALOR CONFIRMADO\]/);
+  assert.match(staff,/Se não localizar/);
+  assert.doesNotMatch(staff,/R\$|500|Amanda|Sugestão para copiar/);
+  assert.doesNotMatch(r.patientMessages[0],/\[|R\$|500/);
+});
+test("the overnight team draft handles travel and the combined scope without repeating the fee",async t=>{
+  const r=await exercise(t,{delivery:routed,alertTeam:true,confirmCandidate:true,
+    message:{type:"text",errors:[],sendTime:"2026-12-09T01:05:00-03:00",text:{
+      body:"Moro em outro estado. Qual o valor da consulta, disponibilidade de data e faixa para face + pescoço? Quantos dias preciso ficar em São Paulo depois da cirurgia?"}}});
+  assert.equal(r.alerts.length,1);
+  const draft=r.alerts[0].alert.messageText.split("Sugestão contextual para copiar após revisar:\n")[1];
+  assert.match(draft,/São Paulo.*rosto e o pescoço juntos.*vídeo ou presencialmente/);
+  assert.doesNotMatch(draft,/R\$|\d+ dias|mil\b/);
+});
+test("no handoff text may offer a reviewed slot against an explicit veto",async t=>{
+  t.mock.method(Date,"now",()=>Date.parse("2026-12-10T12:00:00Z"));
+  const r=await directCase(t,"Quero marcar na quarta à tarde",{slots:[matchingSlot],draft:()=>({
+    route:"human_review",automaticAllowed:false,replyCode:"",suggestedReply:""})});
+  assert.equal(r.alerts.length,1);
+  assert.doesNotMatch(r.alerts[0].alert.messageText,/14:00/);
+  assert.equal(r.patientMessages.length,0);
+});
+
+function firstVisitHistory(ask, question) {
+  return [{role:"user",source:"patient",eventId:"first-request",at:"2026-10-04T15:58:00Z",text:ask},
+    {role:"assistant",source:"bruna",eventId:"first-reply",at:"2026-10-04T15:59:00Z",text:question}];
+}
+const preferenceHistory = firstVisitHistory("Quais os horários da consulta com a Amanda?",
+  "Olá! Eu sou a Bruna, assistente da Clínica LIV Faria Lima. Quais dias da semana e qual período você prefere para a equipe conferir a agenda da Dra. Amanda?");
+for(const [body,offer] of [["Quarta à tarde",true],["Quarta de manhã",false],["Prefiro quarta à tarde",true],
+  ["Na quarta à tarde",true],["Quinta não, quarta à tarde",false],["À tarde",true]]) {
+  test("a short answer to Bruna's first preference question leads to one next step: "+body,async t=>{
+    t.mock.method(Date,"now",()=>Date.parse("2026-12-10T12:00:00Z"));
+    const r=await directCase(t,body,{history:preferenceHistory,slots:[matchingSlot],delivery:{...routed,updated:true,inserted:false}});
+    assert.equal(r.patientMessages.length,1,JSON.stringify([r.result.automation,r.result.aiActiveReason]));
+    assert.equal(r.alerts.length,offer?0:1);
+    assert.doesNotMatch(r.patientMessages[0],/Quais dias|confirmada|reservado|quinta/i);
+    if (offer) assert.match(r.patientMessages[0],/16\/12\/2026.*14:00.*funciona/s);
+    else {
+      assert.match(r.alerts[0].alert.messageText,/Rascunho para completar/);
+      assert.match(r.patientMessages[0],/quarta/);
+    }
+  });
+}
+test("a single month resolves the previous day and time without guessing a year or a slot",async t=>{
+  const history = firstVisitHistory("Dia 17 às 16h dá?",
+    "Olá! Você pensou no dia 17 às 16h de qual mês? A equipe ainda precisa conferir a agenda da Dra. Amanda.");
+  const r=await directCase(t,"Janeiro",{history,slots:[matchingSlot]});
+  assert.equal(r.alerts.length,1,JSON.stringify(r.result.automation));
+  assert.match(r.alerts[0].alert.messageText,/17 de janeiro às 16h/);
+  assert.match(r.patientMessages.join(" "),/17 de janeiro às 16h/);
+  assert.doesNotMatch(r.patientMessages.join(" "),/14:00|202[67]|confirmada|reservado|de qual mês/);
+});
+test("a preference cannot take over after a human response or without a matching question",async()=>{
+  const {firstVisitPreferenceAnswer}=await import("./appointment-suggestions.mjs");
+  for(const change of [{source:"equipe_humana"},{text:"Posso explicar a avaliação?"},{at:"2026-09-10T15:59:00Z"}]) {
+    const history=[preferenceHistory[0],{...preferenceHistory[1],...change}];
+    assert.equal(firstVisitPreferenceAnswer("Quarta à tarde",history,"2026-10-04T16:05:00Z"),null);
+  }
 });

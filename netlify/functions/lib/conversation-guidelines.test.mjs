@@ -4,7 +4,20 @@ import {
   buildConversationGuidelines,
   CONVERSATION_GUIDELINES,
 } from "./conversation-guidelines.mjs";
-import { containsApprovedSurgicalRange, hasIsolatedLipoPapadaScope, hasOnlyApprovedSurgicalAmounts, SURGICAL_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
+import { containsApprovedSurgicalRange, hasIsolatedLipoPapadaScope, hasOnlyApprovedSurgicalAmounts, SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
+
+test("só a prévia financeira inicial recebe a orientação de escuta e sua própria ressalva", () => {
+  const contract = {owner:"bruna", allowedResponseKind:"direct_answer", unresolvedIntents:["price_surgery"]};
+  const hints = {deterministicReplyPreview: FIRST_PRICE_DISCLOSURE};
+  const initial = buildConversationGuidelines({contract, hints});
+  assert.ok(initial.includes(FIRST_PRICE_DISCLOSURE));
+  assert.ok(!initial.includes(SURGICAL_PRICE_DISCLOSURE));
+  assert.match(initial, /Não condicione o valor a uma resposta/);
+  for (const overrides of [{urgent:true}, {humanPending:true}, {contract:{...contract,owner:"human_team"}},
+    {contract:{...contract,unresolvedIntents:["price_surgery","recovery"]}}, {hints:{}}]) {
+    assert.ok(!buildConversationGuidelines({contract,hints,...overrides}).includes(FIRST_PRICE_DISCLOSURE));
+  }
+});
 
 test("contextual replies preserve the literal approved financial passage without dropping other questions", () => {
   for (const conversionExperienceEnabled of [false, true]) {
@@ -116,7 +129,7 @@ test("conversion appendix is default-off and is appended only when explicitly en
 test("conversion playbook defines identity, progression and low-friction qualification", () => {
   assert.match(
     CONVERSATION_GUIDELINES,
-    /Eu sou a Bruna, concierge da Clínica LIV Faria Lima/,
+    /Eu sou a Bruna, assistente da Clínica LIV Faria Lima/,
   );
   assert.match(
     CONVERSATION_GUIDELINES,
@@ -685,13 +698,19 @@ test("playbook keeps acknowledged human commitments silent and clarifies generic
   );
 });
 
-test("full instructions retain the production bytes, including the adapter suffix", async () => {
+test("full instructions retain the reviewed local opening policy, including the adapter suffix", async () => {
   const { createHash } = await import("node:crypto");
   const { buildConversationInstructions } = await import("./conversation-guidelines.mjs");
-  for (const [enabled, hash] of [[false, "0ca10fdf3003c5f1b4e30754dbfe8f49e58cfa750f1f1160a0f56d9a3c4b1370"],
-    [true, "8d047cf2794f24535b6adf8c9130b1450321b862c9900ae879f60e5e36b2fa31"]]) {
+  for (const [enabled, hash] of [[false, "02d5f9afd727d7e0b7d0f775ea8298c6c1352759e98da6e4fa64e9467feb5b2f"],
+    [true, "0a7af613cc09c135b6c11fae2f621dd042f7f1346c65d983607766a9e2555b16"]]) {
     const options = { conversionExperienceEnabled: enabled };
     const full = buildConversationInstructions({ ...options, mode: "full" });
+    assert.match(full, /Leia o bloco completo antes de responder.*preserve as datas informadas/);
+    assert.match(full, /Recusa de conversar com robô pede atendimento humano.*sem presumir recusa a todo contato/);
+    assert.match(full, /nota fiscal da consulta, confirme a emissão sem adicionar meios de pagamento/);
+    assert.match(full, /Não transfira essas formas de pagamento à teleconsulta/);
+    assert.match(full, /Registro de Qualificação de Especialista.*CFM/);
+    assert.match(full, /Sem comparar categorias nem usar medo/);
     assert.equal(createHash("sha256").update(full).digest("hex"), hash);
     assert.equal(buildConversationInstructions(options), full);
     assert.equal(buildConversationInstructions({ ...options, mode: "modular" }), full);
@@ -785,4 +804,64 @@ test("objeção ao preço da consulta respeita negociação, pausa e escopo cir�
     ["Tem desconto na cirurgia?",fee],["Achei caro","O orçamento cirúrgico depende do hospital."],
     ["Achei caro","Qual horário você prefere?"]]) assert.doesNotMatch(render(text,prior), /Negociação da consulta|Objeção ao preço/);
   assert.equal(render("A consulta ficou cara",fee,{humanPending:true}), "");
+});
+
+test("pedido de perfil acompanhado de contexto recebe instruções de escuta sem prometer resultados", async () => {
+  const {buildConversationGuidelines} = await import("./conversation-guidelines.mjs");
+  const hints={reason:"official_instagram_request",unansweredPatientBlock:true};
+  const body=buildConversationGuidelines({contract:{owner:"bruna",risk:"green",allowedResponseKind:"direct_answer",unresolvedIntents:["resource"]},hints});
+  assert.match(body,/reconheça isso na mesma resposta/);
+  assert.match(body,/Responda cada pergunta em aberto/);
+  assert.doesNotMatch(body,/Envie somente https:\/\/www\.instagram/);
+});
+
+test("Escolha de profissional e comparação de orçamentos respeitam o pedido e o contrato da Bruna", async () => {
+  const { buildConversationInstructions } = await import("./conversation-guidelines.mjs");
+  const { planAutomation } = await import("./whatsapp-automation.mjs");
+  const { decideConversationAction } = await import("./conversation-action-controller.mjs");
+  const make = (text, overrides = {}) => {
+    const plan = planAutomation({ text, messageType: "text" });
+    const { replyContract } = decideConversationAction({ text, plan, messageType: "text", conversionExperienceEnabled: true });
+    return buildConversationInstructions({
+      mode: "modular", conversionExperienceEnabled: true, professional: "amanda", currentText: text,
+      hints: plan, contract: replyContract, ...overrides,
+    });
+  };
+  const comparison = /outra proposta por menos/;
+  for (const text of ["Encontrei mais barato em outro lugar.", "Achei um lifting mais barato com outra médica",
+    "Mas em outro lugar sai mais em conta", "Encontrei mais barato com um dentista",
+    "A outra clínica cobra menos pela cirurgia", "Achei a cirurgia mais barata em outro lugar."]) {
+    const result = make(text);
+    assert.match(result, comparison, text);
+    assert.match(result, /ela mesma opera e acompanha os retornos/);
+    assert.doesNotMatch(result, /Negociação da consulta/);
+  }
+  const prior = [{role:"assistant", text:"A consulta custa R$ 500."}];
+  assert.match(make("Encontrei mais barato em outro lugar", {recentConversation:prior}), comparison);
+  assert.match(make("Tem desconto?", {recentConversation:prior}), /Negociação da consulta/);
+  assert.doesNotMatch(make("Consegue fazer a consulta mais barata?", {recentConversation:prior}), comparison);
+  for (const text of ["Como comparar dois orçamentos?", "Como escolho o meu cirurgião?", "Estou comparando com outros cirurgiões."])
+    assert.match(make(text), /especialidade de quem opera/, text);
+  assert.match(make("O que significa RQE?"), /Registro de Qualificação de Especialista/);
+  assert.match(make("Quem me acompanha depois da cirurgia?"), /organização do acompanhamento/);
+  assert.match(make("O que diferencia a Dra. Amanda?"), /pode recomendar esperar/);
+  assert.match(make("Vale a pena fazer com dentista?"), /não julgue sua competência/);
+  for (const text of ["Achei caro", "Achei mais barato, vocês cobrem o valor?", "Não achei mais barato.",
+    "Achei mais barato, vou pensar.", "Quero saber qual é o procedimento mais barato",
+    "Encontrei mais barato, mas estou com falta de ar", "Encontrei mais barato. Minha filha tem 14 anos."])
+    assert.doesNotMatch(make(text), comparison, text);
+  for (const extra of [{professional:"daniel"}, {urgent:true}, {humanPending:true}, {relationship:{knownPatient:true}},
+    {relationship:{neverBotReply:true}}, {relationship:{hasPendingHumanTask:true}}, {relationship:{state:"active_postop"}},
+    {hints:{automaticAllowed:false}}, {hints:{marketingPrefill:true}}, {hints:{route:"human_review"}},
+    {hints:{deterministicReplyPreview:"Texto aprovado"}}, {contract:{stage:"pause", owner:"bruna", allowedResponseKind:"direct_answer"}}])
+    assert.doesNotMatch(make("Encontrei mais barato em outro lugar", extra), comparison);
+});
+
+test("A anotação para a equipe também respeita o limite da comparação", async () => {
+  const { amandaReviewGuidance } = await import("./bruna-conversion-experience.mjs");
+  const info = { professional: "amanda", reason:"ai_safety_triage", relationship:{state:"new_lead"} };
+  const text = "Vi mais barato em outra clínica.";
+  assert.match(amandaReviewGuidance({...info,text}), /formação.*acompanhamento.*Sem julgar/);
+  for(const suffix of [" Não me procurem.", " Dá desconto?", " Estou com dor.", " Quero falar com uma pessoa."])
+    assert.equal(amandaReviewGuidance({...info, text:text+suffix}), "");
 });

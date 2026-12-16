@@ -1,3 +1,5 @@
+import { missingReplyTopics } from "./semantic-reply-policy.mjs";
+import { openingContext } from "./marketing-prefill.mjs";
 import { isAppointmentOfferAcceptance } from "./appointment-suggestions.mjs";
 import {observeGateOutcome} from "./claim-observer-context.mjs";
 import { turnEntityFailure } from "./turn-entity-source.mjs";
@@ -20,7 +22,10 @@ import { sendYCloudPatientText } from "./ycloud-patient-message.mjs";
 import { recordDurableConversationTurn, prepareConversationLedgerReceipt,
   markConversationLedgerAccepted, completeConversationLedgerReceipt } from "./conversation-ledger.mjs";
 import { hasInternalReferenceExposure } from "./internal-reference-guard.mjs";
-import { hasClearFacialInterest, mentionsFacialFocus, PRICE_SUBJECT_QUESTION, withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
+import {
+  hasClearFacialInterest, mentionsFacialFocus, priceSubjectQuestion, withoutNegatedSchedulingMentions,
+  hasDeclinedPrice, needsMinorReview, needsPapadaStartingPriceReview, consultationQuestionTopics,
+} from "./patient-turn-context.mjs";
 import { hasAssertedProtectedClaim } from "./protected-facts.mjs";
 import { APPROVED_SURGICAL_RANGE_PATTERNS, containsApprovedSurgicalRange, containsPreviouslySharedLipoPapadaRange, containsPreviouslySharedBlefaroplastiaRange, hasBlefaroplastiaRangeScope, hasIsolatedLipoPapadaScope, hasOnlyApprovedSurgicalAmounts, hasApprovedGlobalSurgicalPriceDisclosure } from "./surgical-price-policy.mjs";
 import {
@@ -239,6 +244,11 @@ function semanticUnsafeReplyReason(
     hasApprovedGlobalSurgicalPriceDisclosure(raw) && urls(raw).every(url => FACIAL_PRICE_GUIDE_PATTERN.test(url));
   const protectedApprovedRange =
     protectedLiftingRange || protectedCervicalRange || protectedOtoplastyRange || protectedLipoPapadaRange || protectedBlefaroplastiaRange;
+  if ((protectedApprovedRange || /R\$\s*\d|\b\d+(?:[.,]\d+)?\s*(?:mil|reais)\b/i.test(raw)) &&
+      needsMinorReview(currentText, recentConversation)) return "surgical_range_not_authorized";
+  if (protectedApprovedRange && needsPapadaStartingPriceReview(currentText)) {
+    return "surgical_range_not_authorized";
+  }
   const bundleRangeAuthorized = contract.questionBundle === true && contract.sourceReason === 'consultation_question_bundle' &&
     ['lifting_price_range_direct', 'otoplasty_price_range_direct', 'lipo_papada_price_range_direct', 'blefaroplastia_price_range_direct'].includes(contract.surgicalPriceReason) &&
     contract.unresolvedIntents?.includes('price_surgery');
@@ -584,6 +594,40 @@ export function validateOutboundReply({
 
   const reply = limited(rawReply, MAX_REPLY_LENGTH);
   if (!reply) return { allowed: false, reason: "empty_reply" };
+  const contract = conversationAction?.replyContract;
+  if (contract?.consultationNextStep === "answer_only" &&
+      classifyBrunaCta(reply) === BRUNA_CTA_TYPES.AVAILABILITY) {
+    return {allowed:false, reason:"cta_type_not_allowed_for_context"};
+  }
+  if (openingContext(currentText).stop && !conversationAction?.urgent) return {allowed:false,reason:"contact_refused"};
+  if ((selectedCopy || contract?.questionBundle) && conversationAction?.action !== CONVERSATION_ACTIONS.WAIT_TEAM &&
+      missingReplyTopics(currentText,reply).length) return {allowed:false,reason:"missing_requested_topics"};
+  if (contract?.questionBundle && conversationAction?.action !== CONVERSATION_ACTIONS.WAIT_TEAM) {
+    const asked = consultationQuestionTopics(currentText);
+    const required = {
+      clinic_address:/pais leme/i, parking:/estacionamento pago/i, transit:/esta[çc][ãa]o pinheiros/i,
+      both_modalities:/presencial/i, remote_consultation:/online|por v[ií]deo|teleconsulta/i,
+      consultation_payment:/pix/i, invoice:/nota fiscal/i, combined_face:/rosto e pesco[çc]o/i,
+      stay:/ficar em s[ãa]o paulo/i,
+    };
+    if (asked.some(topic => required[topic] && !required[topic].test(reply)) ||
+        (asked.includes("combined_face") && Object.values(APPROVED_SURGICAL_RANGE_PATTERNS).some(pattern => pattern.test(reply)))) {
+      return {allowed:false,reason:"incomplete_question_bundle"};
+    }
+  }
+  if (hasDeclinedPrice(currentText)) {
+    const topics = consultationQuestionTopics(currentText);
+    const amounts = reply.match(patterns.moneyAmount) || [];
+    const outsideRequest = amounts.some(amount => {
+      const compact = amount.replace(patterns.amountSeparator, "").toLowerCase();
+      const fee = patterns.amandaFee.test(compact) || patterns.danielFee.test(compact);
+      return !topics.includes(fee ? "price_consultation" : "price_surgery");
+    });
+    const residual = reply.replace(patterns.moneyAmount, " ");
+    if (outsideRequest || /\b(?:mil|reais)\b|\b(?:custa|fica|sai|valor|pre[cç]o|cirurgia|consulta)\b[^\d.!?\n]{0,30}\d{3,}/i.test(residual)) {
+      return { allowed:false, reason:"price_declined" };
+    }
+  }
 
   if (mentionsFacialFocus(reply) &&
       !hasClearFacialInterest(currentText, recentConversation, conversationAction?.replyContract?.marketingPrefill)) {
@@ -622,7 +666,7 @@ export function validateOutboundReply({
 
   if (action === CONVERSATION_ACTIONS.RESPOND &&
       conversationAction.replyContract?.sourceReason === "price_subject_clarification" &&
-      reply !== PRICE_SUBJECT_QUESTION) {
+      reply !== priceSubjectQuestion(currentText)) {
     return { allowed: false, reason: "unresolved_price_subject" };
   }
 
@@ -924,6 +968,7 @@ async function deliverControlledReply(
     patientRelationship,
     parentEventId = eventId,
     requireExactBody = false,
+    allowApprovedCopyFallback = false,
   },
   {
     sendYCloudPatientTextImpl = sendYCloudPatientText,
@@ -934,19 +979,15 @@ async function deliverControlledReply(
     beforeSendImpl = null,
   } = {},
 ) {
-  const conformedBody = conformOutboundReplyToContract({
-    body, professional,
-    conversationAction,
-    currentText,
-    recentConversation,
+  const validate = candidate => validateOutboundReply({
+    body: conformOutboundReplyToContract({body:candidate, professional, conversationAction, currentText, recentConversation}),
+    currentText, recentConversation, conversationAction, professional, procedure, selectedCopy, patientRelationship,
   });
-  const validation = validateOutboundReply({
-    body: conformedBody,
-    currentText,
-    recentConversation,
-    conversationAction,
-    professional, procedure, selectedCopy, patientRelationship,
+  const checkEntities = candidate => turnEntityFailure({
+    body:candidate, currentText, recentConversation, professional, procedure,
+    contract:conversationAction?.replyContract, selectedCopy, patientRelationship, conversationAction,
   });
+  let validation = validate(body);
   if (!validation.allowed) {
     return {
       status: "blocked",
@@ -958,8 +999,18 @@ async function deliverControlledReply(
   if (requireExactBody && validation.body !== body) {
     return {status:"blocked", gateResult:"blocked", errorCode:"approved_copy_changed"};
   }
-  const entityFailure = turnEntityFailure({body:validation.body,currentText,recentConversation,professional,procedure,contract:conversationAction?.replyContract,selectedCopy,patientRelationship,conversationAction});
-  if (entityFailure) return {status:"blocked", gateResult:"blocked", errorCode:entityFailure};
+  const entityFailure = checkEntities(validation.body);
+  if (entityFailure) {
+    const exact = selectedCopy?.suggestedReply;
+    const canUseExact = allowApprovedCopyFallback && !requireExactBody && !selectedCopy?.liveOffer &&
+      !conversationAction?.urgent && /^unapproved_entity:(?:professional|money)$/.test(entityFailure) &&
+      exact && exact !== body;
+    const checked = canUseExact ? validate(exact) : null;
+    if (!checked?.allowed || checked.body !== exact || checkEntities(checked.body)) {
+      return {status:"blocked", gateResult:"blocked", errorCode:entityFailure};
+    }
+    validation = checked;
+  }
 
   const claim = await claimOutboundReply(
     // A holding reply cannot contradict an answer delivered for this request.

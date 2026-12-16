@@ -3,6 +3,46 @@ import { withoutNegatedSchedulingMentions } from "./patient-turn-context.mjs";
 export const BRUNA_CONVERSION_EXPERIENCE_VERSION =
   "bruna-conversion-v1";
 
+// Only a standalone comparison can add guidance. A counteroffer, a request
+// for prices, or a second concern must still pass through the normal policy.
+const otherProvider = / (?:em outro (?:lugar|consultorio)|(?:na|em) outra clinica|(?:com|no|na) (?:um |uma |outr[oa] )?(?:dentista|esteticista|medic[oa]|profissional|cirurgiao|cirurgia))$/;
+const cheaperOffer = /^(?:achei|encontrei|vi|me ofereceram) (?:(?:(?:o|um|a|uma) )?(?:lifting(?: facial)?|cirurgia|procedimento|orcamento|consulta|avaliacao|preenchimento) )?(?:mais barat[oa]|mais em conta|por menos|(?:um )?(?:preco|valor) menor)$/;
+const otherQuote = /^(?:em outro lugar|(?:na|em) outra clinica|a outra clinica|outr[oa] (?:medic[oa]|profissional|cirurgiao|cirurgia)) (?:me )?(?:cobr(?:a|ou) menos|(?:sai|fica|ficou|e) mais (?:em conta|barat[oa]))(?: (?:pela|na) (?:cirurgia|consulta|avaliacao))?$/;
+
+export function amandaComparisonTopic(value) {
+  const text = String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+    .trim().replace(/[.!?]+$/, "").replace(/\s+/g, " ").replace(/^(?:mas )?(?:eu )?/, "");
+  if (/^(?:so )?(?:estou|to) (?:pesquisando|comparando) (?:com )?outros cirurgioes$/.test(text) ||
+      /^como (?:(?:posso )?escolher|escolho) (?:um|o meu|meu) cirurgiao(?: plastico)?$/.test(text) ||
+      /^como (?:posso )?comparar (?:dois |os )?orcamentos$/.test(text)) return "choice";
+  if (otherQuote.test(text) || cheaperOffer.test(text.replace(otherProvider, "").replace("bem mais ", "mais "))) return "cost";
+  return "";
+}
+
+// Internal guidance only. Never produce a patient message, change the
+// routing decision, open a task, or authorize a new contact here.
+export function amandaReviewGuidance({ professional, reason, relationship, urgent, text }) {
+  const state = relationship?.state || relationship?.relationshipState ||
+    (relationship?.found === false && relationship.lookupStatus === "completed" ? "unknown" : "");
+  if (professional !== "amanda" || urgent || relationship?.hasPendingHumanTask ||
+      relationship?.neverBotReply || relationship?.neverFollowUp || relationship?.knownPatient ||
+      !["unknown","new_lead","engaged_lead"].includes(state) ||
+      !["ai_safety_triage","deterministic_context_mismatch","short_direct_initial_inquiry"].includes(reason)) return "";
+  const message = String(text || "").normalize("NFD").replace(/\p{M}/gu,"")
+    .trim().toLowerCase().replace(/[.!]+$/,"");
+  if (/^(?:achei caro|ficou caro|esta fora do meu orcamento)$/.test(message))
+    return "Conferir qual valor foi citado. Se houver dúvida, separar consulta e cirurgia. Explicar apenas inclusões confirmadas, sem oferecer desconto ou insistir em agenda.";
+  if (amandaComparisonTopic(message))
+    return "Respeitar a pesquisa. Sugerir conferir a formação de quem realiza o procedimento e como funciona o acompanhamento. Sem julgar outro profissional, prometer resultado, oferecer desconto ou insistir em agenda.";
+  if (/^ja (?:fiz uma avaliacao com outro medico|passei em outra avaliacao)$/.test(message))
+    return "Respeitar a outra avaliação. Se a pessoa quiser uma segunda opinião, perguntar o que deseja esclarecer sem julgar a conduta anterior.";
+  if (message === "tenho medo de ficar artificial")
+    return "Acolher o receio e explicar que a Dra. Amanda discute o que a pessoa gostaria de preservar e os limites do planejamento, sem garantir resultado.";
+  if (/^(?:vou conversar com (?:meu marido|minha esposa|minha familia)|preciso pensar melhor|vou pensar com calma)$/.test(message))
+    return "Respeitar o tempo da pessoa. Não propor horários nem programar novo contato por conta própria.";
+  return "";
+}
+
 export function hasKnownPriorClinicInteraction({ recentConversation = [], delivery = {} } = {}) {
   const history = Array.isArray(recentConversation) ? recentConversation : [];
   if (history.some(turn => turn?.role === "assistant" ||
@@ -201,6 +241,8 @@ export function assessBrunaReplyExperience({
     characterCount: Array.from(text).length,
     questionCount: questionCount(text),
     ctaType,
+    // Legacy evaluation field describes copy only. Never count it as patient behavior.
+    patientOutcome: "unknown",
     conversionOutcome: ctaType || (questionCount(text) === 1
       ? "contextualized_discovery"
       : "direct_answer"),
@@ -222,12 +264,12 @@ Experiência conversacional de conversão v1:
 - Na abertura de marketing com procedimento confiável, reconheça o procedimento, entregue uma informação breve e específica sobre como ele é avaliado e faça uma única pergunta aberta e fácil. Procedimentos de menor procura recebem a mesma qualidade e personalização.
 - Use o nome pessoal confiável no máximo uma vez na abertura ou depois de uma pausa relevante. Não repita o nome em turnos consecutivos e nunca tente fabricar um nome a partir de perfil comercial, sigla ou frase.
 - A progressão é gradual: quem pesquisa recebe continuação informativa; quem pergunta preço da consulta pode receber oferta opcional para verificar horários; quem demonstra intenção de agenda pode informar dias e período; confirmação e reserva continuam dependentes do fluxo verificado e da equipe.
-- Se replyContract.consultationNextStep for "offer_availability", responda primeiro à dúvida ou ao relato e ofereça uma única vez: "Se quiser, posso verificar opções de horário com a equipe." Isso é um convite opcional, não prova de prontidão nem indicação de cirurgia. Não volte à descoberta nem ofereça explicar a consulta já explicada. Não peça dias, período ou dados pessoais antes de aceite ou pedido de agenda. Com "answer_only", não acrescente esse convite por iniciativa própria; outras permissões explícitas do contrato continuam válidas, como o primeiro convite após preço da consulta.
+- Se replyContract.consultationNextStep for "offer_availability", responda primeiro à dúvida ou ao relato e ofereça uma única vez: "Se quiser, posso verificar opções de horário com a equipe." Isso é um convite opcional, não prova de prontidão nem indicação de cirurgia. Não volte à descoberta nem ofereça explicar a consulta já explicada. Não peça dias, período ou dados pessoais antes de aceite ou pedido de agenda. Com "answer_only", não acrescente convite de agenda.
 - Na primeira pergunta explícita de valor de cirurgia com faixa autorizada e escopo confirmado, informe a referência aprovada diretamente, com as ressalvas no mesmo envio; não encerre apenas com "o valor depende da avaliação". Se a pessoa já pediu horários, preserve esse pedido ao responder uma dúvida seguinte. Depois do valor da consulta, ofereça uma vez verificar opções de horário, se isso ainda não foi oferecido ou recusado. A oferta não confirma horário e não deve virar insistência.
 - Uma CTA só é usada se ajudar a pessoa a avançar um passo. Nunca empilhe pedido de resposta, oferta de link e agenda no mesmo turno.
 - Se a pessoa responder à pergunta inicial repetindo o procedimento, uma região ou "tudo", comece pelo que ainda não foi explicado. Se essa fala apenas completar uma resposta anterior, una o contexto e continue dele. Não devolva a mesma pergunta aberta, reutilize o microvalor de abertura ou ofereça explicar a avaliação se ela já foi explicada. Não transforme curiosidade em prontidão para agenda.
 - Na objeção de preço, reconheça o custo de maneira direta, explique somente o que a consulta ou orçamento inclui nas fontes aprovadas e preserve a decisão da pessoa. Nunca deduza capacidade financeira, acrescente desconto, abatimento, avaliação cardiológica ou retornos que não estejam confirmados no contexto canônico.
-- Perguntar preço é uma necessidade legítima de planejamento, não prova de objeção, baixa renda ou baixa qualificação. Não condicione a referência à leitura de um guia, a fornecer orçamento pessoal ou a agendar. A faixa privada autorizada pode ser informada uma vez, já no primeiro pedido explícito de valor; aceite de oferta antiga continua válido. Pergunta apenas sobre pagamento, prefill genérico ou recusa não autorizam números. Responda à variante nomeada, sem ancorar em outra cirurgia mais cara. Redução do tamanho da orelha exige esclarecimento ou revisão específica, sem herdar a faixa de otoplastia. Não acrescente desconto ou parcelamento sem pergunta; depois da faixa, pode oferecer uma vez explicar a avaliação ou, se ela já foi explicada, verificar horários. Convite anterior ou recusa retiram esse convite. Se disser que está caro, acolha sem argumentar contra seu limite financeiro; se quiser pensar ou encerrar, respeite.
+- Perguntar preço é uma necessidade legítima de planejamento, não prova de objeção, baixa renda ou baixa qualificação. Não condicione a referência à leitura de um guia, a fornecer orçamento pessoal ou a agendar. A faixa privada autorizada pode ser informada uma vez, já no primeiro pedido explícito de valor; aceite de oferta antiga continua válido. Pergunta apenas sobre pagamento, prefill genérico ou recusa não autorizam números. Responda à variante nomeada, sem ancorar em outra cirurgia mais cara. Redução do tamanho da orelha exige esclarecimento ou revisão específica, sem herdar a faixa de otoplastia. Não acrescente desconto ou parcelamento sem pergunta; depois da faixa, pode oferecer uma vez explicar a avaliação se ainda não foi explicada. Com answer_only, não ofereça horários. Convite anterior ou recusa retiram esse convite. Se disser que está caro, acolha sem argumentar contra seu limite financeiro; se quiser pensar ou encerrar, respeite.
 - Na barreira de distância, responda à modalidade perguntada com os fatos administrativos confirmados para aquele profissional. Não imponha deslocamento para uma consulta online disponível. Frequência de retornos, recuperação e adaptações do acompanhamento continuam dependendo da equipe; não prometa uma solução logística para a cirurgia.
 - Se o paciente já pediu agendamento e informou dia ou período, preserve a preferência e siga a prioridade da etapa Agenda, respondendo primeiro uma dúvida atual coberta pelas fontes aprovadas quando o contrato permitir. Não peça novamente autorização para conferir os horários, não reinicie a descoberta e não crie uma reserva.
 - Salvaguardas clínicas e comerciais são internas. Não escreva frases mecânicas como "sem prometer um resultado específico", "não posso prometer um resultado", "conforme nossas diretrizes" ou "esta resposta precisa ser revisada". Expresse o limite de forma natural e positiva, explicando o que a avaliação consegue esclarecer.

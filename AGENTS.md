@@ -1,5 +1,11 @@
 # Instruções permanentes do projeto
 
+## Versão única da Bruna e do site da Dra. Amanda
+
+Por decisão de Daniel em 15/12/2026, o único ponto de trabalho e de publicação é o checkout principal de `reestruturacao-site`. Leia o HEAD e o estado da pasta principal antes de iniciar. O site, a Bruna, suas integrações, a prévia e os testes devem vir do mesmo conjunto. As antigas branches e prévias são histórico. Não continue uma delas em separado. Se houver trabalho em curso, coordene os arquivos e incorpore as mudanças sem sobrescrever o que já existe.
+
+Use a prévia local da pasta principal com **antes e depois**. Preserve a seleção de casos aprovada e a privacidade. Não crie outra versão sem fotos. A produção observada e o candidato local podem diferir enquanto aguardam autorização. Confira o conjunto completo no mesmo commit antes de solicitar a liberação. Nenhuma revisão, data ou teste autoriza publicação por si só.
+
 ## Governança entre repositório, Drive e plataformas
 
 Antes de qualquer trabalho que envolva campanhas, site, bot, WhatsApp, planilha LEADS, CRM, Apps Script, atribuição, auditoria, publicação ou monitoramento, leia:

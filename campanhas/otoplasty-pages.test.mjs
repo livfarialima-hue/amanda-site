@@ -29,11 +29,11 @@ test("child and adult landing pages keep their result cases audience-specific", 
 
 test("the persuasion layer addresses emotional context and the three main barriers", () => {
   assert.match(child, /A vontade dos adultos, sozinha, não define a indicação/);
-  assert.match(child, /Três dúvidas que merecem resposta sem pressa/);
+  assert.match(child, /Dúvidas das famílias/);
   assert.equal((child.match(/<article class="oti2-barrier-card">/g) || []).length, 3);
 
   assert.match(adult, /Você entende as possibilidades de correção, as cicatrizes e a recuperação antes de decidir/);
-  assert.match(adult, /Três barreiras que podem ser esclarecidas na avaliação/);
+  assert.match(adult, /Dúvidas sobre a otoplastia em adultos/);
   assert.equal((adult.match(/<article class="ota2-barrier-card">/g) || []).length, 3);
   assert.match(adult, /\.ota2-barriers\{order:4\}/);
 });

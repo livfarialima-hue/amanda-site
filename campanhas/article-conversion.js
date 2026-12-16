@@ -6,128 +6,128 @@
   const articles = {
     'botox-preenchimento-bioestimulador': {
       summary: [
-        ['Movimento', 'A toxina atua em músculos selecionados e objetivos específicos.'],
-        ['Volume', 'O preenchimento acrescenta suporte ou volume onde há indicação.'],
-        ['Qualidade', 'Bioestimuladores trabalham a resposta de colágeno dos tecidos.']
+        ['Rugas', 'Algumas linhas aparecem quando você sorri ou franze a testa.'],
+        ['Volume', 'O preenchimento pode repor volume em áreas específicas.'],
+        ['Firmeza', 'Os bioestimuladores ajudam a pele a produzir colágeno.']
       ],
-      asideTitle: 'Comece pela causa da queixa, não pelo nome do produto.',
-      asideText: 'Na avaliação, movimento, perda de volume, proporções e qualidade da pele são analisados antes de escolher um tratamento.'
+      asideTitle: 'O que muda quando você sorri?',
+      asideText: 'A Dra. Amanda observa seu rosto em repouso e em movimento. Isso ajuda a diferenciar uma ruga de expressão de uma mudança no volume.'
     },
     'naturalidade-envelhecimento': {
       summary: [
-        ['Identidade', 'O tratamento deve respeitar expressão e características pessoais.'],
-        ['Proporção', 'Mais produto não significa necessariamente mais rejuvenescimento.'],
-        ['Limite', 'Saber quando não tratar também faz parte do planejamento.']
+        ['Expressão', 'Quais traços você quer preservar?'],
+        ['Proporção', 'A quantidade de produto é só uma parte da escolha.'],
+        ['Tempo', 'Esperar também é uma opção.']
       ],
-      asideTitle: 'Construa um plano que preserve o que reconhece em você.',
-      asideText: 'Na avaliação, prioridades, proporções e limites são discutidos antes de qualquer produto, quantidade ou procedimento.',
+      asideTitle: 'Quero continuar me reconhecendo',
+      asideText: 'Uma foto em que você gosta da sua expressão pode ajudar a mostrar à Dra. Amanda o que deseja manter.',
       hubHref: '../../injetaveis/',
       hubLabel: 'Ver página de tratamentos injetáveis'
     },
     'cuidados-cicatrizacao-cirurgia': {
       summary: [
-        ['Biologia', 'Cada organismo tem um ritmo e um padrão de cicatrização.'],
-        ['Cuidados', 'Tabagismo, sol, tensão e rotina podem interferir na evolução.'],
-        ['Sinais de alerta', 'Mudanças inesperadas devem ser comunicadas à equipe.']
+        ['Cicatrização', 'O ritmo varia de uma pessoa para outra.'],
+        ['Cuidados', 'Sol, tabagismo e tensão na pele podem interferir na cicatrização.'],
+        ['Sinais de alerta', 'Avise a equipe se notar algo inesperado.']
       ],
-      asideTitle: 'Inclua a cicatrização no planejamento da cirurgia.',
-      asideText: 'Na avaliação, histórico, hábitos, medicamentos e recuperação disponível ajudam a antecipar cuidados individualizados.',
+      asideTitle: 'Já fez outra cirurgia?',
+      asideText: 'Conte como foi a cicatrização e quais cuidados teve em casa. Se a dúvida é sobre uma cirurgia recente, fale com a equipe que acompanha sua recuperação.',
       hubHref: '../seguranca-cirurgia-plastica/',
       hubLabel: 'Ver conteúdo sobre segurança cirúrgica'
     },
     'lifting-facial-ou-injetaveis': {
       summary: [
-        ['Estrutura', 'Cirurgia e injetáveis atuam em componentes diferentes.'],
-        ['Indicação', 'Flacidez, volume, pele e movimento precisam ser separados.'],
-        ['Naturalidade', 'O objetivo é tratar a causa sem apagar a identidade.']
+        ['Lifting', 'O lifting reposiciona os tecidos do rosto.'],
+        ['Preenchimento', 'Pode repor volume onde houve perda.'],
+        ['Expressão', 'O movimento do rosto também conta na escolha.']
       ],
-      asideTitle: 'Entenda qual abordagem conversa com a causa da sua queixa.',
-      asideText: 'Na avaliação, sustentação, volume, pele e movimento são examinados antes de comparar cirurgia, injetáveis ou uma combinação planejada.'
+      asideTitle: 'E se eu gostar do volume do meu rosto?',
+      asideText: 'Na consulta, a Dra. Amanda examina a pele e a sustentação das bochechas. Vocês podem comparar o que mudaria com um lifting e com o uso de injetáveis.'
     },
     'blefaroplastia-quando-faz-sentido': {
       summary: [
-        ['Pálpebras', 'Pele e bolsas podem contribuir para o aspecto cansado.'],
-        ['Entorno dos olhos', 'Sobrancelha, sulcos e pele também entram na análise.'],
-        ['Planejamento', 'Cicatrizes e recuperação dependem do exame individual.']
+        ['Pálpebras', 'O excesso de pele e as bolsas podem dar um ar de cansaço.'],
+        ['Sobrancelhas', 'A posição delas também influencia o olhar.'],
+        ['Recuperação', 'A técnica influencia a cicatriz e o tempo de recuperação.']
       ],
-      asideTitle: 'Descubra de onde vem o aspecto cansado no seu olhar.',
-      asideText: 'Na avaliação, pálpebras, sobrancelhas, bolsas e estruturas ao redor dos olhos são analisadas em conjunto antes de indicar uma técnica.'
+      asideTitle: 'O que pesa no olhar?',
+      asideText: 'Mostre se o incômodo está na dobra da pálpebra, nas bolsas sob os olhos ou nas sobrancelhas. A Dra. Amanda examina essas regiões em conjunto.'
     },
     'recuperacao-lifting-facial': {
       summary: [
-        ['Primeiros dias', 'Edema, repouso e apoio precisam ser organizados.'],
-        ['Retorno social', 'A evolução varia e não deve ser tratada como promessa.'],
-        ['Acompanhamento', 'Retornos e cuidados fazem parte do tratamento.']
+        ['Primeiros dias', 'Quem poderá ajudar em casa?'],
+        ['Trabalho', 'A volta depende da sua rotina e de como você se recupera.'],
+        ['Retornos', 'A cirurgiã acompanha a cicatrização.']
       ],
-      asideTitle: 'Planeje a cirurgia junto com a sua recuperação.',
-      asideText: 'Na avaliação, rotina, trabalho, rede de apoio e condições de saúde ajudam a construir um cronograma realista e seguro.'
+      asideTitle: 'Quando vou poder voltar ao trabalho?',
+      asideText: 'Trabalhar de casa e voltar a atender o público podem exigir prazos diferentes. Leve à consulta as datas que precisa organizar.'
     },
     'lipoenxertia-facial': {
       summary: [
-        ['Volume', 'A gordura pode restaurar áreas selecionadas do rosto.'],
-        ['Estrutura', 'Acrescentar volume não substitui reposicionar tecidos.'],
-        ['Evolução', 'Integração e retenção variam entre pacientes e regiões.']
+        ['Volume', 'A cirurgia usa gordura da própria pessoa.'],
+        ['Contorno', 'Repor volume e reposicionar tecidos têm efeitos diferentes.'],
+        ['Resultado', 'Quanto da gordura permanece varia conforme a região e a pessoa.']
       ],
-      asideTitle: 'Entenda se a sua queixa é de volume, sustentação ou ambos.',
-      asideText: 'Na avaliação, proporções, qualidade dos tecidos e regiões de perda de volume são analisadas antes de considerar a lipoenxertia.',
+      asideTitle: 'Quais áreas receberiam gordura?',
+      asideText: 'Peça à Dra. Amanda que mostre onde vê perda de volume e o que espera mudar em cada região.',
       hubHref: '../../lifting-facial/',
       hubLabel: 'Ver página de rejuvenescimento facial'
     },
     'papada-contorno-cervical': {
       summary: [
-        ['Gordura', 'Volume abaixo do queixo é apenas uma das possibilidades.'],
-        ['Estruturas', 'Pele, músculo e projeção do queixo mudam o diagnóstico.'],
-        ['Contorno', 'A estratégia deve preservar a transição natural do pescoço.']
+        ['Gordura', 'O volume sob o queixo pode ter mais de uma causa.'],
+        ['Pele', 'A flacidez interfere no contorno do pescoço.'],
+        ['Perfil', 'A musculatura e a posição do queixo também contam.']
       ],
-      asideTitle: 'Identifique o que está reduzindo a definição do seu pescoço.',
-      asideText: 'Na avaliação, gordura, pele, musculatura e projeção facial são examinadas separadamente para construir uma indicação coerente.',
+      asideTitle: 'A lipo de papada seria suficiente?',
+      asideText: 'A Dra. Amanda examina o pescoço e o queixo para explicar o que pode mudar com a lipo e quando considerar o lifting.',
       hubHref: '../../lifting-facial/',
       hubLabel: 'Ver página de lifting facial e pescoço'
     },
     'cicatrizes-cirurgia-de-mama': {
       summary: [
-        ['Formato', 'Depende da pele, da aréola e da remodelação necessária.'],
-        ['Evolução', 'Tensão, biologia e cuidados influenciam a maturação.'],
-        ['Decisão', 'A cicatriz é ponderada junto do benefício esperado.']
+        ['Desenho', 'A pele e a posição da aréola influenciam o formato da cicatriz.'],
+        ['Cicatrização', 'A tensão na pele e os cuidados após a cirurgia também contam.'],
+        ['Consulta', 'Pergunte onde a cicatriz começaria e terminaria.']
       ],
-      asideTitle: 'Entenda qual cicatriz faz sentido no seu caso.',
-      asideText: 'Na avaliação, a anatomia e o objetivo são examinados antes de definir técnica, extensão e posição das cicatrizes.'
+      asideTitle: 'Onde ficaria a cicatriz?',
+      asideText: 'Peça para ver o traçado previsto e pergunte se ele muda conforme o quanto você deseja levantar ou reduzir as mamas.'
     },
     'como-escolher-protese-de-mama': {
       summary: [
-        ['Base', 'A largura do tórax orienta as opções proporcionais.'],
-        ['Tecidos', 'Pele e cobertura mudam como o implante se comporta.'],
-        ['Preferência', 'Volume e projeção são decididos com objetivos realistas.']
+        ['Medidas', 'A largura do tórax orienta a escolha.'],
+        ['Pele', 'A cobertura da prótese varia de pessoa para pessoa.'],
+        ['Formato', 'O volume em mililitros não diz quanto a mama vai se projetar.']
       ],
-      asideTitle: 'Escolha proporção, não apenas mililitros.',
-      asideText: 'Na avaliação, medidas, tecidos e preferência de resultado são combinados para comparar opções coerentes com o seu corpo.'
+      asideTitle: 'Como comparar duas próteses?',
+      asideText: 'Além do volume, pergunte sobre a largura e a projeção de cada modelo. A Dra. Amanda explica como essas medidas se relacionam com o seu tórax.'
     },
     'mastopexia-com-ou-sem-protese': {
       summary: [
-        ['Objetivo', 'Elevar a mama não exige implante em todos os casos.'],
-        ['Volume', 'A prótese pode complementar o colo, mas não substitui sustentação.'],
-        ['Cicatriz', 'O excesso de pele define parte importante do planejamento.']
+        ['Elevação', 'Em alguns casos, é possível levantar as mamas sem prótese.'],
+        ['Volume', 'A prótese pode acrescentar volume ao colo.'],
+        ['Cicatriz', 'A quantidade de pele a retirar influencia o traçado.']
       ],
-      asideTitle: 'Descubra se o seu objetivo pede volume, elevação ou ambos.',
-      asideText: 'Na avaliação, queda, volume existente, qualidade da pele e proporção desejada são analisados em conjunto.'
+      asideTitle: 'Posso manter o tamanho das mamas?',
+      asideText: 'A Dra. Amanda examina a pele e o volume que você já tem. Depois, explica o que mudaria com e sem prótese.'
     },
     'lipoaspiracao-ou-abdominoplastia': {
       summary: [
-        ['Gordura', 'A lipoaspiração trata depósitos localizados.'],
-        ['Pele', 'A abdominoplastia trata sobra de pele quando indicada.'],
-        ['Parede abdominal', 'Diástase exige diagnóstico e planejamento próprios.']
+        ['Gordura', 'A lipoaspiração trata gordura localizada.'],
+        ['Pele', 'A abdominoplastia pode retirar o excesso de pele.'],
+        ['Diástase', 'O afastamento dos músculos precisa de avaliação própria.']
       ],
-      asideTitle: 'Identifique o que realmente altera o seu abdome.',
-      asideText: 'Na avaliação, gordura, elasticidade da pele e parede abdominal são examinadas separadamente antes de indicar uma técnica.'
+      asideTitle: 'Qual é a diferença no meu caso?',
+      asideText: 'A Dra. Amanda examina a pele, a gordura e a parede abdominal. Pergunte como a escolha da cirurgia muda a cicatriz e a recuperação.'
     },
     'cirurgia-plastica-apos-emagrecimento': {
       summary: [
-        ['Momento', 'Peso estável e preparo clínico vêm antes da cirurgia.'],
-        ['Prioridade', 'Incômodo, função e recuperação orientam por onde começar.'],
-        ['Etapas', 'Nem todas as áreas devem ser tratadas ao mesmo tempo.']
+        ['Momento', 'A estabilidade do peso e a saúde influenciam a escolha da data.'],
+        ['Prioridade', 'Que região mais interfere na sua rotina?'],
+        ['Etapas', 'Pode ser preciso fazer mais de uma cirurgia.']
       ],
-      asideTitle: 'Organize um plano seguro por prioridades.',
-      asideText: 'Na avaliação, histórico de peso, condição clínica, áreas de maior incômodo e recuperação disponível orientam cada etapa.'
+      asideTitle: 'Por onde começar depois de emagrecer?',
+      asideText: 'Conte o que mais atrapalha no dia a dia e quanto tempo terá para se recuperar. A Dra. Amanda explica quais regiões podem ser tratadas em cada etapa.'
     }
   };
 
@@ -164,7 +164,7 @@
     const copy = aside.querySelector(':scope > p');
     const button = aside.querySelector('.btn');
 
-    if (eyebrow) eyebrow.textContent = 'Avaliação individual';
+    if (eyebrow) eyebrow.textContent = 'Na consulta';
     if (title) title.textContent = config.asideTitle;
     if (copy) copy.textContent = config.asideText;
 
@@ -172,7 +172,7 @@
       const details = makeElement('div', 'article-consultation-details');
       details.setAttribute('aria-label', 'Informações da consulta');
       [
-        'Consulta particular: R$ 500',
+        'Consulta particular · R$ 500',
         'Pix, débito ou cartão de crédito em até 2x',
         'Clínica LIV, em Pinheiros · nota fiscal disponível'
       ].forEach((text) => details.append(makeElement('span', '', text)));
@@ -212,8 +212,8 @@
     const title = finalCta.querySelector('h2');
     const copy = finalCta.querySelector('p');
     const button = finalCta.querySelector('.btn');
-    if (title) title.textContent = 'Saia da pesquisa com um plano para o seu caso.';
-    if (copy) copy.textContent = 'A consulta conecta suas queixas, anatomia, prioridades e segurança. A indicação só é definida após avaliação médica individual.';
+    if (title) title.textContent = 'Consulta em Pinheiros';
+    if (copy) copy.textContent = 'A Dra. Amanda atende na Clínica LIV Faria Lima, na Rua Pais Leme, 215, conjunto 710.';
     if (button) button.textContent = 'Conversar sobre a consulta';
   }
 

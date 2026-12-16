@@ -423,3 +423,56 @@ test("provider retry and recovery self-registration preserve the claimed job aft
   });
   assert.equal((await claimDueInboundRecoveries({ getStoreImpl, now: now + 600_000 })).jobs.length, 0);
 });
+
+test("two workers cannot send the same financial alert or use a different envelope", async () => {
+  const { ensureCareAlert } = await import("./inbound-recovery.mjs");
+  const { getStoreImpl } = transportStore();
+  const event = { ...incoming, rawBody: recoverableMessage("text") };
+  let attempts = 0;
+  const notify = async () => {
+    attempts += 1;
+    return { status: "completed" };
+  };
+  await registerInboundRecovery(event, { getStoreImpl, recoveryDelayMs: 0 });
+  const different = await ensureCareAlert({ ...event, rawBody: event.rawBody + " " }, notify, { getStoreImpl });
+  assert.equal(different.status, "missing_intake");
+  assert.equal(attempts, 0);
+  await Promise.all([1, 2].map(() => ensureCareAlert(event, notify, { getStoreImpl })));
+  const known = await ensureCareAlert(event, notify, { getStoreImpl });
+  assert.equal(known.status, "completed");
+  assert.equal(attempts, 1);
+});
+
+test("care alert survives a fresh worker claim and retries only confirmed rejections",async()=>{
+  const {ensureCareAlert}=await import("./inbound-recovery.mjs");
+  const cooldown = {status:"skipped",errorCode:"same_patient_cooldown"};
+  for (const [first, expected] of [
+    [{status:"completed",emailStatus:"completed"},1],
+    [{status:"failed",emailStatus:"completed"},1],
+    [{status:"completed",emailStatus:"failed",emailHttpStatus:403},1],
+    [{status:"failed",emailStatus:"failed",httpStatus:403,emailHttpStatus:403},2],
+    [{status:"failed",emailStatus:"failed"},1],
+    [{...cooldown,emailStatus:"failed",emailHttpStatus:403},2],
+    [{...cooldown,errorCode:"same_patient_alert_in_progress",emailStatus:"failed",emailHttpStatus:429},2],
+    [{...cooldown,emailStatus:"completed"},1],
+    [{...cooldown,emailStatus:"failed"},1],
+    [{...cooldown,emailStatus:"failed",emailHttpStatus:500},1],
+    [{...cooldown,errorCode:"human_takeover_active",emailStatus:"failed",emailHttpStatus:403},1],
+    [{status:"failed",errorCode:"request_failed",emailStatus:"failed",emailHttpStatus:403},1]
+  ]) {
+    const {getStoreImpl}=transportStore();
+    const now=Date.now();
+    const job={...incoming,rawBody:recoverableMessage("text")};
+    await registerInboundRecovery(job,{getStoreImpl,now,recoveryDelayMs:0});
+    const claim=async at=>(await claimDueInboundRecoveries({getStoreImpl,now:at})).jobs[0];
+    const a=await claim(now+1000);
+    let requests=0;
+    const notify=async()=>++requests===1?first:{status:"completed"};
+    await ensureCareAlert(job,notify,{getStoreImpl});
+    await rescheduleInboundRecovery(a,{getStoreImpl,now:now+1000,delayMs:1000});
+    const b=await claim(now+600000);
+    assert.ok(b && a.claimToken!==b.claimToken);
+    await ensureCareAlert(job,notify,{getStoreImpl});
+    assert.equal(requests,expected,JSON.stringify(first));
+  }
+});

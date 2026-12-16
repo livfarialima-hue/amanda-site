@@ -61,10 +61,10 @@
 <section class="space wrap duo visit" id="consulta">
   <div>
     <div class="eyebrow">Primeira consulta</div>
-    <h2>Uma conversa <em>com a Amanda</em></h2>
+    <h2>Como é a consulta <em>com a Dra. Amanda?</em></h2>
     <p>
-      Conte o que gostaria de mudar e quais dúvidas quer esclarecer. É ela quem faz a avaliação, explica
-      as opções e conversa com você sobre cicatrizes, recuperação e custos.
+      Você conta o que gostaria de mudar. A Dra. Amanda faz o exame e explica as opções de tratamento, as
+      cicatrizes, a recuperação e os custos.
     </p>
     <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
     <div class="buttons">
@@ -122,6 +122,10 @@
         >Tirar uma dúvida</a
       >
     </div>
+    <div class="visit-care">
+      <h3>Quem vai me operar?</h3>
+      <p>Se houver cirurgia, a Dra. Amanda realiza o procedimento e acompanha você nos retornos.</p>
+    </div>
   </div>
   <div class="faqs">
     <details>
@@ -142,9 +146,34 @@
       </summary>
       <div class="explain">
         <p>
-          Não. Pode começar pela região que incomoda e pelo que deseja preservar. Depois da avaliação,
-          você pode decidir com calma se quer seguir adiante.
+          Não. Basta contar o que gostaria de mudar. Você pode pensar nas opções em casa antes de decidir.
         </p>
+      </div>
+    </details>
+    <details>
+      <summary>
+        Como conferir a especialidade do médico?<svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 12h18M12 3v18" />
+        </svg>
+      </summary>
+      <div class="explain">
+        <p>
+          Na busca de médicos do Conselho Federal de Medicina (CFM), procure pelo nome ou pelo CRM.
+          Confira se Cirurgia Plástica aparece entre as especialidades registradas.
+        </p>
+        <a class="textlink" href="/conteudos/como-escolher-cirurgiao-plastico/"
+          >O que perguntar antes de escolher o cirurgião →</a
+        >
       </div>
     </details>
     <details>
@@ -165,8 +194,8 @@
       </summary>
       <div class="explain">
         <p>
-          Se tiver exames relacionados à sua dúvida ou uma proposta anterior, você pode levá-los. Vale
-          também anotar o que quer perguntar sobre cicatrizes, trabalho e atividades do dia a dia.
+          Se tiver exames recentes ou uma proposta de outro cirurgião, pode trazer. Vale anotar as dúvidas
+          que não quer esquecer.
         </p>
       </div>
     </details>
@@ -188,8 +217,8 @@
       </summary>
       <div class="explain">
         <p>
-          Os R$ 500 correspondem à consulta com a Amanda. Se houver indicação de cirurgia, a equipe
-          prepara o orçamento individual e explica quais despesas estão incluídas.
+          Se houver indicação de cirurgia, você recebe um orçamento após a avaliação. A equipe explica o
+          que está incluído.
         </p>
         <a
           class="textlink"
@@ -222,7 +251,7 @@
     </details>
     <details>
       <summary>
-        Como funciona o acompanhamento?<svg
+        Como são os retornos?<svg
           width="20"
           height="20"
           viewBox="0 0 24 24"
@@ -238,8 +267,8 @@
       </summary>
       <div class="explain">
         <p>
-          A Amanda acompanha os retornos. Antes da cirurgia, você conversa sobre os cuidados em casa, a
-          volta às atividades e como falar com a equipe se surgir uma dúvida.
+          Antes da cirurgia, vocês combinam os retornos, os cuidados em casa e como falar com a equipe.
+          Nas consultas seguintes, a Dra. Amanda acompanha a recuperação e orienta a volta às atividades.
         </p>
       </div>
     </details>

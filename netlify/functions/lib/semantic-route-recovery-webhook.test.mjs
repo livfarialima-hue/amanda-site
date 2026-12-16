@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readBrunaUserInput } from "../../../scripts/bruna-test-input.mjs";
 import { createHmac } from "node:crypto";
 import test from "node:test";
 
@@ -230,7 +231,7 @@ test("semantic assessment recovers an Amanda route and answers from the human co
       (request) => request.url === "https://api.openai.com/v1/responses",
     );
     assert.equal(openAIRequests.length, 1);
-    const modelInput = JSON.parse(
+    const modelInput = readBrunaUserInput(
       JSON.parse(openAIRequests[0].options.body).input,
     );
     assert.match(

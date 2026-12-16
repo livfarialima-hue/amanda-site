@@ -1,6 +1,7 @@
 import { capabilityMode } from "./automation-mode.mjs";
-import { PRICE_SUBJECT_QUESTION } from "./patient-turn-context.mjs";
-import { SURGICAL_PRICE_DISCLOSURE as literalPriceDisclosure } from './surgical-price-policy.mjs';
+import { hasSpecificPatientRequest, priceSubjectQuestion } from "./patient-turn-context.mjs";
+import { SURGICAL_PRICE_DISCLOSURE as literalPriceDisclosure, containsApprovedSurgicalRange,
+  hasOnlyApprovedSurgicalAmounts } from './surgical-price-policy.mjs';
 import { selectReviewedProcedureAnswers } from "./procedure-answers.mjs";
 import manifest from "./bruna-policy/manifest.json" with { type: "json" };
 import { writerSchema, writerFacts, shadowWriter, writerGuardChange, writerGuardsAllow } from "./bruna-writer.mjs";
@@ -8,6 +9,7 @@ import { validateOutboundReply } from "./outbound-reply-gate.mjs";
 import { falseHumanIdentityReason, BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { normalizeAIUsage, summarizeAIExecution } from "./ai-usage.mjs";
+import { sendBrunaResponse } from "./bruna-response-transport.mjs";
 import { writeOperationalLog } from "./operational-log.mjs";
 import { ACTIVE_GUIDELINES_MODE, buildConversationInstructions, priceReviewInstructions } from "./conversation-guidelines.mjs";
 import {
@@ -33,6 +35,8 @@ import {
   CONTEXT_CONTINUATION_CODE,
   CONTEXT_REOPEN_CODE,
   buildSemanticReplyConversationAction,
+  missingReplyTopics,
+  restartsPatientRequest,
 } from "./semantic-reply-policy.mjs";
 import { CONVERSATION_ACTIONS } from './conversation-action-controller.mjs';
 import { selectProcedureFacts, procedureReplyExample } from "./lifting-information.mjs";
@@ -41,8 +45,9 @@ import { replyStyleRevisionReason } from "./outbound-reply-gate.mjs";
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 import {
-  BRUNA_MODEL, BRUNA_REASONING_EFFORT, BRUNA_MAX_OUTPUT_TOKENS,
+  conversationModelFor, BRUNA_WRITER_MODEL, BRUNA_MAX_OUTPUT_TOKENS,
   BRUNA_TEXT_VERBOSITY, BRUNA_CONVERSATION_TIMEOUT_MS, BRUNA_REVISION_MIN_REMAINING_MS,
+  BRUNA_BACKGROUND_DECISION_TIMEOUT_MS,
 } from "./bruna-model-config.mjs";
 const MAX_USER_TEXT_LENGTH = FULL_CONVERSATION_TURN_CHARACTERS;
 const MAX_REFERRAL_FIELD_LENGTH = 300;
@@ -435,6 +440,9 @@ export function applyAnsweredDiscoveryQuestionGuard(
   if (suggestedReply !== decision.suggestedReply && decision.professional === "amanda" &&
     decision.confidence === "high" && decision.automaticAllowed === true &&
     (!suggestedReply || /^(?:claro[,!.]?\s*)?(?:estamos falando(?:\s+de)?\s+[^.?!]{1,80}|entendi|certo)[.?!\s]*$/iu.test(suggestedReply))) {
+    // A change of subject needs a fresh answer. Replacing a generic question
+    // with the previous procedure's introduction would hide the omission.
+    if (restartsPatientRequest(currentMessage, decision.suggestedReply, decision)) return decision;
     suggestedReply = procedureOpeningMicrovalue(decision.procedure) || suggestedReply;
   }
   if (!suggestedReply) return decision;
@@ -448,6 +456,7 @@ export function applyAnsweredDiscoveryQuestionGuard(
 export function applyFirstReplyGreetingGuard(
   decision,
   {
+    currentMessage = "",
     patientProfileName = "",
     recentConversation = null,
     patientRelationship = null,
@@ -497,7 +506,11 @@ export function applyFirstReplyGreetingGuard(
     body = body.replace(/\b((?:eu\s+sou|aqui\s+[ée])\s+(?:a\s+)?Bruna)\b/iu, "$1, assistente");
   }
 
-  if (!knownPatient && !firstName && replyContract?.maxQuestions !== 0) {
+  const specificRequest = hasSpecificPatientRequest(currentMessage, {
+    procedure: decision.procedure, marketingPrefill: replyContract?.marketingPrefill,
+    conversationState: decision.conversationState,
+  });
+  if (!knownPatient && !firstName && !specificRequest && replyContract?.maxQuestions !== 0) {
     const patientNameQuestion = "Como posso te chamar?";
     const alreadyAsksPatientName =
       /\bComo\s+posso\s+(?:te|lhe)\s+chamar\s*\?/iu.test(body) ||
@@ -707,6 +720,20 @@ function normalizePolicyHints(value) {
   }
   if (typeof value.automaticAllowed === "boolean") {
     normalized.automaticAllowed = value.automaticAllowed;
+  }
+  // The bundle has its own outbound code. Show the reader the authorization
+  // for its surgical component without forwarding the nested plan or raw text.
+  const price = value.bundledPricePlan;
+  if (normalized.deterministicReplyCode === "AMANDA-CONSULTA-BUNDLE-01" &&
+      normalized.route === "standard_reply" && normalized.automaticAllowed &&
+      price?.route === "standard_reply" && price.automaticAllowed === true &&
+      price.professional === "amanda" && normalized.deterministicReplyProfessional === "amanda" &&
+      price.procedure === normalized.deterministicReplyProcedure && price.procedure === normalized.procedure &&
+      typeof price.replyCode === "string" && /^[A-Z-]+-PRICE-RANGE-01$/.test(price.replyCode) &&
+      deterministicReplyPreview.includes(literalPriceDisclosure) &&
+      containsApprovedSurgicalRange(deterministicReplyPreview, price.procedure) &&
+      hasOnlyApprovedSurgicalAmounts(deterministicReplyPreview, {allowConsultationPrice:true})) {
+    normalized.bundledPriceCode = price.replyCode;
   }
   if (typeof value.humanContextContinuationCandidate === "boolean") {
     normalized.humanContextContinuationCandidate =
@@ -953,6 +980,7 @@ export function parseOpenAIShadowResponse(response, fallbackModel, options = {})
             },
           ),
           {
+            currentMessage: options.currentMessage,
             patientProfileName: options.patientProfileName,
             recentConversation: options.recentConversation,
             patientRelationship: options.patientRelationship,
@@ -998,7 +1026,9 @@ export async function runOpenAIShadow(
     priorInteractionKnown = false,
     deterministicUrgent = false,
   },
-  { writerStage: requestedWriterStage, scheduleWriter, guidelinesMode = ACTIVE_GUIDELINES_MODE, env = process.env, fetchImpl = fetch, getDurableConversationContextImpl = getDurableConversationContext, logImpl = writeOperationalLog } = {},
+  { backgroundReply = false, writerStage: requestedWriterStage, scheduleWriter,
+    guidelinesMode = ACTIVE_GUIDELINES_MODE, env = process.env, fetchImpl = sendBrunaResponse,
+    getDurableConversationContextImpl = getDurableConversationContext, logImpl = writeOperationalLog } = {},
 ) {
   const apiKey = env.OPENAI_API_KEY;
 
@@ -1006,19 +1036,20 @@ export async function runOpenAIShadow(
     return result("skipped", { errorCode: "configuration_missing" });
   }
 
-  const model = BRUNA_MODEL;
-  const reasoningEffort = BRUNA_REASONING_EFFORT;
+  let {model, effort:reasoningEffort} = conversationModelFor({complex:true});
   const controller = new AbortController();
   const startedAt = Date.now();
-  const timeout = setTimeout(() => controller.abort(), BRUNA_CONVERSATION_TIMEOUT_MS);
+  let decisionDeadline = startedAt + BRUNA_CONVERSATION_TIMEOUT_MS;
+  let timeout = setTimeout(() => controller.abort(), BRUNA_CONVERSATION_TIMEOUT_MS);
   const attempts = [];
-  // Emitted once here, including calls made by human-resume. A consumer may
+  let inferenceStarted = startedAt;
+  // Emitted once per model, including calls made by human-resume. A consumer may
   // reuse the resulting decision without counting this inference a second time.
   const emitExecution = () => {
     try {
       const logging = logImpl({ source: "openai_inference", category: "ai_usage", reason: "execution_recorded",
         sourceId: randomUUID(),
-        fields: { model, aiExecution: summarizeAIExecution(attempts, Math.max(0, Date.now() - startedAt)) } });
+        fields: { model, aiExecution: summarizeAIExecution(attempts, Math.max(0, Date.now() - inferenceStarted)) } });
       if (logging && typeof logging.catch === "function") logging.catch(() => {});
     } catch { /* Telemetry must never change a decision or retry an inference. */ }
   };
@@ -1129,6 +1160,24 @@ export async function runOpenAIShadow(
       return result("failed", { errorCode: "timeout" });
     }
     const fullConversation = buildFullConversationContext(durable, recentConversation);
+    const { coverage, turns } = fullConversation;
+    const firstContactVerified = Boolean(eventId && opportunityId && professional === "amanda" &&
+      durable?.opportunityId === opportunityId && durable.professional === professional &&
+      Array.isArray(durable.turns) && durable.coverage?.returnedTurns === durable.turns.length &&
+      durable.coverage.availableTurns === durable.turns.length && durable.coverage.omittedTurns === 0 &&
+      durable.coverage.excludedUnlinkedHumanTurns === 0 && durable.coverage.excludedUnlinkedLedgerTurns === 0 &&
+      coverage.status === "all_available" && !coverage.excludedUnlinkedHumanTurns &&
+      !coverage.excludedUnlinkedLedgerTurns && coverage.availableTurns === turns.length &&
+      turns.length <= 1 && turns.every(turn => turn.role === "patient" && turn.eventId === eventId &&
+        turn.text === text.trim() && ["unknown", "text"].includes(turn.messageType)));
+    ({model, effort:reasoningEffort} = conversationModelFor({
+      contract:normalizedReplyContract, hints:normalizedPolicyHints,
+      complex: deterministicUrgent || hasPendingHumanObligation || priorInteractionKnown ||
+        normalizedPatientRelationship.knownPatient || normalizedPatientRelationship.hasPendingHumanTask ||
+        (!firstContactVerified && (durable.errorCode !== "full_history_disabled" || normalizedConversation.length > 0)) ||
+        Boolean(normalizedConversationState?.ambiguity || normalizedLearningContext.pendingQuestion) ||
+        professional !== "amanda" || /foto|imagem|operad[ao]|refazer|sintoma|dor\b|piorando|cirurgia anterior/i.test(text),
+    }));
     const request = {
       method: "POST",
       headers: {
@@ -1147,7 +1196,17 @@ export async function runOpenAIShadow(
           currentText:text, professional, procedure, siteResource, recentConversation:normalizedConversation,
           hasSite: Boolean(siteResource), hasKnowledge: Boolean(normalizedLearningContext.candidates.length || normalizedLearningContext.pendingQuestion),
           urgent: deterministicUrgent, humanPending: hasPendingHumanObligation,
-        }) + (redRisk && procedureAnswers.length
+        }) + (!redRisk && !deterministicUrgent && !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
+          normalizedReplyContract.allowedResponseKind === "direct_answer" && normalizedPolicyHints?.deterministicReplyPreview
+          ? "\nPriorize o complemento escrito pelo paciente sobre o botão do site. Confira se a prévia cobre todas as perguntas, respeita o histórico, os limites clínicos e as regras de preço. Só em caso de plena segurança e correspondência integral, use standard_reply, confidence high, automaticAllowed true, replyWording approved_exact e copie de policyHints os campos deterministicReplyCode, deterministicReplyProcedure e deterministicReplyPreview para replyCode, procedure e suggestedReply. Pedir os dias e o período preferidos sem reservar horário (AMANDA-AGENDA-PREFERENCE-01) é coleta inicial. Use appointment_review quando a preferência já foi dada e precisa de conferência. Preserve pedidos de pausa e revisão humana."
+          : "") + (!deterministicUrgent && !hasPendingHumanObligation &&
+          normalizedPolicyHints?.deterministicReplyCode === "AMANDA-AGENDA-PREFERENCE-01" &&
+          normalizedPolicyHints.deterministicReplyPreview
+          ? "\nA prévia trata de coletar uma preferência, sem reservar vaga. Se a pessoa acrescentou que quer marcar, responda a esse pedido. Se a mensagem ainda não indica dia ou período, confirme a prévia pelo código AMANDA-AGENDA-PREFERENCE-01. Não substitua por explicação da avaliação. Preserve dúvidas adicionais e vetos de segurança."
+          : "") + (normalizedPolicyHints?.semanticRoutePending && !deterministicUrgent &&
+          !hasPendingHumanObligation && !procedure && !normalizedPolicyHints.professional
+          ? "\nO profissional ainda está em aberto. Procure evidência na mensagem e no histórico. Pedir consulta ou perguntar se atende online não identifica a Dra. Amanda. Se também não houver especialidade ou procedimento que resolva o contexto, use professional unknown, procedure vazia, CONTEXT-CLARIFY-01 e reviewReason context_clarification:professional. Pergunte apenas qual profissional ou especialidade a pessoa procura, sem responder sobre modalidade ou preço antes disso."
+          : "") + (redRisk && procedureAnswers.length
           ? "\nA pergunta atual corresponde integralmente a uma pergunta geral aprovada. Se o histórico e as regras do turno permitirem, responda com o texto de reviewedProcedureAnswers, mantendo todas as ressalvas. Indicação individual e cuidado ativo seguem para a equipe."
           : ""),
         input: JSON.stringify({
@@ -1215,18 +1274,15 @@ export async function runOpenAIShadow(
       return result("failed", { errorCode: "timeout" });
     }
     const initialDeadline = () => {
-      const { coverage, turns } = fullConversation;
-      const firstContactVerified = Boolean(eventId && opportunityId && professional === "amanda" &&
-        durable?.opportunityId === opportunityId && durable.professional === professional &&
-        Array.isArray(durable.turns) && durable.coverage?.returnedTurns === durable.turns.length &&
-        durable.coverage.availableTurns === durable.turns.length && durable.coverage.omittedTurns === 0 &&
-        durable.coverage.excludedUnlinkedHumanTurns === 0 && durable.coverage.excludedUnlinkedLedgerTurns === 0 &&
-        coverage.status === "all_available" && !coverage.excludedUnlinkedHumanTurns &&
-        !coverage.excludedUnlinkedLedgerTurns && coverage.availableTurns === turns.length &&
-        turns.length <= 1 && turns.every(turn => turn.role === "patient" && turn.eventId === eventId &&
-          turn.text === text.trim() && ["unknown", "text"].includes(turn.messageType)));
       return result("failed", { errorCode: "timeout", timeoutStage: "initial", firstContactVerified });
     };
+    // Reading the ledger can consume most of a synchronous invocation. Only
+    // the durable worker gets a separate decision budget, once per attempt.
+    if (backgroundReply === true) {
+      clearTimeout(timeout);
+      decisionDeadline = Date.now() + BRUNA_BACKGROUND_DECISION_TIMEOUT_MS;
+      timeout = setTimeout(() => controller.abort(), BRUNA_BACKGROUND_DECISION_TIMEOUT_MS);
+    }
     let initialAttempt;
     try {
       initialAttempt = await fetchAttempt(request, "initial");
@@ -1235,7 +1291,8 @@ export async function runOpenAIShadow(
       throw error;
     }
     if (controller.signal.aborted && initialAttempt.attempt.outcome === "timeout") return initialDeadline();
-    const { response, data: responseData } = initialAttempt;
+    const { response } = initialAttempt;
+    let responseData = initialAttempt.data;
 
     if (!response.ok) {
       return result("failed", {
@@ -1252,7 +1309,7 @@ export async function runOpenAIShadow(
     }
 
     // The provider may finish parsing just as the local deadline expires.
-    if (controller.signal.aborted || Date.now() - startedAt >= BRUNA_CONVERSATION_TIMEOUT_MS) {
+    if (controller.signal.aborted || Date.now() >= decisionDeadline) {
       initialAttempt.attempt.outcome = "timeout";
       return initialDeadline();
     }
@@ -1275,17 +1332,45 @@ export async function runOpenAIShadow(
         normalizedPolicyHints?.humanContextContinuationCandidate === true,
       conversionExperienceEnabled,
     };
-    const parsed = parseOpenAIShadowResponse(responseData, model, parseOptions);
+    let parsed = parseOpenAIShadowResponse(responseData, model, parseOptions);
     initialAttempt.attempt.outcome = parsed.status === "completed" ? "completed" : parsed.errorCode;
+    // A second reader may resolve an uncertain approval, never override a veto.
+    const first = parsed.decision;
+    const baseline = conversationModelFor({complex:true});
+    if (model !== baseline.model && parsed.status === "completed" && first?.route === "standard_reply" &&
+        first.automaticAllowed && !first.urgent && first.professional === "amanda" &&
+        (first.confidence !== "high" || first.replyCode !== normalizedPolicyHints.deterministicReplyCode) &&
+        !controller.signal.aborted && decisionDeadline - Date.now() >= BRUNA_REVISION_MIN_REMAINING_MS) {
+      emitExecution();
+      attempts.length = 0;
+      inferenceStarted = Date.now();
+      model = baseline.model;
+      request.body = JSON.stringify({...JSON.parse(request.body), model, reasoning:{effort:baseline.effort}});
+      const retry = await fetchAttempt(request, "initial");
+      if (controller.signal.aborted || Date.now() >= decisionDeadline) {
+        retry.attempt.outcome = "timeout";
+        return initialDeadline();
+      }
+      if (!retry.response.ok || retry.invalidJson) return result("failed", {httpStatus:retry.response.status,
+        errorCode:retry.invalidJson ? "invalid_response" : "http_error"});
+      responseData = retry.data;
+      parsed = parseOpenAIShadowResponse(responseData, model, parseOptions);
+      retry.attempt.outcome = parsed.status === "completed" ? "completed" : parsed.errorCode;
+    }
     if (!conversionExperienceEnabled || parsed.status !== "completed" ||
         parsed.decision?.route !== "standard_reply" || parsed.decision.confidence !== "high" ||
         !parsed.decision.automaticAllowed || parsed.decision.urgent) return parsed;
+
+    // Keep the original reading across the one revision, including when a
+    // second, generic draft omits the previously identified question.
+    const questionHints = { procedure, marketingPrefill: normalizedPolicyHints?.marketingPrefill,
+      conversationState: parsed.decision.conversationState };
 
     if (normalizedPolicyHints?.reason === "price_subject_clarification" && !deterministicUrgent &&
         !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
         normalizedReplyContract?.allowedResponseKind === "direct_answer") {
       return { ...parsed, decision: { ...parsed.decision, replyCode: CONTEXT_CLARIFICATION_CODE,
-        suggestedReply: PRICE_SUBJECT_QUESTION, reviewReason: "context_clarification:price_subject" } };
+        suggestedReply: priceSubjectQuestion(text), reviewReason: "context_clarification:price_subject" } };
     }
     if (guidelinesMode === "modular" && normalizedReplyContract?.unresolvedIntents?.includes("photo_assessment_request") &&
         priceReviewInstructions({ contract: normalizedReplyContract, hints: normalizedPolicyHints, relationship: normalizedPatientRelationship, urgent: deterministicUrgent, humanPending: hasPendingHumanObligation })) {
@@ -1306,9 +1391,20 @@ export async function runOpenAIShadow(
         ? CONVERSATION_ACTIONS.RESPOND : CONVERSATION_ACTIONS.WAIT_TEAM,
       replyContract: normalizedReplyContract,
     }, decision, {hasPendingHumanObligation});
-    const styleReason = (value, decision) => replyStyleRevisionReason({ body: value, currentText: text,
+    const styleReason = (value, decision) => {
+      if (!deterministicUrgent && !hasPendingHumanObligation && !normalizedPatientRelationship.hasPendingHumanTask &&
+          normalizedReplyContract?.owner === "bruna" && normalizedReplyContract.allowedResponseKind === "direct_answer" &&
+          !["active_care", "pause", "closed"].includes(normalizedReplyContract.stage) &&
+          restartsPatientRequest(text, value, questionHints)) return "pergunta_ja_informada";
+      if (!deterministicUrgent && !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
+          normalizedReplyContract.allowedResponseKind === "direct_answer" && decision.professional === "amanda") {
+        const missing = missingReplyTopics(text, value);
+        if (missing.length) return "perguntas_sem_resposta_" + missing.join("_");
+      }
+      return replyStyleRevisionReason({ body: value, currentText: text,
       recentConversation: normalizedConversation, replyContract: normalizedReplyContract,
-      conversationAction: effectiveAction(decision) });
+        conversationAction: effectiveAction(decision) });
+    };
     const styleFailure = styleReason(continuity.body, parsed.decision);
     if (!continuity.needsRevision && !styleFailure) {
       if (shadow && !hasPendingHumanObligation && !deterministicUrgent) {
@@ -1333,7 +1429,7 @@ export async function runOpenAIShadow(
         try {
           if (validate(continuity.body).allowed) scheduleWriter(async (eventId) => {
             const report = await shadowWriter({stage:writerStage,turn,facts,decision,plan:JSON.parse(extractOutputText(responseData)),
-              reference:continuity.body,startedAt,fetchImpl,apiKey,model,validate});
+              reference:continuity.body,startedAt,fetchImpl,apiKey,model:BRUNA_WRITER_MODEL,validate});
             await logImpl({source:"bruna_writer_shadow",category:"ai_usage",reason:report.status,sourceId:eventId || randomUUID(),fields:report});
           });
         } catch { /* The original response is independent of shadow scheduling. */ }
@@ -1345,9 +1441,9 @@ export async function runOpenAIShadow(
       suggestedReply: "", reviewReason: styleFailure || "reply_continuity_no_progress",
       conversationState: { ...parsed.decision.conversationState, owner: "human_team",
         nextExpectedAction: "revisar a resposta repetitiva e responder ao assunto pendente" } } };
-    // One revision shares the original total deadline. Never restart
-    // the timeout, authorize a send, or replay an inbound event to fix style.
-    const remainingMs = BRUNA_CONVERSATION_TIMEOUT_MS - (Date.now() - startedAt);
+    // One revision shares the decision deadline. Never give a rewrite
+    // another full window or replay an inbound event to fix style.
+    const remainingMs = decisionDeadline - Date.now();
     if (controller.signal.aborted || remainingMs < BRUNA_REVISION_MIN_REMAINING_MS) return continuityFallback;
     const revisionRequest = JSON.parse(request.body);
     revisionRequest.input = JSON.stringify({ ...JSON.parse(revisionRequest.input), continuityRevision: {
@@ -1355,11 +1451,11 @@ export async function runOpenAIShadow(
       repeatedElements: continuity.removed,
       styleFailure,
       replyContract: effectiveAction(parsed.decision).replyContract,
-      instruction: "Reescreva a resposta a partir da informação nova da paciente e dos approvedClinicalFacts disponíveis. Corrija styleFailure respeitando os limites de perguntas, links e CTA do replyContract; use uma conversa natural, sem menu. A descrição já recebida responde à descoberta: ofereça uma informação específica útil, sem repetir a explicação geral da consulta, presumir sofrimento ou pedir novamente região/objetivo. Não acrescente fatos, promessas, indicação ou agenda sem base. Encerre sem pergunta quando suficiente; se não houver resposta útil e segura, mantenha revisão humana.",
+      instruction: "Responda cada pergunta ainda em aberto, inclusive as de mensagens anteriores do bloco. Se faltar um dado autorizado, encaminhe para revisão sem inventar. Reescreva a resposta a partir da informação nova da paciente e dos approvedClinicalFacts disponíveis. Corrija styleFailure respeitando os limites de perguntas, links e CTA do replyContract; use uma conversa natural, sem menu. A descrição já recebida responde à descoberta: ofereça uma informação específica útil, sem repetir a explicação geral da consulta, presumir sofrimento ou pedir novamente região/objetivo. Não acrescente fatos, promessas, indicação ou agenda sem base. Encerre sem pergunta quando suficiente; se não houver resposta útil e segura, mantenha revisão humana.",
     } });
     const revisionAttempt = await fetchAttempt({ ...request, body: JSON.stringify(revisionRequest) }, "revision");
     const revisedResponse = revisionAttempt.response;
-    if (!revisedResponse.ok) return continuityFallback;
+    if (controller.signal.aborted || Date.now() >= decisionDeadline || !revisedResponse.ok) return continuityFallback;
     if (revisionAttempt.invalidJson) return continuityFallback;
     const revised = parseOpenAIShadowResponse(revisionAttempt.data, model, parseOptions);
     revisionAttempt.attempt.outcome = revised.status === "completed" ? "completed" : revised.errorCode;

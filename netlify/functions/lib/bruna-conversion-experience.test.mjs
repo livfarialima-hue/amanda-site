@@ -159,3 +159,24 @@ test("conversion appendix keeps safeguards internal and defines a single-step la
   assert.match(appendix, /Salvaguardas clínicas e comerciais são internas/i);
   assert.match(appendix, /Só inclua o endereço quando a pessoa também perguntar/i);
 });
+
+test("orientações de objeção ficam na revisão da Amanda, com limites de contexto", async () => {
+  const { amandaReviewGuidance } = await import("./bruna-conversion-experience.mjs");
+  const input = { professional: "amanda", reason: "ai_safety_triage", relationship: {state:"unknown"} };
+  for (const [text, expected] of [
+    ["Estou pesquisando com outros cirurgiões.", /acompanhamento/],
+    ["Achei caro.", /desconto/],
+    ["Vou conversar com meu marido.", /tempo/],
+    ["Tenho medo de ficar artificial.", /garantir/],
+    ["Já fiz uma avaliação com outro médico.", /outra avaliação/],
+    ["Preciso pensar melhor.", /tempo/],
+  ]) {
+    const get = extra => amandaReviewGuidance({ ...input, text, ...extra });
+    assert.match(get({}), expected);
+    for (const extra of [{urgent:true}, {professional:"daniel"}, {reason:"contact_preference_no_bot"},
+      {relationship:{state:"active_postop"}}, {relationship:{hasPendingHumanTask:true}},
+      {text:text+" Estou com falta de ar."}, {text:text+" Não me mande mais mensagens."}]) {
+      assert.equal(get(extra), "");
+    }
+  }
+});

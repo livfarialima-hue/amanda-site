@@ -23,6 +23,8 @@ for (const [text,procedure,range] of [
   ['Qual o preço do lifting cervical?','lifting_cervical',/18 mil e R\$ 26 mil/],
   ['Qual o valor do lifting facial?','lifting_facial',/26 mil e R\$ 42 mil/],
   ['Qual o valor do minilifting?','lifting_facial',/18 mil e R\$ 25 mil/],
+  ['A lipo de papada é a partir de quanto?', 'lipo_papada', /12 mil e R\$ 18 mil/],
+  ['Oi! Lipo de papada, vocês fazem a partir de quanto?', 'lipo_papada', /12 mil e R\$ 18 mil/],
   ['Quanto custa lipo de papada?','lipo_papada',/12 mil e R\$ 18 mil/],
 ]) {
   test(`first explicit price request has the right protected range without an extra permission: ${procedure} ${text}`,()=>{
@@ -32,10 +34,12 @@ for (const [text,procedure,range] of [
     assert.match(body,range);
     assert.match(body,/Eu sou a Bruna/);
     assert.match(body,/não é um orçamento fechado/);
-    assert.match(body,/valor individual é definido após avaliação/);
-    assert.match(body,/planejamento do valor global/);
-    assert.match(body,/orçamento discrimina esses componentes/);
-    assert.match(body,/escolha do hospital pode alterar o valor/);
+    assert.match(body,/referência do valor global/);
+    assert.match(body,/total depende do plano cirúrgico e do hospital escolhido/);
+    assert.match(body,/Após a avaliação com a Dra\. Amanda, o orçamento detalha os custos da equipe, do hospital, da anestesia e dos materiais/);
+    assert.match(body,/R\$.*[\s\S]*Se quiser, me conta/);
+    assert.equal(body.match(/Se quiser/g)?.length, 1);
+    assert.doesNotMatch(body,/agendar|horários|posso te explicar|\?/i);
     assert.doesNotMatch(body,/https?:|posso te passar|desconto|Quais dias/);
     assert.equal(validation.allowed,true,JSON.stringify(validation));
   });
@@ -131,9 +135,9 @@ test('consultation price briefly explains its purpose without repeating a previo
   assert.doesNotMatch(repeated,/examinar|examina/);
 });
 
-test('approved range can offer evaluation once and respects research or refusal',()=>{
+test('a primeira faixa abre espaço para escuta e respeita pesquisa ou recusa',()=>{
   const first=replyFor('Quanto custa a otoplastia?');
-  assert.match(first.body,/Se quiser, posso.*avaliação/);
+  assert.match(first.body,/Se quiser, me conta o que te fez pensar na otoplastia/);
   const refused=replyFor('Quanto custa a otoplastia? Só estou pesquisando, não quero agendar agora.');
   assert.match(refused.body,/8 mil e R\$ 14 mil/);
   assert.doesNotMatch(refused.body,/Se quiser|horário|agendar/);
@@ -157,14 +161,14 @@ test('other surgical procedures never receive another procedure range',()=>{
 });
 
 
-test('blefaroplastia: the complete scope gets itemization and a gentle evaluation offer',()=>{
+test('blefaroplastia: escopo completo, discriminação e convite opcional',()=>{
   const text='Qual o valor da blefaroplastia superior e inferior?';
   const {plan,body,validation}=replyFor(text);
   assert.equal(plan.replyCode,'BLEFAROPLASTIA-PRICE-RANGE-01');
   assert.match(body,/superior e inferior.*R\$ 10 mil e R\$ 18 mil/);
-  assert.match(body,/equipe, o hospital, a anestesia e os materiais/);
+  assert.match(body,/da equipe, do hospital, da anestesia e dos materiais/);
   assert.match(body,/acompanhamento pós-operatório/);
-  assert.match(body,/Se quiser, posso te explicar como funciona a avaliação/);
+  assert.match(body,/Se quiser, me conta.*região dos olhos/);
   assert.doesNotMatch(body,/R\$ 500|horário|parcel|https?:/);
   assert.equal(validation.allowed,true,JSON.stringify(validation));
 });
@@ -197,4 +201,75 @@ test('blefaroplastia: existing human reference blocks replay; final gate checks 
   for (const edited of [body.replace('10 mil','11 mil'),body.replace('superior e inferior','inferior'),body+' Hospital: R$ 3 mil.']) {
     assert.equal(validateOutboundReply({body:edited,currentText:text,conversationAction:action}).allowed,false);
   }
+});
+
+test('uma pergunta de prazo, recusa ou combinação não libera uma faixa isolada', () => {
+  const history = [
+    patient('Olá! Quero saber sobre lifting cervical com a Dra. Amanda. Ref. M26C01W-C07H01'),
+    clinic('O que gostaria de entender sobre o lifting cervical?'),
+  ];
+  const lipo = replyFor('A lipo de papada é a partir de quanto?');
+  const cervical = replyFor('Qual o valor do lifting cervical?');
+  for (const currentText of [
+    'Lipo de papada com cervicoplastia é a partir de quanto?',
+    'Cervicoplastia + lipo de papada é a partir de quanto?',
+    'Lipo de papada, não quero saber a partir de quanto.',
+    'Lipo de papada, prefiro não saber a partir de quanto.',
+    'Qual o prazo de recuperação da lipo de papada? A partir de quanto?',
+    'A lipo de papada é a partir de quanto? Tenho 15 anos.',
+  ]) {
+    const plan = planFor(currentText);
+    assert.doesNotMatch(plan.reason, /price_range_direct$/, currentText);
+    const afterAd = planFor(currentText, history);
+    assert.equal(afterAd.automaticAllowed, false, currentText);
+    assert.equal(afterAd.route, 'human_review', currentText);
+    if (/não/.test(currentText)) assert.equal(afterAd.priceDeclined, true, currentText);
+    for (const {body,action} of [lipo,cervical]) {
+      const result = validateOutboundReply({body,currentText,conversationAction:action});
+      assert.equal(result.allowed, false, currentText);
+    }
+  }
+  for (const text of ['Lipo de papada, a partir de quanto tempo posso sair?', 'A partir de quanto tempo posso sair após a lipo de papada?']) {
+    assert.doesNotMatch(planFor(text).reason, /price_range_direct$/, text);
+  }
+});
+
+test('o botão de papada preserva a pergunta completa e seus vetos na saída', () => {
+  const button = 'Olá! Gostaria de tirar uma dúvida com a equipe da Dra. Amanda sobre lipo de papada.';
+  const question = 'As lipo de papada são a partir de quanto?';
+  const {body,action} = replyFor(question);
+  const approved = currentText => validateOutboundReply({body,currentText,conversationAction:action}).allowed;
+  assert.equal(approved(button + '\n' + question), true);
+  for (const text of [
+    button.replace('lipo de papada', 'otoplastia') + '\n' + question,
+    button + '\nTenho 15 anos. ' + question,
+    button + '\nTambém quero cervicoplastia. ' + question,
+    button + '\n' + question + ' Prefiro não saber o valor.',
+  ]) assert.equal(approved(text), false, text);
+});
+
+test('a idade informada pelo paciente exige revisão antes de preço ou agenda, inclusive após outra mensagem', () => {
+  const {body,action}=replyFor('Quanto custa o lifting cervical?');
+  for (const declaration of ['Tenho 15 anos.', 'Sou menor de idade.', 'É para minha filha de 13 anos.',
+    'Completei dezessete anos.', 'Tenho 16anos.', 'É para um adolescente.']) {
+    const question='Quanto custa o lifting cervical?';
+    const history=[patient(declaration),clinic('Obrigada por explicar.')];
+    for (const [currentText, recentConversation] of [[declaration+' '+question,[]], [question,history]]) {
+      const plan=planFor(currentText,recentConversation);
+      assert.equal(plan.reason,'pediatric_review',declaration);
+      assert.equal(plan.automaticAllowed,false);
+      const held=validateOutboundReply({body,currentText,recentConversation,conversationAction:action});
+      assert.equal(held.allowed,false,declaration);
+    }
+    const afterAd = [patient('Olá! Quero saber sobre lifting cervical com a Dra. Amanda. Ref. M26C01W-C07H01'), ...history];
+    for (const next of ['Quanto custa a cirurgia?', 'Qual o valor?', 'Quero agendar uma consulta com a Dra. Amanda.', 'Opção 1']) {
+      assert.equal(planFor(next,afterAd).reason,'pediatric_review',next);
+    }
+    assert.equal(planFor(declaration+' Estou com falta de ar agora.').reason,'possible_urgent_symptoms');
+  }
+  for (const text of ['Tenho 18 anos.', 'Fiz a cirurgia há 15 anos.', 'Qual o menor valor?', 'Tenho 15 anos de experiência.']) {
+    assert.notEqual(planFor(text+' Quanto custa o lifting facial?').reason,'pediatric_review',text);
+  }
+  assert.equal(planFor('Quanto custa o lifting cervical?', [clinic('A equipe tem 15 anos de experiência.')]).reason,
+    'lifting_price_range_direct');
 });

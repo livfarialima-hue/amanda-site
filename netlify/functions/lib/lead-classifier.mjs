@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
-import { normalizeMarketingPrefillTemplateId } from "./marketing-prefill.mjs";
+import { sendBrunaResponse } from "./bruna-response-transport.mjs";
+import { openingContext, normalizeMarketingPrefillTemplateId } from "./marketing-prefill.mjs";
 import { isAutomatedBusinessReply, isPersonalAppearanceConcern, isConsultationCostInquiry } from "./patient-turn-context.mjs";
 import { asksPaymentComparison } from "./consultation-payment.mjs";
 import { isAppointmentOfferAcceptance } from "./appointment-suggestions.mjs";
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 import {
-  BRUNA_MODEL, BRUNA_REASONING_EFFORT, BRUNA_MAX_OUTPUT_TOKENS,
+  BRUNA_CLASSIFIER_MODEL, BRUNA_CLASSIFIER_EFFORT, BRUNA_MAX_OUTPUT_TOKENS,
   BRUNA_TEXT_VERBOSITY, BRUNA_CLASSIFICATION_TIMEOUT_MS,
 } from "./bruna-model-config.mjs";
 const MAX_MESSAGES = 24;
@@ -304,17 +305,19 @@ function sanitizeMessages(messages) {
       message?.templateId || message?.template_id,
     );
 
+    const opening = direction === "IN" && templateId ? openingContext(text) : null;
+    const hasAddition = Boolean(opening?.origin && opening.addition);
     normalized.push({
       direction,
       at: String(message?.at || ""),
-      text,
+      text:hasAddition ? opening.addition : text,
       source: direction === "IN" ? "paciente" : ["bruna", "equipe_humana"].includes(message?.source) ? message.source : "unknown",
       contentUnavailable,
       messageType,
       templateId,
       marketingPrefill:
         direction === "IN" &&
-        isLikelyClassifierMarketingPrefill({ templateId }),
+        isLikelyClassifierMarketingPrefill({ templateId }) && !hasAddition,
     });
     remaining -= text.length;
   }
@@ -533,7 +536,7 @@ export function enforceCommercialEvidenceGuard({ currentStatus = "Novo", message
   // A later explicit pause supersedes old unanswered commercial questions.
   // Acknowledgements after the pause do not reopen it. Contact preferences
   // remain the owner of consent and the final sending veto.
-  const pauseIndex = inbound.findLastIndex(message => /\b(?:prefiro (?:pausar|parar)|(?:eu |eu mesma |eu mesmo )?(?:volto|retorno|entro em contato) quando (?:eu )?(?:quiser|puder|decidir)|n[aã]o (?:quero|desejo) (?:mais )?(?:receber mensagens|contato)|n[aã]o me (?:mande|envie|chame))\b/i.test(message.text || ""));
+  const pauseIndex = inbound.findLastIndex(message => openingContext(message.text).stop || /\b(?:prefiro (?:pausar|parar)|(?:eu |eu mesma |eu mesmo )?(?:volto|retorno|entro em contato) quando (?:eu )?(?:quiser|puder|decidir)|n[aã]o (?:quero|desejo) (?:mais )?(?:receber mensagens|contato)|n[aã]o me (?:mande|envie|chame))\b/i.test(message.text || ""));
   const renewedRequest = pauseIndex >= 0 && inbound.slice(pauseIndex + 1).some(message =>
     /\?|\b(?:quero|gostaria|preciso|pode me|como|qual|quanto|onde)\b/i.test(message.text || ""));
   const questionAlongsidePause = pauseIndex >= 0 && /\?/.test(inbound[pauseIndex].text || "");
@@ -638,7 +641,7 @@ export async function runLeadClassifier(
     classificationGuidance,
     messages,
   },
-  { env = process.env, fetchImpl = fetch } = {},
+  { env = process.env, fetchImpl = sendBrunaResponse } = {},
 ) {
   const apiKey = env.OPENAI_API_KEY;
 
@@ -648,9 +651,9 @@ export async function runLeadClassifier(
     });
   }
 
-  const model = BRUNA_MODEL;
+  const model = BRUNA_CLASSIFIER_MODEL;
   const sanitizedMessages = sanitizeMessages(messages);
-  const reasoningEffort = BRUNA_REASONING_EFFORT;
+  const reasoningEffort = BRUNA_CLASSIFIER_EFFORT;
   const controller = new AbortController();
   const timeout = setTimeout(
     () => controller.abort(),

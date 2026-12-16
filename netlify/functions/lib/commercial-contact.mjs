@@ -18,8 +18,10 @@ const COMMERCIAL_SOLICITATION_PATTERNS = [
   /\b(?:maquininha|maquina)\s+de\s+cartao\b/i,
   /\b(?:trabalho|represento|atuo)\s+com\s+(?:seguros?|planos?\s+de\s+saude)\b/i,
   /\b(?:quero|gostaria|posso)\s+(?:de\s+)?(?:vender|oferecer|apresentar)\s+(?:um\s+)?(?:seguro|plano\s+de\s+saude)\b/i,
-  /\b(?:procuro|busco|quero|gostaria\s+de)\s+(?:uma\s+)?(?:vaga|emprego|oportunidade\s+de\s+trabalho)\b/i,
-  /\b(?:estao|tem|ha)\s+(?:com\s+)?(?:vaga|vagas|contratando)\b/i,
+  /\b(?:procuro|busco|quero|gostaria\s+de)\s+(?:uma?\s+)?(?:emprego|oportunidade\s+de\s+trabalho)\b/i,
+  /\b(?:estao|tem|ha)\s+(?:com\s+)?contratando\b/i,
+  // "Tem vaga?" alone is ambiguous, not a reason to silence a patient.
+  /\bvagas?\b.{0,40}\b(?:curriculo|emprego|estagio|recepcionista|secretaria|auxiliar|assistente|enfermagem|trabalho|contratacao|trabalhar)\b/i,
   /\b(?:posso|gostaria\s+de|quero)\s+(?:enviar|mandar|encaminhar)\s+(?:meu\s+)?curriculo\b/i,
   /\bcurriculo\b.{0,60}\b(?:vaga|emprego|trabalho|contratacao)\b/i,
 ];
@@ -63,6 +65,16 @@ export function isCommercialSolicitation(value) {
   const offersProposal = /\b(?:posso|podemos|gostaria de|faz sentido eu)\s+(?:(?:te|lhe|para voces)\s+)?(?:enviar|mandar|apresentar)\s+(?:uma |nossa |minha )?proposta\b/.test(normalized);
   if (offersMediaProduction && offersProposal) return true;
 
+  // Require a sales pitch as well as a vendor identity. An occupation on its
+  // own must not silence a patient asking for care.
+  const supplier = /\b(?:sou|somos|atuo como|atuamos como) (?:um |uma )?(?:fornecedor(?:a|es|as)?|representantes?|fabricantes?|distribuidor(?:a|es|as)?)\b/.test(normalized);
+  const pitch = /\b(?:enviamos|envio|ofereco|oferecemos|apresento|seguem?|(?:posso|podemos|gostaria de) (?:te |lhe )?(?:enviar|mandar|mostrar|apresentar))\b.{0,42}\b(?:catalogo|tabela de precos|proposta comercial|linha de produtos|(?:meus|nossos) (?:produtos|servicos|precos))\b/.test(normalized);
+  if (supplier && pitch) return true;
+  const personalBooking = /\b(?:quero|gostaria de|preciso|queria)\b.{0,55}\b(?:consulta|avaliacao)\b.{0,24}\b(?:para mim|pra mim|para minha|para meu)\b/.test(normalized);
+  if (personalBooking && !pitch && !offersProposal &&
+      /\b(?:trabalho|atuo) com\b/.test(normalized) &&
+      !/\b(?:proposta comercial|parceria|reuniao|curriculo|oferecer|vender)\b/.test(normalized)) return false;
+
   if (
     COMMERCIAL_SOLICITATION_PATTERNS.some((pattern) =>
       pattern.test(normalized),
@@ -94,6 +106,10 @@ export function isCommercialSolicitation(value) {
       SELLER_CALL_TO_ACTION_PATTERN.test(normalized));
   const explicitPersonalCareIntent =
     EXPLICIT_PERSONAL_CARE_INTENT_PATTERN.test(normalized);
+  const supplyOffer =
+    /\b(?:equipe|time|departamento) comercial\b/.test(normalized) &&
+    /\bproposta de fornecimento\b/.test(normalized) &&
+    /\b(?:revenda|te mando|lhe envio|posso enviar)\b/.test(normalized);
   const unambiguousSalesMeeting = Boolean(
     commercialMeetingCta &&
       (
@@ -106,6 +122,7 @@ export function isCommercialSolicitation(value) {
     (!explicitPersonalCareIntent || unambiguousSalesMeeting) &&
       (
         (sellerIdentified && promotionalIntent) ||
+        supplyOffer ||
         explicitBusinessOffer ||
         commercialValueProposition ||
         (commercialResultProof && commercialMeetingCta)

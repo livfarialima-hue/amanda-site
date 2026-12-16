@@ -1,3 +1,4 @@
+import { processRegistrationReminders } from "./lib/appointment-registration.mjs";
 import { isReactionMessageType } from "./lib/inbound-message-kind.mjs";
 import { buildConsultationQuestionBundle } from './lib/consultation-question-bundle.mjs';
 import { consultationQuestionTopics } from './lib/patient-turn-context.mjs';
@@ -59,6 +60,7 @@ import {
   isExplicitNightPause,
 } from "./lib/conversation-action-controller.mjs";
 import { isBrunaConversionExperienceEnabled } from "./lib/bruna-conversion-experience.mjs";
+import { newPatientReview } from "./lib/new-patient-review.mjs";
 import {
   buildMorningProcedureInterestOpening,
   buildMorningResumeOpening,
@@ -138,6 +140,7 @@ function alertText(
     reason,
     holdingSent = false,
     suggestedReply = "",
+    review,
   },
 ) {
   const heading = {
@@ -150,7 +153,8 @@ function alertText(
   const envelope = buildHumanReviewEnvelope({
     reason, professional: job.professional, relationship: job.patientRelationship,
     urgent: reason === "possible_urgent_symptoms", suggestedReply,
-    actionRequired: "Conferir a pendência e responder no WhatsApp; não repetir informação já enviada pela equipe.",
+    actionRequired: "Conferir a pendência e responder no WhatsApp sem repetir informação já enviada pela equipe.",
+    ...review,
     contextSummary: [
       heading,
       PRICE_REVIEW_REASONS.has(reason) ? buildPriceReviewSourceNote({procedure: job.procedure, currentText: job.text, recentConversation: job.recentConversation}) : "",
@@ -387,7 +391,8 @@ async function holdAndAlert(
 ) {
   const alertResult = await alertReviewer(job, {
     kind: "uncertain", reason, holdingSent: job.holdingSent === true,
-    suggestedReply: suggestedReply || buildDelayedHumanReviewSuggestion({ ...job, reason }),
+    ...(typeof suggestedReply === "object" && suggestedReply ? {review:suggestedReply} :
+      {suggestedReply: suggestedReply || buildDelayedHumanReviewSuggestion({ ...job, reason })}),
   }, dependencies);
   if (alertResult.status === "superseded") return { status: "superseded", reason: "newer_activity" };
   if (alertResult.status !== "completed") {
@@ -459,7 +464,7 @@ async function alertOnly(
       kind: "observation",
       reason,
       holdingSent: false,
-      suggestedReply,
+      ...(typeof suggestedReply === "object" && suggestedReply ? {review:suggestedReply} : {suggestedReply}),
     },
     dependencies,
   );
@@ -659,6 +664,29 @@ export async function processHumanResumeJob(
         )
       : conversationAction;
 
+  if (job.morningResume && !["possible_urgent_symptoms","contact_refused","human_requested"].includes(preliminaryPlan.reason)) {
+    const receipt = job.recentConversation?.findLast(t => t.source==="bruna" &&
+      isExtremeNightAcknowledgement(t.text) && /consulta [^\n]{0,75}R\$\s*500/i.test(t.text) &&
+      (String(t.eventId || "").startsWith(job.eventId) || timeMs(t.at) >= timeMs(job.receivedAt)));
+    if (receipt) {
+      // The fee was already sent. Keep all outstanding decisions with the team.
+      if (/precisa (?:conferir|verificar|consultar)|poderá orientar/i.test(receipt.text)) {
+        const review = newPatientReview({
+          night:true, reason:preliminaryPlan.reason, professional:job.professional || preliminaryPlan.professional,
+          relationship:job.patientRelationship, text:job.text, remote:/consulta online/i.test(receipt.text),
+          newContact:!job.pendingCommitments?.length && !job.recentConversation.some(turn =>
+            turn.role==="assistant" && !isExtremeNightAcknowledgement(turn.text)),
+        });
+        return alertOnly(job, "night_pending_details", dependencies, review || buildMorningResumeOpening({
+          patientName:job.patientName, currentText:job.text, recentConversation:job.recentConversation,
+        }));
+      }
+      if (/^quanto custa a (?:consulta|avalia[çc][ãa]o)\??$/i.test(job.text.trim())) {
+        await finish(job,"human_active",dependencies);
+        return {status:"no_action",reason:"night_fee_answered"};
+      }
+    }
+  }
   if (job.morningResume === true && policy.action === "attempt_reply") {
     const procedureInterestReply =
       buildMorningProcedureInterestOpening({
@@ -979,7 +1007,7 @@ export async function processHumanResumeJob(
     const partial = approvedPartialAnswer(aiResult.decision, learningContext);
     if (partial) {
       const outcome = await holdAndAlert(job, reason, dependencies, partial.answer,
-        `Confirmar somente: ${partial.pendingQuestion}\nInformação aprovada disponível para envio: ${partial.answer}`,
+        {actionRequired:"Confirmar somente: " + partial.pendingQuestion + ". Conferir a informação já respondida no WhatsApp."},
         { ...openAIConversationAction, action: CONVERSATION_ACTIONS.WAIT_TEAM, allowHoldingReply: true });
       if (outcome.holdingSent) for (const ruleId of partial.knowledgeIds) {
         await (dependencies.callClassificationSheetsImpl || callClassificationSheets)("record_bot_knowledge_usage", {
@@ -1040,7 +1068,9 @@ export async function processHumanResumeJob(
       : selectConfirmedReplyText(aiResult, approvedPriceReplyCandidate);
     if (pendingDetails.length) {
       return holdAndAlert(job, 'consultation_details_review', dependencies, reply,
-        `Confirmar: ${pendingDetails.join('; ')}.\nResposta com fatos já confirmados: ${reply}`,
+        newPatientReview({professional:enrichedPlan.professional || job.professional, text:job.text, pendingDetails,
+          relationship:job.patientRelationship, newContact:!job.pendingCommitments?.length}) ||
+          {actionRequired:"Conferir a resposta anterior e confirmar apenas " + pendingDetails.join(" e ") + "."},
         {...semanticConversationAction, action:CONVERSATION_ACTIONS.WAIT_TEAM, allowHoldingReply:true}, approvedPriceReplyCandidate.decision);
     }
     const sendConfirmed = text => sendPatientMessage(
@@ -1049,7 +1079,7 @@ export async function processHumanResumeJob(
     let sendResult = await sendConfirmed(reply);
     // A source rejection occurs before the send claim. For this complete
     // two-topic bundle, recheck the original copy through the same send gate.
-    if (sendResult.status === "blocked" && ["unapproved_entity:money", "unapproved_monetary_amount"].includes(sendResult.errorCode) &&
+    if (sendResult.status === "blocked" && ["unapproved_entity:money", "unapproved_monetary_amount", "incomplete_question_bundle"].includes(sendResult.errorCode) &&
         reply !== approvedPriceReply && consultationBundle?.topics.length === 2 &&
         consultationBundle.topics.includes("remote_consultation") && consultationBundle.topics.includes("price_consultation")) {
       reply = approvedPriceReply;
@@ -1189,9 +1219,10 @@ export async function runHumanResumeBatch({
 export default async () => {
   if (isHumanResumeBackgroundEnabled()) {
     await dispatchHumanResume();
-    return;
+  } else {
+    await runLegacyScheduledHumanResumes();
   }
-  await runLegacyScheduledHumanResumes();
+  await processRegistrationReminders();
 };
 
 export const config = {

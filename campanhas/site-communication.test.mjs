@@ -10,6 +10,8 @@ const audit = JSON.parse(read('auditorias/site-comunicacao-2026-09-13/REVISAO.js
 const otoContinuation = JSON.parse(read('auditorias/otoplastia-estrategia-2026-09-13/PLANO.json'));
 // Preserve September hashes after checking only the local adult variant's deltas.
 const adultVariant = 'otoplastia-adulto/index.html';
+const consultationGuide = 'conteudos/consulta-cirurgia-plastica/index.html';
+const liftingVideo = '../../campanhas/assets/conteudos/videos/lifting-facial-indicacao.mp4';
 const adultCampaign = '<script defer src="../campanhas/otoplasty-campaign.js?v=20261213-horarios"></script>';
 function verifiedScript(source) {
   if (source === adultCampaign) return source.replace('20261213-horarios', '20260804-2');
@@ -110,6 +112,12 @@ test('all revised pages preserve link destinations, attribution and operational 
     }
     const snapshot=page.file===adultVariant?html.replace(addedTimes,""):html;
     const navigation = [...snapshot.matchAll(/\b(?:href|data-track|data-procedure|data-cta-location|data-attribution-code)="[^"]*"/g)].map(match => match[0]);
+    if (page.file === consultationGuide) {
+      // Check the added MP4 destination separately, preserving the entire audited navigation.
+      const videoLink = 'href="' + liftingVideo + '"';
+      assert.equal(navigation.filter(item => item === videoLink).length, 1);
+      navigation.splice(navigation.indexOf(videoLink), 1);
+    }
     const scripts = [...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/g)].map(match => match[0]).filter(source => !source.includes('application/ld+json'));
     assert.equal(hash(navigation), continuityNavigationHashes[page.file], page.file + ' destinations and tracking');
     assert.equal(hash(scripts.map(source => historicalScriptCache(page.file === adultVariant ? verifiedScript(source) : source, page.file))), page.protectedHashes.scripts, page.file + ' operational scripts');
@@ -120,12 +128,31 @@ test('images, video, embeds and existing medical attribution are unchanged', () 
   for (const page of currentPages) {
     const html = read(page.file);
     const media = [...html.matchAll(/<(?:img|video|source|iframe)\b[^>]*>/g)].map(match => match[0]);
+    if (page.file === consultationGuide) {
+      // Only the new player and its local source follow the original naturalidade video.
+      const added = media.slice(2).map(tag => tag.replace(/\s+/g, ' '));
+      assert.deepEqual(added, [
+        '<video style="aspect-ratio:540 / 960" width="540" height="960" controls playsinline preload="none" data-inline-video data-preserve-poster poster="../../campanhas/assets/conteudos/videos/lifting-facial-indicacao-poster.webp" aria-label="A Dra. Amanda explica a indicação do lifting facial">',
+        '<source src="' + liftingVideo + '" type="video/mp4">',
+      ]);
+      media.splice(2, 2);
+    }
     if (page.file === adultVariant) {
       assert.equal(media.filter(x=>x.includes('preload="none"')).length,4);
       assert.equal(media.filter(x=>x.includes('loading="lazy" height="1913"')).length,1);
       for (const [i,tag] of media.entries()) {
         media[i]=tag.replace('preload="none"','preload="metadata"').replace('loading="lazy" height="1913"','fetchpriority="high" height="1913"');
       }
+    }
+    // Verify the authorized replacement, then compare every other tag with the original audit.
+    if (page.file === "lifting-facial/index.html" || page.file === "lifting-cervical/index.html") {
+      const facial = page.file === "lifting-facial/index.html";
+      const position = facial ? 1 : 3;
+      assert.doesNotMatch(html, /lifting-facial-caso-03-/);
+      assert.equal(media[position], '<img src="../campanhas/assets/resultados/face-pescoco-07-perfil.webp" width="1440" height="871" loading="lazy" decoding="async" alt="Antes e depois de lifting facial e cervical, vista de perfil">');
+      const originalAlt = facial ? "Antes e depois de lifting facial e cervical, caso real 1"
+        : "Antes e depois de cirurgia facial com melhora do pescoço, vista frontal";
+      media[position] = '<img src="../campanhas/assets/resultados/lifting-facial-caso-03-frente.jpg" width="720" height="269" loading="lazy" decoding="async" alt="' + originalAlt + '">';
     }
     // Check the exact changed tags before comparing to the frozen audit.
     const deferred = {

@@ -1,3 +1,4 @@
+import { requestedWindow } from "./appointment-suggestions.mjs";
 import { usableProfileFirstName } from "./profile-name.mjs";
 import { AMANDA_REMOTE_CONSULTATION_REPLY, AMANDA_REMOTE_CONSULTATION_PRICE_REPLY } from './patient-replies.mjs';
 import { isConsultationCostInquiry, isPriceAmountInquiry, latestConsultationModality } from './patient-turn-context.mjs';
@@ -198,6 +199,7 @@ export function hasExtremeNightAcknowledgement(
 }
 
 export function buildExtremeNightAcknowledgement({
+  consultationDetails = "",
   patientName,
   procedure,
   currentText,
@@ -210,6 +212,7 @@ export function buildExtremeNightAcknowledgement({
     return `${opening} Obrigada por compartilhar sua foto e confiar na equipe. Como já é madrugada, podemos continuar por aqui no horário de atendimento.`;
   }
 
+  if (consultationDetails) return `${opening} Eu sou a Bruna, assistente da Clínica LIV Faria Lima.\n\n${consultationDetails}\n\nComo já é madrugada, podemos continuar por aqui no horário de atendimento.`;
   return topic
     ? `${opening} Anotei sua mensagem sobre ${topic}. Como já é madrugada, podemos continuar por aqui no horário de atendimento.`
     : "";
@@ -275,6 +278,17 @@ export function buildMorningResumeOpening({
   const label = procedureLabel(procedure, combined);
   const text = normalized(combined);
   const opening = greeting(patientName, "Bom dia");
+  const last = recentConversation.at(-1);
+  if (["human","human_team","equipe_humana"].includes(last?.source)) return "";
+  const replies = recentConversation.filter(t => t.role === "assistant" || t.source === "bruna");
+  const answered = replies.some(t => /consulta [^\n]{0,75}R\$\s*500/i.test(t.text));
+  if (answered) {
+    const window = requestedWindow(currentText) || requestedWindow(historyText);
+    const online = latestConsultationModality(currentText, recentConversation) === "remote" ||
+      (!/presencial/i.test(currentText) && /consulta online/i.test(replies.at(-1)?.text));
+    if (window?.when) return opening + " Sobre a consulta" + (online ? " online" : "") + ", a equipe precisa conferir a disponibilidade para " + window.when + ".";
+    if (isConsultationCostInquiry(currentText)) return "";
+  }
   const asksConsultationPrice =
     /valor da consulta|consulta.*(?:valor|preco)|quanto.*consulta/.test(
       text,
@@ -358,8 +372,11 @@ export function buildExtremeNightEmailAlert({
   scheduleStatus = "",
   explicitPause = false,
   reviewOnly = false,
+  review,
 } = {}) {
-  const suggestedReply = reviewOnly ? "" :
+  const approvedReview = !explicitPause && !reviewOnly && review;
+  const suggestedReply = reviewOnly || approvedReview?.draftToComplete ? "" :
+    approvedReview?.suggestedReply ? approvedReview.suggestedReply :
     String(messageType || "").toLowerCase() === "image"
       ? buildContextualHumanSuggestion({
           patientName,
@@ -383,9 +400,13 @@ export function buildExtremeNightEmailAlert({
       ? "Retomada programada. Conferir o resultado na conversa antes de intervir."
       : "Revisão manual prioritária. Sem confirmação de retomada programada.",
     "Equipe LIV — conferir a última mensagem e quem assumiu. Se seguir pendente, responder no horário de atendimento e registrar a resolução.",
-    suggestedReply
+    ...(approvedReview?.actionRequired ? [approvedReview.actionRequired] : []),
+    ...(approvedReview?.draftToComplete ? [
+      "Rascunho para completar — não enviar com campos em aberto:", approvedReview.draftToComplete,
+      "Se não localizar, após conferir:", approvedReview.alternateReply,
+    ] : [suggestedReply
       ? "Sugestão contextual para copiar após revisar:"
       : "SEM SUGESTÃO PRONTA: o contexto não permitiu identificar com segurança a informação pendente.",
-    suggestedReply || "Revise a conversa completa e redija uma resposta específica antes de enviar.",
+    suggestedReply || "Revise a conversa completa e redija uma resposta específica antes de enviar."]),
   ].join("\n");
 }

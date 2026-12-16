@@ -1,5 +1,13 @@
 # Norte estratégico de aquisição e conversão
 
+## Primeiro pedido de preço cirúrgico no WhatsApp · candidato local de 14/12/2026
+
+Quando a pessoa pede um valor, o procedimento está claro e a faixa já é autorizada, responder na primeira mensagem. Quem escolheu uma região no site já deu parte do contexto. A Bruna deve aproveitar essa informação e deixar a conversa aberta depois da resposta. Perguntar primeiro apenas se a informação ausente mudar a referência ou o encaminhamento. Quem só pesquisa, recusa contato ou já relatou uma preocupação não precisa responder de novo. Uma conversa sobre preço não autoriza agenda.
+
+Acompanhar, por procedimento e origem, quantas oportunidades tiveram nova dúvida ou objetivo relatado em 24 horas e quantas chegaram à consulta realizada em 30 dias. Separar agradecimentos e confirmações breves. Comparar períodos de mesma maturação, observando também demora, recusa e correções da equipe. Continuidade sozinha não demonstra ganho em consultas. Não houve experimento nem mudança de mídia.
+
+Esta proposta trata da redação das faixas globais já usadas pela Bruna. A regra de honorários e hospital separados abaixo continua restrita à preparação de referências pela equipe. Não usar as faixas globais como honorários nem reaproveitar esta redação numa futura troca de tabela.
+
 ## Referência particular de valores pela Bruna · candidato de 14/12/2026
 
 Decisão de Daniel para o próximo fluxo. Nenhuma faixa nova em campanhas, site ou saída automática. No WhatsApp individual, só elaborar uma referência a pedido. Se faltar contexto, fazer uma pergunta breve sobre o incômodo. Se a pessoa já contou ou reiterou a pergunta, evitar nova barreira. Aproveite o procedimento e a região que a pessoa já mencionou. Não peça que ela escolha o hospital ou a anestesia. A Dra. Amanda define o plano de anestesia na avaliação. Na otoplastia e na ninfoplastia, mantenha a faixa completa mesmo que a pessoa mencione uma preferência. Na primeira referência, use só o valor de tabela da equipe à vista e explique que o hospital é cobrado à parte. Se pedirem a estimativa hospitalar, apresente separadamente os pacotes compatíveis do Santa Rita e do Sírio-Libanês. Sem pacote confirmado, solicite cotação. Não some os dois componentes no WhatsApp. Valores dependem de revisão humana. A consulta com a Dra. Amanda define quais opções fazem sentido para a queixa. Nunca indicar técnica pelo chat ou prometer resultado. A regra numérica antiga do bot em produção depende de outra publicação, mantida em espera.

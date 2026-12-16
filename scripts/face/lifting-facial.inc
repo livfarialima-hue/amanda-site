@@ -11,11 +11,11 @@
         ></a
       >
       <nav aria-label="Menu principal" id="menu">
-        <a href="#avaliacao">A cirurgia</a><a href="#resultados">O que muda</a
+        <a href="#avaliacao">A cirurgia</a><a href="#resultados">Antes e depois</a
         ><a href="#recuperacao">Recuperação</a><a href="#medica">Quem opera</a
         ><a href="/conteudos/quanto-custa-lifting-facial-sao-paulo/">Valores</a
         ><a class="mob" href="/">Início</a><a class="mob" href="/avaliacao-facial/">Avaliação facial</a
-        ><a class="mob" href="/dra-amanda-schroeder/">Perfil da Amanda</a
+        ><a class="mob" href="/dra-amanda-schroeder/">Perfil da Dra. Amanda</a
         ><a class="mob" href="#equipe">Cardiologia na LIV</a><a class="mob" href="#consulta">Clínica LIV</a
         ><a
           class="quickask"
@@ -79,7 +79,8 @@
         <div class="heada">
           <span class="eyebrow">Cirurgia da face <i></i> São Paulo</span>
           <h1>Lifting facial <em>E a minha expressão?</em></h1>
-          <p class="intro">Você pode querer redefinir o contorno do rosto e manter seu jeito de sorrir. A Dra. Amanda avalia a face e o pescoço em conjunto.</p>
+          <p class="intro">Na consulta, a Dra. Amanda observa seu rosto em repouso e ao sorrir. Você pode mostrar o que mudou e o que gostaria de preservar.</p>
+          <a class="compare-care" href="/conteudos/lifting-facial-ou-injetaveis/">Cirurgia ou outro tratamento? <span aria-hidden="true">→</span></a>
         </div>
         <a
           class="portrait"
@@ -157,12 +158,13 @@
       </div>
     </section>
 <nav class="wrap dive d4" aria-label="Atalhos desta página">
-      <a href="#avaliacao"><span>Face e pescoço</span><i aria-hidden="true">↓</i></a
+      <a href="#consulta"><span>A consulta</span><i aria-hidden="true">↓</i></a
       ><a href="#recuperacao"><span>Recuperação</span><i aria-hidden="true">↓</i></a
       ><a href="#medica"><span>Quem opera</span><i aria-hidden="true">↓</i></a>
     </nav>
+    <!-- fotos lifting -->
 
-    <section class="space dark discern" id="resultados">
+    <section class="space dark discern" id="expectativas">
       <div class="wrap duo start">
         <div>
           <span class="eyebrow">Expectativas e limites</span>
@@ -186,8 +188,8 @@
             <div id="resposta-1" hidden>
               <h3>Se eu tratar só o rosto, o que fica igual?</h3>
               <p>
-                Se o que chama sua atenção fica abaixo da mandíbula, peça à Amanda que compare os dois planos.
-                O que mudaria no pescoço, onde ficariam as cicatrizes e como seria a recuperação em cada caso?
+                Se a flacidez fica abaixo da mandíbula, pergunte o que muda ao incluir o pescoço na
+                cirurgia, das cicatrizes à recuperação.
               </p>
             </div>
             <div id="resposta-2" hidden>
@@ -210,7 +212,7 @@
         <span class="eyebrow">A avaliação da face</span>
         <h2>Só o rosto <em>ou também o pescoço?</em></h2>
         <p>
-          Se o contorno do rosto mudou, mostre à Amanda onde você percebe a diferença. A relação entre as
+          Se o contorno do rosto mudou, mostre à Dra. Amanda onde você percebe a diferença. A relação entre as
           bochechas, a linha da mandíbula e o pescoço ajuda a definir a extensão da cirurgia.
         </p>
         <button data-video class="film">
@@ -228,7 +230,7 @@
             >
               <path fill="currentColor" stroke="none" d="M7 4v16l13-8z" /></svg
           ></span>
-          Ouvir a Amanda sobre a indicação do lifting
+          Ouvir a Dra. Amanda sobre a indicação do lifting
         </button>
       </div>
       <div class="folds">
@@ -251,7 +253,7 @@
           </summary>
           <div class="answer">
             <p>
-              O lifting facial reposiciona tecidos do rosto. A Amanda avalia a sustentação das bochechas e
+              O lifting facial reposiciona tecidos do rosto. A Dra. Amanda avalia a sustentação das bochechas e
               explica até onde o tratamento da face pode redefinir a linha da mandíbula.
             </p>
           </div>
@@ -275,8 +277,8 @@
           </summary>
           <div class="answer">
             <p>
-              Se há flacidez abaixo da mandíbula, vale comparar o que é possível mudar operando só o rosto e o
-              que incluir o pescoço acrescentaria à cirurgia e à recuperação.
+              A Dra. Amanda compara as duas opções e explica como mudar a extensão da cirurgia pode afetar
+              a recuperação.
             </p>
           </div>
         </details>
@@ -299,14 +301,14 @@
           </summary>
           <div class="answer">
             <p>
-              A palavra minilifting costuma descrever uma cirurgia mais limitada. Pergunte à Amanda quais
+              A palavra minilifting costuma descrever uma cirurgia mais limitada. Pergunte à Dra. Amanda quais
               regiões seriam tratadas no seu caso e o que permaneceria como está.
             </p>
           </div>
         </details>
         <details>
           <summary>
-            A Amanda realiza lifting deep plane?
+            A Dra. Amanda realiza lifting deep plane?
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
@@ -335,7 +337,7 @@
         <div>
           <strong>Uma foto para a consulta</strong>
           <p>
-            Leve à consulta uma foto em que goste do seu sorriso. Ela pode ajudar a mostrar à Amanda quais
+            Leve à consulta uma foto em que goste do seu sorriso. Ela pode ajudar a mostrar à Dra. Amanda quais
             traços fazem parte da sua expressão.
           </p>
         </div>
@@ -380,7 +382,7 @@
           <h2>Meu rosto vai ficar <em>mais cheio?</em></h2>
           <p>
             O lifting reposiciona os tecidos e pode mudar o contorno das bochechas. Se você gosta do volume
-            que já tem, conte isso à Amanda. Acrescentar volume com a própria gordura, a lipoenxertia, é uma
+            que já tem, conte isso à Dra. Amanda. Acrescentar volume com a própria gordura, a lipoenxertia, é uma
             decisão à parte.
           </p>
           <div class="source">
@@ -413,8 +415,8 @@
         <span class="eyebrow">Cicatrizes e recuperação</span>
         <h2>Quando retomar <em>a minha rotina?</em></h2>
         <p>
-          Voltar ao trabalho em casa e participar de uma reunião presencial podem exigir tempos diferentes.
-          Conte à Amanda quais compromissos precisa organizar.
+          Trabalhar de casa e voltar às reuniões presenciais podem exigir prazos diferentes. Conte quais
+          compromissos precisa organizar.
         </p>
         <p>
           As incisões costumam seguir o contorno das orelhas e a linha do cabelo. Em alguns casos, também há
@@ -457,7 +459,7 @@
         </li>
         <li>
           <h3>Nos retornos</h3>
-          <p>A Amanda acompanha a cicatrização e orienta a volta gradual às atividades e aos exercícios.</p>
+          <p>A Dra. Amanda acompanha a cicatrização e orienta a volta gradual às atividades e aos exercícios.</p>
         </li>
       </ol>
     </section>
@@ -486,19 +488,19 @@
           <div class="step">
             <h3>Antes de definir a cirurgia</h3>
             <p>
-              Se é a linha da mandíbula que incomoda, a Amanda compara o que se pode esperar de tratar só o
-              rosto e o que mudaria ao incluir o pescoço.
+              Se o contorno da mandíbula mudou, vale perguntar o que a cirurgia do rosto, sozinha,
+              pode melhorar. A Dra. Amanda explica quando incluir o pescoço e por quê.
             </p>
           </div>
           <div class="step">
             <h3>Nos retornos</h3>
             <p>
-              A Amanda acompanha a cicatrização. Leve suas dúvidas sobre inchaço, sensibilidade da pele e
-              diferenças entre os lados do rosto.
+              A Dra. Amanda acompanha a cicatrização. Antes da alta, pergunte como falar com a equipe
+              caso tenha dúvidas sobre inchaço, sensibilidade ou diferenças entre os lados do rosto.
             </p>
           </div>
           <div class="links">
-            <a class="more" href="/dra-amanda-schroeder/#formacao">Formação e pesquisa →</a
+            <a class="more" href="/dra-amanda-schroeder/#formacao">Formação e registro de especialista →</a
             ><a
               class="more"
               href="https://share.google/GGGUczihC6EOlCO4E"
@@ -531,8 +533,8 @@
       <details class="place">
         <summary>Como é escolhido o hospital? <span>+</span></summary>
         <p>
-          A equipe considera o seu histórico e a extensão da cirurgia. Entre as possibilidades em São Paulo
-          estão Sírio-Libanês, Alemão Oswaldo Cruz e Nove de Julho. A definição é individual.
+          A escolha depende da sua saúde e da cirurgia. Em São Paulo, as opções incluem os hospitais
+          Sírio-Libanês, Alemão Oswaldo Cruz e Nove de Julho.
         </p>
         <a
           class="more"
@@ -617,7 +619,7 @@
             </summary>
             <div class="answer">
               <p>
-                Preservar os seus traços faz parte do planejamento. A Amanda explica o que a técnica pode
+                Preservar os seus traços faz parte do planejamento. A Dra. Amanda explica o que a técnica pode
                 mudar e discute o risco de alterações indesejadas. Não é possível garantir uma aparência
                 específica.
               </p>
@@ -666,8 +668,7 @@
             </summary>
             <div class="answer">
               <p>
-                Você pode levar suas dúvidas, conversar sobre alternativas, esperar ou decidir que prefere não
-                operar.
+                Não. Você pode pensar nas opções, esperar ou decidir que prefere não operar.
               </p>
             </div>
           </details>
@@ -680,8 +681,8 @@
         <span class="eyebrow">Clínica LIV Faria Lima · Pinheiros</span>
         <h2>Uma consulta com <em>a Dra. Amanda</em></h2>
         <p>
-          Leve uma pergunta que faça diferença para você. Se eu tratar só a face, o que ficará como está? A
-          Amanda examina, explica alternativas e conversa sobre o tempo que você teria para se recuperar.
+          Na consulta, a Dra. Amanda pode mostrar o que muda ao tratar só o rosto ou incluir o pescoço,
+          onde ficariam as cicatrizes e como seria a recuperação.
         </p>
         <p><b>Consulta presencial · R$ 500</b><br />Rua Pais Leme, 215, cj. 710 · Pinheiros, São Paulo</p>
         <a

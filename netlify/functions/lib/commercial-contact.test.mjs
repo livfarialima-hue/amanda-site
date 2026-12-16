@@ -138,3 +138,18 @@ test("a recent promotional message classifies the following media without contam
     false,
   );
 });
+
+test("oferta de fornecimento para revenda fica fora do atendimento", async () => {
+  const { planAutomation } = await import("./whatsapp-automation.mjs");
+  const text = "Sou Eva, da equipe comercial da Exemplo. Vocês aceitam itens para revenda? Te mando nossa proposta de fornecimento.";
+  assert.equal(isCommercialSolicitation(text), true);
+  const plan = planAutomation({text, messageType:"text"});
+  assert.equal(plan.route, "ignore");
+  assert.equal(plan.automaticAllowed, false);
+  for (const patient of [
+    "Trabalho na equipe comercial. Quero uma avaliação para mim.",
+    "Vocês têm produtos para revenda? Preciso cuidar da minha cicatriz.",
+    "Sou da equipe comercial e quero agendar consulta para mim. Estou com uma proposta de fornecimento.",
+    "Sou da equipe comercial. Vocês fazem avaliação de cicatrizes?",
+  ]) assert.equal(isCommercialSolicitation(patient), false, patient);
+});

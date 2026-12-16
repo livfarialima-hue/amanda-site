@@ -12,10 +12,10 @@
       >
       <nav aria-label="Menu principal" id="menu">
         <a href="#orcamento">Orçamento</a><a href="#comparar">Comparar custos</a
-        ><a href="/lifting-facial/#resultados">A cirurgia</a><a href="#equipe">Equipe</a
+        ><a href="#antes-e-depois">Antes e depois</a><a href="#equipe">Equipe</a
         ><a href="#consulta">Consulta</a><a class="mob" href="/">Início</a
         ><a class="mob" href="/avaliacao-facial/">Avaliação facial</a
-        ><a class="mob" href="/dra-amanda-schroeder/">Perfil da Amanda</a
+        ><a class="mob" href="/dra-amanda-schroeder/">Perfil da Dra. Amanda</a
         ><a class="mob" href="#equipe">Cardiologia na LIV</a><a class="mob" href="#consulta">Clínica LIV</a
         ><a
           class="quickask"
@@ -79,7 +79,7 @@
         <div class="heada">
           <span class="eyebrow">Cirurgia da face <i></i> Pinheiros, SP</span>
           <h1>Quanto custa um <em>lifting facial?</em></h1>
-          <p class="intro">Só o rosto ou também o pescoço? Veja o que entra no orçamento e peça uma faixa de valores pelo WhatsApp.</p>
+          <p class="intro">Incluir o pescoço pode mudar o valor do lifting. O orçamento da cirurgia vem depois da avaliação com a Dra. Amanda.</p>
         </div>
         <a
           class="portrait"
@@ -108,17 +108,12 @@
         >
         <div class="hero-actions">
           <fieldset class="choice">
-            <legend>O que você quer avaliar? <small>(opcional)</small></legend>
-            <label><input type="radio" name="scope" value="0" /><span>Minilifting</span></label
-            ><label><input type="radio" name="scope" value="1" /><span>Lifting facial</span></label
-            ><label><input type="radio" name="scope" value="2" /><span>Face e pescoço</span></label
+            <legend>Qual lifting? <small>(opcional)</small></legend>
+            <label><input type="radio" name="scope" value="1" /><span>Rosto</span></label
+            ><label><input type="radio" name="scope" value="2" /><span>Rosto e pescoço</span></label
+            ><label><input type="radio" name="scope" value="0" /><span>Minilifting</span></label
             ><label><input type="radio" name="scope" value="3" /><span>Ainda não sei</span></label>
           </fieldset>
-          <div role="status" class="v-note">
-            <p class="scope-note" hidden></p>
-            <p class="v-explain">A referência geral é para o rosto. Você pode pedir valores mesmo sem saber qual técnica escolher.</p>
-          </div>
-
           <div class="buttons">
             <a
               class="btn primary"
@@ -146,7 +141,7 @@
                   d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7-.9-.5-1.4-.8-1.8-.2l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
                 />
               </svg>
-              Pedir valores</a
+              Perguntar sobre valores</a
             ><a
               class="btn outline"
               data-chat="agenda"
@@ -178,12 +173,12 @@
           </div>
           <div class="v-terms consultation-price">
             <p class="v-fee">Consulta com a Dra. Amanda <b>R$ 500</b></p>
-            <a class="consultation-link" href="#consulta">Como é a consulta? <span aria-hidden="true">↓</span></a>
+            <div class="cg-pair"><a class="consultation-link" href="#consulta">Como é a consulta? <span aria-hidden="true">↓</span></a></div>
           </div>
         </div>
       </div>
     </section>
-    <nav class="wrap dive d6" aria-label="Atalhos desta página">
+        <nav class="wrap dive d6" aria-label="Atalhos desta página">
       <a href="#comparar"><span>Comparar propostas</span><i aria-hidden="true">↓</i></a
       ><a href="#pagamento"><span>Pagamento</span><i aria-hidden="true">↓</i></a>
     </nav>
@@ -192,12 +187,13 @@
         <h2>O que inclui um <em>minilifting?</em></h2>
         <div>
           <p>
-            Duas propostas com o nome “minilifting” podem incluir regiões diferentes. Confira quais áreas do rosto seriam tratadas e se os custos de hospital e anestesia já estão no total.
+            O nome “minilifting” pode se referir a cirurgias de extensões diferentes. Pergunte quais áreas do rosto serão tratadas e se o valor inclui hospital e anestesia.
           </p>
           <a class="more" href="/lifting-facial/#avaliacao">Comparar minilifting e lifting facial →</a>
         </div>
       </div>
     </div>
+<!-- fotos lifting compacto -->
     <div class="proof">
       <div class="wrap marks">
         <a href="/dra-amanda-schroeder/#formacao"
@@ -283,8 +279,8 @@
         <span class="eyebrow">Custos da cirurgia</span>
         <h2>O que entra <em>no total?</em></h2>
         <p>
-          Ao comparar um plano só para o rosto com outro que inclui o pescoço, peça para identificar o que
-          muda nos honorários e nas despesas de hospital.
+          Ao comparar o lifting do rosto com o de rosto e pescoço, confira os honorários e as despesas do
+          hospital.
         </p>
         <a class="more" data-track="content-depth" data-track-id="procedure_overview" data-cta-location="price_explanation" href="/lifting-facial/#avaliacao">Conhecer a cirurgia →</a>
       </div>
@@ -389,10 +385,9 @@
     <div class="bridge">
       <div class="wrap">
         <div>
-          <strong>Quando recebo o orçamento?</strong>
+          <strong>Já tem um orçamento?</strong>
           <p>
-            Depois de examinar você, a Dra. Amanda explica o plano indicado. A equipe detalha as despesas para
-            você se organizar e decidir com calma.
+            Leve a proposta à consulta para conferir o que está incluído e o que será cobrado à parte.
           </p>
         </div>
         <div>
@@ -432,9 +427,9 @@
         <div>
           <span class="eyebrow">Para levar à consulta</span>
           <h2>Antes de comparar <em>dois valores</em></h2>
-          <p>Marque o que já foi esclarecido. Depois, copie só as perguntas que ainda quer fazer.</p>
+          <p>Marque as perguntas que já têm resposta e copie as que faltam.</p>
           <p class="aside">
-            As marcações ficam nesta página até você recarregar. A lista não é enviada à equipe.
+            A lista fica só nesta página. Ao recarregar, você perde as marcações.
           </p>
           <a class="more" href="/lifting-facial/#criterio">Entender o papel do enxerto de gordura →</a>
         </div>
@@ -443,13 +438,14 @@
           ><label
             ><input type="checkbox" />Há algum procedimento adicional no orçamento, como enxerto de
             gordura?</label
-          ><label><input type="checkbox" />Quem fará a cirurgia e quais honorários estão incluídos?</label
-          ><label><input type="checkbox" />O hospital prevê custos extras?</label
+          ><label><input type="checkbox" />Quem vai me operar? Qual é a especialidade registrada no CRM?</label
+          ><label><input type="checkbox" />Quais honorários estão incluídos?</label
+          ><label><input type="checkbox" />Em qual hospital será a cirurgia? Há custos extras?</label
           ><label><input type="checkbox" />Quais exames eu pago à parte?</label
-          ><label><input type="checkbox" />Quem vai me acompanhar e quais retornos estão incluídos?</label
+          ><label><input type="checkbox" />Quem me acompanha depois da alta? Quais retornos estão incluídos?</label
           ><label><input type="checkbox" />Quais são as condições de pagamento?</label>
           <div>
-            <span aria-live="polite" id="total">0 de 7 esclarecidas</span
+            <span aria-live="polite" id="total">0 de 8 esclarecidas</span
             ><button id="reset">Desmarcar todas</button>
           </div>
           <div class="extra-copy">
@@ -468,12 +464,11 @@
       </div>
       <div>
         <p>
-          A equipe apresenta o orçamento individual após a consulta, quando há indicação cirúrgica. Antes de
-          decidir, confirme quem recebe cada pagamento e quais valores podem variar.
+          Confira as datas de pagamento e quais despesas podem variar, como o tempo de internação.
         </p>
         <p>
-          O pagamento à vista pode ser feito por Pix ou débito. Se preferir parcelar, a equipe confirma as
-          condições, os prazos e eventuais juros. As parcelas devem terminar até a data da cirurgia.
+          À vista, você pode pagar por Pix ou débito. Para parcelar, consulte os prazos e os juros, se
+          houver. A última parcela vence até a data da cirurgia.
         </p>
         <a class="more" href="#inicio">Voltar às opções de valores →</a>
       </div>
@@ -572,7 +567,7 @@
         <div class="folds">
           <details>
             <summary>
-              Os R$ 500 são o preço da cirurgia?
+              Quando recebo o orçamento?
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -589,8 +584,8 @@
             </summary>
             <div class="answer">
               <p>
-                Esse é o valor da primeira consulta particular com a Dra. Amanda. O orçamento da cirurgia é
-                elaborado depois do exame, conforme o plano definido com você.
+                Depois da consulta, se houver indicação de cirurgia. A equipe explica o que está incluído
+                e o que você paga diretamente ao hospital ou a outros profissionais.
               </p>
             </div>
           </details>
@@ -613,8 +608,8 @@
             </summary>
             <div class="answer">
               <p>
-                Uma foto pode ajudar a mostrar o que incomoda. Para definir o plano, a Amanda precisa ouvir as
-                suas prioridades, examinar você e conhecer o seu histórico de saúde.
+                A foto ajuda a mostrar o que incomoda. Para indicar a cirurgia, a Dra. Amanda precisa
+                examinar você e conhecer seu histórico de saúde.
               </p>
             </div>
           </details>
@@ -637,7 +632,7 @@
             </summary>
             <div class="answer">
               <p>
-                Preservar os seus traços faz parte do planejamento. A Amanda explica o que a técnica pode
+                Preservar os seus traços faz parte do planejamento. A Dra. Amanda explica o que a técnica pode
                 mudar e discute o risco de alterações indesejadas. Não é possível garantir uma aparência
                 específica.
               </p>
@@ -645,7 +640,7 @@
           </details>
           <details>
             <summary>
-              A Amanda realiza lifting deep plane?
+              A Dra. Amanda realiza lifting deep plane?
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -710,8 +705,7 @@
             </summary>
             <div class="answer">
               <p>
-                Você pode levar suas dúvidas, conversar sobre alternativas, esperar ou decidir que prefere não
-                operar.
+                Não. Você pode pensar nas opções, esperar ou decidir que prefere não operar.
               </p>
             </div>
           </details>
@@ -723,8 +717,8 @@
         <span class="eyebrow">Clínica LIV Faria Lima · Pinheiros</span>
         <h2>Uma consulta com <em>a Dra. Amanda</em></h2>
         <p>
-          Leve uma pergunta que faça diferença para você. Se eu tratar só a face, o que ficará como está? A
-          Amanda examina, explica alternativas e conversa sobre o tempo que você teria para se recuperar.
+          Na consulta, a Dra. Amanda pode mostrar o que muda ao tratar só o rosto ou incluir o pescoço,
+          onde ficariam as cicatrizes e como seria a recuperação.
         </p>
         <p><b>Consulta presencial · R$ 500</b><br />Rua Pais Leme, 215, cj. 710 · Pinheiros, São Paulo</p>
         <a
@@ -859,7 +853,7 @@
         data-cta-location="sticky_price_range_reference"
         data-prefill-intent="price_range_reference"
         href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20uma%20refer%C3%AAncia%20de%20valores%20para%20o%20lifting%20facial."
-        >Pedir valores</a
+        >Perguntar sobre valores</a
       ><a
         class="btn outline"
         data-chat="agenda"

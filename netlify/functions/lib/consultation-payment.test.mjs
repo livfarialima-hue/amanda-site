@@ -1,3 +1,4 @@
+import { readBrunaUserInput } from "../../../scripts/bruna-test-input.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {planAutomation,enrichAutomationPlanFromConversation} from "./whatsapp-automation.mjs";
@@ -92,7 +93,7 @@ for (const mode of ["approved","veto","human"]) test("payment webhook "+mode, as
     if(url===SHEETS_URL)return Response.json({ok:true,turns,updated:true,routed:true,routeStatus:"resolved",sent:true,
       professional:"amanda",opportunityId:"synthetic-payment-"+mode,humanTakeoverToday:mode==="human",patientRelationship:{found:false}});
     if(url==="https://api.openai.com/v1/responses"){
-      const input=JSON.parse(data.input), review=mode!=="approved";
+      const input=readBrunaUserInput(data.input), review=mode!=="approved";
       previews.push(input.policyHints?.deterministicReplyPreview);
       return Response.json({model:"synthetic",output_text:JSON.stringify({route:review?"human_review":"standard_reply",
         confidence:"high",automaticAllowed:!review,urgent:false,professional:"amanda",procedure:"",

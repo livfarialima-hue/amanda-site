@@ -1815,11 +1815,16 @@ body:has(dialog[open]) {
   body header #menu a { font-size:15px; padding-block:9px; }
 }
 
-.passo{display:flex;align-items:center;gap:13px;line-height:1.4;font-size:16px;padding:12px 0;margin:0 0 15px;max-width:520px;color:#164e46;border-block:1px solid #9d876752}
-.passo span{font:normal 21px Georgia;color:#9a663e}
+.heroGrid .credentials .focus-area { display: block; margin-top: 4px; font-size: .875rem; line-height: 1.35; color: #164e46; }
+.visit-care { border-top: 1px solid #9d876752; padding-top: 22px; margin-top: 26px; }
+.visit-care h3 { font-size: clamp(1.375rem, 2.3vw, 1.75rem); line-height: 1.2; letter-spacing: -.025em; text-wrap: balance; }
+.visit-care p { margin: 10px 0 0; line-height: 1.55; }
+@media (max-width: 480px) {
+  .visit-care h3 { max-width: 21ch; }
+}
 .heroGrid .actionBlock{margin-top:16px!important}
 .heroGrid .location{margin-top:12px!important}
-@media(max-width:700px){.passo{padding:10px 0;font-size:14.5px;margin-bottom:13px}
+@media(max-width:700px){
 .heroGrid .intro p{margin-top:12px}
 .heroGrid .credentials div{font-size:13.5px}
 }

@@ -1,3 +1,4 @@
+import { openingContext } from "./marketing-prefill.mjs";
 import { createHash } from "node:crypto";
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
@@ -153,6 +154,14 @@ export async function reviewScheduledFollowupContext(
 ) {
   const conversation = normalizeRecentConversation(recentConversation);
   const proposedMessage = safeText(body, 1_500);
+  if (conversation.some(turn => turn.direction === "IN" && openingContext(turn.text).stop)) {
+    return {status:"completed",allowed:false,decision:"cancel_for_review",reasonCode:"contact_refused",confidence:"high"};
+  }
+
+  const lastPatient = conversation.findLast(turn => turn.direction === "IN");
+  if (lastPatient && openingContext(lastPatient.text).paused) {
+    return {status:"completed",allowed:false,decision:"cancel_for_review",reasonCode:"patient_paused",confidence:"high"};
+  }
 
   if (!proposedMessage || conversation.length < 2) {
     return {

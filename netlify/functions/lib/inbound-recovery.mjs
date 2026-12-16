@@ -347,6 +347,7 @@ export async function claimDueInboundRecoveries(
       const claimToken = randomUUID();
       const claimed = {
         ...pending,
+        ...(entry.data.careAlert ? { careAlert: entry.data.careAlert } : {}),
         status: "processing",
         claimToken,
         claimUntil: now + CLAIM_TTL_MS,
@@ -483,3 +484,43 @@ export async function rescheduleInboundRecovery(
 }
 
 export { DEFAULT_RECOVERY_DELAY_MS };
+
+// A worker may exit between a team notification and resolution of the
+// financial task. Reuse a known receipt, keeping ambiguous attempts pending.
+export async function ensureCareAlert({ eventId, rawBody }, notify, { getStoreImpl = getStore } = {}) {
+  try {
+    const store = recoveryStore(getStoreImpl);
+    const key = pendingKey(eventId, contentReceipt(rawBody));
+    const read = () => store.getWithMetadata(key, { type: "json", consistency: "strong" });
+    const entry = await read();
+    if (!entry?.etag || entry.data?.eventId !== eventId || entry.data.rawBody !== rawBody) {
+      return { status: "missing_intake" };
+    }
+    const previous = entry.data.careAlert;
+    if (previous && previous.rejected !== true) return previous;
+    const claim = { status: "unconfirmed", attemptId: randomUUID() };
+    const saved = await store.setJSON(key, { ...entry.data, careAlert: claim }, { onlyIfMatch: entry.etag });
+    if (!saved?.modified) return { status: "pending" };
+    const result = await notify();
+    // A cooldown is a known non-attempt. Retry only if neither transport
+    // accepted the alert. A timeout is not evidence of rejection.
+    const throttled = result?.status === "skipped" && result.httpStatus == null &&
+      ["same_patient_cooldown", "same_patient_alert_in_progress"].includes(result.errorCode);
+    const refused = status => [400, 401, 403, 429].includes(status);
+    const receipt = {
+      ...claim,
+      status: result?.status || "failed",
+      emailStatus: result?.emailStatus || "unknown",
+      rejected: (throttled || (result?.status === "failed" && refused(result.httpStatus))) &&
+        result?.emailStatus === "failed" && refused(result.emailHttpStatus),
+    };
+    const current = await read();
+    if (current?.etag && current.data?.careAlert?.attemptId === claim.attemptId) {
+      const updated = await store.setJSON(key, { ...current.data, careAlert: receipt }, { onlyIfMatch: current.etag });
+      if (updated?.modified) return receipt;
+    }
+  } catch {
+    // Preserve the pending intake if either transport or storage is uncertain.
+  }
+  return { status: "unconfirmed" };
+}

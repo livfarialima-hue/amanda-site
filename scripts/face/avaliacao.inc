@@ -105,16 +105,16 @@
             </div>
           </div></a
         >
-        <div class="hero-actions">
+        <div class="hero-actions consulta-direta">
           <div class="buttons">
             <a
               class="btn primary"
-              data-chat="agenda"
+              data-chat="equipe"
               data-track="whatsapp"
               data-procedure="avaliacao-facial"
-              data-cta-location="hero"
+              data-cta-location="page"
               data-prefill-intent="consultation"
-              href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20saber%20quais%20hor%C3%A1rios%20est%C3%A3o%20dispon%C3%ADveis%20para%20uma%20avalia%C3%A7%C3%A3o%20facial%20com%20a%20Dra.%20Amanda."
+              href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20entender%20como%20funciona%20a%20avalia%C3%A7%C3%A3o%20facial%20com%20a%20Dra.%20Amanda."
               ><svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -133,9 +133,17 @@
                   d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7-.9-.5-1.4-.8-1.8-.2l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
                 />
               </svg>
-              Pedir horários</a
-            ><a class="line" href="#perguntas"
-              >Ver perguntas
+              Tirar uma dúvida</a
+            ><a
+              class="line"
+              data-chat="agenda"
+              data-track="whatsapp"
+              data-procedure="avaliacao-facial"
+              data-cta-location="hero"
+              data-prefill-intent="consultation"
+              href="https://wa.me/5511961957144?text=Ol%C3%A1!%20Gostaria%20de%20saber%20quais%20hor%C3%A1rios%20est%C3%A3o%20dispon%C3%ADveis%20para%20uma%20avalia%C3%A7%C3%A3o%20facial%20com%20a%20Dra.%20Amanda."
+              >Pedir horários</a
+            ><a class="line" href="#etapas">Como é a consulta?
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -170,16 +178,18 @@
         </div>
       </div>
     </section>
-<nav class="wrap dive d2" aria-label="Atalhos desta página">
-      <a href="#etapas"><span>Como é a consulta</span><i aria-hidden="true">↓</i></a
+    <nav class="wrap dive d4" aria-label="Atalhos desta página">
+      <a href="#perguntas"><span>Ver perguntas</span><i aria-hidden="true">↓</i></a>
+      <a href="#medica"><span>Quem avalia?</span><i aria-hidden="true">↓</i></a
       ><a href="#resultados"><span>Segunda opinião</span><i aria-hidden="true">↓</i></a>
     </nav>
+<!-- fotos avaliacao -->
     <div class="reason">
       <div class="wrap">
         <h2>O que levar <em>à consulta?</em></h2>
         <div>
           <p>
-            Uma foto em que você gosta do seu sorriso ou do desenho dos seus olhos pode ajudar a explicar o que quer preservar. Se preferir, leve só suas dúvidas.
+            Se quiser, traga uma foto em que goste do seu sorriso ou do desenho dos olhos. Ela ajuda a mostrar o que você quer preservar.
           </p>
           <a class="more" href="#perguntas">Montar minha lista de perguntas →</a>
         </div>
@@ -191,12 +201,12 @@
     <section id="etapas" class="wrap space duo start">
       <div>
         <span class="eyebrow">A consulta</span>
-        <h2>O que vou entender <em>na consulta?</em></h2>
+        <h2>Como é <em>a avaliação?</em></h2>
         <p>
-          A Dra. Amanda explica quais opções atendem ao que você procura, o que pode continuar igual e se vale
-          a pena esperar. Se houver indicação de cirurgia, vocês conversam sobre a recuperação e os próximos
-          passos.
+          Uma mesma mudança no espelho pode ter mais de uma causa. A Dra. Amanda examina seu rosto e
+          explica o que pode melhorar com cada tratamento.
         </p>
+        <div><a class="cg-fast" href="#consulta">Ver valor e pedir horários →</a></div>
         <a class="line" href="#perguntas"
           >Escolher minhas perguntas
           <svg
@@ -216,7 +226,7 @@
       <ol class="steps">
         <li>
           <h3>O que você percebe</h3>
-          <p>Quando começou, em que situações você nota a mudança e o que gostaria de preservar?</p>
+          <p>Quando notou a mudança? Ela aparece mais nas fotos, no espelho ou quando você sorri?</p>
         </li>
         <li>
           <h3>O rosto em movimento</h3>
@@ -228,8 +238,8 @@
         <li>
           <h3>As opções e os limites</h3>
           <p>
-            Vocês comparam o que esperar de cada opção, inclusive aguardar. Se discutirem uma cirurgia, a
-            conversa inclui riscos, cicatrizes, recuperação e custos.
+            A Dra. Amanda explica o que dá para fazer sem operar e quando vale a pena esperar. Se
+            indicar uma cirurgia, ela conversa com você sobre riscos, cicatrizes, recuperação e custos.
           </p>
         </li>
       </ol>
@@ -241,8 +251,8 @@
           <span class="eyebrow">Para levar à consulta</span>
           <h2>Minha lista <em>de perguntas</em></h2>
           <p>
-            Escolha as perguntas que importam para você. A lista pode ser copiada para suas anotações e fica
-            apenas nesta tela até a página ser recarregada.
+            Selecione as dúvidas e copie a lista para levar à consulta. As escolhas se perdem ao
+            recarregar a página.
           </p>
         </div>
         <div class="pick">
@@ -290,6 +300,20 @@
             </svg></button
           ><button class="option" aria-pressed="false">
             Qual é a sua experiência com casos como o meu?<svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.5"
+            >
+              <path d="M4 12h16M12 4v16" />
+            </svg></button
+          ><button class="option" aria-pressed="false">
+            Se algo me preocupar depois da alta, com quem posso falar?<svg
               aria-hidden="true"
               viewBox="0 0 24 24"
               width="18"
@@ -373,10 +397,10 @@
           <span class="eyebrow">Segunda opinião</span>
           <h2>Já tenho <em>uma indicação</em></h2>
           <p>
-            Se quiser, leve a proposta que recebeu. Conte o que fez sentido para você e em que ponto ficou a
-            dúvida. A Amanda examina seu rosto e explica as alternativas que considera para o seu caso.
+            Se quiser, traga a proposta que recebeu. Depois do exame, você pode perguntar à Dra.
+            Amanda o que ela recomendaria no seu caso e por quê.
           </p>
-          <p class="aside">Você pode comparar os planos com calma e decidir depois.</p>
+          <p class="aside">Você pode decidir depois.</p>
           <a
             class="visit-op"
             data-chat="opiniao"
@@ -457,8 +481,8 @@
             casa.
           </p>
           <p>
-            O preparo envolve a equipe de anestesia e, conforme a indicação, a cardiologia da LIV. Após a
-            cirurgia, você recebe orientações e um canal para tirar dúvidas com a equipe.
+            A equipe de anestesia participa do preparo e, quando indicado, o cardiologista da LIV também.
+            Você recebe orientações para a recuperação e sabe com quem falar se tiver dúvidas.
           </p>
           <a
             class="line"
@@ -524,8 +548,7 @@
         <span class="eyebrow">Pinheiros · São Paulo</span>
         <h2>Clínica LIV <em>Faria Lima</em></h2>
         <p>
-          A consulta com a Dra. Amanda custa <b>R$ 500</b>. Se houver indicação de cirurgia, a equipe prepara
-          o orçamento e explica quais despesas estão incluídas. Você pode decidir depois.
+          Consulta particular com a Dra. Amanda · <b>R$ 500</b>
         </p>
         <p>Rua Pais Leme, 215, conjunto 710<br />Pinheiros, São Paulo · Atendimento particular</p>
         <a

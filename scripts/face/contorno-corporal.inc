@@ -16,7 +16,7 @@
         ><a href="/conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo/">Custos</a
         ><a href="#consulta">Consulta</a>
         <div class="only-small">
-          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Amanda<!-- icone out 15 --></a
+          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Dra. Amanda<!-- icone out 15 --></a
           ><!-- contato duvida header outline -->
         </div>
       </nav>
@@ -39,8 +39,8 @@
           <div class="eyebrow">Clínica LIV · Pinheiros, SP</div>
           <h1>Contorno corporal <em>Pele, gordura ou diástase?</em></h1>
           <p>
-            Depois da gestação ou do emagrecimento, o que mudou? A Dra. Amanda avalia o abdômen e as
-            outras regiões que incomodam você.
+            A barriga mudou depois de uma gestação ou de uma perda de peso? A Dra. Amanda examina a pele,
+            a gordura e a parede abdominal para explicar as opções.
           </p>
         </div>
         <a
@@ -95,6 +95,17 @@
         ><span><strong>Comparar as opções</strong></span><!-- icone down 21 --></a
       >
     </nav>
+    <aside class="nudge">
+      <div class="wrap">
+        <details id="caso-real" class="clinical-case">
+          <summary>
+            <span>Antes e depois de cirurgia combinada de mama e abdômen</span><!-- icone plus 20 -->
+          </summary>
+          <!-- caso caso-real -->
+          <!-- outros resultados -->
+        </details>
+      </div>
+    </aside>
     <span class="legacy-anchor" id="queixas"></span
     ><span class="legacy-anchor" id="possibilidades"></span>
     <section class="space wrap duo compare" id="comparar">
@@ -118,7 +129,7 @@
           <h3>Lipoaspiração</h3>
           <p class="concern">Uma região continua marcando a roupa.</p>
           <p>
-            A lipoaspiração trata gordura localizada. A Amanda examina a pele e a relação com as regiões
+            A lipoaspiração trata gordura localizada. A Dra. Amanda examina a pele e a relação com as regiões
             vizinhas para explicar o que pode mudar no contorno e onde pode permanecer flacidez.
           </p>
           <a class="textlink" href="/lipoaspiracao/">Conhecer a lipoaspiração<!-- icone out 15 --></a>
@@ -129,7 +140,7 @@
           <p class="concern">O abdômen mudou depois da gestação.</p>
           <p>
             A abdominoplastia retira excesso de pele e pode incluir a correção de diástase quando
-            indicada. No exame, a Amanda avalia a parede abdominal e conversa sobre a cicatriz e a
+            indicada. No exame, a Dra. Amanda avalia a parede abdominal e conversa sobre a cicatriz e a
             recuperação.
           </p>
           <a class="textlink" href="/abdominoplastia/"
@@ -181,7 +192,7 @@
             músculos do abdômen, a conversa também passa pela abdominoplastia.
           </p>
           <p>
-            A Amanda avalia a pele, a distribuição da gordura e a parede abdominal. Cicatrizes anteriores
+            A Dra. Amanda avalia a pele, a distribuição da gordura e a parede abdominal. Cicatrizes anteriores
             e planos de uma nova gestação também entram na decisão.
           </p>
           <a class="textlink" href="/conteudos/lipoaspiracao-ou-abdominoplastia/"
@@ -246,16 +257,6 @@
         </details>
       </div>
     </section>
-    <aside class="nudge">
-      <div class="wrap">
-        <details id="caso-real" class="clinical-case">
-          <summary>
-            <span>Ver caso de cirurgia combinada de mama e abdômen</span><!-- icone plus 20 -->
-          </summary>
-          <!-- caso caso-real -->
-        </details>
-      </div>
-    </aside>
     <div class="prices">
       <div class="wrap">
         <h3>Quanto custa uma cirurgia corporal?</h3>
@@ -282,17 +283,17 @@
         <div class="eyebrow">Dra. Amanda Schroeder</div>
         <h2>Quem vai cuidar <em>de você?</em></h2>
         <p>
-          É a própria Amanda quem faz a avaliação, realiza a cirurgia e acompanha os retornos. A primeira
-          conversa é uma oportunidade de dizer o que você quer mudar e também o que prefere manter.
+          A Dra. Amanda ajuda você a escolher por onde começar e explica quando é melhor dividir o
+          tratamento em etapas. Se houver cirurgia, ela realiza o procedimento e acompanha os retornos.
         </p>
         <p>
-          Amanda cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
+          A Dra. Amanda cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
           membro da Sociedade Brasileira de Cirurgia Plástica.
         </p>
         <div class="buttons">
-          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Amanda<!-- icone out 15 --></a
+          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Dra. Amanda<!-- icone out 15 --></a
           ><button class="play" data-film="amanda">
-            <span class="playball"><!-- icone play 20 --></span>Ouvir a Amanda
+            <span class="playball"><!-- icone play 20 --></span>Ouvir a Dra. Amanda
           </button>
         </div>
       </div>
@@ -300,7 +301,7 @@
     <span class="legacy-anchor" id="auxiliary-team"></span><!-- acompanhamento -->
     <section class="feedback wrap" aria-label="Avaliações públicas">
       <div class="eyebrow">Experiência de quem consultou</div>
-      <h2>Como é ser atendida <em>pela Amanda?</em></h2>
+      <h2>Como é ser atendida <em>pela Dra. Amanda?</em></h2>
       <p>
         Nas avaliações públicas, pacientes falam sobre a clareza das explicações, o cuidado ao discutir
         as opções e a atenção nos retornos.
@@ -320,9 +321,8 @@
         <div class="eyebrow">Primeira consulta</div>
         <h2>Vamos conversar <em>sobre o seu caso?</em></h2>
         <p>
-          A Amanda avalia as regiões que incomodam você e conversa sobre as possibilidades, os riscos e a
-          recuperação de cada etapa. Se houver indicação de cirurgia, a equipe explica o orçamento
-          individual.
+          Quais regiões podem ser operadas juntas? A Dra. Amanda examina você e explica os riscos e a
+          recuperação de cada etapa.
         </p>
         <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
         <div class="buttons">
@@ -334,8 +334,7 @@
           <summary>Preciso decidir na primeira consulta?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Não. Você pode conversar sobre alternativas, esclarecer dúvidas e avaliar com calma se faz
-              sentido seguir adiante.
+              Não. Você pode pensar nas opções e decidir depois.
             </p>
           </div>
         </details>
@@ -343,8 +342,7 @@
           <summary>O que posso levar?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Anote o que gostaria de perguntar. Se tiver exames relacionados à sua dúvida ou uma
-              proposta anterior, leve para a conversa com a Amanda.
+              Se tiver exames recentes ou um orçamento anterior, pode trazer. Anote também suas dúvidas.
             </p>
           </div>
         </details>
@@ -352,8 +350,8 @@
           <summary>A consulta faz parte do preço da cirurgia?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Os R$ 500 são da consulta presencial. O valor da cirurgia é separado e depende do
-              planejamento individual.
+              Não. A consulta é particular. Se houver indicação de cirurgia, você recebe o orçamento
+              depois da avaliação.
             </p>
             <a class="textlink" href="/conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo/"
               >Entender os custos<!-- icone out 15 --></a
@@ -364,8 +362,8 @@
           <summary>Quem acompanha os retornos?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              A Amanda acompanha a recuperação. Antes da cirurgia, você conversa sobre os retornos
-              previstos, os cuidados em casa e como entrar em contato com a equipe.
+              A própria Dra. Amanda. Antes da cirurgia, vocês combinam os retornos e como falar com a
+              equipe durante a recuperação.
             </p>
           </div>
         </details>

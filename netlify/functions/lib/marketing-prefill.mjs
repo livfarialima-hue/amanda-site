@@ -108,6 +108,19 @@ const SLOT_REQUESTS = new Set([
 // indication, a quote, a request for surgery or an independent booking.
 const FACE_TEAM_OPENING = /^ola! gostaria de tirar uma duvida com a equipe sobre (?:o atendimento|a primeira consulta|a avaliacao facial|a avaliacao para (?:lifting facial|blefaroplastia)|a blefaroplastia|o lifting facial) com a dra\. amanda\.(?:\s+|$)/;
 
+// Only for matching a complete, reviewed answer. Keep the full text for the
+// model, the safety checks and attribution, including anything after the button.
+export function siteQuestionAddition(text) {
+  const raw = String(text || "").trim();
+  for (const opening of AREA_QUESTIONS.keys()) {
+    if (raw.startsWith(opening) && /\s/.test(raw.charAt(opening.length))) {
+      return raw.slice(opening.length).trim();
+    }
+  }
+  const message = foldMarketingText(raw);
+  return FACE_TEAM_OPENING.test(message) ? message.replace(FACE_TEAM_OPENING, "").trim() : "";
+}
+
 export function faceTeamQuestion(text) {
   const message = foldMarketingText(text);
   if (!FACE_TEAM_OPENING.test(message)) return "";
@@ -157,4 +170,28 @@ export function faceTimesRequest(text) {
     if (/^\s/.test(extra)) return { addition: extra.trim() };
   }
   return null;
+}
+
+// Keep attribution and verbatim text separate from the patient's own addition.
+export function openingContext(text) {
+  const original = String(text || "").trim();
+  const prefix = original.match(/^ol[áa][!. ]+[\s]*(?:tenho interesse em [^.!?]{1,90} com a dra\.? amanda e gostaria de entender melhor como funciona a avalia[çc][ãa]o|gostaria de uma faixa geral de valores para [^.!?]{1,90} como ponto de partida)[.!]\s*(?:ref\.\s*(?:g26|m26|site-)[\w-]+\s*)?/iu);
+  const addition = prefix ? original.slice(prefix[0].length).replace(/^JID:\s*J1_[A-Za-z0-9_-]{22}\.?($|(?=\s))/,"").trim() : original;
+  const folded = foldMarketingText(addition);
+  const correction = /\b(?:na verdade|corrigindo|mudei de ideia|nao e lifting)\b/.test(folded);
+  // A refusal of automation is a channel preference, distinct from refusing contact.
+  const humanRequest = /\b(?:quero|gostaria de|preciso|posso|prefiro|tem como|poderia) falar com (?:(?:uma |outra )?pessoa(?: da equipe)?|(?:um )?humano|alguem da equipe|(?:algum|um) funcionario|(?:alguma|uma) funcionaria|(?:um |uma )?atendente)\b/;
+  const refusesBot = /\b(?:nao (?:quero|gostaria de|vou)|prefiro nao) (?:falar|conversar) com (?:um |uma |o |a )?(?:robo|bot|ia|inteligencia artificial|assistente virtual)\b/.test(folded);
+  const human = refusesBot || humanRequest.test(folded.replace(/\bnao (?:quero|gostaria de|preciso|posso|prefiro|tem como|poderia) falar com\b/g, ""));
+  const identityQuestion = /^(?:oi[!. ,]+|ola[!. ,]+)?(?:bruna[, ]+)?(?:voce|vc) e (?:um |uma )?(?:robo|bot|ia|assistente virtual|pessoa|humana|humano|inteligencia artificial)[?.! ]*$/.test(folded);
+  const naturalResultConcern = /^(?:eu )?(?:(?:tenho|estou com|to com) (?:medo|receio) de (?:ficar (?:muito )?artificial|perder (?:a )?minha expressao)|nao quero (?:ficar (?:muito )?artificial|perder (?:a )?minha expressao)|quero (?:um )?resultado natural)[.! ]*$/.test(folded);
+  return { original, origin:prefix?.[0].trim() || "", addition, correction, human, refusesBot, identityQuestion, naturalResultConcern,
+    beneficiary:/\b(?:pra|para) (?:a )?minha mae\b/.test(folded) ? "mother" : "",
+    referrer:/\bdra?\.? [a-z]+ me indicou a dra\.? amanda\b/.test(folded) ? "other" : "",
+    stop:/\b(?:nao me (?:chamem|chame|contatem|mandem mensagens) mais|parem de me mandar mensagens)\b/.test(folded),
+    paused:!folded.includes("?") && (/^(?:entendi[.!, ]+)?(?:(?:muito )?obrigad[ao][.!, ]+)?(?:assim que|quando) (?:eu )?puder (?:eu )?vou (?:marcar|agendar)(?: (?:a |uma )?consulta)?(?:\s*\([^?()]*\))?[!. ]*$/.test(folded) ||
+      /\b(?:vou pensar|era so isso mesmo)\b/.test(folded) ||
+      /\b(?:preciso pensar|vou avaliar com calma|vou deixar (?:pra|para) depois|ficou (?:acima|fora) do (?:meu )?orcamento)(?: melhor| com calma)?[.! ,]*(?:obrigad[ao][.!]*)?$/.test(folded)),
+    declined:/\bnao (?:quero|preciso|vou) (?:marcar|agendar)\b/.test(folded),
+  };
 }

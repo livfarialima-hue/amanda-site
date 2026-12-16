@@ -1325,6 +1325,7 @@
       "ownerFiles": [
         "apps-script/clinica-liv-leads/OperationalEvents.gs",
         "netlify/functions/lib/human-review-envelope.mjs",
+        "netlify/functions/lib/new-patient-review.mjs",
         "netlify/functions/lib/ai-usage.mjs",
         "netlify/functions/lib/operational-log.mjs"
       ],
@@ -1342,6 +1343,8 @@
         "docs/whatsapp-clinica-liv-operacao.md",
         "netlify/functions/lib/human-review-envelope.mjs",
         "netlify/functions/lib/human-review-envelope.test.mjs",
+        "netlify/functions/lib/new-patient-review.mjs",
+        "netlify/functions/lib/new-patient-review.test.mjs",
         "netlify/functions/ycloud-webhook.mjs",
         "netlify/functions/lib/bruna-marketing-care.integration.test.mjs",
         "auditorias/bruna-conversao-leads-2026-09-12/RELATORIO.md",
@@ -1492,6 +1495,8 @@
         "netlify/functions/lib/bruna-policy/rules.jsonl"
       ],
       "coveredPaths": [
+        "netlify/functions/lib/bruna-48.json",
+        "netlify/functions/lib/bruna-observation.mjs",
         "auditorias/bruna-prefill-preco-2026-10-16/PREFLIGHT.json",
         "auditorias/bruna-prefill-preco-2026-10-16/PUBLICACAO.json",
         "auditorias/bruna-prefill-preco-2026-10-16/RELATORIO.md",
@@ -1883,7 +1888,9 @@
     {
       "id": "bruna-model-runtime",
       "ownerFiles": [
-        "netlify/functions/lib/bruna-model-config.mjs"
+        "netlify/functions/lib/bruna-model-config.mjs",
+        "netlify/functions/lib/bruna-response-transport.mjs",
+        "scripts/check-bruna-release.mjs"
       ],
       "consumerFiles": [
         "netlify/functions/lib/openai-shadow.mjs",
@@ -1895,7 +1902,11 @@
         "netlify/functions/scheduled-followup.mjs",
         "netlify.toml",
         "scripts/check-bruna-model-live.mjs",
-        "netlify/functions/classify-leads.mjs"
+        "netlify/functions/classify-leads.mjs",
+        "netlify/functions/lib/ai-usage.mjs",
+        "scripts/check-bruna-writer-hosted.mjs",
+        "scripts/compare-bruna-models.mjs",
+        "netlify/plugins/bruna-checks/index.js"
       ],
       "coveredPaths": [
         "netlify/functions/lib/bruna-model-config.mjs",
@@ -1913,17 +1924,31 @@
         "netlify/functions/lib/bruna-writer.mjs",
         "netlify/functions/lib/bruna-writer.test.mjs",
         "scripts/check-bruna-writer-hosted.mjs",
-        "netlify/functions/lib/bruna-policy/style-examples.json"
+        "netlify/functions/lib/bruna-policy/style-examples.json",
+        "netlify/functions/lib/bruna-response-transport.mjs",
+        "scripts/check-bruna-release.mjs",
+        "scripts/bruna-test-input.mjs",
+        "scripts/compare-bruna-models.mjs",
+        "netlify/plugins/bruna-checks/index.js",
+        "netlify/plugins/bruna-checks/manifest.yml",
+        "docs/BRUNA-CUSTO-API.md",
+        "scripts/compare-bruna-models.test.mjs",
+        "scripts/check-bruna-release.test.mjs",
+        "netlify/functions/lib/bruna-policy/manifest.json"
       ],
       "requiredTestFiles": [
         "netlify/functions/lib/bruna-sol61.integration.test.mjs",
         "scripts/check-bruna-model-live.test.mjs",
-        "netlify/functions/lib/bruna-runtime.test.mjs"
+        "netlify/functions/lib/bruna-runtime.test.mjs",
+        "scripts/compare-bruna-models.test.mjs",
+        "scripts/check-bruna-release.test.mjs"
       ],
       "requiredCommands": [
         "node --test netlify/functions/lib/bruna-sol61.integration.test.mjs",
         "node --test scripts/check-bruna-model-live.test.mjs",
-        "node --test netlify/functions/lib/bruna-runtime.test.mjs"
+        "node --test netlify/functions/lib/bruna-runtime.test.mjs",
+        "node --test scripts/compare-bruna-models.test.mjs",
+        "node --test scripts/check-bruna-release.test.mjs"
       ],
       "requiresReadOnlyPreflight": true
     },
@@ -2162,13 +2187,35 @@
         "campanhas/site-whatsapp-attribution.test.mjs",
         "netlify/functions/lib/marketing-prefill.mjs",
         "netlify/functions/lib/face-contact.integration.test.mjs",
-        "scripts/face/render.mjs"
+        "scripts/face/render.mjs",
+        "campanhas/assets/conteudos/videos/lifting-facial-indicacao.mp4",
+        "campanhas/assets/amanda-perfil-blazer.webp",
+        "campanhas/assets/amanda-hero.webp",
+        "campanhas/assets/amanda-original-hero.webp",
+        "campanhas/assets/amanda-hero-720.webp",
+        "campanhas/assets/amanda-original-hero-720.webp",
+        "campanhas/assets/amanda-hero-480.webp",
+        "campanhas/assets/amanda-original-hero-480.webp",
+        "campanhas/assets/amanda-profissional-hero.webp",
+        "campanhas/galeria.css",
+        "campanhas/galeria.js",
+        "campanhas/procedure-marketing.js",
+        "scripts/face/galeria.mjs",
+        "campanhas/assets/resultados/face-pescoco-06-obliqua.webp",
+        "campanhas/assets/resultados/face-pescoco-06-perfil.webp",
+        "campanhas/assets/resultados/face-pescoco-07-obliqua.webp",
+        "campanhas/assets/resultados/face-pescoco-07-perfil.webp",
+        "scripts/face/entradas.css",
+        "scripts/face/leitura.css",
+        "scripts/face/entradas.mjs",
+        "scripts/face/entradas.test.mjs"
       ],
       "requiredTestFiles": [
         "scripts/face/build.test.mjs",
         "campanhas/site-whatsapp-attribution.test.mjs",
         "netlify/functions/lib/face-contact.integration.test.mjs",
-        "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs"
+        "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
+        "scripts/face/entradas.test.mjs"
       ],
       "requiredCommands": [
         "node --test scripts/face/build.test.mjs",
@@ -2177,7 +2224,9 @@
         "node --check scripts/face/face.js",
         "node --test netlify/functions/lib/face-contact.integration.test.mjs",
         "node --test apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
-        "npm.cmd run site:build"
+        "npm.cmd run site:build",
+        "node --check campanhas/galeria.js",
+        "node --check campanhas/procedure-marketing.js"
       ],
       "requiresReadOnlyPreflight": true
     },
@@ -2298,6 +2347,50 @@
         "Google Sheets",
         "Calendar",
         "Netlify"
+      ],
+      "requiresReadOnlyPreflight": true
+    },
+    {
+      "id": "appointment-registration",
+      "ownerFiles": [
+        "netlify/functions/lib/appointment-registration.mjs",
+        "apps-script/clinica-liv-leads/OpportunityStore.gs"
+      ],
+      "consumerFiles": [
+        "apps-script/clinica-liv-leads/Code.gs",
+        "netlify/functions/appointment-review.mjs",
+        "netlify/functions/human-resume.mjs",
+        "netlify/functions/ycloud-webhook.mjs",
+        "netlify/functions/lib/outbound-reply-gate.mjs",
+        "netlify/functions/lib/conversation-memory.mjs",
+        "apps-script/clinica-liv-leads/ConsultasSync.gs"
+      ],
+      "coveredPaths": [
+        "apps-script/clinica-liv-leads/Code.gs",
+        "apps-script/clinica-liv-leads/OpportunityStore.gs",
+        "apps-script/clinica-liv-leads/OpportunityStore.test.mjs",
+        "netlify/functions/appointment-review.mjs",
+        "netlify/functions/human-resume.mjs",
+        "netlify/functions/ycloud-webhook.mjs",
+        "netlify/functions/lib/appointment-registration.mjs",
+        "netlify/functions/lib/appointment-registration.test.mjs",
+        "netlify/functions/lib/appointment-review.test.mjs",
+        "netlify/functions/lib/appointment-selection-webhook.test.mjs"
+      ],
+      "requiredTestFiles": [
+        "apps-script/clinica-liv-leads/OpportunityStore.test.mjs",
+        "netlify/functions/lib/appointment-registration.test.mjs",
+        "netlify/functions/lib/appointment-review.test.mjs",
+        "netlify/functions/lib/appointment-selection-webhook.test.mjs"
+      ],
+      "requiredCommands": [
+        "node --test apps-script/clinica-liv-leads/OpportunityStore.test.mjs netlify/functions/lib/appointment-registration.test.mjs netlify/functions/lib/appointment-review.test.mjs netlify/functions/lib/appointment-selection-webhook.test.mjs"
+      ],
+      "liveSystems": [
+        "LEADS",
+        "Apps Script",
+        "Netlify",
+        "WhatsApp"
       ],
       "requiresReadOnlyPreflight": true
     }

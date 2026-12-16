@@ -2,7 +2,15 @@
 
 **Status:** base de referência subordinada ao manual canônico `docs/estrategia-abordagem-bruna.md`
 
-**Última revisão:** 11/10/2026 (comunicação e decisão informada; sem nova revisão normativa)
+**Última revisão:** 15/12/2026 (comunicação, autonomia e acesso à consulta)
+
+## Aplicação na revisão de 15/12
+
+- [Ministério da Saúde, Acolhimento](https://bvsms.saude.gov.br/acolhimento/) e [NICE CG138, experiência do paciente](https://www.nice.org.uk/guidance/cg138/chapter/Recommendations). A escuta deve levar a uma resposta ou a um próximo passo com responsável. Na conversa, aproveitar o que já foi dito e evitar pedir a mesma informação.
+- [Qin et al., 2025, revisão sistemática e metanálise](https://www.jmir.org/2025/1/e76296). A competência de comunicação melhorou a avaliação dos agentes conversacionais. O efeito sobre uso não foi significativo. Separar qualidade percebida, retorno à conversa e realização de consulta.
+- [Fung et al., 2023, consulta estética eletiva](https://pubmed.ncbi.nlm.nih.gov/37620567/). Entre 593 respondentes, majoritariamente nos EUA, a disponibilidade de preço antes da consulta esteve entre os fatores mais valorizados. Trata-se de preferência declarada. Usar somente preços aprovados e pertinentes ao pedido.
+- [Resolução CFM 2.454/2026, art. 5º](https://sistemas.cfm.org.br/normas/arquivos/resolucoes/BR/2026/2454_2026.pdf). Preservar autonomia, privacidade e mediação humana nas decisões clínicas. A separação entre recusa ao robô e recusa de contato é uma decisão operacional deste projeto.
+- [NICE NG197, decisão compartilhada](https://www.nice.org.uk/guidance/NG197/chapter/recommendations). Apresentar as informações em partes manejáveis e respeitar preferências. Usar uma pergunta pertinente quando faltar um dado. A diretriz não estabelece limite de caracteres nem taxa de conversão para WhatsApp.
 
 ## 1. Finalidade e limite
 

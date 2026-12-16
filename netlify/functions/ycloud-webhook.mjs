@@ -1,3 +1,5 @@
+import { beginRegistration, continueRegistration, registrationAnchor, registrationCopy,
+  registrationFields, maskRegistrationCpf } from "./lib/appointment-registration.mjs";
 import { capabilityMode } from "./lib/automation-mode.mjs";
 import { selectTimeoutPriceReply } from "./lib/approved-price-timeout.mjs";
 import { BRUNA_RUNTIME_VERSION } from "./lib/bruna-runtime-version.mjs";
@@ -7,7 +9,7 @@ import { archiveEnabled, archiveRecordFromEnvelope, queueConversationArchive } f
 import { isReactionMessageType } from "./lib/inbound-message-kind.mjs";
 import { extractInboundText } from "./lib/extract-inbound-text.mjs";
 import { audioTranscriptionEnabled, transcribeYCloudAudio } from "./lib/audio-transcription.mjs";
-import { PENDING_AUDIO_TEXT, latestConsultationModality } from "./lib/patient-turn-context.mjs";
+import { PENDING_AUDIO_TEXT, priceSubjectQuestion, latestConsultationModality, needsMinorReview } from "./lib/patient-turn-context.mjs";
 export { extractInboundText } from "./lib/extract-inbound-text.mjs";
 import { refreshInboundReplyContext } from "./lib/inbound-reply-context.mjs";
 import { buildConsultationQuestionBundle } from './lib/consultation-question-bundle.mjs';
@@ -17,11 +19,14 @@ import {
   isAvailabilityRequest,
   isConsultationInformationRequest,
   isConsultationPriceRequest,
+  explicitBookingAddition,
+  asksAmandaConsultationHours,
+  bookingAfterIntroduction,
   isSchedulingRequest,
   planAutomation,
 } from "./lib/whatsapp-automation.mjs";
 import { isAutomaticSurgicalPriceProcedure, resolveSurgicalPricePlan } from "./lib/surgical-price-policy.mjs";
-import { UNAVAILABLE_PATIENT_TEXT } from "./lib/patient-turn-context.mjs";
+import { hasSpecificPatientRequest, isGenericPatientOpening, UNAVAILABLE_PATIENT_TEXT } from "./lib/patient-turn-context.mjs";
 import {
   normalizeYCloudMessageUpdated,
   normalizeYCloudTemplateEvent,
@@ -30,15 +35,19 @@ import { normalizeAutomationMode } from "./lib/automation-mode.mjs";
 import {
   inboundReplyPriority,
   MARKETING_PREFILL_TEMPLATE_ID,
+  openingContext,
   faceConversationText,
   faceQuestionTopic,
   faceTeamQuestion,
+  siteQuestionAddition,
   faceTimesRequest,
   isFaceTimesOpening,
   normalizeMarketingPrefillTemplateId,
 } from "./lib/marketing-prefill.mjs";
 import {
   buildAppointmentPreferenceCollectionReply,
+  requestedWindow,
+  firstVisitPreferenceAnswer,
   facePreferenceForReview,
   buildFacePreferenceReceipt,
   buildAppointmentSuggestion,
@@ -52,6 +61,8 @@ import {
   buildAppearanceDistressReviewReply,
   buildCampaignReferenceExplanationReply,
   AMANDA_CONSULTATION_PRICE_REPLY,
+  personalOpeningCandidate,
+  nightConsultationDetails,
   buildConsultationInformationReply,
   consultationPlanningReply,
   buildContextRoutingClarificationReply,
@@ -59,10 +70,12 @@ import {
   buildInsuranceAcceptanceReply,
   buildInsuranceCoverageReply,
   buildMarketingPrefilledOpeningReply,
+  metaLiftingEntry,
   buildFaceQuestionReply,
   buildProcedureContinuationReply,
   buildMissingInboundTextClarificationReply,
   buildAdministrativeSideAnswer,
+  openingAdministrativeAnswer,
   buildOfficialChannelsReply,
   buildPatientReply,
   buildDanielExamReturn,
@@ -145,10 +158,12 @@ import {
   buildSurgicalInitialPriceReply,
   buildSurgicalPriceHoldingReply,
   buildSurgicalPriceSuggestedReply,
+  globalCompositionReply,
   buildAcceptedProcedurePriceReply,
   isSurgicalPriceReview,
 } from "./lib/surgical-price-review.mjs";
 import {
+  amandaReviewGuidance,
   BRUNA_CONVERSION_EXPERIENCE_VERSION,
   isBrunaConversionExperienceEnabled,
   hasKnownPriorClinicInteraction,
@@ -164,18 +179,18 @@ import {
 } from "./lib/human-resume-queue.mjs";
 import {
   guardAutomaticReplyAgainstHumanRace,
-  guardBookedAppointmentReplyAgainstHumanRace,
 } from "./lib/automatic-reply-guard.mjs";
 import { rememberBusinessNumber } from "./lib/business-number-registry.mjs";
 import {
-  buildBookedAppointmentReply,
   detectManualAppointment,
   detectPatientAppointmentSelection,
   detectPatientAppointmentReply,
 } from "./lib/appointment-confirmation.mjs";
 import {
   isAutomatedAppointmentProfessional,
+  professionalByKey,
 } from "./lib/professional-registry.mjs";
+import { newPatientReview } from "./lib/new-patient-review.mjs";
 import {
   buildHumanReviewEnvelope,
   formatHumanReviewEnvelope,
@@ -194,6 +209,7 @@ import {
   decideConversationAction,
   hasUnresolvedPatientRequest,
   isExplicitNightPause,
+  isPatientDecisionPause,
   isPendingHumanCommitmentAcknowledgement,
   isReplyToHumanContextWithoutStandaloneRequest,
   isShortAffirmativeReplyToHumanQuestion,
@@ -217,6 +233,7 @@ import {
   semanticDecisionConfirmsDeterministicReply,
   selectConfirmedReplyText,
   deterministicReplyCoversPatientQuestions,
+  missingReplyTopics,
   normalizeUnroutedInitialInquiryAssessment,
 } from "./lib/semantic-reply-policy.mjs";
 export { semanticDecisionConfirmsDeterministicReply };
@@ -233,6 +250,7 @@ import {
 } from "./lib/attribution-journey-store.mjs";
 
 import {
+  ensureCareAlert,
   completeInboundRecovery,
   registerInboundRecovery,
   humanEchoKey,
@@ -489,9 +507,13 @@ const META_AD_PREFILL_TEMPLATES = Object.freeze(
   ),
 );
 
-const META_AD_PREFILL_REFERENCES = new Set(
-  Object.values(META_AD_REFERENCES),
-);
+// Prepared H02 creatives have explicit text references only. Never invent
+// a provider ID. Source-only attribution requires a verified mapping above.
+const META_AD_PREFILL_REFERENCES = new Set([
+  ...Object.values(META_AD_REFERENCES),
+  "M26F01W-C06H02",
+  "M26C01W-C07H02",
+]);
 
 export function extractPrefillTemplateId(message, journey, attribution) {
   const referral = message?.referral;
@@ -1327,6 +1349,7 @@ function operationalDecisionMetadata({
   gateResult,
   gateReason,
   model,
+  reviewSuggestionStatus,
   receivedAt,
 } = {}) {
   const source = decision || plan || {};
@@ -1357,9 +1380,9 @@ function operationalDecisionMetadata({
       ? operationalReviewOwner(professional)
       : "none",
     suggestionStatus: isReview
-      ? hasSuggestion
+      ? reviewSuggestionStatus || (hasSuggestion
         ? "ready_for_human_review"
-        : "none_safe"
+        : "none_safe")
       : "not_applicable",
   };
 }
@@ -1425,11 +1448,11 @@ async function getAvailableAppointmentSlots(professional) {
     limit: 50,
   });
 
-  if (!result.ok) {
+  if (!result.ok || !Array.isArray(result.responseData?.slots)) {
     return {
       ok: false,
       httpStatus: result.httpStatus,
-      errorCode: result.errorCode,
+      errorCode: result.ok ? "missing_available_slots" : result.errorCode,
       slots: [],
     };
   }
@@ -1438,9 +1461,7 @@ async function getAvailableAppointmentSlots(professional) {
     ok: true,
     httpStatus: result.httpStatus,
     errorCode: "none",
-    slots: Array.isArray(result.responseData?.slots)
-      ? result.responseData.slots.slice(0, 50)
-      : [],
+    slots: result.responseData.slots.slice(0, 50),
   };
 }
 
@@ -1589,7 +1610,7 @@ function logPatientReplyResult(eventId, phone, replyResult) {
   });
 }
 
-function prepareReviewAlertInput(input, { decision, plan } = {}) {
+function prepareReviewAlertInput(input, { decision, plan, preference, pendingDetails, partialAnswer } = {}) {
   const planReason = decision?.route ? String(decision.reviewReason || '') : [plan?.reason, plan?.requestReason]
     .filter(Boolean)
     .join(" ");
@@ -1607,24 +1628,61 @@ function prepareReviewAlertInput(input, { decision, plan } = {}) {
     messageText,
     suggestedReply = "",
     suggestionAvailable = false,
-  }) => ({
-    ...input,
-    urgent: input.urgent === true || decision?.urgent === true,
-    messageText: formatHumanReviewEnvelope(
-      buildHumanReviewEnvelope({
+    draftToComplete, alternateReply,
+    actionRequired,
+  }) => {
+    const urgent = input.urgent === true || decision?.urgent === true || plan?.reason === "possible_urgent_symptoms";
+    const envelope = buildHumanReviewEnvelope({
         reason: reviewReason,
+        actionRequired,
         professional,
         relationship: input.relationship,
         contextSummary: messageText,
         suggestedReply,
-        suggestionAvailable,
-        urgent: decision?.urgent === true,
-      }),
-    ),
+        suggestionAvailable, draftToComplete, alternateReply,
+        urgent,
+    });
+    return {...input, urgent, messageText:formatHumanReviewEnvelope(envelope),
+      // An incomplete template is context for the team, never a send-ready reply.
+      reviewSuggestionStatus:envelope.suggestionStatus === "needs_verified_details" ? "ready_in_context" : envelope.suggestionStatus};
+  };
+  const context = () => buildRelationshipAlertMessage({
+    messageText:input.messageText, patientName:input.patientName, relationship:input.relationship,
   });
-  if (decision?.urgent === true || plan?.reason === 'possible_urgent_symptoms') {
-    return wrap({messageText:buildRelationshipAlertMessage({messageText:input.messageText,patientName:input.patientName,relationship:input.relationship})});
+  if (input.urgent || decision?.urgent === true || plan?.reason === "possible_urgent_symptoms") {
+    return wrap({actionRequired:"Priorizar imediatamente a revisão pela equipe assistencial. Não iniciar atendimento comercial.", messageText:context()});
   }
+  if (plan?.reason === "contact_refused") {
+    return wrap({actionRequired:"Não entrar em contato. Conferir o bloqueio de novas mensagens e retomadas.", messageText:context()});
+  }
+  if (partialAnswer) {
+    return wrap({
+      actionRequired: "Confirmar somente: " + partialAnswer.pendingQuestion,
+      messageText: context() + "\nInformação aprovada disponível para envio após este alerta: " + partialAnswer.answer,
+      suggestedReply: decision?.suggestedReply || "",
+    });
+  }
+  if (input.newContact && decision?.route === "human_review" && decision.confidence === "high" &&
+      decision.professional === "amanda" && plan?.professional === "amanda" &&
+      plan.reason === "consultation_question_bundle" && plan.bundledPricePlan?.automaticAllowed &&
+      decision.procedure === plan.bundledPricePlan.procedure && !input.relationship?.hasPendingHumanTask &&
+      !decision.suggestedReply && !/risk|minor|urg|clinical|contradict|conflict|mismatch/i.test(reviewReason)) {
+    const bundle = buildConsultationQuestionBundle({plan,text:input.messageText});
+    if (bundle?.priceAllowed && !bundle.pendingDetails.length &&
+        bundle.pricePlan?.procedure === decision.procedure && bundle.topics.includes("price_consultation") &&
+        bundle.topics.includes("price_surgery")) {
+      return wrap({messageText:context(), actionRequired:"Revisar a solicitação e conferir separadamente o valor da consulta e a faixa da cirurgia isolada antes de responder.",
+        suggestedReply:bundle.body});
+    }
+  }
+  const handoff = newPatientReview({
+    reason:plan?.reason, professional:plan?.professional || professional, text:input.messageText,
+    newContact:input.newContact, relationship:input.relationship, preference, pendingDetails,
+  });
+  if (handoff || pendingDetails?.length) return wrap({
+    actionRequired: "Conferir o envio anterior e responder somente ao que falta. " + (pendingDetails || []).join(", "),
+    ...handoff, messageText:context(),
+  });
   if (plan?.reason === "surgical_cardiology_package") {
     return wrap({
       messageText: [
@@ -1698,6 +1756,10 @@ function prepareReviewAlertInput(input, { decision, plan } = {}) {
 
   if (!suggestedReply) {
     return wrap({
+      actionRequired: amandaReviewGuidance({
+        professional, reason: reviewReason, relationship: input.relationship,
+        urgent: input.urgent || decision?.urgent, text: input.messageText,
+      }) || undefined,
       messageText: buildRelationshipAlertMessage({
         messageText: input.messageText,
         patientName: input.patientName,
@@ -1717,7 +1779,7 @@ function prepareReviewAlertInput(input, { decision, plan } = {}) {
 
 async function completeReviewAlert(input) {
   try {
-    const alertResult = await sendYCloudReviewAlert(input);
+    const alertResult = await sendYCloudReviewAlert(input, {sendEmailCopy: input.sendEmailCopy !== false});
     logReviewAlertResult(
       input.eventId,
       input.patientPhone,
@@ -1788,7 +1850,9 @@ async function completeAppointmentReview(input) {
     professional: input.professional,
     procedure: input.procedure,
     slots: availability.slots,
+    availabilityOk: availability.ok,
     preferenceText: input.preferenceText || input.messageText,
+    recentConversation: input.recentConversation,
   });
 
   writeOperationalLog({
@@ -1814,266 +1878,71 @@ async function completeAppointmentReview(input) {
 }
 
 export async function completeSelectedAppointment(
-  {
-    from,
-    eventId,
-    messageId,
-    patientName,
-    patientPhone,
-    opportunityId,
-    professional,
-    selection,
-  },
-  {
-    getHumanResumeControlImpl = getHumanResumeControl,
-    deliverSheetsActionImpl = deliverSheetsAction,
-    completeReviewAlertImpl = completeReviewAlert,
-    sendAppointmentEmailImpl = sendAppointmentEmailNotification,
-    guardBookedAppointmentReplyImpl =
-      guardBookedAppointmentReplyAgainstHumanRace,
-    sendControlledPatientReplyImpl =
-      sendControlledPatientReply,
-    appendConversationTurnImpl = appendConversationTurn,
-    cancelPendingHumanResumeImpl = cancelPendingHumanResume,
-  } = {},
+  { from, eventId, patientName, patientPhone, opportunityId, professional, selection,
+    text = "", at, anchor = eventId },
+  { deliverSheetsActionImpl = deliverSheetsAction, completeReviewAlertImpl = completeReviewAlert,
+    sendAppointmentEmailImpl = sendAppointmentEmailNotification, beginRegistrationImpl = beginRegistration } = {},
 ) {
-  const {
-    silentConfirmation = false,
-    ...appointmentSelection
-  } = selection || {};
-  const selectedProfessional =
-    appointmentSelection.professional || professional || "";
-  if (!isAutomatedAppointmentProfessional(selectedProfessional)) {
-    return {
-      status: "review_required",
-      reserved: false,
-      confirmationSent: false,
-      pendingRecorded: false,
-      errorCode: "unsupported_professional",
-    };
+  const { silentConfirmation, ...appointment } = selection || {};
+  const selected = appointment.professional || professional || "";
+  const key = professionalByKey(selected)?.key;
+  if (!isAutomatedAppointmentProfessional(selected) ||
+      (professional && key !== professionalByKey(professional)?.key)) {
+    return { status: "review_required", reserved: false, confirmationSent: false,
+      pendingRecorded: false, errorCode: "unsupported_professional" };
   }
-  const requiresHumanConfirmation =
-    String(
-      process.env.APPOINTMENT_PATIENT_SELECTION_REQUIRES_HUMAN || "true",
-    ).toLowerCase() !== "false";
-  if (requiresHumanConfirmation && !silentConfirmation) {
-    const pendingRecord = await deliverSheetsActionImpl(
-      "record_pending_appointment_selection",
-      {
-        appointment: {
-          ...appointmentSelection,
-          eventId,
-          opportunityId,
-          phone: patientPhone,
-          name: patientName,
-          professional: selectedProfessional,
-        },
-      },
-    );
-    const suggestedConfirmation = buildBookedAppointmentReply({
-      patientName,
-      ...appointmentSelection,
-      professional: selectedProfessional,
-    });
-    const reviewAlert = {
-      from,
-      eventId: `${eventId}-booking-human-confirmation`,
-      patientName,
-      patientPhone,
-      messageText: [
-        "HORÁRIO ESCOLHIDO — AGUARDANDO CONFIRMAÇÃO HUMANA",
-        `Data escolhida: ${appointmentSelection.scheduledDate || "não informada"}`,
-        `Horário escolhido: ${appointmentSelection.scheduledTime || "não informado"}`,
-        `Profissional: ${selectedProfessional || "confirmar"}`,
-        pendingRecord.ok
-          ? "A escolha foi registrada na planilha, sem reservar a agenda."
-          : `Registro pendente: ${pendingRecord.errorCode || "falha técnica"}`,
-        "Após conferir e registrar o horário, envie:",
-        suggestedConfirmation || "Confirmar manualmente com a paciente.",
-      ].join("\n"),
-    };
-    await sendAppointmentEmailImpl(reviewAlert, {
-      deliverSheetsActionImpl,
-    });
-    await completeReviewAlertImpl(reviewAlert);
-    return {
-      status: "pending_human_confirmation",
-      reserved: false,
-      confirmationSent: false,
-      pendingRecorded: pendingRecord.ok === true,
-      errorCode: pendingRecord.ok
-        ? "none"
-        : pendingRecord.errorCode || "pending_record_failed",
-    };
+
+  // A choice (even "confirmo") is never authorization to create a new reservation.
+  const pending = await deliverSheetsActionImpl("record_pending_appointment_selection", {
+    appointment: { ...appointment, status: "selected_pending_human", eventId, opportunityId,
+      phone: patientPhone, name: patientName, professional: selected },
+  });
+  if (pending.ok && pending.responseData?.preservedClosed === true) {
+    return { status: "preserved_closed", reserved: false, recorded: true, duplicate: true,
+      confirmationSent: false, errorCode: "none" };
   }
-  const baselineControl =
-    await getHumanResumeControlImpl(patientPhone);
-  const reservation = await deliverSheetsActionImpl(
-    "reserve_appointment_slot",
-    {
-      appointment: {
-        ...appointmentSelection,
-        eventId,
-        appointmentId: `whatsapp-${messageId || eventId}`,
-        opportunityId,
-        phone: patientPhone,
-        name: patientName,
-      },
-    },
-  );
-
-  if (!reservation.ok || reservation.responseData?.reserved !== true) {
-    const firstName = usableProfileFirstName(patientName);
-    const greeting = firstName ? `Olá, ${firstName}!` : "Olá!";
-    const unavailable =
-      reservation.errorCode === "slot_not_available";
-    const suggestedReply = unavailable
-      ? `${greeting} Esse horário não está mais disponível. Vou conferir outras opções e retorno por aqui.`
-      : `${greeting} Vou confirmar esse horário com a equipe e retorno por aqui assim que possível.`;
-
-    const reviewAlert = {
-      from,
-      eventId: `${eventId}-booking-review`,
-      patientName,
-      patientPhone,
-      messageText: [
-        "AGENDAMENTO — reserva não concluída",
-        `Data escolhida: ${selection.scheduledDate}`,
-        `Horário escolhido: ${selection.scheduledTime}`,
-        `Motivo técnico: ${reservation.errorCode || "unknown_failure"}`,
+  const fields = registrationFields(text);
+  let requested = false;
+  if (text && pending.ok && pending.responseData?.created === true && !silentConfirmation &&
+      pending.responseData.opportunityId === opportunityId && !fields.pause) {
+    try {
+      requested = await beginRegistrationImpl({ from, phone: patientPhone, professional: key,
+        opportunityId, selectionId: eventId, text, at, anchor,
+        scheduledDate: appointment.scheduledDate, scheduledTime: appointment.scheduledTime });
+    } catch { /* The team receives the pending case even when automatic delivery fails. */ }
+  }
+  const canDraftRegistration = text && opportunityId && pending.ok &&
+    pending.responseData?.created === true && pending.responseData.opportunityId === opportunityId &&
+    !requested && !silentConfirmation && !fields.pause;
+  const reviewAlert = {
+    from, eventId: eventId + "-booking-human-confirmation", patientName, patientPhone,
+    messageText: [
+      "HORÁRIO ESCOLHIDO — AGUARDANDO CONFIRMAÇÃO HUMANA",
+      "Data escolhida: " + (appointment.scheduledDate || "não informada"),
+      "Horário escolhido: " + (appointment.scheduledTime || "não informado"),
+      "Profissional: " + selected,
+      pending.ok ? "Escolha registrada, sem reservar a agenda." : "Registro pendente: " + (pending.errorCode || "falha técnica"),
+      "Confira o nome completo e o CPF de quem vai se consultar, a agenda e o WhatsApp antes de confirmar.",
+      canDraftRegistration ? [
+        fields.name && fields.cpf
+          ? "Use somente se os dados foram recebidos e ainda não houve resposta."
+          : "Confira se os dados ainda faltam e se ninguém os pediu na conversa.",
         "Sugestão para copiar após conferir:",
-        suggestedReply,
-      ].join("\n"),
-    };
-    await sendAppointmentEmailImpl(reviewAlert, {
-      deliverSheetsActionImpl,
-    });
-    await completeReviewAlertImpl(reviewAlert);
-
-    return {
-      status: "review_required",
-      reserved: false,
-      confirmationSent: false,
-      errorCode:
-        reservation.errorCode || "reservation_failed",
-    };
-  }
-
-  if (reservation.responseData?.duplicate !== true) {
-    await sendAppointmentEmailImpl(
-      {
-        eventId: `${eventId}-booking-confirmed-email`,
-        patientName,
-        patientPhone,
-        messageText: appointmentEmailBody({
-          heading: "AGENDAMENTO CONFIRMADO E REGISTRADO",
-          appointment: appointmentSelection,
-          detail:
-            "A consulta foi registrada na aba Consultas e o horário foi retirado dos disponíveis.",
-        }),
-      },
-      { deliverSheetsActionImpl },
-    );
-  }
-
-  await cancelPendingHumanResumeImpl(patientPhone);
-
-  if (silentConfirmation) {
-    return {
-      status: "recorded_silently",
-      reserved: true,
-      confirmationSent: false,
-      errorCode: "none",
-    };
-  }
-
-  const body = buildBookedAppointmentReply({
-    patientName,
-    ...appointmentSelection,
-  });
-  const humanGuard =
-    await guardBookedAppointmentReplyImpl({
-      phone: patientPhone,
-      baselineControl,
-      configuredDelayMs:
-        process.env.WHATSAPP_HUMAN_REPLY_GUARD_MS,
-    });
-
-  if (!humanGuard.shouldSend || !body) {
-    return {
-      status: humanGuard.shouldSend
-        ? "confirmation_unavailable"
-        : "confirmation_cancelled_by_human",
-      reserved: true,
-      confirmationSent: false,
-      errorCode: humanGuard.shouldSend
-        ? "confirmation_body_missing"
-        : "new_human_reply",
-    };
-  }
-
-  const confirmation = await sendControlledPatientReplyImpl({
-    from,
-    to: patientPhone,
-    eventId: `${eventId}-booking-confirmed`,
-    body,
-    currentText:
-      `Escolha do horário ${appointmentSelection.scheduledDate} ${appointmentSelection.scheduledTime}`,
-    recentConversation: [],
-    opportunityId,
-    professional: selectedProfessional,
-    conversationAction: {
-      action: "respond",
-      allowHoldingReply: false,
-      replyContract: {
-        version: "reply-contract-v1",
-        allowedResponseKind: "direct_answer",
-        maxQuestions: 0,
-        maxLinks: 0,
-        allowCta: false,
-        allowAppointmentConfirmation: true,
-      },
-    },
-  });
-  logPatientReplyResult(
-    `${eventId}-booking-confirmed`,
-    patientPhone,
-    confirmation,
-  );
-  const confirmationSent =
-    confirmation.status === "completed";
-
-  if (confirmationSent) {
-    await appendConversationTurnImpl({
-      phone: patientPhone,
-      role: "assistant",
-      text: body,
-      eventId: `${eventId}:booking-confirmed`,
-      source: "bruna",
-    });
-  } else {
-    await completeReviewAlertImpl({
-      from,
-      eventId: `${eventId}-booking-send-failed`,
-      patientName,
-      patientPhone,
-      messageText: [
-        "AGENDAMENTO REGISTRADO, MAS A CONFIRMAÇÃO NÃO FOI ENVIADA.",
-        "Sugestão para copiar ao paciente:",
-        body,
-      ].join("\n"),
-    });
-  }
-
-  return {
-    status: confirmationSent
-      ? "completed"
-      : "confirmation_failed",
-    reserved: true,
-    confirmationSent,
-    errorCode:
-      confirmation.errorCode || "none",
+        registrationCopy(fields),
+      ].join("\n") : requested
+        ? "SEM SUGESTÃO PRONTA. A Bruna já respondeu sobre o cadastro. Não repita o pedido."
+        : "SEM SUGESTÃO PRONTA. Revise a escolha e a última interação antes de agir. Não repita solicitações.",
+    ].join("\n"),
   };
+  let email;
+  try {
+    email = await sendAppointmentEmailImpl(reviewAlert, { deliverSheetsActionImpl });
+  } catch { /* Keep the independent alert path available with the same event ID. */ }
+  const emailDelivered = email?.ok === true &&
+    (email.responseData?.sent === true || email.responseData?.duplicate === true);
+  await completeReviewAlertImpl({ ...reviewAlert, sendEmailCopy: !emailDelivered });
+  return { status: "pending_human_confirmation", reserved: false, confirmationSent: false,
+    pendingRecorded: pending.ok === true, errorCode: pending.ok ? "none" : pending.errorCode || "pending_record_failed" };
 }
 
 async function completeOpenAIShadow(
@@ -2309,6 +2178,7 @@ export async function refreshLatestHumanContextInput(
 
   const burst = coalesceUnansweredPatientBlock({
     recentConversation,
+    professional:input.professional, opportunityId:input.opportunityId,
     currentText: input?.text,
     currentEventId: input?.eventId,
     currentAt: input?.receivedAt,
@@ -2331,6 +2201,7 @@ export async function refreshLatestHumanContextInput(
 }
 
 async function completeOpenAIActive({
+  backgroundReplyEligible = false,
   writerRuntimeAvailable = false,
   input,
   alertInput,
@@ -2345,6 +2216,7 @@ async function completeOpenAIActive({
   conversationAction,
   patientRelationship,
   appointmentNeedsPreference,
+  firstVisit,
   approvedPriceReplyKind,
   refreshInboundReplyContextImpl = refreshInboundReplyContext,
   humanContextContinuationCandidate = false,
@@ -2353,9 +2225,9 @@ async function completeOpenAIActive({
 }) {
   try {
     let aiSafetyTriage = plan?.reason === "ai_safety_triage";
-    const queueAiSafetyFallback = async () => {
+    const queueAiSafetyFallback = async (forceReview = false) => {
       if (
-        !aiSafetyTriage ||
+        (!aiSafetyTriage && !forceReview) ||
         reviewAlertAlreadyQueued ||
         !isReviewAlertConfigured()
       ) {
@@ -2507,7 +2379,13 @@ async function completeOpenAIActive({
       // Facts and the semantic decision must use the same refreshed procedure.
       // An empty/ambiguous refreshed context must not inherit a stale procedure.
       input = { ...input, procedure: plan?.procedure || "" };
-      schedulingRequest = isSchedulingRequestInPatientBlock(input.text);
+      // Re-evaluate the booking intent with the same block the reader will see.
+      appointmentNeedsPreference = !humanContextContinuationCandidate && plan.route === "standard_reply" &&
+        plan.automaticAllowed && plan.professional === "amanda" && input.professional === "amanda" &&
+        !input.hasPendingHumanObligation && !input.pendingCommitments?.length &&
+        (explicitBookingAddition(input.text) || asksAmandaConsultationHours(input.text)) &&
+        !hasAppointmentPreferenceInConversation(input.text, input.recentConversation);
+      schedulingRequest = !appointmentNeedsPreference && isSchedulingRequestInPatientBlock(input.text);
       const refreshedConversationAction = decideConversationAction({
         text: input.text,
         messageType: "text",
@@ -2589,9 +2467,14 @@ async function completeOpenAIActive({
       professional: plan?.professional || "",
       introduceBruna,
     });
-    const standaloneMarketingPrefilledMessage =
+    const marketingEntry =
       plan?.route === "standard_reply" &&
       plan?.marketingPrefill === true;
+    // A template ID is provenance, not permission to replace a question.
+    const standaloneMarketingPrefilledMessage = marketingEntry && !input.recentConversation?.length &&
+      !unansweredPatientBlock.requiresContextualReply && !hasPendingHumanObligation &&
+      !input.patientRelationship?.knownPatient &&
+      isGenericPatientOpening(input.text, plan.procedure || input.procedure);
     const officialInstagramRequest =
       plan?.reason === "official_instagram_request";
     const campaignReferenceQuestion =
@@ -2634,19 +2517,42 @@ async function completeOpenAIActive({
       !hasPendingHumanObligation && !input.pendingCommitments?.length &&
       !unansweredPatientBlock.requiresContextualReply;
     const teamQuestion = faceTeamQuestion(input.text);
-    const specificAnswer = canUseFaceOpening && plan.automaticAllowed &&
+    const siteQuestionEligible = canUseFaceOpening && plan.automaticAllowed &&
       ["known_procedure", "marketing_prefilled_without_procedure"].includes(plan.reason) &&
-      !input.recentConversation?.length && !input.patientRelationship?.knownPatient
+      !input.recentConversation?.length && !input.patientRelationship?.knownPatient;
+    const specificAnswer = siteQuestionEligible
         ? buildFaceQuestionReply({ question: teamQuestion, patientName: input.patientProfileName, introduceBruna })
         : "";
-    const questionTopic = canUseFaceOpening && !standaloneMarketingPrefilledMessage &&
+    const addedQuestion = siteQuestionEligible && siteQuestionAddition(input.text);
+    const siteAdministrativeAnswer = addedQuestion && openingAdministrativeAnswer({
+      text: addedQuestion, procedure: plan.procedure || input.procedure || "",
+      patientName: input.patientProfileName, introduceBruna,
+    });
+    const questionTopic = canUseFaceOpening && !marketingEntry &&
       plan.reason === "known_procedure" && !input.recentConversation?.length
       ? faceQuestionTopic(input.text) : "";
+    const metaEntry = canUseFaceOpening && marketingEntry &&
+      plan.automaticAllowed && plan.reason === "known_procedure" &&
+      introduceBruna && !input.recentConversation?.length && !input.patientRelationship?.knownPatient &&
+      input.platform === "Meta" && input.referenceCategory === "meta_coded" &&
+      input.templateId === MARKETING_PREFILL_TEMPLATE_ID
+        ? metaLiftingEntry({ procedure: plan.procedure, reference: input.sourceReference,
+            text: input.text, patientName: input.patientProfileName })
+        : null;
     const siteTimesQuestion = canUseFaceOpening && isFaceTimesOpening(input.text);
     const siteTimesWithFee = canUseFaceOpening && consultationInformationRequest &&
       /^(?:quanto custa a consulta|qual (?:é )?o valor da consulta)[?.!]*$/i.test(faceTimesRequest(input.text)?.addition || "");
-    const appointmentPreferenceBody = (appointmentNeedsPreference || siteTimesQuestion)
+    const feeAndBooking = consultationInformationRequest && isConsultationPriceRequest(input.text) &&
+      /valor da consulta e (?:marcar|agendar) (?:uma )?(?:avaliação|consulta)[.!? ]*$/iu.test(input.text) &&
+      !/\b(?:não|nao|sem|antes de|retorno|online|teleconsulta)\b/i.test(input.text) &&
+      latestConsultationModality(input.text,input.recentConversation) !== "remote";
+    const verifiedFirstVisit = firstVisit && canUseFaceOpening && plan.automaticAllowed &&
+      !unansweredPatientBlock.coalesced && (!input.recentConversation?.length || firstVisit.continuation) &&
+      !input.patientRelationship?.knownPatient && input.text === firstVisit.text ? firstVisit : null;
+    const appointmentPreferenceBody = verifiedFirstVisit ? verifiedFirstVisit.body
+      : (appointmentNeedsPreference || siteTimesQuestion || metaEntry?.times)
       ? buildAppointmentPreferenceCollectionReply({
+          feeReply: feeAndBooking ? AMANDA_CONSULTATION_PRICE_REPLY : "",
           confirmPriorPreference: siteTimesQuestion &&
             hasAppointmentPreferenceInConversation("", input.recentConversation),
           patientName: input.patientProfileName,
@@ -2685,14 +2591,27 @@ async function completeOpenAIActive({
         introduceBruna,
       });
     const administrativeAnswer = plan?.route === "standard_reply"
-      ? buildAdministrativeSideAnswer({ text: input.text,
+      ? metaEntry?.administrative || siteAdministrativeAnswer || buildAdministrativeSideAnswer({ text: input.text,
           professional: plan.professional || input.professional,
           relationship: input.patientRelationship }) : null;
     const paymentAnswer = paymentCandidate({plan, text:input.text, recentConversation:input.recentConversation,
       relationship:patientRelationship, blocked:hasPendingHumanObligation || input.pendingCommitments?.length ||
         unansweredPatientBlock.requiresContextualReply || humanContextContinuationCandidate || input.procedure ||
         (input.professional && input.professional !== "amanda")});
-    const deterministicReplyResult = paymentAnswer || administrativeAnswer || consultationBundle?.candidate || acceptedProcedurePriceReply || (appointmentPreferenceBody
+    // A mapped H01 can lose its suffix and look exactly like the direct
+    // cervical question. Only the validated, unedited ad has priority here.
+    const personalOpening = !metaEntry?.opening && !hasPendingHumanObligation && !humanContextContinuationCandidate &&
+      input.professional === "amanda" && plan?.automaticAllowed &&
+      (plan.professional === "amanda" || (!plan.professional && plan.reason === "automation_identity")) &&
+      personalOpeningCandidate(plan, input.text, introduceBruna, input.recentConversation);
+    const clarifyPrice = !hasPendingHumanObligation && !humanContextContinuationCandidate &&
+      input.professional === "amanda" && plan?.automaticAllowed && plan.reason === "price_subject_clarification" &&
+      {status:"completed", model:"deterministic-price-subject", decision:{
+        route:"standard_reply", confidence:"high", automaticAllowed:true, urgent:false, professional:"amanda",
+        procedure:"", replyCode:CONTEXT_CLARIFICATION_CODE, replyWording:"approved_exact",
+        reviewReason:"context_clarification:price_subject", suggestedReply:priceSubjectQuestion(input.text),
+      }};
+    const deterministicReplyResult = clarifyPrice || paymentAnswer || administrativeAnswer || personalOpening || consultationBundle?.candidate || acceptedProcedurePriceReply || (appointmentPreferenceBody
       ? {
           status: "completed",
           model: "deterministic-appointment-preference",
@@ -2746,6 +2665,7 @@ async function completeOpenAIActive({
             procedure: plan?.procedure || input.procedure || "",
             replyCode: "AMANDA-OFFICIAL-LINKS-01",
             suggestedReply: buildOfficialChannelsReply({
+              currentText: input.text,
               patientName: input.patientProfileName,
               procedure: plan?.procedure || input.procedure || "",
               introduceBruna,
@@ -2849,7 +2769,13 @@ async function completeOpenAIActive({
           },
           usage: null,
         }
-      : standaloneMarketingPrefilledMessage
+      : metaEntry?.answer
+      ? { status: "completed", model: "deterministic-meta-consultation", decision: {
+          route: "standard_reply", confidence: "high", automaticAllowed: true, urgent: false,
+          professional: "amanda", procedure: plan.procedure, replyCode: "AMANDA-CONSULTA-INFO-01",
+          replyWording: "approved_exact", suggestedReply: metaEntry.answer, reviewReason: "",
+        }, usage: null }
+      : (metaEntry?.opening || (standaloneMarketingPrefilledMessage && !metaEntry))
       ? {
           status: "completed",
           model: "deterministic-marketing-prefill-opening",
@@ -2861,7 +2787,7 @@ async function completeOpenAIActive({
             professional: "amanda",
             procedure: plan?.procedure || input.procedure || "",
             replyCode: "MARKETING-PREFILL-OPENING-01",
-            suggestedReply: buildMarketingPrefilledOpeningReply({
+            suggestedReply: metaEntry?.opening || buildMarketingPrefilledOpeningReply({
               currentText: input.text,
               patientName: input.patientProfileName,
               procedure: plan?.procedure || input.procedure || "",
@@ -2888,7 +2814,7 @@ async function completeOpenAIActive({
               input.procedure ||
               "",
             replyCode: "AMANDA-CONSULTA-INFO-01",
-            suggestedReply: siteTimesWithFee
+            suggestedReply: siteTimesWithFee || feeAndBooking
               ? buildAppointmentPreferenceCollectionReply({
                   patientName: input.patientProfileName,
                   introduceBruna,
@@ -2905,6 +2831,9 @@ async function completeOpenAIActive({
               availabilityRequested,
               consultationNextStep: conversationAction?.replyContract?.consultationNextStep,
               consultationContextPreviouslyShared,
+              briefOpening: introduceBruna,
+              conciseFee: Boolean(openingContext(input.text).referrer || /\br\$\s*\d+\s+(?:a )?consulta\b/i.test(input.text)) &&
+                !/como funciona|pagamento|parcel|endere[çc]o|nota fiscal|pix|hor[áa]rio/i.test(input.text),
               consultationPriceRequested:
                 isConsultationPriceRequest(input.text),
               conversionExperienceEnabled:
@@ -2926,14 +2855,22 @@ async function completeOpenAIActive({
       precomputedSemanticResult?.status === "completed" &&
         !deterministicReplyResult,
     );
+    const backgroundReply = Boolean(
+      backgroundReplyEligible && !mayReusePrecomputedSemanticResult &&
+      refreshedContextSource === "refreshed_inbound_cache" && replyDebounceMarkerStatus === "completed" &&
+      input.opportunityId && input.professional === "amanda" && plan?.route === "standard_reply" &&
+      plan.automaticAllowed && conversationAction?.action === "respond" && conversationAction.allowAutomaticReply &&
+      !input.deterministicUrgent && !hasPendingHumanObligation && !humanContextContinuationCandidate &&
+      !exactDuplicate && !schedulingRequest && !appointmentNeedsPreference,
+    );
     let writerTask;
-    const semanticResult = mayReusePrecomputedSemanticResult
+    const rawSemanticResult = mayReusePrecomputedSemanticResult
       ? precomputedSemanticResult
       : await runOpenAIShadow({
           ...input,
           policyHints: {
             ...plan,
-            ...(administrativeAnswer ? { reason: "administrative_side_question" } : {}),
+            ...(administrativeAnswer?.decision.replyCode?.startsWith("ADMIN-SIDE-") ? { reason: "administrative_side_question" } : {}),
             unansweredPatientBlock:
               unansweredPatientBlock.coalesced,
             unansweredPatientRequestCount:
@@ -2949,7 +2886,44 @@ async function completeOpenAIActive({
           },
           replyContract: conversationAction?.replyContract,
           hasPendingHumanObligation,
-        }, {scheduleWriter:writerRuntimeAvailable ? task => { writerTask = task; } : undefined});
+        }, {
+          backgroundReply,
+          scheduleWriter: writerRuntimeAvailable ? task => { writerTask = task; } : undefined,
+        });
+    const semanticDecision = rawSemanticResult?.decision;
+    // An affirmative booking after the generic site introduction needs only a preference.
+    // Keep a semantic veto and any conflicting context authoritative.
+    const useBookingPreference = deterministicReplyResult?.decision.replyCode === "AMANDA-AGENDA-PREFERENCE-01" &&
+      explicitBookingAddition(input.text) &&
+      !hasPendingHumanObligation && !humanContextContinuationCandidate &&
+      rawSemanticResult?.status === "completed" && semanticDecision?.professional === "amanda" &&
+      !semanticDecision.replyCode && semanticDecision.route === "standard_reply" &&
+      semanticDecision.confidence === "high" && semanticDecision.automaticAllowed && !semanticDecision.urgent;
+    // appointment_review normally consumes a preference already given.
+    // The direct hours question has no preference to review. Ask for one.
+    const askForHoursPreference = appointmentNeedsPreference && asksAmandaConsultationHours(input.text) &&
+      deterministicReplyResult?.decision.replyCode === "AMANDA-AGENDA-PREFERENCE-01" &&
+      input.professional === "amanda" && plan.professional === "amanda" &&
+      conversationAction.allowAutomaticReply && conversationAction.replyContract?.owner === "bruna" &&
+      !unansweredPatientBlock.multipleRequests && !hasPendingHumanObligation && !humanContextContinuationCandidate &&
+      !input.deterministicUrgent && !humanTakeoverToday && !exactDuplicate &&
+      rawSemanticResult?.status === "completed" && semanticDecision?.route === "appointment_review" &&
+      semanticDecision.confidence === "high" && semanticDecision.professional === "amanda" &&
+      !semanticDecision.urgent && !semanticDecision.replyCode && ["", "unknown"].includes(semanticDecision.procedure);
+    // A recognized personal opening can use its approved copy if the model
+    // agrees on the professional and procedure but omits the response code.
+    const usePersonalOpening = personalOpening && deterministicReplyResult === personalOpening &&
+      !unansweredPatientBlock.multipleRequests && !hasPendingHumanObligation &&
+      !humanContextContinuationCandidate && conversationAction.allowAutomaticReply &&
+      rawSemanticResult?.status === "completed" && semanticDecision?.route === "standard_reply" &&
+      semanticDecision.confidence === "high" && semanticDecision.automaticAllowed && !semanticDecision.urgent &&
+      !semanticDecision.replyCode && semanticDecision.professional === personalOpening.decision.professional &&
+      semanticDecision.procedure === personalOpening.decision.procedure;
+    const semanticResult = askForHoursPreference
+      ? {...rawSemanticResult, decision:deterministicReplyResult.decision}
+      : useBookingPreference || usePersonalOpening
+      ? {...rawSemanticResult, decision:{...semanticDecision, replyCode:deterministicReplyResult.decision.replyCode, replyWording:"approved_exact"}}
+      : rawSemanticResult;
     const semanticConfirmedDeterministicReply =
       semanticDecisionConfirmsDeterministicReply(
         semanticResult,
@@ -2965,7 +2939,11 @@ async function completeOpenAIActive({
     const selectedDeterministicReply = Boolean(timeoutCopy) || Boolean(
       semanticConfirmedDeterministicReply &&
         deterministicReplyCoversPatientQuestions(deterministicReplyResult, conversationAction) &&
-        (!unansweredPatientBlock.requiresContextualReply || Boolean(consultationBundle) || deterministicReplyResult?.model === 'deterministic-photo-price'),
+        !missingReplyTopics(input.text, deterministicReplyResult.decision.suggestedReply).length &&
+        (!unansweredPatientBlock.requiresContextualReply || Boolean(consultationBundle) || Boolean(personalOpening) ||
+          (officialInstagramRequest && !unansweredPatientBlock.multipleRequests &&
+            conversationAction.replyContract?.unresolvedIntents?.every(intent => intent === "resource")) ||
+          deterministicReplyResult?.model === 'deterministic-photo-price'),
     );
     const deterministicReplyContextMismatch = Boolean(
       deterministicReplyResult &&
@@ -3006,10 +2984,13 @@ async function completeOpenAIActive({
     }
 
     if (activeResult.status !== "completed") {
-      await queueAiSafetyFallback();
+      await queueAiSafetyFallback(Boolean(pendingDetails.length || personalOpening || appointmentPreferenceBody || clarifyPrice));
       return {
         status: "failed",
         errorCode: activeResult.errorCode || "openai_failed",
+        // Carry only a review topic, never the private conversation or a send authorization.
+        reviewTopic: backgroundReply && officialInstagramRequest && activeResult.errorCode === "timeout"
+          ? "instagram_timeout" : undefined,
         replySent: false,
       };
     }
@@ -3040,7 +3021,7 @@ async function completeOpenAIActive({
     });
     if (existingPriceTask) {
       return { status: "completed_no_reply", replySent: false,
-        commitmentSyncStatus: "reused_pending", priceHoldingStatus: "existing_commitment_scope_clarification" };
+        errorCode:"existing_price_task", commitmentSyncStatus: "reused_pending", priceHoldingStatus: "existing_commitment_scope_clarification" };
     }
 
     if (deterministicReplyContextMismatch) {
@@ -3123,7 +3104,8 @@ async function completeOpenAIActive({
     if (activeResult.decision.route === "appointment_review") {
       if (
         !reviewAlertAlreadyQueued &&
-        isAppointmentAlertEnabled() &&
+        isAppointmentAlertEnabled() && !activeResult.decision.urgent &&
+        activeResult.decision.professional === "amanda" && input.professional === "amanda" &&
         isReviewAlertConfigured()
       ) {
         await completeAppointmentReview({
@@ -3134,8 +3116,10 @@ async function completeOpenAIActive({
             activeResult.decision.procedure || plan?.procedure,
           preferenceText: input.text,
         });
+      } else if (!reviewAlertAlreadyQueued && isReviewAlertConfigured()) {
+        await completeReviewAlert(prepareReviewAlertInput(alertInput, {decision:activeResult.decision, plan}));
       }
-      return { status: "reviewed", replySent: false };
+      return { status: "reviewed", replySent: false, errorCode:"appointment_review" };
     }
 
     const unknownClarification =
@@ -3210,11 +3194,9 @@ async function completeOpenAIActive({
           prepareReviewAlertInput(alertInput, {
             decision: {
               ...activeResult.decision,
-              suggestedReply: partialAnswer
-                ? `Confirmar somente: ${partialAnswer.pendingQuestion}\nInformação aprovada disponível para envio após este alerta: ${partialAnswer.answer}\n${internalReviewSuggestion}`
-                : internalReviewSuggestion,
+              suggestedReply: internalReviewSuggestion,
             },
-            plan,
+            plan, partialAnswer,
           }),
         );
       }
@@ -3312,8 +3294,8 @@ async function completeOpenAIActive({
           decision: activeResult.decision,
           plan,
           relationship: patientRelationship,
-          gateResult: "passed",
-          gateReason: holdingResult.status,
+          gateResult: holdingResult.status === "blocked" ? "blocked" : "passed",
+          gateReason: holdingResult.errorCode || holdingResult.status,
           model: activeResult.model,
           receivedAt: input.receivedAt,
         }),
@@ -3397,9 +3379,13 @@ async function completeOpenAIActive({
 
     if (!openAIReplyApproved) {
       if (activeResult.decision.route === "standard_reply") {
-        await queueAiSafetyFallback();
+        await queueAiSafetyFallback(Boolean(deterministicReplyResult));
       }
-      return { status: "completed_no_reply", replySent: false };
+      const d = activeResult.decision;
+      const errorCode = d.urgent ? "urgent" : d.route !== "standard_reply" ? "route_review" :
+        !d.automaticAllowed ? "automatic_veto" : d.confidence !== "high" ? "confidence_insufficient" :
+        !d.suggestedReply ? "empty_draft" : schedulingRequest ? "scheduling_guard" : "approval_guard";
+      return { status: "completed_no_reply", replySent: false, errorCode };
     }
 
     const contactPreferenceGuard =
@@ -3414,11 +3400,14 @@ async function completeOpenAIActive({
       };
     }
 
+    if (pendingDetails.length && !selectedDeterministicReply) {
+      await queueAiSafetyFallback(true);
+      return {status:"completed_no_reply",replySent:false,errorCode:"pending_details"};
+    }
     if (pendingDetails.length && selectedDeterministicReply) {
       const pendingAlert = await completeReviewAlert(prepareReviewAlertInput(alertInput, {
         decision:{...activeResult.decision, route:'human_review', automaticAllowed:false,
-          suggestedReply:activeResult.decision.suggestedReply,
-          reviewReason:`consultation_details_review: ${pendingDetails.join('; ')}`}, plan,
+          suggestedReply:"", reviewReason:"consultation_details_review"}, plan, pendingDetails,
       }));
       if (pendingAlert.emailStatus !== 'completed' && pendingAlert.status !== 'completed') {
         return {status:'failed', errorCode:'consultation_details_alert_failed', replySent:false};
@@ -3434,24 +3423,50 @@ async function completeOpenAIActive({
       deterministicReplyConfirmed: selectedDeterministicReply,
       hasPendingHumanObligation,
     });
-    if (!timeoutCopy && input.professional === "amanda" && conversationAction?.replyContract?.offerLiveConsultationSlots &&
+    // Never send an unconfirmed schedule paraphrase or a stale date from
+    // the pre-read. A changed calendar goes to the team, without a booking.
+    if (verifiedFirstVisit) {
+      const fresh = verifiedFirstVisit.offer && await getAvailableAppointmentSlots("amanda").catch(() => null);
+      if (!selectedDeterministicReply || replyKind !== "appointment_preference" ||
+          patientBody !== verifiedFirstVisit.body ||
+          (verifiedFirstVisit.offer && (!fresh?.ok || buildLiveConsultationOffer(fresh.slots, verifiedFirstVisit.when) !== verifiedFirstVisit.offer))) {
+        if (!reviewAlertAlreadyQueued && isReviewAlertConfigured()) {
+          await completeReviewAlert(prepareReviewAlertInput(alertInput, {plan,
+            preference:requestedWindow(input.text),decision:{route:"human_review", reviewReason:"verify_appointment_window"}}));
+        }
+        return {status:"reviewed",replySent:false,errorCode:"verify_appointment_window"};
+      }
+      if (verifiedFirstVisit.offer) {
+        patientAction.replyContract = {...patientAction.replyContract, allowCta:true, maxQuestions:1};
+        selectedCopy = {...selectedCopy, liveOffer:verifiedFirstVisit.offer};
+      }
+    }
+    const directBookingOffer = !verifiedFirstVisit && selectedDeterministicReply && replyKind === "appointment_preference" &&
+      (explicitBookingAddition(input.text) || asksAmandaConsultationHours(input.text) ||
+        /^(?:(?:eu )?(?:quero|queria|gostaria de) (?:agendar|marcar))(?: (?:uma |a )?(?:consulta|avaliação))?[.?! ]*$/iu.test(input.text.trim())) &&
+      !unansweredPatientBlock.multipleRequests &&
+      !hasAppointmentPreferenceInConversation(input.text, input.recentConversation) &&
+      latestConsultationModality(input.text, input.recentConversation) !== "remote";
+    if (!verifiedFirstVisit && !timeoutCopy && input.professional === "amanda" &&
+        (conversationAction?.replyContract?.offerLiveConsultationSlots || directBookingOffer) &&
         !hasPendingHumanObligation && !humanTakeoverToday && !humanContextContinuationCandidate &&
         activeResult.decision.route === "standard_reply" && !activeResult.decision.urgent &&
         !["appointment_scheduled", "consultation_completed", "surgical_planning", "active_postop"].includes(patientRelationship?.state)) {
       const explainingConsultation = conversationAction.replyContract.acceptedConsultationExplanation ||
         (consultationInformationRequest && /^(?:como (?:funciona|é) (?:a |uma )?(?:consulta|avaliação))[?!.\s]*$/i.test(input.text.trim()));
-      const explanation = explainingConsultation ? consultationPlanningReply(plan.procedure) : patientBody.replace(/(?:^|(?<=[.!?])\s+|\n+)(?:se quiser,? posso|posso|quer que eu) (?:verificar|conferir|ver) [^.!?]*(?:horários|disponibilidade)[^.!?]*[.!?]?\s*$/i, "").trim();
-      if (explanation && !explanation.includes("?")) {
+      const explanation = directBookingOffer ? patientBody.split("Quais dias da semana")[0].trim()
+        : explainingConsultation ? consultationPlanningReply(plan.procedure) : patientBody.replace(/(?:^|(?<=[.!?])\s+|\n+)(?:se quiser,? posso|posso|quer que eu) (?:verificar|conferir|ver) [^.!?]*(?:horários|disponibilidade)[^.!?]*[.!?]?\s*$/i, "").trim();
+      if (directBookingOffer || (explanation && !explanation.includes("?"))) {
         const availability = await getAvailableAppointmentSlots("amanda").catch(() => null);
         const preference = (input.recentConversation || []).filter(turn => turn.role === "user").slice(-4)
           .map(turn => turn.text).concat(input.text).join(" ");
         const offer = availability?.ok && buildLiveConsultationOffer(availability.slots, preference);
         if (offer) {
           patientAction.replyContract = {...patientAction.replyContract, allowCta: true, maxQuestions: 1};
-          patientBody = explanation + "\n\n" + offer;
+          patientBody = [explanation, offer].filter(Boolean).join("\n\n");
           const sameScope = selectedCopy?.professional === "amanda" && (selectedCopy.procedure || "") === (input.procedure || "");
           selectedCopy = {professional:"amanda", procedure:input.procedure, liveOffer:offer,
-            suggestedReply:explainingConsultation ? explanation : sameScope ? selectedCopy.suggestedReply : ""};
+            suggestedReply:directBookingOffer ? patientBody : explainingConsultation ? explanation : sameScope ? selectedCopy.suggestedReply : ""};
         } else if (explainingConsultation) {
           patientBody = explanation + " Posso verificar outras opções de horário com a equipe.";
           selectedCopy = {professional:"amanda", procedure:input.procedure, suggestedReply:patientBody};
@@ -3464,9 +3479,11 @@ async function completeOpenAIActive({
       opportunityId: input.opportunityId, professional: input.professional,
       conversationAction: patientAction,
       procedure: input.procedure, patientRelationship, selectedCopy, requireExactBody: Boolean(timeoutCopy),
-    }, timeoutCopy ? {beforeSendImpl: async () => {
+      allowApprovedCopyFallback: selectedDeterministicReply && !hasPendingHumanObligation,
+    }, (timeoutCopy || backgroundReply) ? {beforeSendImpl: async () => {
       const latest = await checkLatestInboundReply({phone:to,eventId:input.eventId,markerStatus:replyDebounceMarkerStatus});
-      return latest.status === "completed" && latest.shouldProcess && await confirmNoHumanControl(to);
+      if (latest.status !== "completed") throw new Error("inbound_marker_unavailable");
+      return latest.shouldProcess && await confirmNoHumanControl(to);
     }} : {});
     if (timeoutCopy) writeOperationalLog({source:"approved_price_timeout",category:"reply_control",
       reason:"delivery_result",sourceId:input.eventId,fields:{status:replyResult.status}});
@@ -3485,8 +3502,8 @@ async function completeOpenAIActive({
         decision: activeResult.decision,
         plan,
         relationship: patientRelationship,
-        gateResult: "passed",
-        gateReason: replyResult.status,
+        gateResult: replyResult.status === "blocked" ? "blocked" : "passed",
+        gateReason: replyResult.errorCode || replyResult.status,
         model: activeResult.model,
         receivedAt: input.receivedAt,
       }),
@@ -4182,12 +4199,14 @@ export async function handleYCloudWebhook(
     readOutboundReplyStatusImpl = readOutboundReplyStatus,
     refreshInboundReplyContextImpl = refreshInboundReplyContext,
     registerInboundRecoveryImpl = registerInboundRecovery,
+    ensureCareAlertImpl = ensureCareAlert,
     appendConversationTurnImpl = appendConversationTurn,
     markLatestInboundForReplyImpl = markLatestInboundForReply,
     dispatchInboundRecoveryImpl = dispatchInboundRecovery,
     transcribeYCloudAudioImpl = transcribeYCloudAudio,
     markHumanTakeoverImpl = markHumanTakeover,
     getHumanResumeControlImpl = getHumanResumeControl,
+    scheduleMorningImpl = scheduleHumanResume,
     queueConversationArchiveImpl = queueConversationArchive,
   } = {},
 ) {
@@ -4846,7 +4865,8 @@ export async function handleYCloudWebhook(
   }
   const rawInboundText = extractInboundText(message);
   const attributionText = stripAttributionTransportToken(rawInboundText);
-  const text = normalizedMessageType === "text" ? faceConversationText(attributionText) : attributionText;
+  const originalText = normalizedMessageType === "text" ? faceConversationText(attributionText) : attributionText;
+  const text = maskRegistrationCpf(originalText);
   // A question from the site, even with a day or hour, never selects a
   // previously offered appointment. Its attribution remains independent.
   const siteTimes = normalizedMessageType === "text" ? faceTimesRequest(text) : null;
@@ -5022,7 +5042,7 @@ export async function handleYCloudWebhook(
         messageText: [
           "OUTRO PROFISSIONAL — atendimento humano",
           "A conversa não foi incluída nos Leads da Amanda nem do Daniel.",
-          "Encaminhar manualmente ao profissional solicitado.",
+          "Encaminhar manualmente ao profissional solicitado. SEM SUGESTÃO PRONTA. Conferir a identidade e o histórico.",
           `Mensagem recebida: ${text}`,
         ].join("\n"),
       });
@@ -5101,7 +5121,7 @@ export async function handleYCloudWebhook(
 
   if (contactAt) lead.contactAt = String(contactAt);
 
-  const preliminaryAutomationPlan = planAutomation({
+  let preliminaryAutomationPlan = planAutomation({
     text,
     messageType: message.type,
     reference: attribution.reference,
@@ -5118,8 +5138,8 @@ export async function handleYCloudWebhook(
 
   // Evaluate these requests before reading a prior offer or attempting an
   // attendance update. A time in the message need not refer to that offer.
-  const reviewBeforeBooking = preliminaryAutomationPlan.route === "human_review" &&
-    ["pediatric_review", "existing_patient_administrative_followup", "liv_professional_correction"]
+  let reviewBeforeBooking = preliminaryAutomationPlan.route === "human_review" &&
+    ["pediatric_review", "existing_patient_administrative_followup", "liv_professional_correction", "other_professional_fee", "human_requested", "contact_refused", "individual_assessment", "technique_question"]
       .includes(preliminaryAutomationPlan.reason);
   if (preliminaryAutomationPlan.route === "ignore") {
     let appointmentReplySyncStatus = "not_detected";
@@ -5378,6 +5398,15 @@ export async function handleYCloudWebhook(
     conversationHistoryWithCurrent = toOpenAIConversation(
       memoryResult.historyAfter,
     );
+    // A prior age declaration can arrive only with the persisted history.
+    // Apply the guard before interpreting a short reply as a slot choice.
+    if (!reviewBeforeBooking && normalizedMessageType === "text" && needsMinorReview("", conversationHistory)) {
+      const contextualPlan = enrichAutomationPlanFromConversation(preliminaryAutomationPlan, conversationHistory);
+      if (contextualPlan.reason === "pediatric_review") {
+        preliminaryAutomationPlan = contextualPlan;
+        reviewBeforeBooking = true;
+      }
+    }
     patientAppointmentSelection =
       reviewBeforeBooking || siteTimes ? null : detectPatientAppointmentSelection({
         currentText: text,
@@ -5467,6 +5496,48 @@ export async function handleYCloudWebhook(
     );
   }
 
+  // Urgent or deferred requests must remain with the original controller.
+  const skipRegistration = reviewBeforeBooking || ["possible_urgent_symptoms", "intense_appearance_distress",
+    "pending_hospital_quote_followup", "existing_patient_administrative_followup"].includes(preliminaryAutomationPlan.reason) ||
+    isExplicitNightPause(text) || isPatientDecisionPause(text, conversationHistory);
+  if (skipRegistration) patientAppointmentSelection = null;
+
+  // A reply to the registration request must not select the previous option a second time.
+  const previous = conversationHistory.findLast(turn => turn.role === "assistant");
+  const previousInboundId = conversationHistory.at(-1)?.role === "patient"
+    ? conversationHistory.at(-1)?.eventId : undefined;
+  if (!audioTranscript && normalizedMessageType === "text" && registrationAnchor(previous) &&
+      automationMode === "active" && !suppressExactDuplicate) {
+    patientAppointmentSelection = null;
+    patientAppointmentReply = null;
+    const fields = registrationFields(originalText, true);
+    if (!skipRegistration && fields.onlyData && !fields.pause) {
+      let result;
+      try {
+        if (delivery.ok && !delivery.humanTakeoverToday && delivery.routed !== false && !blocksAutomatedPatientMessages(patientRelationship)) {
+          result = await continueRegistration({ previous, previousInboundId, text: originalText, phone, anchor: inboundHistoryEventId,
+            opportunityId: delivery.opportunityId, professional: delivery.professional });
+        }
+      } catch { /* Fail closed and request human review below. */ }
+      const status = result?.status || "review";
+      if (status === "received" || status === "review") {
+        await completeReviewAlert({
+          from: String(message.to || ""), eventId: eventId + "-registration", patientPhone: phone,
+          patientName: "", messageText: [
+            "CADASTRO PARA CONSULTA — nenhuma reserva automática.",
+            status === "received"
+              ? "A Bruna já agradeceu o envio dos dados. Confira o nome completo e o CPF no WhatsApp e a disponibilidade do horário escolhido antes de confirmar."
+              : "Confira a última resposta no WhatsApp, os dados e a escolha antes de prosseguir. Verifique se houve pedido de cadastro anterior.",
+            "SEM SUGESTÃO PRONTA. Não repita o pedido de dados nem de horários.",
+          ].join("\n"),
+        });
+      }
+      const recoveryStatus = delivery.ok ? await finishEarlyRecovery("appointment_registration") : recoveryRegistration.status;
+      return json({ received: true, leadRecorded: delivery.ok, automaticWorkFinished: delivery.ok,
+        registrationStatus: status, appointmentReserved: false, appointmentConfirmationSent: false, recoveryStatus });
+    }
+  }
+
   const patientDisplayName = resolvePatientDisplayName({
     profileName: String(message.customerProfile?.name || ""),
     currentText: text,
@@ -5491,8 +5562,10 @@ export async function handleYCloudWebhook(
         String(delivery.routeStatus || ""),
       ),
   );
+  const {addition:ownText, refusesBot} = openingContext(text);
   const semanticRouteAssessmentEligible =
-    pendingSemanticRoute &&
+    !refusesBot && pendingSemanticRoute &&
+    !["other_professional_fee","human_requested","contact_refused","individual_assessment","technique_question"].includes(preliminaryAutomationPlan.reason) &&
     !pendingHumanCommitmentAcknowledgement &&
     isSemanticTextAssessmentEligible({
       delivery,
@@ -5572,6 +5645,11 @@ export async function handleYCloudWebhook(
           patientName: patientDisplayName,
           introduceBruna: !priorInteractionKnown,
         }),
+        professionalClarificationReply: buildContextRoutingClarificationReply({
+          patientName: patientDisplayName,
+          introduceBruna: !priorInteractionKnown,
+          askForProfessional: true,
+        }),
       },
     );
     logOpenAIResult(String(eventId), semanticRouteAssessment, "route_recovery");
@@ -5642,6 +5720,7 @@ export async function handleYCloudWebhook(
         professional:
           delivery.professional || patientAppointmentSelection.professional,
         selection: patientAppointmentSelection,
+        text: delivery.humanTakeoverToday ? "" : originalText, at: contactAt, anchor: inboundHistoryEventId,
       });
 
     const appointmentAutomaticWorkFinished =
@@ -5816,6 +5895,27 @@ export async function handleYCloudWebhook(
         baseAutomationPlan.procedure,
     };
   }
+  if (delivery.routed && delivery.professional === "amanda" && !baseAutomationPlan.professional &&
+      baseAutomationPlan.reason === "ai_safety_triage" && normalizedMessageType === "text" &&
+      globalCompositionReply(text,conversationHistory)) {
+    baseAutomationPlan = {...baseAutomationPlan,professional:"amanda",route:"standard_reply",
+      automaticAllowed:true,reason:"global_composition",replyCode:null};
+  }
+  const preferenceAnswer = normalizedMessageType === "text" && !humanTakeoverActive &&
+    !suppressExactDuplicate && !reviewBeforeBooking && !patientRelationship?.knownPatient &&
+    delivery.routed && delivery.professional === "amanda" && !patientRelationship?.hasPendingHumanTask &&
+    !delivery.pendingCommitments?.length && baseAutomationPlan.route === "standard_reply" &&
+    baseAutomationPlan.automaticAllowed && (!baseAutomationPlan.professional || baseAutomationPlan.professional === "amanda") &&
+    ["ai_safety_triage","open_question_for_ai"].includes(baseAutomationPlan.reason)
+    ? firstVisitPreferenceAnswer(text,conversationHistory,contactAt) : null;
+  const windowRequest = preferenceAnswer || requestedWindow(ownText);
+  if (delivery.routed && delivery.professional === "amanda" && (!baseAutomationPlan.professional || preferenceAnswer) &&
+      ["ai_safety_triage","open_question_for_ai"].includes(baseAutomationPlan.reason) &&
+      (windowRequest || isSchedulingRequest(ownText)) && normalizedMessageType === "text" &&
+      !patientRelationship?.knownPatient && (!priorInteractionKnown || preferenceAnswer)) {
+    baseAutomationPlan = {...baseAutomationPlan,professional:"amanda",route:"standard_reply",
+      automaticAllowed:true,reason:"amanda_scheduling_without_procedure",replyCode:null};
+  }
   const relationshipAwarePlan =
     enrichPricePlanFromPatientRelationship(
       baseAutomationPlan,
@@ -5841,6 +5941,7 @@ export async function handleYCloudWebhook(
     delivery.routed !== false &&
     ["amanda", "daniel"].includes(delivery.professional);
   const alertInput = {
+    newContact: (!priorInteractionKnown || Boolean(preferenceAnswer)) && !patientRelationship?.knownPatient && !delivery.pendingCommitments?.length && !refusesBot,
     from: String(message.to || ""),
     eventId: String(eventId),
     patientName: patientDisplayName,
@@ -5866,17 +5967,19 @@ export async function handleYCloudWebhook(
     });
   // Only an affirmative preference added by the patient can start a team
   // review. A missing transport ID cannot by itself select a slot or a price.
-  const facePreference = !reviewBeforeBooking && siteTimes?.addition &&
+  const preferenceText = siteTimes?.addition || ((!priorInteractionKnown || preferenceAnswer) && !patientRelationship?.knownPatient &&
+    !isConsultationPriceRequest(text) && (windowRequest ? ownText : bookingAfterIntroduction(text)));
+  const facePreference = !reviewBeforeBooking && preferenceText &&
     automationMode === "active" && patientAutomationReady && delivery.professional === "amanda" &&
     (!automationPlan.professional || automationPlan.professional === "amanda") &&
     automationPlan.route === "standard_reply" &&
     automationPlan.automaticAllowed && !blocksAutomatedPatientMessages(patientRelationship) &&
     !patientRelationship?.hasPendingHumanTask && !delivery.pendingCommitments?.length &&
     !humanTakeoverActive && !suppressExactDuplicate
-      ? facePreferenceForReview(siteTimes.addition)
+      ? windowRequest || facePreferenceForReview(preferenceText)
       : null;
-  const appointmentRequestCandidate = !reviewBeforeBooking &&
-    (siteTimes ? Boolean(facePreference) : isAppointmentReviewCandidate(
+  const appointmentRequestCandidate = !reviewBeforeBooking && !automationPlan.paymentReview &&
+    (siteTimes || facePreference ? Boolean(facePreference) : isAppointmentReviewCandidate(
       automationPlan,
       text,
       conversationHistory,
@@ -5892,15 +5995,37 @@ export async function handleYCloudWebhook(
   const appointmentNeedsPreference =
     appointmentRequestCandidate &&
     !facePreference &&
-    !isAvailabilityRequest(text) &&
+    (!isAvailabilityRequest(text) || asksAmandaConsultationHours(text)) &&
     !isAppointmentOfferAcceptance(text, conversationHistory) &&
     !isAppointmentPreferenceReply(text, conversationHistory) &&
     !hasAppointmentPreferenceInConversation(
       text,
       conversationHistory,
     );
+  // A single, bounded first-visit request can be resolved by a verified
+  // offer or by asking for the missing month. An unverified slot is never
+  // converted to an offer. Preserve the original team path on lookup failure.
+  const extremeNightActive = isExtremeNight(contactAt);
+  let firstVisit = null;
+  if (appointmentRequestCandidate && facePreference && windowRequest && alertInput.newContact &&
+      (!conversationHistory.length || preferenceAnswer) && !extremeNightActive && !reviewBeforeBooking &&
+      !pendingHumanCommitmentAcknowledgement && !alertInput.urgent && !facePreference.feeQuestion &&
+      !isConsultationPriceRequest(text) && !professionalFactReview &&
+      automationPlan.reason === "amanda_scheduling_without_procedure" && automationPlan.professional === "amanda" &&
+      normalizedMessageType === "text" && text.trim() === ownText.trim() &&
+      latestConsultationModality(text, conversationHistory) !== "remote") {
+    if (windowRequest.monthUnknown) {
+      firstVisit = { text, continuation:Boolean(preferenceAnswer), body:buildFacePreferenceReceipt({patientName:patientDisplayName, ...windowRequest}) };
+    } else if (windowRequest.when && !windowRequest.dated && !windowRequest.excluded && !/cedo|antes das|até as/i.test(windowRequest.when) &&
+        (preferenceAnswer || /^(?:queria marcar|quero marcar|quero agendar|tem|pode ser|(?:eu )?(?:só|so|apenas|somente) (?:consigo|posso)) /iu.test(text.trim()))) {
+      const calendar = await getAvailableAppointmentSlots("amanda").catch(() => null);
+      const offer = calendar?.ok && buildLiveConsultationOffer(calendar.slots, windowRequest.when);
+      if (offer) firstVisit = {text, offer, when:windowRequest.when, continuation:Boolean(preferenceAnswer),
+        body: (preferenceAnswer ? "" : "Olá! Sou a Bruna, assistente da Clínica LIV.\n\n") + offer};
+    }
+  }
   const appointmentReviewCandidate =
-    appointmentRequestCandidate && !appointmentNeedsPreference;
+    appointmentRequestCandidate && !appointmentNeedsPreference && !firstVisit;
   const conversationAction = decideConversationAction({
     text,
     messageType: message.type,
@@ -5937,7 +6062,7 @@ export async function handleYCloudWebhook(
       isAppointmentPreferenceReply(text, latestHumanContext),
   );
   const immediateHumanContextContinuationCandidate =
-    isImmediateHumanContextContinuationCandidate({
+    !humanContextPlan.paymentReview && isImmediateHumanContextContinuationCandidate({
       patientAutomationReady,
       humanTakeoverActive,
       professional: delivery.professional,
@@ -5969,9 +6094,6 @@ export async function handleYCloudWebhook(
           conversationAction,
         )
       : conversationAction;
-  const extremeNightActive = isExtremeNight(
-    contactAt,
-  );
   const explicitNightPause = isExplicitNightPause(text);
   const extremeNightActionable =
     !pendingHumanCommitmentAcknowledgement &&
@@ -5990,6 +6112,7 @@ export async function handleYCloudWebhook(
       contactAt,
     );
   const extremeNightDeferral =
+    !["contact_refused","human_requested"].includes(automationPlan.reason) &&
     extremeNightActive &&
     alertInput.urgent !== true &&
     delivery.ok &&
@@ -6036,7 +6159,7 @@ export async function handleYCloudWebhook(
   );
   const semanticRouteMayAskForContext = Boolean(
     isSafeUnroutedSemanticClarification(semanticRouteAssessment) ||
-      semanticRouteAssessment?.status !== "completed",
+      (semanticRouteAssessment?.status !== "completed" && !hasSpecificPatientRequest(text, automationPlan)),
   );
   const shouldQueueSemanticRouteClarification = Boolean(
     unresolvedSemanticRoute &&
@@ -6133,6 +6256,8 @@ export async function handleYCloudWebhook(
   let patientReplyStatus = "not_queued";
   let aiActiveQueued = false;
   let aiActiveStatus = "not_queued";
+  let aiActiveReason = "";
+  let aiReviewTopic;
   let aiActiveReplySent = false;
   let humanResumeScheduleStatus = "skipped";
   let commitmentSyncStatus = "skipped";
@@ -6222,7 +6347,7 @@ export async function handleYCloudWebhook(
   let semanticReviewAssessment = semanticRouteAssessment;
   if (
     shouldQueueReviewAlert &&
-    !semanticAssessmentAttempted &&
+    !refusesBot && !semanticAssessmentAttempted &&
     isSemanticTextAssessmentEligible({
       delivery,
       automationMode,
@@ -6293,6 +6418,12 @@ export async function handleYCloudWebhook(
     priceHoldingStatus = "existing_commitment_scope_clarification";
   }
 
+  // Keep the financial review pending until the team receives an alert.
+  const receiptRequired = ["contact_refused","human_requested","technique_question","other_professional_fee"].includes(automationPlan.reason) ||
+    /j[áa] (?:deixei|informei|passei) (?:o )?(?:meu )?hor[áa]rio/i.test(text);
+  const paymentAlert = automationPlan.paymentReview === true && automationMode === "active" &&
+    !humanTakeoverActive && !extremeNightDeferral && !suppressExactDuplicate &&
+    !pendingHumanCommitmentAcknowledgement && conversationAction.allowAlert;
   const patientCommitment =
     !reusedPriceCommitment &&
     delivery.ok &&
@@ -6317,11 +6448,13 @@ export async function handleYCloudWebhook(
   if (patientCommitment) {
     const commitmentResult =
       await recordPatientCommitment({ ...patientCommitment,
+        ...(patientCommitment.kind === "scheduling" && faceHandoff && facePreference?.when
+          ? {summary: "Conferir " + facePreference.detail + " e responder com opções válidas."} : {}),
         opportunityId: delivery.opportunityId && ["amanda", "daniel"].includes(delivery.professional) ? delivery.opportunityId : "",
         professional: delivery.opportunityId && ["amanda", "daniel"].includes(delivery.professional) ? delivery.professional : "",
         requestId: String(eventId) });
     commitmentSyncStatus = commitmentResult.ok
-      ? (faceHandoff || (shouldQueuePriceHolding && automationPlan.procedure === 'lipo_papada')) &&
+      ? (paymentAlert || faceHandoff || (shouldQueuePriceHolding && automationPlan.procedure === 'lipo_papada')) &&
           commitmentResult.responseData?.created !== true && commitmentResult.responseData?.duplicate !== true
         ? "receipt_unconfirmed"
         : commitmentResult.responseData?.duplicate
@@ -6336,11 +6469,23 @@ export async function handleYCloudWebhook(
 
     if (shouldQueueExtremeNightAcknowledgement) {
       extremeNightAcknowledgementQueued = true;
+      const initialConsultation = normalizedMessageType === "text" && patientAutomationReady &&
+        delivery.professional === "amanda" && automationPlan.professional === "amanda" &&
+        automationPlan.route === "standard_reply" && automationPlan.automaticAllowed &&
+        !priorInteractionKnown && !patientRelationship?.knownPatient &&
+        !patientRelationship?.hasPendingHumanTask && !delivery.pendingCommitments?.length &&
+        !conversationHistory.some(turn => turn.role === "assistant");
+      const block = initialConsultation && coalesceUnansweredPatientBlock({
+        currentText: text, currentEventId: String(eventId), currentAt: contactAt,
+        professional:delivery.professional, opportunityId:delivery.opportunityId,
+        recentConversation: conversationHistory, currentTemplateId: prefillTemplateId,
+      });
+      const blockPlan = block?.coalesced ? planAutomation({text:block.text, messageType:"text"}) : automationPlan;
+      const consultationDetails = block && blockPlan.route === "standard_reply" &&
+        blockPlan.automaticAllowed && blockPlan.professional === "amanda" ? nightConsultationDetails(block.text) : "";
       acknowledgementBody = buildExtremeNightAcknowledgement({
-        patientName: patientDisplayName,
-        procedure: automationPlan.procedure,
-        currentText: text,
-        messageType: normalizedMessageType,
+        patientName: patientDisplayName, procedure: automationPlan.procedure,
+        currentText: text, messageType: normalizedMessageType, consultationDetails,
       });
       const acknowledgementResult = await sendCurrentInboundReply({
         from: String(message.to || ""),
@@ -6348,6 +6493,7 @@ export async function handleYCloudWebhook(
         eventId: `${String(eventId)}-extreme-night-acknowledgement`,
         revisionEventId: String(eventId),
         body: acknowledgementBody,
+        canonicalReply: consultationDetails ? acknowledgementBody : undefined,
         currentText: text || "A paciente enviou uma foto.",
         recentConversation: conversationHistory,
         conversationAction,
@@ -6388,7 +6534,7 @@ export async function handleYCloudWebhook(
       scheduleBase,
       process.env,
     );
-    const morningSchedule = await scheduleHumanResume(
+    const morningSchedule = await scheduleMorningImpl(
       {
         phone,
         from: String(message.to || ""),
@@ -6421,12 +6567,18 @@ export async function handleYCloudWebhook(
         patientName: patientDisplayName,
         patientPhone: phone,
         messageText: buildExtremeNightEmailAlert({
+          review: !explicitNightPause && !humanTakeoverActive && normalizedMessageType === "text" &&
+            automationPlan.route === "standard_reply" && !siteTimes?.addition &&
+            newPatientReview({night:true, newContact:alertInput.newContact, reason:automationPlan.reason,
+              professional:automationPlan.professional, text, relationship:patientRelationship}),
           patientName: patientDisplayName,
           messageText:
             text || "A paciente enviou uma foto.",
           procedure: automationPlan.procedure,
           messageType: normalizedMessageType,
-          recentConversation: conversationHistoryWithCurrent,
+          recentConversation: extremeNightAcknowledgementSent
+            ? [...conversationHistoryWithCurrent,{role:"assistant",source:"bruna",text:acknowledgementBody}]
+            : conversationHistoryWithCurrent,
           acknowledgementSent: extremeNightAcknowledgementSent,
           scheduleStatus: morningSchedule.status,
           explicitPause: explicitNightPause,
@@ -6544,9 +6696,9 @@ export async function handleYCloudWebhook(
   }
 
   let reviewAlertReceipt = null;
+  let reviewSuggestionStatus;
   if (shouldQueueReviewAlert) {
-    const alertPromise = completeReviewAlert(
-      professionalFactReview
+    const reviewInput = professionalFactReview
         ? {
             ...alertInput,
             messageText: buildProfessionalFactReviewAlert({
@@ -6559,12 +6711,19 @@ export async function handleYCloudWebhook(
             ...alertInput, messageText: examReturn.teamRequest + "\n" + text,
           } : alertInput, {
             decision: semanticReviewAssessment?.decision,
-            plan: automationPlan,
-          }),
-    );
+            plan: automationPlan, preference: faceHandoff ? facePreference : null,
+          });
+    reviewSuggestionStatus = reviewInput.reviewSuggestionStatus || (professionalFactReview ? "ready_in_context" : undefined);
+    const notifyTeam = () => completeReviewAlert(reviewInput);
+    const durableReview = paymentAlert && recoverableInbound && (backgroundExecution ||
+      recoveryRegistration.status === "completed" || (recoveryRegistration.status === "duplicate" &&
+        recoveryRegistration.reason === "already_pending"));
+    const alertPromise = durableReview
+      ? ensureCareAlertImpl({ eventId: String(eventId), rawBody }, notifyTeam)
+      : notifyTeam();
     reviewAlertQueued = true;
 
-    if (shouldQueuePriceHolding || examReturn || faceHandoff) {
+    if (receiptRequired || paymentAlert || shouldQueuePriceHolding || examReturn || faceHandoff) {
       // A queued promise is not a delivered alert. Do not promise a return
       // until the existing transport has an accepted WhatsApp or email receipt.
       reviewAlertReceipt = await alertPromise;
@@ -6582,7 +6741,7 @@ export async function handleYCloudWebhook(
   if (shouldQueueAppointmentReview) {
     const appointmentPromise = completeAppointmentReview({
       ...alertInput,
-      professional: automationPlan.professional || "amanda",
+      professional: automationPlan.professional,
       procedure: automationPlan.procedure,
       preferenceText: text,
     });
@@ -6722,13 +6881,23 @@ export async function handleYCloudWebhook(
       ? buildFacePreferenceReceipt({ patientName: patientDisplayName, ...facePreference,
           feeReply: includeConsultationFee ? AMANDA_CONSULTATION_PRICE_REPLY : "" })
       : "";
-  const patientReplyBody = faceReceipt || examReturn?.patientReply || buildPatientReply({
+  const providerReceipt = !refusesBot && ["other_professional_fee","human_requested","technique_question"].includes(automationPlan.reason) &&
+    reviewAlertDelivered && automationMode === "active" && !extremeNightDeferral &&
+    !humanTakeoverActive && !suppressExactDuplicate && !alertInput.urgent &&
+    !blocksAutomatedPatientMessages(patientRelationship) && !patientRelationship?.hasPendingHumanTask &&
+    !priorInteractionKnown && !delivery.pendingCommitments?.length && !semanticReviewAssessment?.decision?.urgent
+      ? automationPlan.reason === "technique_question" ? "Olá! Sou a Bruna, assistente virtual da Clínica LIV. Encaminhei sua dúvida sobre " +
+        (/endosc[oó]pic/i.test(ownText) ? "a técnica endoscópica" : /seda[çc][ãa]o/i.test(ownText) ? "a sedação" : "a anestesia") + " à equipe da Dra. Amanda para confirmar com ela."
+      : automationPlan.reason === "human_requested" ? "Olá! Sou a Bruna, assistente da Clínica LIV. Encaminhei seu pedido de atendimento à equipe."
+      : "Olá! Eu sou a Bruna, assistente da Clínica LIV Faria Lima. Encaminhei sua pergunta à equipe para confirmar se o profissional indicado atende aqui e qual é o valor da consulta."
+      : "";
+  const patientReplyBody = providerReceipt || faceReceipt || examReturn?.patientReply || buildPatientReply({
     currentText: automationPlan.currentText,
     replyCode: automationPlan.replyCode,
     patientName: patientDisplayName,
     procedure: automationPlan.procedure,
   });
-  const shouldQueuePatientReply = Boolean(faceReceipt) || (
+  const shouldQueuePatientReply = Boolean(providerReceipt || faceReceipt) || (
     [
       "daniel_greeting_and_alert",
       "reactivation_notice",
@@ -6791,7 +6960,7 @@ export async function handleYCloudWebhook(
   const deterministicMarketingOpeningCandidate =
     automationPlan.marketingPrefill === true;
   const semanticTextAssessmentEligible =
-    isSemanticTextAssessmentEligible({
+    !refusesBot && isSemanticTextAssessmentEligible({
       delivery,
       automationMode,
       messageType: normalizedMessageType,
@@ -6800,7 +6969,7 @@ export async function handleYCloudWebhook(
     });
   const learningContext =
     (
-      !pendingHumanCommitmentAcknowledgement &&
+      !refusesBot && !pendingHumanCommitmentAcknowledgement &&
       (
         immediateHumanContextContinuationCandidate ||
         (semanticTextAssessmentEligible && !semanticAssessmentAttempted) ||
@@ -6833,7 +7002,7 @@ export async function handleYCloudWebhook(
     automationMode === "shadow" &&
     !semanticAssessmentAttempted;
   const commonOpenAIActiveEligibility =
-    !pendingHumanCommitmentAcknowledgement &&
+    !refusesBot && !pendingHumanCommitmentAcknowledgement &&
     patientAutomationReady &&
     !extremeNightDeferral &&
     automationMode === "active" &&
@@ -6982,6 +7151,7 @@ export async function handleYCloudWebhook(
         ].includes(recoveredRelationshipState)
     );
     const activePromise = completeOpenAIActive({
+      backgroundReplyEligible: backgroundExecution && !humanResumeControl,
       writerRuntimeAvailable: backgroundExecution || typeof context?.waitUntil === "function",
       refreshInboundReplyContextImpl,
       input: {
@@ -7031,6 +7201,7 @@ export async function handleYCloudWebhook(
       conversationAction: openAIConversationAction,
       patientRelationship,
       appointmentNeedsPreference,
+      firstVisit,
       approvedPriceReplyKind,
       humanContextContinuationCandidate:
         immediateHumanContextContinuationCandidate,
@@ -7054,6 +7225,12 @@ export async function handleYCloudWebhook(
       });
     const registerActiveOutcome = (outcome) => {
       aiActiveStatus = outcome?.status || "failed";
+      const code = outcome?.errorCode || "";
+      aiActiveReason = /^(?:[a-z][a-z0-9_]{0,63}|unapproved_entity:(?:money|duration|percentage|url|phone|hospital|professional))$/.test(code) ? code : "";
+      if (aiActiveReason && !outcome.replySent) writeOperationalLog({
+        source:"openai_active_no_reply", category:"reply_control", reason:aiActiveReason, sourceId:String(eventId),
+      });
+      aiReviewTopic = outcome?.reviewTopic;
       aiActiveReplySent = outcome?.replySent === true;
       if (outcome?.commitmentSyncStatus === "reused_pending") {
         commitmentSyncStatus = outcome.commitmentSyncStatus;
@@ -7223,6 +7400,7 @@ export async function handleYCloudWebhook(
         plan: automationPlan,
         relationship: patientRelationship,
         gateResult: "review",
+        reviewSuggestionStatus,
         gateReason: reviewAlertQueued
           ? "human_review_alert_queued"
           : "appointment_review_queued",
@@ -7243,10 +7421,14 @@ export async function handleYCloudWebhook(
     (
       delivery.routed !== false ||
       delivery.routeStatus === "nonlead" ||
-      semanticRouteClarificationSent
+      semanticRouteClarificationSent ||
+      (["other_professional_fee","human_requested","technique_question"].includes(automationPlan.reason) && reviewAlertDelivered)
     );
   const automaticWorkFinished =
     leadRoutingFinished &&
+    (!paymentAlert || (reviewAlertDelivered &&
+      (!patientCommitment || ["completed", "duplicate"].includes(commitmentSyncStatus)))) &&
+    (!receiptRequired || !shouldQueueReviewAlert || reviewAlertDelivered) &&
     (!examReturn || !shouldQueueReviewAlert || reviewAlertDelivered) &&
     (!faceHandoff || faceHandoffRecorded) &&
     (!shouldQueuePriceHolding || (reviewAlertDelivered && priceCommitmentRecorded)) &&
@@ -7493,6 +7675,8 @@ export async function handleYCloudWebhook(
     aiAssessmentOnlyQueued,
     aiActiveQueued,
     aiActiveStatus,
+    aiActiveReason,
+    aiReviewTopic,
     aiActiveReplySent,
     professionalFactReplySent,
     professionalFactReplyStatus,

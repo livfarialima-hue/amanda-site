@@ -14,7 +14,8 @@ import { consultationQuestionTopics } from "./patient-turn-context.mjs";
 import { approvedProcedureInformationFacts } from "./lifting-information.mjs";
 import { reviewedProcedureAnswers } from "./procedure-answers.mjs";
 import { buildAdministrativeSideAnswer, buildProcedureContinuationReply } from "./patient-replies.mjs";
-import { planAutomation, enrichAutomationPlanFromConversation } from "./whatsapp-automation.mjs";
+import { planAutomation, enrichAutomationPlanFromConversation, isSchedulingRequest, isAvailabilityRequest } from "./whatsapp-automation.mjs";
+import { PRICE_SUBJECT_QUESTION, priceChoiceRequest, priceSubjectQuestion } from "./patient-turn-context.mjs";
 
 import { buildConsultationQuestionBundle } from "./consultation-question-bundle.mjs";
 import { deterministicReplyCoversPatientQuestions } from "./semantic-reply-policy.mjs";
@@ -270,6 +271,196 @@ test("conversão: valor sem complemento retoma a consulta presencial mais recent
   const bundle = buildConsultationQuestionBundle(turn);
   assert.match(bundle.body, /consulta presencial.*R\$ 500/i);
   assert.doesNotMatch(bundle.body, /mil/);
+  assert.deepEqual(turn.action.replyContract.unresolvedIntents, ["price_consultation"]);
+});
+
+const research = "Estou pesquisando otoplastia com a Dra. Amanda.";
+for (const [answer, topics] of [
+  ["Só da consulta, por favor.", ["price_consultation"]],
+  ["Primeiro o da avaliação", ["price_consultation"]],
+  ["O da consulta por enquanto", ["price_consultation"]],
+  ["Apenas o da cirurgia, obrigada!", ["price_surgery"]],
+  ["O da cirurgia primeiro", ["price_surgery"]],
+  ["Os dois, por gentileza", ["price_consultation", "price_surgery"]],
+  ["Quero saber os dois, por favor", ["price_consultation", "price_surgery"]],
+  ["Da consulta e da cirurgia", ["price_consultation", "price_surgery"]],
+]) {
+  test("escolha contextual do assunto sem abrir agenda — " + answer, () => {
+    const turn = conversionTurn(research, PRICE_SUBJECT_QUESTION, answer);
+    const copy = buildConsultationQuestionBundle(turn);
+    assert.deepEqual(copy?.topics, topics);
+    assert.deepEqual(turn.action.replyContract.unresolvedIntents, topics);
+    assert.equal(turn.action.replyContract.allowCta, false);
+    assert.equal(copy.body.includes("R$ 500"), topics.includes("price_consultation"));
+    assert.equal(copy.body.includes("14 mil"), topics.includes("price_surgery"));
+    assert.equal(validateOutboundReply({body:copy.body, currentText:answer,
+      recentConversation:turn.recentConversation, conversationAction:turn.action}).allowed, true);
+  });
+}
+
+test("recusa posterior bloqueia também faixas sem símbolo monetário misturadas ao valor permitido", () => {
+  const text = "Qual o valor da consulta, sem orçamento da otoplastia?";
+  const turn = conversionTurn(research, PRICE_SUBJECT_QUESTION, text);
+  assert.deepEqual(turn.action.replyContract.unresolvedIntents, ["price_consultation"]);
+  for (const suffix of ["A cirurgia fica entre 8 mil e 14 mil.", "A cirurgia custa 10000.", "A cirurgia custa R$ 8 mil."]) {
+    const gate = validateOutboundReply({body:"A consulta custa R$ 500. " + suffix, currentText:text, conversationAction:turn.action});
+    assert.equal(gate.reason, "price_declined", suffix);
+  }
+});
+
+test("a escolha curta não recupera a cirurgia anterior após mudança de assunto ou de pessoa", () => {
+  for (const correction of ["Na verdade quero saber sobre lifting", "Agora é outra cirurgia", "Agora é para minha filha"]) {
+    const recentConversation = [{role:"user",text:research}, {role:"user",text:correction},
+      {role:"assistant",source:"bruna",text:PRICE_SUBJECT_QUESTION}];
+    const text = "Só a cirurgia, por favor";
+    const plan = enrichAutomationPlanFromConversation(planAutomation({text}),recentConversation);
+    const bundle = buildConsultationQuestionBundle({plan,text,recentConversation});
+    assert.equal(plan.procedure, null, correction);
+    assert.equal(bundle?.needsPriceClarification, true, correction);
+    assert.doesNotMatch(bundle.body, /R\$|otoplastia/i);
+  }
+});
+
+test("a troca explícita de profissional bloqueia valores herdados da Amanda", () => {
+  for (const correction of ["Agora é para o Dr. Daniel.", "Na verdade, é para cardiologia.", "É com o Dr. Daniel."]) {
+    const history = [{role:"user",text:"Quero uma consulta com a Dra. Amanda."},{role:"user",text:correction}];
+    const text = "Quanto é pra agendar?";
+    const plan = enrichAutomationPlanFromConversation(planAutomation({text}), history);
+    assert.equal(plan.professional, "daniel", correction);
+    assert.equal(plan.automaticAllowed,false);
+    const answer = "Só a consulta, por favor";
+    const recentConversation = [...history,{role:"user",text},{role:"assistant",source:"bruna",text:priceSubjectQuestion(text)}];
+    const next = enrichAutomationPlanFromConversation(planAutomation({text:answer}), recentConversation);
+    assert.equal(buildConsultationQuestionBundle({plan:next,text:answer,recentConversation}),null);
+    assert.equal(next.automaticAllowed,false);
+  }
+});
+
+test("consulta e sinal sem profissional conhecido conservam a pendência com a equipe", () => {
+  for (const answer of ["Os dois", "A consulta e o sinal","O sinal e a consulta"]) {
+    const turn = conversionTurn("Quanto é pra agendar?",priceSubjectQuestion("Quanto é pra agendar?"),answer);
+    assert.equal(turn.plan.paymentReview,true,answer);
+    assert.equal(turn.action.action,"wait_team");
+    assert.equal(turn.action.allowHoldingReply,false);
+  }
+});
+
+test("a modalidade indicada antes do preço permanece na resposta curta", () => {
+  for (const mode of ["por vídeo", "à distância", "on-line", "remota", "por videochamada"]) {
+    const turn = conversionTurn(research, "A consulta com a Dra. Amanda é " + mode + ".", "E o valor?");
+    assert.match(buildConsultationQuestionBundle(turn)?.body || "", /consulta online/, mode);
+  }
+  for (const text of ["Gostaria de marcar uma teleconsulta.", "Preciso agendar uma consulta online."]) {
+    const turn = conversionTurn(text, priceSubjectQuestion("Quanto é pra agendar?"),"Só a consulta");
+    assert.equal(priceChoiceRequest(turn.text,turn.recentConversation), "Qual o valor da consulta online?");
+  }
+});
+
+test("o contexto de preço exige uma escolha explícita e a última pergunta da clínica intacta", () => {
+  const clinic = text => ({role:"assistant",source:"bruna",text});
+  const patient = text => ({role:"user",source:"paciente",text});
+  const last = clinic(PRICE_SUBJECT_QUESTION);
+  for (const text of ["Sim", "Pode ser", "O primeiro", "Só da consulta e qual hospital?",
+    "Da consulta não", "Não quero os dois", "Os dois, menos a cirurgia", "Da cirurgia da minha filha",
+    "Os dois e quero agendar", "Da consulta ou da cirurgia?", "Os dois, estou com falta de ar"]) {
+    assert.equal(priceChoiceRequest(text, [last]), "", text);
+  }
+  for (const intervening of [patient("Mudei de assunto"), clinic("Qual horário prefere?"),
+    clinic("Você quer saber sobre a recuperação ou sobre a cirurgia?"), patient(""), clinic("")]) {
+    assert.equal(priceChoiceRequest("Os dois, por favor", [last,intervening]), "");
+  }
+  assert.equal(priceChoiceRequest("Da consulta", [patient(PRICE_SUBJECT_QUESTION)]), "");
+  assert.equal(priceChoiceRequest("O da consulta", [clinic("Você quer saber o valor da consulta ou da cirurgia?"),
+    patient("O da consulta")]), "Qual o valor da consulta?");
+  assert.equal(priceChoiceRequest("Só da consulta", [last,patient("Só da consulta")]), "Qual o valor da consulta?");
+});
+
+test("uma recusa de valores não vira cotação e bloqueia inclusive uma resposta atrasada", () => {
+  for (const text of ["Não me mandem valores", "Não me envie o preço da consulta", "Não quero saber o preço da avaliação",
+    "Prefiro não receber faixas de valores", "Sem valores por enquanto", "Por favor, não quero valores."]) {
+    const turn = conversionTurn(research, PRICE_SUBJECT_QUESTION, text);
+    assert.equal(turn.plan.automaticAllowed, false, text);
+    assert.equal(turn.action.action, "wait_patient", text);
+    assert.equal(isSchedulingRequest(text), false);
+    assert.equal(turn.action.replyContract.allowCta, false);
+    for (const body of ["A consulta custa R$ 500.", "A faixa é de R$ 8 mil a R$ 14 mil."]) {
+      assert.equal(validateOutboundReply({body, currentText:text, conversationAction:{action:"respond"}}).reason, "price_declined");
+    }
+  }
+});
+
+test("a recusa de um valor preserva uma pergunta independente e a modalidade solicitada", () => {
+  const fee = "A consulta presencial com a Dra. Amanda custa R$ 500.";
+  for (const text of ["Não me mandem valores da cirurgia. Qual o valor da consulta?",
+    "Não quero o preço da cirurgia, só o da consulta.", "Não me enviem o valor da cirurgia, quanto custa a avaliação?"]) {
+    const turn = conversionTurn(research, PRICE_SUBJECT_QUESTION, text);
+    assert.equal(turn.action.action, "respond", text);
+    assert.deepEqual(turn.action.replyContract.unresolvedIntents, ["price_consultation"]);
+    const gate = body => validateOutboundReply({body,currentText:text,conversationAction:turn.action});
+    assert.equal(gate(fee).allowed, true, text);
+    assert.equal(gate(fee + " A cirurgia custa R$ 8 mil.").reason, "price_declined");
+  }
+  const surgery = "Não me passem o preço da consulta. Quanto custa a otoplastia?";
+  const turn = conversionTurn(research, PRICE_SUBJECT_QUESTION, surgery);
+  assert.deepEqual(turn.action.replyContract.unresolvedIntents, ["price_surgery"]);
+  assert.equal(validateOutboundReply({body:fee, currentText:surgery, conversationAction:turn.action}).reason, "price_declined");
+  assert.deepEqual(consultationQuestionTopics("Não me enviem valores. Qual o preço da consulta online?"), ["price_consultation","remote_consultation"]);
+  assert.deepEqual(consultationQuestionTopics("A consulta é sem custo?"), ["price_consultation"]);
+  assert.deepEqual(consultationQuestionTopics("Não quero preços. Como funciona a avaliação?"), []);
+});
+
+test("a pergunta sobre o custo de marcar não pede horários nem retoma uma faixa cirúrgica", () => {
+  for (const text of ["Quanto é pra agendar?", "Qual o valor para marcar?", "E quanto custa pra agendar a avaliação?",
+    "Quanto fica para marcar uma consulta, por favor?"]) {
+    const turn = conversionTurn(research, "Quais dias da semana funcionam para você?", text);
+    assert.equal(turn.plan.reason, "price_subject_clarification", text);
+    assert.equal(turn.plan.procedure, null);
+    assert.equal(isSchedulingRequest(text), false);
+    assert.equal(isAvailabilityRequest(text), false);
+    assert.equal(turn.action.replyContract.allowCta, false);
+    assert.equal(turn.action.replyContract.maxQuestions, 1);
+    assert.deepEqual(turn.action.replyContract.unresolvedIntents, ["payment_terms"]);
+  }
+  for (const text of ["Quero agendar", "Quero marcar uma consulta", "Quais horários tem amanhã?"]) {
+    assert.equal(isSchedulingRequest(text), true);
+  }
+  assert.equal(isAvailabilityRequest("Quero agendar uma avaliação"), true);
+  assert.equal(planAutomation({text:"Qual o valor da consulta?"}).reason, "consultation_information_request");
+});
+
+test("acerto de pagamento segue para a equipe mesmo com cirurgia no histórico", () => {
+  for (const text of ["Já paguei esse valor, receberam?", "O valor que paguei está certo?",
+    "Fiz o Pix da consulta. Vocês receberam?", "Paguei o sinal ontem, segue o comprovante.",
+    "Vou fazer o pagamento no valor combinado. Preciso da nota fiscal.",
+    "Já fiz o pagamento integral.\nQuanto falta?", "Transferi o valor ontem e não recebi o recibo."]) {
+    const turn = conversionTurn(research, "Posso explicar os valores?", text);
+    assert.equal(turn.plan.reason, "existing_patient_administrative_followup", text);
+    assert.equal(turn.plan.automaticAllowed, false);
+    assert.equal(turn.action.action, "wait_team");
+    assert.equal(turn.action.replyContract.allowCta, false);
+    assert.equal(turn.action.replyContract.unresolvedIntents.includes("price_surgery"), false);
+    assert.equal(buildConsultationQuestionBundle(turn), null);
+  }
+  assert.equal(planAutomation({text:"Já paguei, mas estou com falta de ar"}).reason, "possible_urgent_symptoms");
+  for (const text of ["Posso pagar no Pix?", "Qual é o valor da consulta no cartão?",
+    "Como funciona o pagamento?", "Nunca paguei uma consulta particular, quanto custa?",
+    "Se eu pagar o valor integral tem desconto?"]) {
+    assert.notEqual(planAutomation({text}).reason, "existing_patient_administrative_followup", text);
+  }
+});
+
+test("o pedido de informação de quem está pesquisando recebe resposta sem pressão para marcar", () => {
+  for (const opening of ["Por enquanto, só quero saber", "Estou só pesquisando", "Ainda estou comparando",
+    "Quero apenas uma informação", "Prefiro não agendar agora"]) {
+    const text = opening + ". Qual o valor da consulta?";
+    const turn = conversionTurn(research, "O que gostaria de saber?", text);
+    assert.equal(turn.action.action, "respond", text);
+    assert.deepEqual(turn.action.replyContract.unresolvedIntents, ["price_consultation"]);
+    assert.equal(turn.action.replyContract.consultationNextStep, "answer_only", text);
+    assert.equal(turn.action.replyContract.allowCta, false, text);
+  }
+  const next = conversionTurn("Estou só pesquisando.", "A consulta é presencial.", "Quero agendar. Tem horário de manhã?");
+  assert.ok(next.action.replyContract.unresolvedIntents.includes("scheduling"));
 });
 
 test("orientação geral e conclusões pessoais qualificadas passam por decisões distintas", () => {

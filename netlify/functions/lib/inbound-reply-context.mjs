@@ -24,6 +24,7 @@ export async function refreshInboundReplyContext(
       ...(completed ? toOpenAIConversation(latest.turns) : []),
       ...(input.recentConversation || []),
     ],
+    professional:input.professional, opportunityId:input.opportunityId,
     currentText: input.text,
     currentEventId: input.eventId,
     currentAt: input.receivedAt,

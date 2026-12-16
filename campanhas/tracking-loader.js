@@ -314,14 +314,19 @@
     if (!document.getElementById('amanda-consent-style')) {
       var style = document.createElement('style');
       style.id = 'amanda-consent-style';
-      style.textContent = '.cookie-consent{position:fixed;box-sizing:border-box;overflow-y:auto;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-bottom));left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;max-width:700px;margin:0 auto;padding:22px 24px;background:#fffaf7;border:1px solid rgba(80,55,48,.18);box-shadow:0 20px 60px rgba(55,35,28,.18);border-radius:18px;color:#392720;font-size:14px;line-height:1.5}.cookie-consent-title{display:block;margin:0 0 8px;font-size:18px;line-height:1.25;letter-spacing:-.01em}.cookie-consent p{margin:0;color:rgba(57,39,32,.82)}.cookie-consent .privacy-note{margin-top:10px;padding-top:10px;border-top:1px solid rgba(80,55,48,.12);color:#392720;font-weight:600}.cookie-consent-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.cookie-consent button{min-height:44px;border:1px solid #51362f;border-radius:999px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}.cookie-consent .accept{background:#51362f;color:#fffaf7}.cookie-consent .reject{background:transparent;color:#392720}.cookie-consent button:focus-visible,.cookie-consent .privacy-policy:focus-visible{outline:3px solid rgba(81,54,47,.42);outline-offset:3px}.cookie-consent .privacy-policy{grid-column:1/-1;justify-self:start;color:rgba(57,39,32,.78);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:2px 4px}@media(max-width:560px){.cookie-consent{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:18px;font-size:13.5px}.cookie-consent-title{font-size:17px}.cookie-consent-actions{grid-template-columns:1fr;gap:9px;margin-top:16px}.cookie-consent button{min-height:46px}.cookie-consent .privacy-policy{justify-self:center;margin-top:2px}}';
+      style.textContent = '.cookie-consent{position:fixed;box-sizing:border-box;overflow-y:auto;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-bottom));left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;max-width:700px;margin:0 auto;padding:22px 24px;background:#fffaf7;border:1px solid rgba(80,55,48,.18);box-shadow:0 20px 60px rgba(55,35,28,.18);border-radius:18px;color:#392720;font-size:14px;line-height:1.5}.cookie-consent-title{display:block;margin:0 0 8px;font-size:18px;line-height:1.25;letter-spacing:-.01em}.cookie-consent p{margin:0;color:rgba(57,39,32,.82)}.cookie-consent-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.cookie-consent button{min-height:44px;border:1px solid #51362f;border-radius:999px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}.cookie-consent .accept{background:#51362f;color:#fffaf7}.cookie-consent .reject{background:transparent;color:#392720}.cookie-consent button:focus-visible,.cookie-consent .privacy-policy:focus-visible{outline:3px solid rgba(81,54,47,.42);outline-offset:3px}.cookie-consent .privacy-policy{grid-column:1/-1;justify-self:start;color:rgba(57,39,32,.78);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:2px 4px}@media(max-width:560px){.cookie-consent{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:18px;font-size:13.5px}.cookie-consent-title{font-size:17px}.cookie-consent-actions{grid-template-columns:1fr;gap:9px;margin-top:16px}.cookie-consent button{min-height:46px}.cookie-consent .privacy-policy{justify-self:center;margin-top:2px}}';
       style.textContent +=
         'body.has-cookie-consent:not(.show-whatsapp-float):has(.consent-inline) .whatsapp-float{visibility:hidden}.cookie-consent.consent-inline{position:static;inset:auto;transform:none;width:100%;max-width:1100px;max-height:none;overflow:visible;margin:14px auto;padding:14px 16px;border:1px solid #ccd9ce;border-radius:10px;background:#ebf1e9;color:#20483f;text-align:left;box-shadow:none;grid-column:1/-1}' +
         '.consent-inline.cookie-consent p{font:14px/1.4 Arial,sans-serif;letter-spacing:normal;margin:5px 0!important;padding:0!important;border:0!important;color:#20483f}' +
         '.consent-inline.cookie-consent .cookie-consent-actions{display:flex!important;flex-direction:row!important;flex-flow:row wrap;gap:8px;margin-top:10px}' +
         '.consent-inline.cookie-consent .cookie-consent-actions button{width:auto!important;background:#fffdf8;color:#17473b;font:600 14px/1.2 Arial,sans-serif;border:1px solid #356d60;border-radius:6px;padding:8px 4px;min-height:46px;flex:1 1 115px;min-width:0;white-space:normal;box-shadow:none}' +
         '.consent-inline.cookie-consent .cookie-consent-actions a{color:#20483f;font-size:14px;flex-basis:100%;text-decoration:underline}' +
-        '.cookie-consent.consent-inline :focus-visible{outline:3px solid #854c28;outline-offset:2px}';
+        '.cookie-consent.consent-inline :focus-visible{outline:3px solid #854c28;outline-offset:2px}' +
+        '.cookie-consent details.privacy-note{background:none;border:0;box-shadow:none;margin:4px 0 0;padding:0;color:inherit}' +
+        '.cookie-consent details.privacy-note summary{display:list-item;list-style:revert;cursor:pointer;color:inherit;padding:8px 0;min-height:0;font:500 14px/1.45 Arial,sans-serif;text-decoration:underline;text-underline-offset:3px}' +
+        '.cookie-consent details.privacy-note summary::after,.cookie-consent details.privacy-note summary::before{content:none}' +
+        '.cookie-consent details.privacy-note summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}' +
+        '.cookie-consent details.privacy-note p{margin:2px 0 8px}';
       document.head.appendChild(style);
     }
 
@@ -329,18 +334,27 @@
     banner.className = 'cookie-consent';
     banner.setAttribute('role', 'dialog');
     banner.setAttribute('aria-label', 'Preferências de privacidade');
-    banner.innerHTML = '<strong class="cookie-consent-title">Sua privacidade</strong><p>Com sua autorização, usamos cookies para medir as visitas ao site. Você pode falar com a equipe sem aceitar.</p><p class="privacy-note">Mesmo sem aceitar, ao abrir o WhatsApp pelo site, a clínica pode registrar a origem da visita e o identificador do anúncio, ainda que você não envie a mensagem.</p><div class="cookie-consent-actions"><button class="accept" type="button">Aceitar e continuar</button><button class="reject" type="button">Continuar sem cookies</button><a class="privacy-policy" href="/privacidade/">Política de privacidade</a></div>';
+    banner.innerHTML =
+      '<strong class="cookie-consent-title">Cookies e privacidade</strong>' +
+      '<p class="cookie-question">Podemos usar cookies para medir as visitas e avaliar nossos anúncios?</p>' +
+      '<details class="privacy-note">' +
+        '<summary>O que acontece ao abrir o WhatsApp?</summary>' +
+        '<p>A clínica pode registrar como você chegou ao site e o código do anúncio em que clicou. Isso vale mesmo se você recusar os cookies ou sair sem enviar a mensagem.</p>' +
+      '</details>' +
+      '<div class="cookie-consent-actions">' +
+        '<button class="accept" type="button">Aceitar cookies</button>' +
+        '<button class="reject" type="button">Continuar sem cookies</button>' +
+        '<a class="privacy-policy" href="/privacidade/">Política de privacidade</a>' +
+      '</div>';
     document.body.appendChild(banner);
     // On a first visit, keep the disclosure adjacent to the content, never over the links.
     // Requested preferences retain the existing focused dialog and Escape handling.
     var main = !force && document.querySelector('main');
-    if (main && main.querySelector && !document.querySelector('.heroGrid, .hero-inner .hero-actions .v-note, a[data-chat], .oti2-hero')) {
+    if (main && main.querySelector && !document.querySelector('.heroGrid, a[data-chat], .oti2-hero')) {
       var anchor = main.querySelector('.hero-copy, .cv-hero-copy') || main.querySelector('.hero, .article-hero, h1');
       if (anchor && anchor.parentNode && banner.classList) {
         banner.classList.add('consent-inline');
         banner.setAttribute('role', 'region');
-        banner.querySelector('.accept').textContent = 'Aceitar cookies';
-        banner.querySelector('p').textContent = 'Cookies de medição exigem seu aceite.';
         if (anchor.matches('.hero-copy, .cv-hero-copy')) (anchor.querySelector('.hero-inner') || anchor).appendChild(banner);
         else anchor.parentNode.insertBefore(banner, anchor.nextSibling);
       }
@@ -353,14 +367,14 @@
           removeBanner();
         }
         if (event.key !== 'Tab' || getComputedStyle(banner).position !== 'fixed') return;
-        var first = banner.querySelector('.accept');
+        var first = banner.querySelector('.privacy-note summary');
         var last = banner.querySelector('.privacy-policy');
         if (event.shiftKey && event.target === first || !event.shiftKey && event.target === last) {
           event.preventDefault();
           (event.shiftKey ? last : first).focus();
         }
       });
-      banner.querySelector('.accept').focus();
+      banner.querySelector('.privacy-note summary').focus();
     }
 
     banner.querySelector('.accept').addEventListener('click', function () {

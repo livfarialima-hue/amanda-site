@@ -247,6 +247,7 @@ export function classifyHumanResume({
   if (preliminaryPlan?.reason === "possible_urgent_symptoms") {
     return { action: "sensitive", reason: "possible_urgent_symptoms" };
   }
+  if (["contact_refused","patient_paused","human_requested"].includes(preliminaryPlan?.reason)) return {action:"no_action",reason:preliminaryPlan.reason};
   const normalizedText = String(text || "").trim();
   const scheduling =
     isSchedulingRequest(normalizedText) ||
@@ -383,6 +384,15 @@ export function classifyHumanResume({
       action: "sensitive",
       reason: sensitiveReason || reasons[0] || "reserved_topic",
     };
+  }
+
+  // A stray question mark in an isolated thank-you is not a request.
+  if (
+    messageType === "text" &&
+    !pendingCommitments?.length &&
+    /^(?:muito\s+)?(?:obrigad[ao]|obg|agrade[cç]o|grata|valeu)[\s!,.?😊🙂🙏❤️]*$/iu.test(normalizedText)
+  ) {
+    return { action: "no_action", reason: "conversation_closing_or_ignored" };
   }
 
   if (

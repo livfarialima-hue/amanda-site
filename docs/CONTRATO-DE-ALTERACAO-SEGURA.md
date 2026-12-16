@@ -32,7 +32,7 @@ O registro desses contratos fica em `ops/IMPACT-REGISTRY.json`. O candidato atua
 
 ### Fase A — baseline e escopo
 
-1. Trabalhar em worktree isolado a partir da produção observada.
+1. Para a Bruna e o site da Dra. Amanda, trabalhar na versão única em `reestruturacao-site`. Verificar a produção observada, o HEAD e as alterações em andamento. Se um ensaio exigir isolamento, usar uma cópia temporária de teste da mesma fonte, sem manter outra linha de edição ou publicação. Para outros projetos, trabalhar em worktree isolado a partir da produção observada.
 2. Registrar o SHA completo em `baseCommit`.
 3. Consultar sistemas vivos somente em leitura e anotar limitações.
 4. Preencher `CHANGE-CANDIDATE.json` antes de tratar o trabalho como candidato.

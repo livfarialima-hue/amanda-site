@@ -1,5 +1,93 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Versão única da Bruna e do site da Dra. Amanda · 15/12/2026
+
+A versão de trabalho `2026-12-15.integrada` está em `reestruturacao-site`. Para a revisão de 01/01/2027, usar o HEAD dessa branch e o recibo em `ops/CHANGE-CANDIDATE.json`. Os registros abaixo descrevem etapas anteriores. As ramificações de atendimento, Meta, agradecimentos, fornecedores, prévias e galerias ficam como histórico. Manter as fotos de antes e depois, com o caso 07 na terceira posição dos dois liftings. A revisão também orienta como conferir a especialidade, o acompanhamento e os limites do procedimento.
+
+Conferir a apresentação das fotos com a médica, a Central em uso, o manual e os custos e limites da Netlify. O cadastro automático continua condicionado a uma Central compatível e autorização separada. Preservar a revisão humana. Antes de publicar, validar conversas com o modelo real, histórico completo e áudio, renovar as leituras dos destinos e obter a autorização para o commit exato. Não ativar anúncios, agenda v2 ou cobranças. O pacote de 14/12 anterior à Central v193 permanece como histórico para comparação de funcionalidades. Não restaurar seu código sobre as versões atuais.
+
+## Histórico da preparação
+
+## Bruna · validação antes de publicar · 15/12/2026
+
+O candidato 2026-12-15.meta2 continua local. Em quatro dos 48 cenários da Meta, a primeira simulação com a idade de 15 anos permitiu preparar uma faixa cirúrgica. A versão corrigida encaminha a mensagem para a equipe. Na continuação, o último bloqueio já impedia o envio, mas a triagem ainda montava o valor ao receber uma pergunta genérica em outra mensagem. A correção antecipou a revisão. As 48 entradas e as dez continuações passaram com os serviços simulados. O lifting cervical também foi testado com a pergunta conjunta sobre consulta e cirurgia. A abertura com o identificador mapeado e sem sufixo permite perguntas administrativas exatas sem ignorar recusas.
+
+Na simulação local, os 32 cenários de validação incluíram os dois históricos de 80 e 81 mensagens. Os três arquivos de áudio foram conferidos com transcrições locais e o tratamento do áudio passou nos seis casos adicionais. Falta o teste oficial com os modelos efetivos, a transcrição e a redação em observação. O projeto exige essas provas no processo de produção. A versão anterior publicada não serve como comprovante desta revisão.
+
+A Central v193 não fornece a verificação necessária ao novo pedido automático de cadastro. Até a atualização compatível da Central e a autorização do recurso, preservar a conferência humana. Os cenários de integração foram executados em memória com duas versões do código, sem alterar a agenda ou a LEADS.
+
+O painel Free Legacy da equipe registrou 291 de 300 minutos consumidos, saldo de nove minutos em 15/12. A reserva operacional é de 15 minutos. A renovação indicada é no primeiro dia do mês. Manter a revisão em 01/01/2027 e conferir o saldo novamente. Nenhum build remoto, publicação, mensagem real ou reativação. Reconciliar o manual e pedir autorização para o pacote exato antes da publicação. A decisão de reativar a mídia continua separada.
+
+## Bruna · preparação para os anúncios da Meta · 15/12/2026
+
+O candidato local BRUNA-META-1512 reúne o lote de 17 pontos, a entrada de lifting e a pergunta de preço inicial da lipo de papada isolada. A Bruna em produção continua na versão anterior. O site, a Central e o atendimento ao vivo permanecem sem publicação desta revisão.
+
+As campanhas originais foram pausadas para edição. O facial foi mantido. A correção cervical direciona ao WhatsApp e foi preparada em rascunho nos 13 posicionamentos, inclusive em vídeo vertical. A data de término de 15/12 era provisória para edição. Conferir período, verba, número, prévias e aprovação das peças antes de qualquer veiculação. Preservar os rascunhos alheios ao teste. O mesmo identificador do anúncio cervical pode representar dois períodos. Só usar H02 se houver um código explícito correspondente. Sem essa evidência, manter H01 e comparar as datas, sem alterar o histórico.
+
+Nas simulações, os dois anúncios conservaram a abertura e a origem quando apenas o código escrito foi apagado e o identificador chegou pela Meta. Texto solto não prova origem. As oito entradas foram conferidas na gravação simulada de LEADS com o código registrado da v193 e o da Central candidata. O contato entrou como novo, sem reserva. Perguntas de disponibilidade após os dois anúncios foram para revisão da equipe. Não houve serviço externo na simulação, mensagem real ou alteração de preço.
+
+Antes de publicar, conferir 32 cenários com o modelo real, histórico completo e áudio, validar a compatibilidade de cadastro e agenda da Central, reconciliar o manual, conferir versões e cota do Netlify e obter autorização para o pacote exato. Manter a revisão do lote em 01/01/2027. A autorização de veiculação é separada. Antes de reativar, validar o percurso publicado em contato controlado autorizado e conferir o destino no WhatsApp. Depois, acompanhar o primeiro contato natural, 24 e 48 horas, qualificação, consultas marcadas e realizadas por oportunidade.
+
+## Meta · WhatsApp da Dra. Amanda · 14/12/2026
+
+Candidato local META-BRUNA-1412. Os dois conjuntos encerrados impedem a edição. Cópia de teste descartada com autorização em 14/12. Confirmados sete rascunhos anteriores intactos. Manter o anúncio facial C06H01 e aproveitar os conjuntos originais quando houver autorização para revisar a programação. No feed cervical C07H01, a legenda aos 43 segundos orienta a clicar no link da bio. A edição C07H02 corrige o destino para o botão do WhatsApp. C06H02 é apenas uma alternativa facial. Cada formato da mesma versão usa o mesmo código. Nenhuma alteração de veiculação, verba, datas, Google Ads, agenda ou retomada automática.
+
+Antes de veicular, revisar as peças com a médica, validar as prévias por posicionamento e conferir o número. Validar os IDs reais mantidos ou novos, testar mensagens com e sem código e conferir origem, CRM e ausência de qualificação automática. Reconciliar o candidato com a Bruna vigente e verificar a cota antes de pedir autorização de publicação. A autorização da mídia é independente. Se houver nova veiculação, conferir as primeiras conversas em 24 e 48 horas, custo por qualificado, agendamentos e consultas realizadas em separado.
+
+## Bruna · novos atendimentos e alertas · 15/12/2026
+
+Incremento local sobre 62b760ad. A pergunta direta de agenda e a primeira preferência elegível usam opções verificadas. O mês ausente é esclarecido antes da transferência. Uma resposta curta só retoma automaticamente a pergunta recente da própria Bruna, sem pendência ou intervenção humana. A equipe confere a reserva, recebe um complemento quando já houve resposta parcial e vê quais informações ainda precisa confirmar. Quando há compromisso ou escolha, não solicitar novamente os dados já recebidos. O leitor recebe a origem aprovada dos dois valores nas perguntas conjuntas de cirurgia isolada e consulta.
+
+No ensaio local dos 48 cenários e das sete aberturas sem vagas verificadas, houve 19 casos com alerta recebido, ante 20 na versão anterior. Sete textos para revisar, oito rascunhos para completar e quatro situações sem sugestão segura. Antes havia três sugestões, duas repetiam a primeira resposta. Em cinco testes adicionais de resposta à pergunta de preferência, três receberam oferta compatível e dois geraram revisão. São testes de comportamento, sem comprovação de entrega ou conversão real.
+
+Para a revisão de 1º/01, conferir com a equipe os textos condicionais e a tarefa de confirmação. Revalidar agenda, duplicidade, acesso humano, modelos reais, áudio, histórico completo e versão do cadastro antes de considerar publicação. Auditar os primeiros casos de cada caminho, o número de intervenções por oportunidade e o vínculo com as primeiras consultas realizadas. Nenhum disparo, alteração na Central ou publicação neste incremento.
+
+## Bruna · revisão das sete aberturas · 15/12/2026
+
+Candidata local sobre 284f6eee. O pedido explícito de agendamento depois do botão pode receber opções verificadas na agenda. Se a leitura não devolver opções compatíveis, colher dias e período. A consulta de outro profissional fica registrada para conferência e resposta da equipe. A primeira resposta noturna preserva as datas, antecipa os pontos confirmados e reúne as pendências. A consulta online recebe confirmação explícita quando perguntada. A redação da faixa de lipo de papada ficou mais direta, com as ressalvas aprovadas.
+
+## Bruna · pergunta direta sobre horários
+
+A rodada com Terra e Sol sobre f9f1078a aprovou 47 dos 48 cenários. O caso restante encaminhava a pergunta por horários sem colher preferência. Se ainda faltar a preferência, colher dias e período. Manter revisão humana, urgência, informações pendentes e confirmação de vaga sob o controle vigente.
+
+## Bruna · aprovação e resposta final · 15/12/2026
+
+A rodada com API sobre 9422d51d aprovou 34 de 48 cenários e produziu texto em quatro das sete aberturas anonimizadas. A revisão local seguinte testa a redação aprovada após falha de correspondência com a fonte, respeita a intenção explícita de marcar após o botão e pede o profissional se ainda estiver indefinido. Verificar novamente com Terra e Sol antes da publicação.
+
+## Bruna · auditoria de acolhimento e conversão · 15/12/2026
+
+Candidata local sobre 94c57a10. Três focos ligados à conversa inicial e à passagem para consulta. Acolher a preocupação e respeitar o pedido de pessoa, responder perguntas conjuntas sem omissões, coletar apenas o dado de agenda que falta. A evidência e seus limites estão em `REFERENCIAS-ABORDAGEM-BRUNA.md`. Sem alteração de preços, anúncios ou cadências.
+
+Rever a primeira transferência, o recibo da equipe e as dúvidas repetidas em 24 e 48 horas após eventual publicação. Medir por oportunidade o agendamento e a primeira consulta realizada com 30 dias completos. Conferir os vínculos de Consultas antes de interpretar a taxa. Repetir o teste integrado com modelos reais no ambiente exclusivo antes de promover o pacote. Manter autorização de publicação e reconciliação documental pendentes.
+
+## Bruna · ajustes após simulação integrada · 15/12/2026
+
+Incremento sobre 3455945b. No ensaio anterior com modelos reais, 32 de 48 cenários atenderam aos critérios e quatro das sete aberturas tiveram resposta automática. Rever as 16 divergências com registro do motivo do bloqueio, especialmente as duas de agenda sem alerta. O ensaio local deste incremento usa aprovação simulada e serviços isolados. Não atribuir conversão a esse resultado.
+
+Antes de publicar, repetir o comparativo com a chave exclusiva de testes, verificar a chegada à equipe nos casos sem resposta e medir custo e latência da segunda leitura. Manter a revisão de janeiro, a conciliação com a Central e a autorização de publicação separadas.
+
+## Bruna · conversão e continuidade · 15/12/2026
+
+Teste híbrido local sobre f0b0d2c1. Terra baixo para aberturas com resposta aprovada e Sol médio nos casos de maior incerteza. Validar o fluxo com inferência real antes de publicar. O teste isolado do Playground não mede a conversão.
+
+BRUNA-CONVERSAO-1512 continua a73ae307. Os 48 casos sintéticos passaram e as sete aberturas anonimizadas foram reproduzidas em simulação. Duas mensagens de madrugada ficaram mais específicas. As cinco demais mantiveram a redação da prévia anterior. Na revisão de janeiro, conferir o modelo real, histórico completo, áudio, preferências, filas, recibos, reconciliação do funil e sincronização do manual. Sem publicação autorizada. O comparador local não muda o modelo ativo.
+
+## Bruna · revisão das aberturas reais · 15/12/2026
+
+O candidato BRUNA-ABERTURAS-1512 continua 8db49c03. Simulação local das sete aberturas desidentificadas com serviços simulados, sem contato externo. Na revisão de janeiro, validar interpretação do modelo real, mensagens consecutivas, aviso noturno, fila matinal, alerta de outro profissional e ausência de duplicidade. Aguardar autorização específica para publicação e sincronização.
+
+## Bruna · perguntas fora do roteiro · 15/12/2026
+
+O candidato local BRUNA-PERGUNTA-1512 continua o lote de 17 pontos de e44331f4. A consulta de 15/12 às 07h14 de São Paulo confirmou o deploy 6b2071b1fbc43249d57da8af da Amanda no commit 8c302dac. O trabalho local prioriza a pergunta escrita desde a primeira mensagem e conserva a origem do contato. Os testes usam dados fictícios. Não houve publicação nem mensagem real.
+
+Na revisão de 1º/01, conferir as perguntas em texto livre, os pedidos após os botões e as mudanças de assunto. Medir quantas perguntas ficaram atendidas na primeira resposta, quantas exigiram esclarecimento ou revisão e o tempo até responder. Revalidar com o modelo real, histórico completo e áudio antes de qualquer publicação autorizada. Uma resposta sem fonte, perda da pergunta ou contato indevido exige revisão e reversão da mudança isolada. Preservar o restante do lote, os recibos e os dados.
+
+## Bruna e site da Amanda · lote de 17 pontos · 14/12/2026
+
+Candidato local BRUNA-AMANDA-17-1412 sobre f4d0895c. A integração mantém a Central v193 e o protocolo de agenda vigente como base. As mudanças de cadastro e de confirmação repetida dependem de uma atualização coordenada da Central. Preservar a conferência humana, o controle de contato e a possibilidade de recusa. Nenhuma campanha, reserva ou rotina foi ativada por esta revisão.
+
+Rever os registros de 31/12 e conferir o conjunto em 01/01/2027. Antes de qualquer implantação, conferir os fatos com a Amanda, a versão ativa por destino, a validação do modelo e a cota. O material privativo e os arquivos da Central devem ficar fora do repositório público. Validar a primeira interação natural e os marcos de 24 e 48 horas. Para os guias, comparar em sete dias cliques, conversas, perguntas sobre avaliação, reservas e comparecimentos sem contar a mesma oportunidade duas vezes.
+
 ## Central LIV · agenda, filas e confirmação de contato · 14/12/2026
 
 A versão 193 entrou no ar às 21h33 de Brasília, com o commit 2745717c. A Central mantém o protocolo atual da Bruna (8c302dac). A agenda v2 e a conciliação opcional permanecem desativadas. O módulo de orçamentos da Amanda foi preservado. Não houve publicação no Netlify nesta etapa.

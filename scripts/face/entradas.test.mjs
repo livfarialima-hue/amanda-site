@@ -1,0 +1,186 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { render, routes } from "./render.mjs";
+import { staticCases } from "./galeria.mjs";
+import { campaignEntry } from "./entradas.mjs";
+
+const site = new Map();
+function page(pathname) {
+  if (site.has(pathname)) return site.get(pathname);
+  const file = pathname.slice(1) + "index.html";
+  const route = Object.keys(routes).find(key => routes[key] === pathname);
+  const source = route ? render(route) : staticCases(file, readFileSync(new URL("../../" + file, import.meta.url), "utf8"));
+  const result = campaignEntry(file, source);
+  site.set(pathname, result);
+  return result;
+}
+function link(html, name, base) {
+  const href = html.match(new RegExp('<a class="' + name + '" href="([^"]+)"'))?.[1];
+  assert.ok(href, name + " ausente em " + base);
+  const url = new URL(href, new URL(base, "https://local.invalid"));
+  assert.equal(url.origin, "https://local.invalid");
+  const fragment = 'id="' + url.hash.slice(1) + '"';
+  const dest = page(url.pathname);
+  assert.equal(dest.split(fragment).length, 2, url.href);
+  return { html: dest.slice(dest.indexOf(fragment)).split("</section>")[0], path: url.pathname };
+}
+function visit(path) {
+  const doctor = link(page(path), "cg-meet", path);
+  assert.match(doctor.html, /Dra\. Amanda/);
+  const visit = link(doctor.html, "cg-route", doctor.path);
+  if (path === "/avaliacao-facial/") {
+    assert.match(visit.html, /id="etapas"/);
+    assert.match(link(visit.html, "cg-fast", visit.path).html, /href="https:\/\/wa\.me\/5511961957144\?text=/);
+  } else {
+    assert.match(visit.html, /href="https:\/\/wa\.me\/5511961957144\?text=/, path);
+  }
+}
+
+test("Início oferece escolha antes da primeira foto e preserva o caminho até o WhatsApp", () => {
+  const html = page("/");
+  const picker = html.match(/<section class="cg-pick"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(picker && !picker.includes("<img"));
+  assert.ok(html.indexOf(picker) < html.indexOf('class="cg-view"'));
+  assert.match(html, /<details class="cg-fold" id="visao-geral-face">/);
+  const choices = [...picker.matchAll(/href="(\/[^"]+\/)#([^"]+)"/g)];
+  assert.equal(choices.length, 7);
+  assert.equal(new Set(choices.map(([, path]) => path)).size, choices.length);
+  assert.match(picker, /href="\/mama\/#resultados">Mamas e abdômen<\/a>/);
+  assert.doesNotMatch(picker, /com abdômen|com mamas|mesma cirurgia combinada|\/contorno-corporal\/#caso-real/i);
+  for (const [, path, id] of choices) {
+    const target = page(path).split('id="' + id + '"')[1];
+    assert.ok(target, path);
+    assert.match(target.split(/<\/section>|<\/details>/)[0], /<img\b/, path);
+    visit(path);
+  }
+});
+
+test("As chamadas de avaliação facial usam as mesmas etapas e preservam o atalho de segunda opinião", () => {
+  const html = page("/avaliacao-facial/");
+  const links = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>\s*(?:<span>)?Como é a consulta\?/g)];
+  assert.ok(links.length >= 2);
+  assert.ok(links.every(([, href]) => href === "#etapas"));
+  assert.match(html, /class="wrap dive[\s\S]*?<\/nav>\s*<section class="cg"[^>]*id="antes-e-depois"/);
+  assert.match(html, /class="line" href="#etapas">Como é a consulta\?/);
+  assert.match(html, /href="#resultados"><span>Segunda opinião/);
+  visit("/avaliacao-facial/");
+});
+
+test("A primeira tela apresenta a consulta e o procedimento antes de mostrar os casos", () => {
+  const home = page("/");
+  assert.match(home, /class="textlink" href="#areas">Ver procedimentos/);
+  assert.match(home, /id="areas"[\s\S]*?id="resultados"[\s\S]*?Escolha um procedimento para ver os casos/);
+  for (const path of ["/", "/dra-amanda-schroeder/"]) {
+    const html = page(path);
+    assert.match(html, /id="consulta"[\s\S]*?class="visit-care">\s*<h3>Quem vai me operar\?<\/h3>\s*<p>Se houver cirurgia, a Dra\. Amanda realiza o procedimento e acompanha você nos retornos\./);
+    assert.doesNotMatch(html, /class="passo"/);
+  }
+  for (const path of ["/", "/dra-amanda-schroeder/", "/avaliacao-facial/", "/lifting-facial/", "/lifting-cervical/",
+    "/blefaroplastia/", "/lipo-de-papada/", "/otoplastia-adulto/", "/otoplastia-infantil/", "/mama/",
+    "/contorno-corporal/", "/lipoaspiracao/", "/mastopexia/", "/protese-de-mama/", "/abdominoplastia/"]) {
+    const hero = page(path).match(/<section\b[^>]*data-section="hero"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    assert.ok(hero, path);
+    assert.doesNotMatch(hero, /antes e depois|caso combinado|>Ver resultados|class="cg-book"|class="visit-care"/i, path);
+  }
+  for (const path of ["/lipo-de-papada/", "/otoplastia-adulto/", "/otoplastia-infantil/"]) {
+    const html = page(path);
+    assert.match(html, /<\/section>\s*<div class="cg-jump"><a href="#resultados">Ver antes e depois/);
+    if (path === "/lipo-de-papada/") assert.match(html, /class="cv-authority"[\s\S]*?<\/section><div class="cg-jump"/);
+  }
+});
+
+test("As galerias vêm com orientação para observar os casos e mantêm o acesso direto", () => {
+  for (const path of ["/lifting-facial/", "/lifting-cervical/", "/blefaroplastia/", "/avaliacao-facial/"]) {
+    const html = page(path);
+    const id = path === "/avaliacao-facial/" ? "antes-e-depois" : "resultados";
+    assert.ok(html.includes('aria-labelledby="cg-heading" id="' + id + '"'));
+    assert.match(html, /<h2 id="cg-heading">[^<]+\?<\/h2>[\s\S]*?<h3 class="legenda-galeria">Antes e depois<\/h3>[\s\S]*?<img/);
+    if (path === "/lifting-cervical/") {
+      assert.ok(html.indexOf('id="resultados"') < html.indexOf('class="cv-quick-answer"'));
+      assert.equal(html.split('id="resultados"').length, 2);
+    }
+  }
+});
+
+test("O caso aparece depois da escolha de área ou da explicação de custo", () => {
+  for (const path of ["/mama/", "/contorno-corporal/"]) {
+    const after = page(path).split('aria-label="Caminhos por interesse"')[1].split("</nav>")[1];
+    const combined = after.match(/<details\b[^>]*class="clinical-case"[\s\S]*?<\/details>/)?.[0];
+    assert.equal(combined?.match(/<img\b/g)?.length, 3, path);
+    assert.match(after, /^\s*<aside class="nudge">[\s\S]*?class="clinical-case"[\s\S]*?cirurgia combinada/);
+  }
+  for (const name of ["blefaroplastia", "lifting-facial", "lifting-cervical", "cirurgia-plastica-corporal", "cirurgia-plastica-mama"]) {
+    const path = "/conteudos/quanto-custa-" + name + "-sao-paulo/";
+    const text = page(path).split('<details class="cg-fold"')[0];
+    assert.doesNotMatch(text, /href="#antes-e-depois">Ver/);
+    assert.ok(page(path).includes('<details class="cg-fold" id="antes-e-depois"'));
+    if (name === "blefaroplastia" || name === "lifting-facial") assert.ok(text.includes('class="reason"'));
+    assert.match(text, /href="(?:\/lifting-cervical\/)?#consulta"/);
+    visit(path);
+  }
+  assert.match(page("/conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo/"), /class="cv-article-body"[\s\S]*?href="\/#resultados">Ver antes e depois por procedimento/);
+});
+
+test("As páginas individuais mantêm a cirurgia escolhida ao pedir horários", () => {
+  for (const name of ["abdominoplastia", "lipoaspiracao", "mastopexia", "mastopexia-com-protese", "protese-de-mama", "mamoplastia-redutora"]) {
+    const path = "/" + name + "/";
+    visit(path);
+    const action = page(path).match(/<a [^>]*class="cg-schedule"[^>]*>/)?.[0];
+    assert.ok(action?.includes('data-procedure="' + name + '"'));
+    assert.match(action, /data-prefill-intent="procedure_times"/);
+  }
+});
+
+test("Otoplastia, primeira consulta e guias preservam a pergunta e a referência sem depender de JavaScript", () => {
+  for (const [path, intent, ref] of [
+    ["/otoplastia-adulto/", "adult_cost", "OT01"],
+    ["/otoplastia-infantil/", "family_review", "OT02"],
+    ["/conteudos/consulta-cirurgia-plastica/", "first_times", "consulta"],
+    ["/conteudos/consulta-cirurgia-plastica/", "first_question", "consulta"],
+    ["/conteudos/seguranca-cirurgia-plastica/", "prep_question", "seguranca"],
+    ["/conteudos/papada-contorno-cervical/", "neck_comparison", "conteudos"],
+    ["/conteudos/quanto-custa-lifting-cervical-sao-paulo/", "price_range_reference", "lifting-cervical-preco"],
+  ]) {
+    const html = page(path);
+    const tag = html.match(new RegExp('<a [^>]*data-prefill-intent="' + intent + '"[^>]+>'))?.[0];
+    const url = new URL(tag.match(/href="([^"]+)"/)[1]);
+    assert.equal(url.origin + url.pathname, "https://wa.me/5511961957144");
+    assert.ok(url.searchParams.get("text").endsWith("Ref. " + ref));
+    assert.match(html, /\/campanhas\/face\/entradas.css/);
+    if (ref === "OT02") assert.match(url.searchParams.get("text"), /responsável/);
+    visit(path);
+  }
+  assert.equal(campaignEntry("privacidade/index.html", "<main/>"), "<main/>");
+  assert.throws(() => campaignEntry("lifting-cervical/index.html", "<main/>"), /ausente/);
+});
+
+test("Os atalhos dos guias vão ao procedimento, à explicação do implante e às preferências", () => {
+  for (const path of ["/abdominoplastia/", "/lipoaspiracao/", "/mastopexia/", "/protese-de-mama/",
+    "/conteudos/lipoaspiracao-ou-abdominoplastia/", "/conteudos/mastopexia-com-ou-sem-protese/",
+    "/conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo/", "/conteudos/"]) {
+    for (const [, route, id] of page(path).matchAll(/href="(\/[^"#]*|)(?:#([\w-]+))?"/g)) {
+      if (!id) continue;
+      assert.ok(page(route || path).includes('id="' + id + '"'), path + " → " + route + "#" + id);
+    }
+  }
+  const privacy = page("/privacidade/");
+  assert.equal(privacy.match(/data-privacy-settings/g)?.length, 1);
+  assert.match(privacy, /class="legal-summary">[\s\S]*?<\/div><button [^>]*data-privacy-settings/);
+  assert.doesNotMatch(privacy, /data-track="whatsapp"/);
+  for (const name of ["mama", "corporal"]) {
+    const html = page("/conteudos/quanto-custa-cirurgia-plastica-" + name + "-sao-paulo/");
+    assert.equal(html.match(/name="interesse"/g)?.length, 4);
+    assert.match(html, /<fieldset class="cg-topic" hidden>/);
+    assert.doesNotMatch(html, /name="interesse"[^>]*checked/);
+  }
+});
+
+test("O preço tem rótulo próprio e não se repete em uma ressalva logo abaixo", () => {
+  for (const path of ["/otoplastia-adulto/", "/otoplastia-infantil/", "/conteudos/consulta-cirurgia-plastica/",
+    ...["lifting-cervical", "cirurgia-plastica-mama", "cirurgia-plastica-corporal"].map(slug => "/conteudos/quanto-custa-" + slug + "-sao-paulo/")]) {
+    const html = page(path);
+    assert.match(html, /Consulta com a Dra\. Amanda<\/(?:span|b)>\s*<(?:b|strong)>R\$ 500</, path);
+    assert.doesNotMatch(html, /am-separate|A consulta é cobrada à parte\. O orçamento cirúrgico/, path);
+  }
+});

@@ -19,6 +19,39 @@ const candidate = {model:"deterministic-approved-price",decision:{professional:"
   urgent:false,automaticAllowed:true,route:"standard_reply",replyCode:"LIFTING-PRICE-RANGE-01",suggestedReply:body}};
 const initial = {status:"failed",errorCode:"timeout",timeoutStage:"initial",firstContactVerified:true};
 const select = changes => selectTimeoutPriceReply({result:initial,input,plan,action,candidate,contextConfirmed:true,...changes});
+
+const onlyFace = "Olá! Gostaria de uma referência de valores para lifting facial só do rosto.";
+function priceCase(message, overrides = {}) {
+  const current = {...input, text:message, patientProfileName:"Ana", ...overrides};
+  const route = enrichAutomationPlanFromConversation(planAutomation({text:message,messageType:"text"}),[]);
+  const currentAction = decideConversationAction({text:message,plan:route,messageType:"text",recentConversation:[],conversionExperienceEnabled:true});
+  const copy = buildSurgicalPriceSuggestedReply({procedure:"lifting_facial",currentText:message,patientName:"Ana",directToPatient:true});
+  return {input:current,plan:route,action:currentAction,candidate:{...candidate,decision:{...candidate.decision,suggestedReply:copy}}};
+}
+for (const message of [onlyFace, onlyFace + "\n\nRef. SITE-lifting-facial-preco",
+  "Quanto custa o lifting facial?", "Qual é o valor do lifting facial?"]) {
+  test("tempo excedido conserva o escopo e confere o texto sem nome: " + message, () => {
+    const current = priceCase(message);
+    const decision = select(current)?.decision;
+    assert.equal(decision?.replyWording, "approved_exact");
+    assert.equal(decision.suggestedReply,buildSurgicalPriceSuggestedReply({procedure:"lifting_facial",currentText:message,directToPatient:true}));
+    assert.equal(decision.suggestedReply.includes("sem incluir o pescoço"), message.startsWith(onlyFace));
+    assert.doesNotMatch(decision.suggestedReply,/Ana|Ref\.|horário|agendar/);
+    assert.equal(select({...current,contextConfirmed:false}),null);
+    assert.equal(select({...current,result:{...initial,firstContactVerified:false}}),null);
+    assert.equal(select({...current,input:{...current.input,recentConversation:[{role:"assistant",text:"Olá!"}]}}),null);
+    assert.equal(select({...current,candidate:{...current.candidate,decision:{...current.candidate.decision,suggestedReply:body}}}),null);
+  });
+}
+test("a reserva não cobre texto adicional, variantes, veto da equipe nem nova pergunta", () => {
+  const simple = priceCase(onlyFace);
+  for (const suffix of [" E o pescoço?", " Qual o hospital?", " Vou pensar.", "\nQuero marcar.", "\nRef. SITE-lifting-facial-preco\nE a consulta?"]) {
+    assert.equal(select({...simple,input:{...simple.input,text:onlyFace + suffix}}),null);
+  }
+  assert.equal(select(priceCase(onlyFace.replace("só", "apenas"))),null);
+  assert.equal(select({...simple,action:{...simple.action,allowAutomaticReply:false}}),null);
+  assert.equal(select({...simple,input:{...simple.input,patientRelationship:{...input.patientRelationship,hasPendingHumanTask:true}}}),null);
+});
 const durable = {status:"completed",historyMode:"full",professional:"amanda",opportunityId:input.opportunityId,
   turns:[],coverage:{returnedTurns:0,availableTurns:0,omittedTurns:0,excludedUnlinkedHumanTurns:0,excludedUnlinkedLedgerTurns:0}};
 const deps = {env:{OPENAI_API_KEY:"synthetic",WHATSAPP_FULL_HISTORY_ENABLED:"true"},

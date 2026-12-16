@@ -16,7 +16,7 @@
         ><a href="/conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/">Custos</a
         ><a href="#consulta">Consulta</a>
         <div class="only-small">
-          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Amanda<!-- icone out 15 --></a
+          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Dra. Amanda<!-- icone out 15 --></a
           ><!-- contato duvida header outline -->
         </div>
       </nav>
@@ -39,8 +39,8 @@
           <div class="eyebrow">Clínica LIV · Pinheiros, SP</div>
           <h1>Cirurgias de mama <em>Forma, volume ou peso?</em></h1>
           <p>
-            Você quer levantar as mamas, recuperar volume ou aliviar o peso? A Dra. Amanda explica as
-            opções, as cicatrizes e o que muda na recuperação.
+            Se você gosta do tamanho das mamas, talvez sua dúvida seja como levantá-las sem aumentar o
+            volume. Se o peso incomoda, vale conhecer a redução.
           </p>
         </div>
         <a
@@ -95,6 +95,17 @@
         ><span><strong>Comparar as opções</strong></span><!-- icone down 21 --></a
       >
     </nav>
+    <aside class="nudge">
+      <div class="wrap">
+        <details id="resultados" class="clinical-case">
+          <summary>
+            <span>Antes e depois de cirurgia combinada de mama e abdômen</span><!-- icone plus 20 -->
+          </summary>
+          <!-- caso resultados -->
+          <!-- outros resultados -->
+        </details>
+      </div>
+    </aside>
     <span class="legacy-anchor" id="queixas"></span
     ><span class="legacy-anchor" id="possibilidades"></span>
     <section class="space wrap duo compare" id="comparar">
@@ -128,7 +139,7 @@
           <h3>Prótese de mama</h3>
           <p class="concern">Sinto falta do volume que tinha antes.</p>
           <p>
-            O implante acrescenta volume. A Amanda avalia o tórax, a pele e o tecido mamário para
+            O implante acrescenta volume. A Dra. Amanda avalia o tórax, a pele e o tecido mamário para
             conversar sobre proporção, tamanho e posição da prótese.
           </p>
           <a class="textlink" href="/protese-de-mama/"
@@ -178,7 +189,7 @@
           <h2>Preciso colocar <em>uma prótese?</em></h2>
           <p>
             Elevar a mama e acrescentar volume são decisões diferentes. Se você gosta do tamanho atual,
-            conte isso logo no começo. A Amanda examina a pele, o tecido mamário, as assimetrias e a
+            conte isso logo no começo. A Dra. Amanda examina a pele, o tecido mamário, as assimetrias e a
             posição da aréola.
           </p>
           <p>
@@ -209,7 +220,7 @@
           <summary>Como ficam as cicatrizes?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              O desenho depende de quanto é preciso elevar ou remodelar a mama. Peça à Amanda para
+              O desenho depende de quanto é preciso elevar ou remodelar a mama. Peça à Dra. Amanda para
               mostrar onde ficariam as cicatrizes no seu caso.
             </p>
             <a class="textlink" href="/conteudos/cicatrizes-cirurgia-de-mama/"
@@ -243,23 +254,13 @@
           <summary>Quando vou poder voltar a treinar?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              A retomada depende da cirurgia e de como você evolui nos retornos. Leve exemplos dos
-              exercícios que faz e pergunte quando poderá retomá-los.
+              Depende da cirurgia e da sua recuperação. Conte à Dra. Amanda quais exercícios faz para
+              conversar sobre a volta aos treinos.
             </p>
           </div>
         </details>
       </div>
     </section>
-    <aside class="nudge">
-      <div class="wrap">
-        <details id="resultados" class="clinical-case">
-          <summary>
-            <span>Ver caso de cirurgia combinada de mama e abdômen</span><!-- icone plus 20 -->
-          </summary>
-          <!-- caso resultados -->
-        </details>
-      </div>
-    </aside>
     <div class="prices">
       <div class="wrap">
         <h3>Quanto custa uma cirurgia de mama?</h3>
@@ -286,17 +287,16 @@
         <div class="eyebrow">Dra. Amanda Schroeder</div>
         <h2>Quem vai cuidar <em>de você?</em></h2>
         <p>
-          É a própria Amanda quem faz a avaliação, realiza a cirurgia e acompanha os retornos. A primeira
-          conversa é uma oportunidade de dizer o que você quer mudar e também o que prefere manter.
+          É a própria Dra. Amanda quem faz a avaliação, realiza a cirurgia e acompanha os retornos.
         </p>
         <p>
-          Amanda cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
+          A Dra. Amanda cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
           membro da Sociedade Brasileira de Cirurgia Plástica.
         </p>
         <div class="buttons">
-          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Amanda<!-- icone out 15 --></a
+          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Dra. Amanda<!-- icone out 15 --></a
           ><button class="play" data-film="amanda">
-            <span class="playball"><!-- icone play 20 --></span>Ouvir a Amanda
+            <span class="playball"><!-- icone play 20 --></span>Ouvir a Dra. Amanda
           </button>
         </div>
       </div>
@@ -304,7 +304,7 @@
     <!-- acompanhamento -->
     <section class="feedback wrap" aria-label="Avaliações públicas">
       <div class="eyebrow">Experiência de quem consultou</div>
-      <h2>Como é ser atendida <em>pela Amanda?</em></h2>
+      <h2>Como é ser atendida <em>pela Dra. Amanda?</em></h2>
       <p>
         Nas avaliações públicas, pacientes falam sobre a clareza das explicações, o cuidado ao discutir
         as opções e a atenção nos retornos.
@@ -324,9 +324,8 @@
         <div class="eyebrow">Primeira consulta</div>
         <h2>Vamos conversar <em>sobre o seu caso?</em></h2>
         <p>
-          A Amanda ouve seus objetivos, examina as mamas e conversa sobre as opções, os riscos, as
-          cicatrizes e a recuperação. Se houver indicação de cirurgia, a equipe explica o orçamento
-          individual.
+          A Dra. Amanda examina as mamas e mostra onde ficariam as cicatrizes. Vocês conversam sobre as
+          opções, os riscos e o tempo de recuperação.
         </p>
         <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
         <div class="buttons">
@@ -338,8 +337,7 @@
           <summary>Preciso decidir na primeira consulta?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Não. Você pode conversar sobre alternativas, esclarecer dúvidas e avaliar com calma se faz
-              sentido seguir adiante.
+              Não. Você pode pensar nas opções e decidir depois.
             </p>
           </div>
         </details>
@@ -347,8 +345,7 @@
           <summary>O que posso levar?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Anote o que gostaria de perguntar. Se tiver exames relacionados à sua dúvida ou uma
-              proposta anterior, leve para a conversa com a Amanda.
+              Se tiver exames recentes ou um orçamento anterior, pode trazer. Anote também suas dúvidas.
             </p>
           </div>
         </details>
@@ -356,8 +353,8 @@
           <summary>A consulta faz parte do preço da cirurgia?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Os R$ 500 são da consulta presencial. O valor da cirurgia é separado e depende do
-              planejamento individual.
+              Não. A consulta é particular. Se houver indicação de cirurgia, você recebe o orçamento
+              depois da avaliação.
             </p>
             <a class="textlink" href="/conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/"
               >Entender os custos<!-- icone out 15 --></a
@@ -368,8 +365,8 @@
           <summary>Quem acompanha os retornos?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              A Amanda acompanha a recuperação. Antes da cirurgia, você conversa sobre os retornos
-              previstos, os cuidados em casa e como entrar em contato com a equipe.
+              A própria Dra. Amanda. Antes da cirurgia, vocês combinam os retornos e como falar com a
+              equipe durante a recuperação.
             </p>
           </div>
         </details>

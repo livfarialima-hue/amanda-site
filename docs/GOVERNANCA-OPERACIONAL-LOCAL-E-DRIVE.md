@@ -2,11 +2,13 @@
 
 **Status:** fonte canônica de organização do ecossistema digital
 
-**Atualizado em:** 15 de agosto de 2026
+**Atualizado em:** 15 de dezembro de 2026
 
 **Escopo:** campanhas, site, bot, WhatsApp, LEADS, CRM, Apps Script, criativos, auditorias, publicação e monitoramento
 
 ## 1. Objetivo
+
+A Bruna e o site da Dra. Amanda têm uma única versão de trabalho na pasta principal do repositório, branch `reestruturacao-site`. Gerar a prévia com antes e depois nessa pasta. Conferir os dois fluxos juntos, inclusive a passagem do assunto do site para a conversa. Versões antigas ficam apenas para consulta histórica. Usar um único recibo de alterações e o mesmo commit para a revisão e a preparação da publicação. Conferir separadamente a implantação efetiva de cada destino.
 
 Este documento define onde procurar, onde alterar e onde arquivar cada tipo de informação. O objetivo é permitir mudanças futuras sem trabalhar em arquivos errados, criar cópias concorrentes, perder decisões ou publicar uma versão diferente da aprovada.
 

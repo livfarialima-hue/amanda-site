@@ -1,7 +1,7 @@
 <div class="check-actions">
   <div class="completion">
-    <output id="total" aria-live="polite">0 de 7 itens conferidos</output
-    ><progress max="7" value="0" aria-label="Itens conferidos"></progress>
+    <output id="total" aria-live="polite">0 de 8 itens conferidos</output
+    ><progress max="8" value="0" aria-label="Itens conferidos"></progress>
   </div>
   <div class="buttons">
     <button class="btn primary" id="pending">Copiar perguntas pendentes</button

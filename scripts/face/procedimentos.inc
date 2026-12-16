@@ -14,7 +14,7 @@
         <a href="/dra-amanda-schroeder/">Dra. Amanda</a><a href="#face">Face</a><a href="#mamas">Mamas</a
         ><a href="#corpo">Corpo</a><a href="#consulta">Consulta</a>
         <div class="only-small">
-          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Amanda<!-- icone out 15 --></a
+          <a class="textlink" href="/dra-amanda-schroeder/">Conheça a Dra. Amanda<!-- icone out 15 --></a
           ><!-- contato duvida header outline -->
         </div>
       </nav>
@@ -37,8 +37,8 @@
           <div class="eyebrow">Procedimentos · Clínica LIV</div>
           <h1>O que gostaria <em>de avaliar?</em></h1>
           <p>
-            Você pode começar pela região que incomoda, mesmo sem saber o nome do procedimento. A Dra.
-            Amanda ajuda a entender as opções na consulta.
+            Escolha uma região para conhecer os procedimentos. Se tiver dúvidas sobre o nome da cirurgia,
+            comece pelo que gostaria de mudar.
           </p>
         </div>
         <nav class="overview" aria-label="Escolha uma área">
@@ -64,6 +64,7 @@
         </div>
       </div>
     </section>
+    <!-- fotos inicio compacto -->
     <section class="space category" id="face">
       <div class="wrap duo">
         <div>
@@ -121,8 +122,7 @@
           <div class="eyebrow">02 / 05</div>
           <h2>Mamas</h2>
           <p>
-            Você quer recuperar volume, levantar as mamas ou aliviar o peso? Comece pela comparação ou vá
-            direto à cirurgia que deseja conhecer.
+            Compare as opções para levantar as mamas, aumentar o volume ou aliviar o peso.
           </p>
           <div class="minilinks">
             <a class="textlink" href="/conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/"
@@ -166,8 +166,8 @@
           <div class="eyebrow">03 / 05</div>
           <h2>Corpo</h2>
           <p>
-            Depois de uma gestação ou de uma mudança de peso, pode haver mais de uma questão. A Amanda
-            avalia as regiões e discute por onde começar.
+            Depois da gestação ou de uma perda de peso, pode sobrar pele em várias regiões. Na consulta,
+            vocês decidem por onde começar.
           </p>
           <div class="minilinks">
             <a class="textlink" href="/conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo/"
@@ -233,8 +233,8 @@
           <div class="eyebrow">05 / 05</div>
           <h2>Região íntima</h2>
           <p>
-            Você pode conversar sobre desconforto, função ou aparência com privacidade, no seu ritmo. A
-            avaliação respeita a anatomia e os objetivos de cada pessoa.
+            Atrito ao se exercitar, incômodo com a roupa e dúvidas sobre a aparência da região íntima
+            podem ser tratados com privacidade na consulta.
           </p>
           <div class="minilinks"><!-- contato intima page textlink --></div>
         </div>
@@ -265,14 +265,14 @@
           <div class="eyebrow">Sua cirurgiã</div>
           <h2>Dra. Amanda <em>Schroeder</em></h2>
           <p>
-            Formada em Medicina, Cirurgia Geral e Cirurgia Plástica pela Unicamp, a Amanda acompanha você
-            desde a avaliação até os retornos após a cirurgia.
+            A Dra. Amanda cursou Medicina e fez residência em Cirurgia Geral e em Cirurgia Plástica na
+            Unicamp. Ela acompanha você da primeira consulta aos retornos.
           </p>
           <div class="buttons">
             <a class="textlink" href="/dra-amanda-schroeder/"
               >Conheça a trajetória<!-- icone out 15 --></a
             ><button class="play" data-film="amanda">
-              <span class="playball"><!-- icone play 20 --></span>Ouvir a Amanda
+              <span class="playball"><!-- icone play 20 --></span>Ouvir a Dra. Amanda
             </button>
           </div>
         </div>
@@ -283,8 +283,8 @@
         <div class="eyebrow">Primeira consulta</div>
         <h2>Ainda em dúvida <em>por onde começar?</em></h2>
         <p>
-          Conte o que incomoda e o que você gostaria de preservar. Pode vir sem ter escolhido um
-          procedimento. Se houver indicação de cirurgia, a equipe explica o orçamento individual.
+          Você pode vir sem saber qual procedimento escolher. Depois do exame, a Dra. Amanda explica as
+          opções para a região que incomoda.
         </p>
         <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
         <div class="buttons">
@@ -296,8 +296,7 @@
           <summary>Preciso decidir na primeira consulta?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Não. Você pode conversar sobre alternativas, esclarecer dúvidas e avaliar com calma se faz
-              sentido seguir adiante.
+              Não. Você pode pensar nas opções e decidir depois.
             </p>
           </div>
         </details>
@@ -305,8 +304,7 @@
           <summary>O que posso levar?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Anote o que gostaria de perguntar. Se tiver exames relacionados à sua dúvida ou uma
-              proposta anterior, leve para a conversa com a Amanda.
+              Se tiver exames recentes ou um orçamento anterior, pode trazer. Anote também suas dúvidas.
             </p>
           </div>
         </details>
@@ -314,8 +312,8 @@
           <summary>A consulta faz parte do preço da cirurgia?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Os R$ 500 são da consulta presencial. O valor da cirurgia é separado e depende do
-              planejamento individual.
+              Não. A consulta é particular. Se houver indicação de cirurgia, você recebe o orçamento
+              depois da avaliação.
             </p>
             <a class="textlink" href="/conteudos/">Ver os guias da clínica<!-- icone out 15 --></a>
           </div>
@@ -324,8 +322,8 @@
           <summary>Quem acompanha os retornos?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              A Amanda acompanha a recuperação. Antes da cirurgia, você conversa sobre os retornos
-              previstos, os cuidados em casa e como entrar em contato com a equipe.
+              A própria Dra. Amanda. Antes da cirurgia, vocês combinam os retornos e como falar com a
+              equipe durante a recuperação.
             </p>
           </div>
         </details>

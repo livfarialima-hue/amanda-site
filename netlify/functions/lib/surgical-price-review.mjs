@@ -1,8 +1,8 @@
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { resolveContactIdentity, usableProfileFirstName } from "./profile-name.mjs";
-import { resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern } from "./patient-turn-context.mjs";
+import { asksPapadaStartingPrice, resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern } from "./patient-turn-context.mjs";
 import { approvedProcedureInformationFacts } from "./lifting-information.mjs";
-import { isAutomaticSurgicalPriceProcedure, hasIsolatedLipoPapadaScope, hasBlefaroplastiaRangeScope, BLEFAROPLASTIA_PRICE_LINE, facialPriceLines, earPriceScope, SURGICAL_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
+import { hasApprovedGlobalSurgicalPriceDisclosure, isAutomaticSurgicalPriceProcedure, hasIsolatedLipoPapadaScope, hasBlefaroplastiaRangeScope, BLEFAROPLASTIA_PRICE_LINE, facialPriceLines, earPriceScope, SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
 import { isDirectSiteRequest } from "./site-content.mjs";
 import {
   buildConsultationInformationReply,
@@ -10,8 +10,14 @@ import {
   hasConsultationExplanationInConversation,
 } from "./patient-replies.mjs";
 
-import { faceHospitalQuestion } from "./marketing-prefill.mjs";
+import { faceConversationText, faceHospitalQuestion } from "./marketing-prefill.mjs";
 
+export function globalCompositionReply(text, history) {
+  const last = history?.at(-1);
+  if (last?.role !== "assistant" || last.source !== "bruna" || !hasApprovedGlobalSurgicalPriceDisclosure(last.text)) return "";
+  if (!/^(?:isso [eé] s[oó] honor[aá]rios?\?\s*)?o hospital (?:entra|est[aá] inclu[ií]do)\??$/i.test(String(text).trim())) return "";
+  return HOSPITAL_REFERENCE;
+}
 const HOSPITAL_REFERENCE = "A referência global considera as despesas hospitalares. O hospital escolhido pode mudar o total. No orçamento individual, a equipe discrimina o que está incluído e o que é cobrado à parte.";
 const CONSULTATION_PRICE = 500;
 const PRICE_GUIDES = Object.freeze({
@@ -298,6 +304,7 @@ const liftingPriceOpenings = new Set([
 ]);
 
 function priceNextStep(recentConversation, currentText, procedure) {
+  if (/\b(?:s[oó]|apenas|somente)\s+(?:(?:quero|gostaria de)\s+(?:saber\s+)?)?(?:o[s]?\s+)?(?:valor(?:es)?|pre[çc]os?)\b/i.test(currentText)) return '';
   if (/n[aã]o\s+(?:quero|pretendo|vou)\s+(?:agendar|marcar)|vou pensar|prefiro pensar|s[oó]\s+(?:estou\s+)?pesquisando/i.test(currentText)) return '';
   if (hasConsultationExplanationInConversation(recentConversation, procedure)) return "";
   // One offer only. A short acceptance must refer to the explanation, not a booking.
@@ -492,10 +499,43 @@ export function buildSurgicalInitialPriceReply({
   ].filter(Boolean).join("\n\n");
 }
 
-function facialReferenceParagraph(currentText, recentConversation) {
+// Wording only, after the existing price decision. Match the entire request:
+// a concern, a refusal or a second question must keep its own context.
+function firstPriceOpening(procedure, currentText) {
+  const text = faceConversationText(currentText).normalize("NFD").replace(/\p{M}/gu, "")
+    .toLowerCase().trim().replace(/\s+/g, " ").replace(/^(?:ola|oi|bom dia|boa tarde|boa noite)[!,.\s]+/, "");
+  const match = /^(?:quanto custa|qual (?:e )?o (?:valor|preco) (?:de|do|da)|(?:gostaria de |quero )?(?:saber )?(?:(?:o )?(?:valor|preco) (?:de|do|da)|uma referencia de valores? para)) (?:[oa] )?(.+?)[.!?]*$/.exec(text);
+  const topic = match?.[1] ?? (asksPapadaStartingPrice(currentText) ? "lipo de papada" : null);
+  if (procedure === "lifting_facial") {
+    if (/^lifting facial (?:so|apenas|somente) (?:do|no) rosto$/.test(topic)) {
+      return { faceOnly: true, invitation: "Se quiser, me conta o que você gostaria de melhorar no rosto." };
+    }
+    if (topic === "lifting facial") return { invitation: "Se quiser, me conta o que te fez pensar no lifting facial." };
+    if (topic === "minilifting") return { invitation: "Se quiser, me conta o que te fez pensar no minilifting." };
+  }
+  if (procedure === "lifting_cervical" && ["lifting cervical", "cervicoplastia"].includes(topic)) {
+    return { invitation: "Se quiser, me conta o que você gostaria de melhorar na região do pescoço." };
+  }
+  if (procedure === "lipo_papada" && /^lipo de papada(?: isolada)?$/.test(topic)) {
+    return { invitation: "Se quiser, me conta o que você gostaria de mudar nessa região." };
+  }
+  if (procedure === "otoplastia" && topic === "otoplastia") {
+    return { invitation: "Se quiser, me conta o que te fez pensar na otoplastia." };
+  }
+  if (procedure === "blefaroplastia" && /^(?:blefaroplastia|blefaroplastia superior e inferior|blefaroplastia das palpebras superiores e inferiores juntas)$/.test(topic)) {
+    return { invitation: "Se quiser, me conta o que você gostaria de melhorar na região dos olhos." };
+  }
+  return null;
+}
+
+function facialReferenceParagraph(currentText, recentConversation, opening) {
   const lines = facialPriceLines(currentText, recentConversation);
   if (lines.length > 1) return ['Como referências iniciais:', ...lines].join('\n');
   const [label, range] = lines[0].replace(/^•\s*/, '').split(': ');
+  if (opening) {
+    const scope = opening.faceOnly ? " só do rosto, sem incluir o pescoço" : "";
+    return "Para o " + label.toLowerCase() + scope + ", a estimativa fica " + range + ".";
+  }
   return `Para você ter uma noção de valores, o ${label.toLowerCase()} tem uma referência ${range}.`;
 }
 
@@ -527,26 +567,30 @@ export function buildSurgicalPriceSuggestedReply({
     ? "O pagamento pode ser parcelado antecipadamente, com quitação antes da cirurgia, e há desconto à vista."
     : "";
   if (directToPatient || procedure === 'lipo_papada' || approvedBlefaroplastia) {
+    const opening = directToPatient && includeGreeting && introduceBruna && !recentConversation.length
+      ? firstPriceOpening(procedure, currentText) : null;
     const range = procedure === 'lifting_facial'
-      ? facialReferenceParagraph(currentText, recentConversation)
+      ? facialReferenceParagraph(currentText, recentConversation, opening)
       : procedure === 'lifting_cervical'
         ? 'Para você ter uma noção de valores, a cervicoplastia (lifting cervical) tem uma referência entre R$ 18 mil e R$ 26 mil.'
         : procedure === 'lipo_papada'
-          ? 'Para você ter uma noção de valores, a lipo de papada isolada tem uma referência entre R$ 12 mil e R$ 18 mil.'
+          ? 'A lipo de papada isolada tem uma referência entre R$ 12 mil e R$ 18 mil.'
           : approvedBlefaroplastia ? BLEFAROPLASTIA_PRICE_LINE
           : 'Para você ter uma noção de valores, a otoplastia tem uma referência entre R$ 8 mil e R$ 14 mil.';
     return [
-      includeGreeting ? directPriceGreeting(patientName, recentConversation, introduceBruna) : '',
+      includeGreeting ? directPriceGreeting(patientName, recentConversation, introduceBruna) + (opening ? " 😊" : "") : '',
       procedure === "lifting_facial" && faceHospitalQuestion(currentText)
         ? "A referência global considera as despesas hospitalares." : "",
       range,
-      SURGICAL_PRICE_DISCLOSURE,
-      approvedBlefaroplastia ? 'Na avaliação, a Dra. Amanda ouve o que te incomoda e examina as pálpebras para definir o que faz sentido para você. Você também pode esclarecer como será o acompanhamento pós-operatório.' : '',
+      opening ? FIRST_PRICE_DISCLOSURE : SURGICAL_PRICE_DISCLOSURE,
+      approvedBlefaroplastia ? (opening
+        ? 'Na consulta, a Dra. Amanda examina as pálpebras e explica as opções e o acompanhamento pós-operatório.'
+        : 'Na avaliação, a Dra. Amanda ouve o que te incomoda e examina as pálpebras para definir o que faz sentido para você. Você também pode esclarecer como será o acompanhamento pós-operatório.') : '',
       ...otoplastyOverviewParagraphs({procedure,currentText,recentConversation}),
       paymentContext,
       LOCATION_REQUEST_PATTERN.test(currentText) && !hasClinicLocationInConversation(recentConversation) ? CLINIC_LOCATION_REPLY.split('\n')[0] : '',
       requestedPriceGuide(procedure, currentText, recentConversation),
-      offerNextStep ? priceNextStep(recentConversation, currentText, procedure) : '',
+      offerNextStep ? opening?.invitation || priceNextStep(recentConversation, currentText, procedure) : '',
     ].filter(Boolean).join('\n\n');
   }
   if (procedure === "lifting_cervical") {

@@ -1,4 +1,5 @@
 import { BRUNA_INTRODUCTION } from "./lib/patient-facing-identity.mjs";
+import { AMANDA_INSTAGRAM_URL } from "./lib/patient-replies.mjs";
 import processYCloudWebhook from "./ycloud-webhook.mjs";
 import { dispatchInboundRecovery } from "./lib/inbound-recovery-dispatch.mjs";
 export { dispatchInboundRecovery } from "./lib/inbound-recovery-dispatch.mjs";
@@ -45,7 +46,7 @@ function parsePayload(rawBody) {
   }
 }
 
-function recoveryAlert(job, reason) {
+function recoveryAlert(job, reason, instagramTimeout) {
   const payload = parsePayload(job.rawBody);
   if (job.humanEcho) {
     return {
@@ -69,7 +70,13 @@ function recoveryAlert(job, reason) {
     eventId: `${job.eventId}-recovery-failure`,
     patientName,
     patientPhone: String(message.from || job.phone || ""),
-    messageText: [
+    messageText: instagramTimeout ? [
+      "A mensagem foi registrada na LEADS. A Bruna esgotou o tempo de resposta.",
+      "Confira a conversa completa no WhatsApp. O pedido de Instagram pode estar em uma mensagem anterior.",
+      "Se confirmar que a pessoa pediu o perfil da Dra. Amanda e ainda aguarda resposta, use o perfil oficial.",
+      AMANDA_INSTAGRAM_URL,
+      "SEM SUGESTÃO PRONTA. Confira também se há outras dúvidas pendentes.",
+    ].join("\n") : [
       "FALHA DE PROCESSAMENTO — mensagem pendente na Bruna/LEADS exige conferência manual.",
       `Motivo interno: ${reason || "processing_failed_after_three_attempts"}.`,
       `Mensagem da paciente: ${String(message.text?.body || "Mensagem sem texto.")}`,
@@ -187,14 +194,18 @@ export async function processInboundRecoveryJob(
     };
   }
 
-  const alertInput = recoveryAlert(job, replayBlockReason);
+  const instagramTimeout = !replayBlockReason && !job.humanEcho && response?.ok &&
+    body?.leadRecorded === true && body.leadRouted === true && activeStatus === "failed" &&
+    body.aiActiveReplySent === false && body.aiReviewTopic === "instagram_timeout";
+  const alertInput = recoveryAlert(job, replayBlockReason, instagramTimeout);
   const email = await sendReviewAlertEmailCopyImpl(alertInput);
   const alert = await sendYCloudReviewAlertImpl(alertInput, {
     sendEmailCopy: false,
   });
   if (email?.status === "completed") {
     const completion = await completeInboundRecoveryImpl(job, {
-      outcome: job.humanEcho ? "human_echo_review" : "human_alerted_by_email_after_lead_failure",
+      outcome: job.humanEcho ? "human_echo_review" : instagramTimeout
+        ? "human_alerted_after_reply_timeout" : "human_alerted_by_email_after_lead_failure",
     });
     return {
       status: completion?.status === "completed"

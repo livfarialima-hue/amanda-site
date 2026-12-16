@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import {
   cpSync,
   mkdtempSync,
@@ -81,6 +82,24 @@ test("release mode remains blocked without explicit publication authorization", 
       (item) => item.code === "CHANGE_PUBLICATION_NOT_AUTHORIZED",
     ),
   );
+});
+
+test("o preflight distingue a versão conjunta de uma branch histórica ou HEAD solto", () => {
+  const root = mkdtempSync(join(tmpdir(), "preflight-origem-"));
+  const git = (...args) => execFileSync("git", args, { cwd: root, windowsHide: true, stdio: "pipe" });
+  git("init", "--initial-branch=reestruturacao-site");
+  git("-c", "user.name=Teste", "-c", "user.email=teste@localhost", "commit", "--allow-empty", "-m", "base");
+  for (const file of ["ops/CHANGE-CANDIDATE.json", "ops/IMPACT-REGISTRY.json"]) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    cpSync(join(PROJECT_ROOT, file), join(root, file));
+  }
+  const wrongBranch = () => validateChangeSafety({ root, release: true, checkGit: false, changedFiles: [] })
+    .errors.some(item => item.code === "CHANGE_RELEASE_BRANCH_MISMATCH");
+  assert.equal(wrongBranch(), false);
+  git("switch", "-c", "historico");
+  assert.equal(wrongBranch(), true);
+  git("switch", "--detach");
+  assert.equal(wrongBranch(), true);
 });
 
 test("cross-consumer drift in the care agenda is detected", () => {

@@ -54,6 +54,16 @@ export function ensureReviewAlertSuggestion({
   const original =
     String(messageText || "").trim() || "Mensagem sem texto.";
 
+  // An incomplete template is never a ready reply. Do not run a keyword
+  // fallback on operational instructions, placeholders or patient context.
+  if (/^REVISÃO INTERNA|^Sugestão de complemento após confirmar:|^Rascunho para completar —/im.test(original)) {
+    if (Array.from(original).length <= maximumLength) return original;
+    const head = original.split("\nContexto para conferência:")[0];
+    const note = "Contexto abreviado. Conferir a conversa antes de preencher.";
+    if (Array.from(head + "\n" + note).length <= maximumLength) return head + "\n" + note;
+    return limitText("SEM SUGESTÃO PRONTA neste resumo. Conferir o alerta completo e a conversa antes de responder.", maximumLength);
+  }
+
   if (
     (
       /sugest[aã]o\s+(?:(?:contextual|segura)\s+)?(?:para (?:revisar e )?copiar|de resposta)/i.test(original) ||
@@ -280,7 +290,10 @@ export async function sendYCloudReviewAlert(
   const delivered = (status, details = {}) => result(status, {
     ...details,
     ...(sendEmailCopy && env.GOOGLE_SHEETS_WEBHOOK_URL && env.GOOGLE_SHEETS_WEBHOOK_SECRET
-      ? { emailStatus: emailCopy.status } : {}),
+      ? {
+          emailStatus: emailCopy.status,
+          ...(emailCopy.status === "failed" && emailCopy.httpStatus ? { emailHttpStatus: emailCopy.httpStatus } : {}),
+        } : {}),
   });
 
   if (!apiKey || !sender || !recipient || suppressWhatsAppForTakeover) {

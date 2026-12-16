@@ -437,6 +437,13 @@ export function validateChangeSafety({
   }
 
   if (release) {
+    const branch = runGit(absoluteRoot, ["branch", "--show-current"]);
+    if (!branch.ok || branch.output !== "reestruturacao-site") {
+      fail(
+        "CHANGE_RELEASE_BRANCH_MISMATCH",
+        "A publicação exige a versão conjunta do site e da Bruna em reestruturacao-site.",
+      );
+    }
     const head = runGit(absoluteRoot, ["rev-parse", "HEAD"]);
     if (
       !["tested_local", "committed"].includes(change.status) ||

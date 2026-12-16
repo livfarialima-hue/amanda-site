@@ -31,13 +31,17 @@ export function buildHumanReviewEnvelope({
   contextSummary,
   suggestedReply,
   suggestionAvailable = false,
+  draftToComplete = "",
+  alternateReply = "",
   urgent = false,
   risk = "",
   owner = "",
   actionRequired = "Conferir a solicitação no contexto e decidir a resposta pelo WhatsApp.",
 } = {}) {
   const rawSuggestion = String(suggestedReply || "").trim();
-  const suggestion = rawSuggestion.length <= 1_500 ? rawSuggestion : "";
+  const blocked = urgent || reason === "contact_refused";
+  const suggestion = !blocked && rawSuggestion.length <= 1_500 ? rawSuggestion : "";
+  const template = !blocked && !rawSuggestion && draftToComplete.length <= 600 ? draftToComplete.trim() : "";
   const normalizedRisk = ["low", "medium", "high"].includes(
     String(risk || "").toLowerCase(),
   )
@@ -54,9 +58,12 @@ export function buildHumanReviewEnvelope({
     risk: normalizedRisk,
     actionRequired: limited(actionRequired, 400),
     contextSummary: limited(contextSummary, 3_500),
+    draftToComplete: template,
+    alternateReply: template && alternateReply.length <= 400 ? alternateReply.trim() : "",
     suggestionStatus: suggestion
       ? "ready_for_human_review"
-      : !rawSuggestion && suggestionAvailable
+      : template ? "needs_verified_details"
+      : !blocked && !rawSuggestion && suggestionAvailable
         ? "ready_in_context"
         : "none_safe",
     suggestedReply: suggestion,
@@ -79,6 +86,9 @@ export function formatHumanReviewEnvelope(envelope) {
     : [];
   const suggestion = value.suggestedReply
     ? ["Sugestão para copiar após conferir:", value.suggestedReply]
+    : value.draftToComplete
+      ? ["Rascunho para completar — não enviar com campos em aberto:", value.draftToComplete,
+          ...(value.alternateReply ? ["Se não localizar, após conferir:", value.alternateReply] : [])]
     : value.suggestionStatus === "ready_in_context"
       ? []
       : [NO_SAFE_REVIEW_SUGGESTION];

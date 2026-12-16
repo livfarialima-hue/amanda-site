@@ -1,3 +1,4 @@
+import { readBrunaUserInput } from "../../../scripts/bruna-test-input.mjs";
 import {withClaimObserver} from "./claim-observer-context.mjs";
 import { refreshInboundReplyContext } from "./inbound-reply-context.mjs";
 import assert from "node:assert/strict";
@@ -71,7 +72,7 @@ for(const scenario of ['complete','price_only','blefaroplastia_price','semantic_
           {ok:true,sent:true,updated:true,duplicate:false,routed:true,routeStatus:'resolved',professional:'amanda',opportunityId:`lipo-${scenario}`,humanTakeoverToday:false,patientRelationship:{found:false}});
       }
       if(url==='https://api.openai.com/v1/responses'){
-        const input=JSON.parse(data.input),review=association||veto;
+        const input=readBrunaUserInput(data.input),review=association||veto;
         if(!review){assert.equal(input.policyHints.deterministicReplyCode,code);
           if(scenario==='complete')assert.match(input.policyHints.deterministicReplyPreview,/gordura.*inchaço.*R\$ 12 mil e R\$ 18 mil/s);}
         return Response.json({model:'synthetic',output_text:JSON.stringify({route:review?'human_review':'standard_reply',confidence:'high',automaticAllowed:!review,urgent:false,
@@ -205,13 +206,13 @@ for (const scenario of ['photo_price_complete','composed_photo_price_complete','
       if(url===SHEETS_URL)return new Response(JSON.stringify(data.action==='get_conversation_context'?{ok:true,turns,professional:'amanda',opportunityId:scenario}:
         {ok:true,sent:true,updated:true,duplicate:false,routed:true,routeStatus:'resolved',professional:'amanda',opportunityId:scenario,humanTakeoverToday:false,patientRelationship:{found:false}}),{status:200});
       if(url==='https://api.openai.com/v1/responses'){
-        modelCalls++;const input=JSON.parse(data.input);
+        modelCalls++;const input=readBrunaUserInput(data.input);
         assert.match(input.currentMessage,/Helena/);
         assert.match(input.currentMessage,/bochechas/);
         assert.ok(input.replyContract.unresolvedIntents.includes('photo_assessment_request'));
         assert.ok(input.replyContract.unresolvedIntents.includes('appearance_concerns'));
         assert.match(input.policyHints.deterministicReplyPreview,/não é um orçamento fechado/);
-        assert.equal(data.instructions.includes('serão anexados literalmente'),scenario==='composed_photo_price_complete');
+        assert.equal((data.instructions ?? data.input[0].content[0].text).includes('serão anexados literalmente'),scenario==='composed_photo_price_complete');
         const veto=scenario.endsWith('veto'), invalidAmount=scenario.endsWith('invalid_amount');
         const preview=input.policyHints.deterministicReplyPreview;
         const body=scenario==='composed_photo_price_complete' ? 'Helena, as fotos podem contextualizar as queixas nas bochechas e perto da boca. A indicação e o orçamento individual dependem da consulta.' : scenario==='hosted_photo_price_complete'
@@ -257,7 +258,7 @@ for (const scenario of ['both_topics','both_topics_semantic_veto']) {
       if(url===SHEETS_URL)return new Response(JSON.stringify(data.action==='get_conversation_context'?{ok:true,turns,professional:'amanda',opportunityId:scenario}:
         {ok:true,sent:true,updated:true,duplicate:false,routed:true,routeStatus:'resolved',professional:'amanda',opportunityId:scenario,humanTakeoverToday:false,patientRelationship:{found:false}}),{status:200});
       if(url==='https://api.openai.com/v1/responses'){
-        modelCalls++;const input=JSON.parse(data.input);
+        modelCalls++;const input=readBrunaUserInput(data.input);
         assert.equal(input.policyHints.deterministicReplyCode,'LIFTING-PRICE-RANGE-01');
         assert.ok(input.approvedClinicalFacts.topics.includes('procedure_explanation'));
         assert.ok(input.replyContract.unresolvedIntents.includes('procedure_information'));
@@ -302,7 +303,7 @@ test('webhook keeps technique explanation beside an approved price in the actual
       ? {ok:true,turns,professional:'amanda',opportunityId:'synthetic-education'}
       : {ok:true,updated:true,duplicate:false,routed:true,routeStatus:'resolved',professional:'amanda',opportunityId:'synthetic-education',humanTakeoverToday:false,patientRelationship:{found:false}}),{status:200});
     if (url === 'https://api.openai.com/v1/responses') {
-      const input = JSON.parse(data.input);
+      const input = readBrunaUserInput(data.input);
       assert.equal(input.policyHints.deterministicReplyCode,'LIFTING-PRICE-RANGE-01');
       assert.ok(input.approvedClinicalFacts.topics.includes('neck_procedure_explanation'));
       assert.ok(input.replyContract.unresolvedIntents.includes('procedure_information'));
@@ -353,7 +354,7 @@ for (const scenario of ['bundle', 'bundle_combined_price', 'bundle_alert_failure
           : {ok:true,updated:true,duplicate:false,routed:true,routeStatus:'resolved',professional:'amanda',opportunityId:scenario,humanTakeoverToday:false,patientRelationship:{found:false}}),{status:200});
       }
       if(url==='https://api.openai.com/v1/responses') {
-        modelCalls++;const input=JSON.parse(data.input);
+        modelCalls++;const input=readBrunaUserInput(data.input);
         assert.equal(input.policyHints.deterministicReplyCode,'AMANDA-CONSULTA-BUNDLE-01');
         assert.match(input.policyHints.deterministicReplyPreview,/R\$ 500/);
         return new Response(JSON.stringify({model:'synthetic',output_text:JSON.stringify({route:'standard_reply',confidence:'high',automaticAllowed:true,urgent:false,
@@ -404,7 +405,7 @@ test("a polite range acceptance supplies the approved draft and sends exactly th
       ? {ok:true,turns,professional:"amanda",opportunityId:"synthetic-courtesy"}
       : {ok:true,updated:true,duplicate:false,routed:true,routeStatus:"resolved",professional:"amanda",opportunityId:"synthetic-courtesy",humanTakeoverToday:false,patientRelationship:{found:false}}),{status:200});
     if(url==="https://api.openai.com/v1/responses"){
-      const input=JSON.parse(data.input);
+      const input=readBrunaUserInput(data.input);
       assert.equal(input.policyHints.deterministicReplyCode,"LIFTING-PRICE-RANGE-01","the model must receive the approved range, not generic triage");
       assert.match(input.policyHints.deterministicReplyPreview,/R\$ 26 mil.*R\$ 42 mil/);
       return new Response(JSON.stringify({model:"synthetic",output_text:JSON.stringify({route:"standard_reply",confidence:"high",automaticAllowed:true,urgent:false,professional:"amanda",procedure:"lifting_facial",replyCode:"LIFTING-PRICE-RANGE-01",suggestedReply:input.policyHints.deterministicReplyPreview,reviewReason:"lifting_price_range_direct",conversationState:{activeTopic:"faixa de lifting facial",patientAct:"answer",refersToEventId:"synthetic-courtesy-offer",lastClinicQuestion:"",lastClinicOffer:"faixa geral",unresolvedQuestions:["faixa geral"],factsAlreadyProvided:["guia de composicao"],owner:"bruna",nextExpectedAction:"responder faixa aprovada",ambiguity:"",contextConfidence:"high"}})}),{status:200});
@@ -464,7 +465,7 @@ for (const scenario of ["unavailable", "cervical", "human_takeover"]) {
           type: "output_text", text: JSON.stringify({
             route: "standard_reply", confidence: "high", automaticAllowed: true, urgent: false,
             professional: "amanda", procedure: "lifting_cervical", replyCode: "LIFTING-PRICE-RANGE-01",
-            suggestedReply: JSON.parse(input.input).policyHints.deterministicReplyPreview, reviewReason: "lifting_price_range_direct",
+            suggestedReply: readBrunaUserInput(input.input).policyHints.deterministicReplyPreview, reviewReason: "lifting_price_range_direct",
             conversationState: {activeTopic: "preco do lifting cervical", patientAct: "question",
               refersToEventId: priorTurn.eventId, lastClinicQuestion: "", lastClinicOffer: "",
               unresolvedQuestions: ["valor da cirurgia"], factsAlreadyProvided: ["lifting cervical"],
@@ -630,7 +631,7 @@ test("a first lifting price question receives the approved range without an aler
                     professional: "amanda",
                     procedure: "lifting_facial",
                     replyCode: "LIFTING-PRICE-RANGE-01",
-                    suggestedReply: JSON.parse(JSON.parse(options.body).input).policyHints.deterministicReplyPreview,
+                    suggestedReply: readBrunaUserInput(JSON.parse(options.body).input).policyHints.deterministicReplyPreview,
                     reviewReason: "lifting_price_range_direct",
                     conversationState: {
                       activeTopic: "preço do lifting facial",
@@ -724,8 +725,12 @@ test("a first lifting price question receives the approved range without an aler
       patientRequest.text.body,
       /[\u200B-\u200D\u2060\uFEFF]/,
     );
-    assert.match(patientRequest.text.body, /referência para planejamento/i);
-    assert.match(patientRequest.text.body, /valor individual é definido após avaliação/i);
+    assert.match(patientRequest.text.body, /estimativa fica entre R\$ 26 mil e R\$ 42 mil/);
+    assert.match(patientRequest.text.body, /referência do valor global, não é um orçamento fechado/);
+    assert.match(patientRequest.text.body, /total depende do plano cirúrgico e do hospital escolhido/);
+    assert.match(patientRequest.text.body, /Após a avaliação com a Dra\. Amanda, o orçamento detalha os custos/);
+    assert.match(patientRequest.text.body, /Se quiser, me conta o que te fez pensar no lifting facial\.$/);
+    assert.doesNotMatch(patientRequest.text.body, /agend|horário|quais dias|só do rosto/i);
     assert.equal((patientRequest.text.body.match(/\?/g) || []).length, 0);
     assert.doesNotMatch(patientRequest.text.body, /o que mais te incomoda/i);
     assert.match(patientRequest.text.body, /plano cirúrgico.*hospital.*anestesia.*materiais/i);

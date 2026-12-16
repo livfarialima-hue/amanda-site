@@ -1,4 +1,4 @@
-import { isConsultationCostInquiry } from "./patient-turn-context.mjs";
+import { isConsultationCostInquiry, consultationQuestionTopics, asksPostoperativeStay } from "./patient-turn-context.mjs";
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { usableProfileFirstName } from "./profile-name.mjs";
 import {
@@ -7,11 +7,59 @@ import {
 } from "./semantic-reply-policy.mjs";
 import { procedureOpeningMicrovalue } from "./bruna-conversion-experience.mjs";
 import { isOnlyNamedProcedure } from "./procedure-context.mjs";
+import { globalCompositionReply } from "./surgical-price-review.mjs";
+import { datedAlternatives, requestedWindow } from "./appointment-suggestions.mjs";
+import { openingContext, foldMarketingText } from "./marketing-prefill.mjs";
 
 export const AMANDA_CONSULTATION_PRICE_REPLY = 'A consulta presencial com a Dra. Amanda custa R$ 500.';
 // Daniel confirmed both facts on 2026-10-14; they do not reserve an appointment.
 export const AMANDA_REMOTE_CONSULTATION_REPLY = 'A Dra. Amanda atende por consulta online, inclusive quem está no exterior.';
 export const AMANDA_REMOTE_CONSULTATION_PRICE_REPLY = 'A consulta online com a Dra. Amanda custa R$ 500.';
+// Keep the night receipt (used for duplicate suppression and morning review).
+// Only first-contact, approved administrative facts belong here.
+export function nightConsultationDetails(text) {
+  const topics = consultationQuestionTopics(text);
+  const value = foldMarketingText(text);
+  if (/\b(?:retorno|desconto|promocao|paguei|sinal|urgente|pos operatorio|daniel|cardiolog\w*|nao quero|nao preciso)\b/.test(value)) return "";
+  const remote = !/\b(?:presencial|nao quero online)\b/.test(value) && /\b(?:outro estado|viajar|viagem|ficar em sao paulo|estarei indo|online|on-line|teleconsulta)\b/.test(value);
+  const details = [];
+  if (isConsultationCostInquiry(text)) {
+    const travel = remote && /\b(?:outro estado|viajar|viagem|estarei indo|ficar em sao paulo)\b/.test(value);
+    if (travel && /resultado natural/.test(value) && /seguranca/.test(value)) {
+      details.push("Você pode começar por vídeo e conversar com a Dra. Amanda sobre naturalidade e segurança.");
+    } else if (travel) details.push("Para planejar sua viagem, você pode começar pela avaliação online.");
+    details.push(remote ? AMANDA_REMOTE_CONSULTATION_PRICE_REPLY : AMANDA_CONSULTATION_PRICE_REPLY);
+  } else if (topics.includes("remote_consultation")) details.push(AMANDA_REMOTE_CONSULTATION_REPLY);
+  if (topics.includes("insurance")) details.push(AMANDA_PRIVATE_REIMBURSEMENT_REPLY);
+  if (/\b(?:qual (?:e )?o endereco|onde (?:fica|e) a clinica)\b/.test(value)) details.push("A clínica fica em " + CLINIC_ADDRESS + ".");
+  if (/\b(?:tem|ha|possui) estacionamento\b/.test(value)) details.push(CLINIC_PARKING_REPLY);
+  if (!details.length) return "";
+  let evaluation = "";
+  if (/\b(?:como funciona|como e) a avaliacao\b/.test(value)) {
+    evaluation = /\b(?:mamoplastia redutora|reducao)\b/.test(value) && /\bmastopexia\b/.test(value) && /\bsem (?:implantes?|protese)\b/.test(value)
+      ? "Na avaliação, a Dra. Amanda examina a região e conversa com você sobre a redução com mastopexia sem implantes."
+      : "Na avaliação, a Dra. Amanda conversa sobre o que você deseja e explica as opções e os limites para o seu caso.";
+  }
+  const combinedPrice = /\b(?:facelift|lifting|face|rosto)\b/.test(value) && /\bpescoco\b/.test(value) &&
+    /\b(?:investimento|faixa|orcamento|estimativa)\b/.test(value);
+  if (asksPostoperativeStay(text)) {
+    details.push("O tempo em São Paulo após a cirurgia depende do procedimento. A Dra. Amanda pode orientar na avaliação.");
+  }
+  const window = requestedWindow(text);
+  const alternatives = datedAlternatives(text);
+  const asksAvailability = /\b(?:horarios?|datas?|disponibilidade|agendar|marcar)\b/.test(value);
+  const hasDay = /\b(?:segunda|terca|quarta|quinta|sexta|sabado|dia \d+)\b/.test(value);
+  if (alternatives) details.push("Você tem disponibilidade na " + alternatives + ".");
+  const pending = [];
+  if (alternatives) pending.push("a agenda");
+  else if (window?.when) pending.push("a disponibilidade para " + window.when);
+  else if (asksAvailability) pending.push(hasDay ? "a disponibilidade nas datas que você indicou" : "a agenda");
+  if (combinedPrice) pending.push("a faixa de valores para rosto e pescoço juntos");
+  if (pending.length) details.push("A equipe ainda precisa conferir " + pending.join(" e ") + ".");
+  if (evaluation) details.push(evaluation);
+  return details.join("\n\n");
+}
+
 export const AMANDA_CONSULTATION_PAYMENT_REPLY = 'O pagamento pode ser feito por Pix, débito ou parcelamento, com emissão de nota fiscal.';
 export const AMANDA_PRIVATE_REIMBURSEMENT_REPLY = 'O atendimento da Dra. Amanda é particular. Emitimos nota fiscal para solicitar eventual reembolso, que depende das regras e da análise do seu plano.';
 
@@ -66,7 +114,7 @@ export const AMANDA_INSTAGRAM_URL =
   "https://www.instagram.com/dra.amanda_plastica/";
 export const AMANDA_SITE_URL =
   "https://draamandaschroeder.com.br/";
-const CLINIC_ADDRESS =
+export const CLINIC_ADDRESS =
   "R. Pais Leme, 215, cj. 710 — Pinheiros, São Paulo, CEP 05424-150";
 // Confirmed by Daniel on 2026-10-16. No tariff, reservation, accessibility,
 // walking distance or operating hours were approved.
@@ -182,14 +230,30 @@ export function hasConsultationExplanationInConversation(
 }
 
 export function buildOfficialChannelsReply({
-  patientName,
-  introduceBruna = false,
+  patientName, introduceBruna = false, currentText = "",
 }) {
   const opening = introduceBruna
     ? `${greeting(patientName)} ${BRUNA_INTRODUCTION} Claro!`
     : "Claro!";
+  const link = opening + " Este é o Instagram oficial da Dra. Amanda:\n" + AMANDA_INSTAGRAM_URL;
+  const context = officialChannelContext(currentText);
+  const natural = context.natural
+    ? "Entendi que você busca um resultado natural. Na avaliação, a Dra. Amanda conversa com você sobre o que gostaria de mudar e os traços que quer preservar." : "";
+  const timing = context.month
+    ? "Quando voltar em " + context.month + ", estou por aqui para tirar suas dúvidas." : "";
+  return [link, natural, timing].filter(Boolean).join("\n\n");
+}
 
-  return `${opening} Este é o Instagram oficial da Dra. Amanda:\n${AMANDA_INSTAGRAM_URL}`;
+// Only acknowledge an explicit preference or a stated return. Never infer a date,
+// offer an appointment, predict results or promise photos are available.
+export function officialChannelContext(text) {
+  const value = String(text).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const natural = /\b(?:quero|busco|procuro|prefiro|gostaria de) (?:um |algo |ficar )?(?:resultado |efeito |aspecto )?(?:bem |mais )?natural\b|\b(?:nao quero|medo de|receio de)[^.!?\n]{0,45}\bartificial\b/.test(value) &&
+    !/\bnao (?:quero|busco|procuro|prefiro) (?:um )?(?:resultado )?(?:bem )?natural\b/.test(value);
+  const dates = [...value.matchAll(/(?:^|[.!\n,]\s*|\b(?:mas |e ))(?:eu )?(?:volto|retorno)(?: ao brasil| para o brasil| pro brasil)? em (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/g)];
+  const month = dates.length === 1 && !/^\s*(?:\?|ou\b|e em\b|,?\s*talvez)/.test(value.slice(dates[0].index + dates[0][0].length)) && !/\b(?:talvez|nao sei|ou|ainda nao|desisti|na verdade|nao volto|nao quero)\b[^.\n]{0,35}\b(?:volto|retorno|contato|agendar|marcar)\b|\b(?:talvez|na verdade|desisti|nao me chamem|nao entrar em contato)\b/.test(value)
+    ? dates[0][1].replace("marco","março") : "";
+  return {natural, month};
 }
 
 export function buildCampaignReferenceExplanationReply({
@@ -242,6 +306,72 @@ export function buildFaceQuestionReply({ question, patientName, introduceBruna }
   if (!Object.hasOwn(answers, question)) return "";
   const intro = introduceBruna ? greeting(patientName) + " " + BRUNA_INTRODUCTION + " " : "";
   return intro + answers[question];
+}
+
+// Keep the original inbound and template for attribution and eligibility.
+// Only a literal approved opening can supply a removable prefix. Anything
+// else in this campaign needs an answer to the patient's own words.
+const META_LIFTING_ENTRIES = Object.freeze({
+  lifting_facial: {
+    references: ["M26F01W-C06H01", "M26F01W-C06H02"],
+    prefix: "Olá! Quero saber sobre lifting facial com a Dra. Amanda.",
+    opening: "Na consulta de lifting facial, a Dra. Amanda conversa sobre o que você gostaria de mudar e quais traços quer preservar. O que você gostaria de entender primeiro?",
+  },
+  lifting_cervical: {
+    references: ["M26C01W-C07H01", "M26C01W-C07H02"],
+    prefix: "Olá! Quero saber sobre lifting cervical com a Dra. Amanda.",
+    opening: "Na avaliação para o lifting cervical, a Dra. Amanda observa o contorno do pescoço e da mandíbula. O que você gostaria de entender melhor sobre essa região?",
+  },
+});
+
+export function metaLiftingEntry({ procedure, reference, text, patientName }) {
+  if (!Object.hasOwn(META_LIFTING_ENTRIES, procedure)) return null;
+  const entry = META_LIFTING_ENTRIES[procedure];
+  if (!entry.references.includes(reference)) return null;
+  const original = entry.prefix + " Ref. " + reference;
+  const value = String(text || "").trim();
+  const intro = greeting(patientName) + " " + BRUNA_INTRODUCTION + " ";
+  // The webhook already requires the Meta template and a matching reference.
+  // An identified H01 ad can lose its suffix. With no suffix, only a
+  // complete, exact FAQ is eligible. Never strip away extra patient context.
+  const mappedWithoutSuffix = reference.endsWith("H01") && !value.startsWith(original);
+  const prefix = mappedWithoutSuffix ? entry.prefix : original;
+  if (value === prefix) return { opening: intro + entry.opening };
+  if (!value.startsWith(prefix) || !/\s/.test(value.charAt(prefix.length))) return {};
+  const addition = value.slice(prefix.length).trim();
+  const question = addition.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
+    .replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
+  if (/^(?:quais (?:sao )?os horarios(?: disponiveis)?|(?:quero|gostaria de) (?:marcar|agendar)(?: (?:uma |a )?consulta)?|tem horario disponivel)$/.test(question)) {
+    return { times: true };
+  }
+  if (/^(?:(?:a dra\.? amanda |voces? )?(?:faz|fazem|tem|oferece|oferecem) consulta (?:online|on-line)|(?:ela )?atende (?:online|on-line))$/.test(question)) {
+    return { answer: intro + AMANDA_REMOTE_CONSULTATION_REPLY };
+  }
+  if (/^(?:preciso|quero|gostaria de) me (?:planejar|organizar) financeiramente$/.test(question)) {
+    return { answer: intro + "Você pode se planejar com calma. Sua dúvida é sobre o valor da consulta ou sobre uma faixa de valores da cirurgia?" };
+  }
+  if (mappedWithoutSuffix && !/^(?:onde fica a clinica|qual o endereco|tem estacionamento)$/.test(question)) return {};
+  const administrative = openingAdministrativeAnswer({ text: addition, procedure, patientName });
+  return administrative ? { administrative } : {};
+}
+
+// Bind a single confirmed administrative answer to the current procedure so
+// the final check can verify provenance. Compound questions stay with the model.
+export function openingAdministrativeAnswer({ text, procedure, patientName, introduceBruna = true }) {
+  const intro = introduceBruna ? greeting(patientName) + " " + BRUNA_INTRODUCTION + " " : "";
+  const question = foldMarketingText(text).replace(/[.?!]+$/, "")
+    .replace(/^moro (?:bem longe|longe|fora|em outra cidade|no exterior)[.,]?\s+/, "");
+  if (/^(?:(?:da (?:pra|para)|posso|consigo) fazer (?:a |uma )?|(?:a |uma )?)(?:primeira consulta|consulta|avaliacao|primeira)(?: pode ser| e)? (?:online|on-line|por video|a distancia)$/.test(question)) {
+    return { status: "completed", decision: {
+      route: "standard_reply", confidence: "high", automaticAllowed: true, urgent: false,
+      professional: "amanda", procedure, replyCode: "AMANDA-CONSULTA-INFO-01",
+      replyWording: "approved_exact", suggestedReply: intro + AMANDA_REMOTE_CONSULTATION_REPLY, reviewReason: "",
+    } };
+  }
+  const fact = buildAdministrativeSideAnswer({ text, professional: "amanda" });
+  if (!fact) return null;
+  return { ...fact, decision: { ...fact.decision, procedure,
+    suggestedReply: intro + fact.decision.suggestedReply } };
 }
 
 export function buildMarketingPrefilledOpeningReply({
@@ -426,6 +556,8 @@ export function buildConsultationInformationReply({
   procedure,
   availabilityRequested = false,
   consultationNextStep = "",
+  conciseFee = false,
+  briefOpening = false,
   consultationContextPreviouslyShared = false,
   consultationPriceRequested = false,
   conversionExperienceEnabled = false,
@@ -441,6 +573,20 @@ export function buildConsultationInformationReply({
         BRUNA_INTRODUCTION,
       ].join(" ")
     : "Claro.";
+  if (conciseFee && consultationPriceRequested && !procedure && !locationRequested && !availabilityRequested && !siteRequested) {
+    return [introduction, AMANDA_CONSULTATION_PRICE_REPLY,
+      consultationNextStep === "offer_availability" && "Se quiser, posso verificar opções de horário com a equipe."].filter(Boolean).join(" ");
+  }
+  if (briefOpening && !consultationPriceRequested && !locationRequested && !siteRequested &&
+      !availabilityRequested && !consultationNextStep && !consultationContextPreviouslyShared) {
+    const label = procedureLabel && !/^avaliação/i.test(procedureLabel) ? " de " + procedureLabel : "";
+    const privacy = SENSITIVE_PROCEDURES.has(procedure) ? " reservada" : "";
+    const region = procedure === "lifting_facial" ? "o rosto e o pescoço" :
+      procedure === "otoplastia" ? "as orelhas" : "a região";
+    return introduction + " Na avaliação" + privacy + label +
+      ", a Dra. Amanda ouve o que você gostaria de melhorar, examina " + region +
+      " e explica as opções e os limites. O que gostaria de esclarecer?";
+  }
   const consultationContext = consultationPriceRequested
     ? consultationContextPreviouslyShared
       ? ""
@@ -562,14 +708,17 @@ export function buildMissingInboundTextClarificationReply({
 export function buildContextRoutingClarificationReply({
   patientName,
   introduceBruna = false,
+  askForProfessional = false,
 } = {}) {
   const opening = introduceBruna
     ? `${greeting(patientName)} ${BRUNA_INTRODUCTION}`
     : "";
   return [
     opening,
-    "Quero entender direitinho para te orientar.",
-    "Você pode me explicar um pouco melhor qual atendimento ou dúvida gostaria de tratar conosco?",
+    ...(askForProfessional
+      ? ["Qual profissional ou especialidade você procura?"]
+      : ["Quero entender direitinho para te orientar.",
+        "Você pode me explicar um pouco melhor qual atendimento ou dúvida gostaria de tratar conosco?"]),
   ].filter(Boolean).join(" ");
 }
 
@@ -833,4 +982,39 @@ export function shouldSendOpenAIPatientReply({
       decision?.confidence === "high" &&
       String(decision?.suggestedReply || "").trim(),
   );
+}
+
+export function personalOpeningCandidate(plan, text, introduce, history) {
+  const opening = openingContext(text);
+  const own = foldMarketingText(opening.addition);
+  let answer = "";
+  if (plan.reason === "automation_identity") {
+    return {status:"completed", model:"deterministic-identity", decision:{
+      route:"standard_reply",confidence:"high",automaticAllowed:true,urgent:false,professional:"amanda",
+      procedure:"",replyCode:"AMANDA-OPENING-INFO-01",replyWording:"approved_exact",reviewReason:"",
+      suggestedReply:(introduce ? "Olá! " : "") + "Sou a Bruna, assistente virtual da Clínica LIV. Se preferir, você pode pedir para falar com a equipe."}};
+  }
+  if (plan.reason === "global_composition") answer = globalCompositionReply(text,history);
+  else if (plan.reason === "opening_correction") {
+    if (plan.procedure === "blefaroplastia") answer = "Entendi, sua dúvida é sobre as pálpebras. Na avaliação, a Dra. Amanda examina a região e conversa sobre as opções para o seu caso.";
+    else if (/\bonde fica\b/.test(own)) answer = "A clínica fica em " + CLINIC_ADDRESS + ".";
+    else if (/faixa geral de valores/i.test(opening.origin)) answer = "Entendi, é só sobre a consulta. " + AMANDA_CONSULTATION_PRICE_REPLY;
+    else answer = "Entendi, é só sobre a consulta. Qual é a sua dúvida sobre ela?";
+  } else if (plan.reason === "personal_addition") {
+    if (opening.naturalResultConcern)
+      answer = "Entendi que preservar sua expressão é importante para você. Na avaliação, a Dra. Amanda ouve o que você gostaria de manter e explica as possibilidades e os limites para buscar um resultado natural.";
+    else if (/^a avaliacao e (?:atraves de uma consulta )?presencial[?.! ]*$/.test(own))
+      answer = "Sim, a Dra. Amanda faz a avaliação presencial na Clínica LIV, em Pinheiros. Também há consulta online.";
+    else if (/^(?:queria|quero|gostaria de) melhorar (?:a )?regiao dos olhos[!. ]*$/.test(own))
+      answer = "Entendi que seu foco é a região dos olhos. Na avaliação, a Dra. Amanda examina a região e explica as possibilidades e os limites para o seu caso.";
+    else if (opening.beneficiary) answer = "Na avaliação da sua mãe, a Dra. Amanda conversa com ela sobre o que deseja melhorar, examina a região e explica as opções e os limites para o caso dela.";
+    else if (/\bquero online\b/.test(own)) answer = "Sim, a Dra. Amanda atende por consulta online. Você pode fazer a avaliação por vídeo.";
+  } else if (plan.reason === "known_procedure" && plan.procedure === "lifting_cervical" && /^ola[!. ]+quero saber sobre lifting cervical com a dra\.? amanda[.! ]*$/.test(own)) {
+    answer = "O lifting cervical é uma cirurgia voltada ao contorno do pescoço. Você quer saber como funciona a avaliação ou tem uma dúvida específica?";
+  }
+  if (!answer) return null;
+  return {status:"completed",model:"deterministic-personal-opening",decision:{
+    route:"standard_reply",confidence:"high",automaticAllowed:true,urgent:false,professional:"amanda",
+    procedure:plan.procedure || "",replyCode:"AMANDA-OPENING-INFO-01",reviewReason:"",
+    suggestedReply:(introduce ? "Olá! " + BRUNA_INTRODUCTION + " " : "") + answer}};
 }

@@ -333,7 +333,7 @@ export function buildUnknownHoldingReply({
   // The unresolved subject is the semantic result, not every earlier word in
   // the patient's request. Text-only callers keep their existing fallback.
   const combined = reviewReason ? String(reviewReason).replace(/[_-]/g, ' ') : currentText;
-  const procedureLabel = String(procedure || "")
+  const procedureLabel = /^(unknown|null|undefined|desconhecid[oa])$/i.test(String(procedure).trim()) ? "" : String(procedure || "")
     .replaceAll("_", " ")
     .trim();
   let pendingTopic = "";

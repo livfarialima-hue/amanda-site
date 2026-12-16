@@ -390,6 +390,8 @@ function structuredAppointmentReceipt(text, baseDate) {
   const defaultConsultationType = detectConsultationType(
     `${fields.endereco || ""} ${text}`,
   );
+  const explicitReturn = professional === "Dra. Amanda" && defaultConsultationType === "Consulta presencial" &&
+    /^(?:consulta de )?retorno$/.test(normalize(fields["tipo de consulta"] || fields.tipo || ""));
   const noReturnApplies = /^nao se aplica\b/.test(
     normalize(fields.retorno),
   );
@@ -404,7 +406,7 @@ function structuredAppointmentReceipt(text, baseDate) {
     normalize(fields["formas de pagamento"]),
   );
   const consultationType =
-    defaultConsultationType !== "Teleconsulta" &&
+    explicitReturn ? "Retorno" : defaultConsultationType !== "Teleconsulta" &&
     noReturnApplies &&
     zeroConsultationValue &&
     noPaymentApplies
@@ -566,7 +568,9 @@ function selectedOptionNumber(text) {
   ];
 
   return ordinals.find(([label]) =>
-    comparable.includes(label),
+    (label === "segunda opcao" && /\bsegunda opcao\b/.test(comparable)) ||
+    comparable === label || comparable.endsWith(" " + label) ||
+    [" opcao", " horario", " por favor"].some(suffix => comparable.includes(label + suffix)),
   )?.[1] || null;
 }
 
@@ -681,6 +685,32 @@ function hasAttendanceConfirmationContext(recentConversation) {
   );
 }
 
+function canSelectAppointment(currentText) {
+  // A time inside a refusal, question or change request is not a selection.
+  if (!hasSelectionIntent(currentText) || asksForAppointmentAlternatives(currentText) || isRescheduleRequest(currentText) ||
+      /[?？]/.test(currentText) ||
+      /\b(?:nao|desisti|vou pensar|ainda estou decidindo|talvez|se der|preciso conferir|vou verificar|deixa pra depois)\b/.test(normalize(currentText))) return false;
+
+  const answer = normalize(currentText);
+  // An ordinal in a question or a conditional is not acceptance.
+  if (/\b(?:qual|quais|quanto|valor|preco|custo|onde|endereco|como funciona|primeira (?:vez|consulta|avaliacao)|preciso (?:confirmar|ver|consultar|perguntar)|vou confirmar|depende|se puder|a confirmar|ainda preciso|posso confirmar depois)\b/.test(answer)) return false;
+  return !/\b(?:se|vou ver|vou perguntar|vou consultar|ainda estou vendo|tenho que confirmar|preciso falar|posso ver|tem estacionamento|estacionamento|disponivel|disponibilidade|seria possivel|tem como|e presencial|e online|aceita convenio|voces atendem|tem vaga|como chego|fica perto)\b/.test(answer);
+}
+
+// A patient asking for alternatives has not accepted the last list.
+// Keep this distinct from cancelling an existing appointment.
+export function asksForAppointmentAlternatives(value) {
+  return /\b(?:outr[oa]s? (?:dias?|datas?|horarios?|opcoes|opcao|vagas?)|nao consigo (?:nesses|nestes|nos dois) horarios|nenhum desses horarios)\b/.test(normalize(value));
+}
+
+function invalidatedOffer(turn) {
+  const text = normalize(turn?.text);
+  if (["user","patient"].includes(turn?.role)) {
+    return asksForAppointmentAlternatives(text) || /\b(?:nao quero agendar|desisti|cancelar|deixa pra depois|nao vou agendar)\b/.test(text);
+  }
+  return /\b(?:indisponivel|indisponiveis|nao (?:esta|estao|temos|tenho|ha|fica|ficou|consigo|podemos) (?:mais )?(?:disponivel|disponiveis|vaga|vagas|horario|horarios|oferecer)|ocupad[oa]|preenchid[oa]|retirad[oa]|desconsidere|sem disponibilidade|sem vagas)\b/.test(text);
+}
+
 export function detectPatientAppointmentSelection({
   currentText,
   recentConversation = [],
@@ -690,8 +720,7 @@ export function detectPatientAppointmentSelection({
   if (audioAppointmentEvidence({ text: currentText })) return null;
   const modalityHistory = Array.isArray(recentConversation) ? recentConversation : [];
   recentConversation = appointmentTextHistory(recentConversation);
-  if (!hasSelectionIntent(currentText)) return null;
-
+  if (!canSelectAppointment(currentText)) return null;
   const baseDate = new Date(at);
   if (
     isPatientConfirmation(currentText) &&
@@ -745,22 +774,51 @@ export function detectPatientAppointmentSelection({
   );
   if (!slots.length) return null;
 
-  const patientSelectionTexts = [
-    currentText,
-    ...recentConversation
-      .slice(-6)
-      .reverse()
-      .filter((turn) => turn?.role === "user" || turn?.role === "patient")
-      .map((turn) => turn?.text)
-      .filter((text) => text && text !== currentText),
-  ];
+  // Never reuse a prior choice against a new set of options. A follow-up
+  // "sim" can still complete a date negotiated since the latest offer.
+  const latestOffer = Math.max(...slots.map(slot => slot._turnIndex));
+  const afterOffer = recentConversation.slice(-12).slice(latestOffer + 1);
+  if (afterOffer.some(invalidatedOffer)) return null;
+  const patientSelectionTexts = [currentText];
+  if (isPatientConfirmation(currentText)) {
+    // Only carry a single, uninterrupted patient fragment into a short yes.
+    const previous = afterOffer.findLast(turn => turn?.text && turn.text !== currentText);
+    if (!["patient","user"].includes(previous?.role)) return null;
+    // An explicit acceptance can complete a negotiated weekday outside a numbered menu.
+    const negotiatedDay = !slots.some(s=>s._turnIndex===latestOffer && s.option) &&
+      /^(?:pode sim|confirmo|pode ser)$/.test(normalize(currentText)) &&
+      /^(?:ess[ae]|est[ae]) (?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?: feira)? agora[?]?$/.test(normalize(previous.text));
+    if (!negotiatedDay && !canSelectAppointment(previous.text)) return null;
+    patientSelectionTexts.push(previous.text);
+  }
+  // A new numbered list replaces the entire older menu, including dates.
+  // Human negotiations without a numbered list can span several messages.
+  const menu = slots.filter(slot=>slot._turnIndex===latestOffer && slot.option);
+  const activeSlots = menu.length ? menu : slots;
+  const choice = patientSelectionTexts.at(-1);
+  const comparable = normalize(choice);
+  const date = explicitOfferedDate(choice,activeSlots);
+  const day = explicitOfferedDayOfMonth(choice,activeSlots);
+  if ((/\b\d{1,2}\/\d{1,2}\b/.test(comparable) && !date) ||
+      (/\bdia \d{1,2}\b/.test(comparable) && !day) ||
+      /\b(?:ou|entre|antes das|depois das|apos as|a partir das)\b/.test(comparable) ||
+      (comparable.match(/\b\d{1,2}(?::\d{2}|h(?:\d{2})?)\b/g)||[]).length>1) return null;
   const option = patientSelectionTexts
     .map(selectedOptionNumber)
     .find(Boolean);
   if (option) {
-    const selected = slots.find(
-      (slot) => slot.option === option,
-    );
+    const latest = menu.filter(slot => slot.option === option);
+    if (latest.length !== 1) return null;
+    const selected = latest[0];
+    const bareHour = comparable.match(/\bas (\d{1,2})(?![\d:h])\b/);
+    const explicitTime = bareHour ? bareHour[1].padStart(2,"0")+":00" : extractTime(choice);
+    if (!explicitTime && /\b\d{1,2}(?:h|:)/.test(comparable)) return null;
+    const weekday = selectedWeekday(choice);
+    const relative = /\b(?:hoje|amanha)\b/.test(comparable) && !Number.isNaN(baseDate.getTime())
+      ? extractRelativeDate(choice,baseDate) : null;
+    if ((explicitTime && explicitTime !== selected.scheduledTime) ||
+        (weekday !== null && weekday !== weekdayForIsoDate(selected.scheduledDate)) ||
+        [date,day,relative].some(d=>d && d!==selected.scheduledDate)) return null;
     return selected
       ? {
           ...publicAppointmentSlot(selected),
@@ -787,7 +845,7 @@ export function detectPatientAppointmentSelection({
     patientSelectionTexts
       .map(selectedWeekday)
       .find((value) => value !== null && value !== undefined) ?? null;
-  const candidates = slots.filter((slot) => {
+  const candidates = activeSlots.filter((slot) => {
     if (
       requestedDate &&
       slot.scheduledDate !== requestedDate
@@ -1089,17 +1147,18 @@ function hasConfirmedAppointmentContext(recentConversation, at) {
   const turns = Array.isArray(recentConversation)
     ? recentConversation.slice(-10)
     : [];
-  const outgoingConfirmation = turns.some((turn) => {
-    if (turn?.role === "user") return false;
-    return isConfirmation(turn?.text);
-  });
-
-  if (!outgoingConfirmation) return null;
+  const outgoing = turns.findLastIndex(turn => turn?.role !== "user" && turn?.role !== "patient");
+  if (outgoing < 0) return null;
+  const message = turns[outgoing].text;
+  if (!isConfirmation(message) || /\b(?:nao|ainda falta|aguardando|cancelad[oa])\b/.test(normalize(message))) return null;
+  // A new date proposed after the closing was never confirmed by the team.
+  if (turns.slice(outgoing+1).some(turn => extractDate(turn.text, at) || extractTime(turn.text) ||
+      isRescheduleRequest(turn.text))) return null;
 
   let scheduledDate = null;
   let scheduledTime = null;
 
-  for (let index = turns.length - 1; index >= 0; index -= 1) {
+  for (let index = outgoing; index >= 0; index -= 1) {
     const text = turns[index]?.text;
     if (!scheduledDate) scheduledDate = extractDate(text, at);
     if (!scheduledTime) scheduledTime = extractTime(text);
@@ -1112,6 +1171,7 @@ function hasConfirmedAppointmentContext(recentConversation, at) {
 }
 
 function isPatientConfirmation(text) {
+  if (/[?？]/.test(text)) return false;
   const comparable = normalize(text)
     .replace(
       /^(?:(?:oi|ola|bom dia|boa tarde|boa noite)\s+)+/,
@@ -1123,17 +1183,19 @@ function isPatientConfirmation(text) {
   return [
     /^(?:sim|pode sim|pode ser|confirmo|confirmada|confirmado|combinado|perfeito|tudo certo|ok(?: obrigada)?|ok(?: obrigado)?|estarei la|estarei aí)$/,
     /^(?:podemos(?: sim)?|vamos)\s+(?:combinado|fechado|perfeito)$/,
-    /\b(?:pode manter|pode confirmar|esta confirmado|está confirmado)\b/,
+    /^(?:sim )?(?:pode manter|pode confirmar|esta confirmad[oa])(?: a consulta| o horario| minha presenca)?(?: por favor)?$/,
   ].some((pattern) => pattern.test(comparable));
 }
 
 function isRescheduleRequest(text) {
   const comparable = normalize(text);
 
-  if (/\bnao quero cancelar\b/.test(comparable)) return false;
+  const actionable = comparable.replace(
+    /\b(?:nao (?:quero|preciso|vou|gostaria de|e para)|sem|prefiro nao|nao) (?:cancelar|remarcar|reagendar|desmarcar|mudar (?:o )?horario|trocar (?:o )?dia)\b/g, "");
+  if (/\b(?:mudar|trocar|alterar) (?:o |a )?(?:horario|dia|data|consulta)\b/.test(actionable)) return true;
 
-  return /\b(?:remarcar|reagendar|outro horario|outro dia|nao consigo ir|nao vou conseguir|cancelar|desmarcar)\b/.test(
-    comparable,
+  return /\b(?:remarcar|reagendar|outro horario|outro dia|nao (?:posso|consigo|poderei) (?:ir|comparecer|estar presente)|nao vou conseguir|cancelar|desmarcar)\b/.test(
+    actionable,
   );
 }
 

@@ -4,6 +4,7 @@ import {
   verifyAppointmentReviewToken,
 } from "./lib/appointment-review-store.mjs";
 import { usableKnownPatientName } from "./lib/profile-name.mjs";
+import { professionalByKey, isAutomatedAppointmentProfessional } from "./lib/professional-registry.mjs";
 
 function escapeHtml(value) {
   return String(value || "")
@@ -61,6 +62,7 @@ async function tokenFromRequest(request) {
     expiresAt: String(form.get("exp") || ""),
     signature: String(form.get("sig") || ""),
     action: String(form.get("action") || "confirm"),
+    registrationChecked: form.get("registrationChecked") === "yes",
   };
 }
 
@@ -239,8 +241,9 @@ export async function handleAppointmentReview(
       `<h1>Este é um agendamento?</h1>
        <div class="details">${appointmentDetails(appointment)}</div>
        <form method="post"><div class="actions">${fields}
+         <label><input type="checkbox" name="registrationChecked" value="yes" required> Conferi o nome completo e o CPF de quem vai se consultar.</label>
          <button class="confirm" name="action" value="confirm">Confirmar e atualizar agenda</button>
-         <button class="dismiss" name="action" value="dismiss">Não era agendamento</button>
+         <button class="dismiss" name="action" value="dismiss" formnovalidate>Não era agendamento</button>
        </div></form>
        <p class="note">A agenda só será alterada após a confirmação acima.</p>`,
     );
@@ -261,6 +264,10 @@ export async function handleAppointmentReview(
     );
   }
 
+  if (review.status !== "pending" || token.action !== "confirm" || !token.registrationChecked) {
+    return htmlPage("Cadastro pendente",
+      "<h1>Confira o nome completo e o CPF antes de confirmar a consulta.</h1><p>A agenda não foi alterada.</p>", 409);
+  }
   const reservation = await deliverSheetsAction(
     "reserve_appointment_slot",
     {
@@ -283,6 +290,19 @@ export async function handleAppointmentReview(
     status: "approved",
     approvedAt: new Date().toISOString(),
   });
+  const clinician = professionalByKey(appointment.professional);
+  const day = String(appointment.scheduledDate || "");
+  const time = String(appointment.scheduledTime || "");
+  const date = new Date(day + "T12:00:00Z");
+  const canConfirm = isAutomatedAppointmentProfessional(appointment.professional) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(+date) && date.toISOString().startsWith(day) &&
+    /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) &&
+    Date.parse(day + "T" + time + ":00-03:00") > Date.now() &&
+    !reservation.responseData?.duplicate && !reservation.responseData?.roomConflict;
+  const draft = canConfirm
+    ? "Olá! Sua consulta com " + (clinician.key === "amanda" ? "a " : "o ") + clinician.displayName +
+      " está confirmada para " + day.split("-").reverse().join("/") + " às " + time + " (horário de São Paulo)."
+    : "";
   await deliverSheetsAction(
     "send_review_alert_email",
     {
@@ -295,6 +315,9 @@ export async function handleAppointmentReview(
           `Data: ${appointment.scheduledDate}`,
           `Horário: ${appointment.scheduledTime}`,
           "A consulta foi registrada e a agenda foi atualizada.",
+          ...(draft ? ["Conferir data, modalidade e última mensagem. Usar somente se ainda faltar avisar a pessoa.",
+            "Sugestão para copiar após conferir:", draft] :
+            ["SEM SUGESTÃO PRONTA. Confira a agenda e a conversa antes de responder."]),
         ].join("\n"),
       },
     },
