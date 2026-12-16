@@ -63,12 +63,21 @@ function procedure(page, html) {
 </section>`);
 }
 
+function firstConsultationActions(section) {
+  const final = section === "final";
+  const classes = final ? "cv-btn cv-btn--light" : "am-primary";
+  const times = contact("consulta", "first_times", "Pedir horários",
+    "Olá! Gostaria de saber quais horários estão disponíveis para uma primeira consulta com a Dra. Amanda.", section, classes);
+  const question = contact("consulta", "first_question", "Tirar uma dúvida",
+    "Olá! Gostaria de saber como funciona a primeira consulta com a Dra. Amanda.", final ? "final" : "page", classes);
+  return `<div class="${final ? "cv-actions" : "am-buttons"}">${times}${question}</div>`;
+}
+
 function guide(page, html) {
   const isPrice = page === budget;
   const label = "Perguntar sobre valores";
   const question = "Olá! Gostaria de uma faixa geral de valores para a cervicoplastia (lifting cervical) como ponto de partida.";
   const ask = contact("lifting-cervical-preco", "price_range_reference", label, question, "price_range_reference");
-  const times = "Olá! Gostaria de saber quais horários estão disponíveis para uma primeira consulta com a Dra. Amanda.";
   const title = isPrice ? "Quanto custa um <em>lifting cervical?</em>" : "Primeira consulta <em>Como funciona a avaliação?</em>";
   const copy = isPrice
     ? "O orçamento muda se a cirurgia incluir o rosto. Na consulta, a Dra. Amanda avalia se é possível tratar só o pescoço. Depois, a equipe detalha os custos."
@@ -78,7 +87,7 @@ function guide(page, html) {
     : "<b>O que levar</b>Suas dúvidas, a lista de medicamentos e os exames que já tiver.";
   const links = isPrice
     ? `${ask}<div class="am-links"><a href="/${neck}/#consulta">Avaliação do pescoço</a></div>`
-    : `<div class="am-buttons">${contact("consulta", "first_times", "Pedir horários", times, "hero")}${contact("consulta", "first_question", "Tirar uma dúvida", "Olá! Gostaria de saber como funciona a primeira consulta com a Dra. Amanda.")}</div>
+    : `${firstConsultationActions("hero")}
        <div class="am-links"><a href="#video-lifting">Quando vale a pena esperar? Veja o vídeo</a></div>`;
   html = replaceOnce(html, /<header class="cv-article-hero">[\s\S]*?<\/header>/, `<header class="cv-article-hero am-open">
   <div class="cv-shell am-layout">
@@ -100,7 +109,7 @@ function guide(page, html) {
     return html.replace(/Conversar sobre (?:uma )?faixa geral<\/a>/g, label + "</a>");
   }
   return replaceOnce(html, /<a class="cv-btn cv-btn--light" [^>]*data-cta-location="final"[^>]*>[^<]*<\/a>/,
-    contact("consulta", "first_times", "Pedir horários", times, "final", "cv-btn cv-btn--light"));
+    firstConsultationActions("final"));
 }
 
 function ears(page, html) {

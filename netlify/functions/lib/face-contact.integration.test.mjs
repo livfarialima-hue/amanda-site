@@ -722,6 +722,53 @@ for (const [i, [extra, topic, expected]] of personalAdditions.entries()) {
     noBooking(calls);
   });
 }
+const trustQuestions = [
+  ["lifting-facial", "Quem me acompanha depois da alta?", "follow_up", /própria Dra\. Amanda.*retornos.*equipe da LIV/i],
+  ["blefaroplastia", "Quem acompanha os retornos?", "follow_up", /própria Dra\. Amanda.*retornos/i],
+  ["lifting-facial", "Gostaria de uma segunda opinião sobre o lifting.", "second_opinion", /segunda opinião.*proposta.*dúvidas/i],
+  ["blefaroplastia", "Quero uma segunda opinião sobre a blefaroplastia.", "second_opinion", /segunda opinião.*proposta/i],
+  ["lifting-facial", "Tenho medo de ficar artificial.", "natural_result", /expressão.*resultado natural.*limites/i],
+  ["blefaroplastia", "Tenho receio de perder minha expressão.", "natural_result", /expressão.*resultado natural.*limites/i],
+];
+
+for (const [page, extra, topic, expected] of trustQuestions) {
+  test("Do botão do site à resposta no WhatsApp • " + extra, async t => {
+    const { render } = await import("../../../scripts/face/render.mjs");
+    const button = render(page).match(/<a\s[^>]*data-chat="equipe"[^>]*>/)[0];
+    const opening = new URL(button.match(/href="([^"]+)"/)[1]).searchParams.get("text");
+    assert.equal(faceTeamQuestion(opening + "\n" + extra), topic);
+    const { sent, calls, lead } = await turn(t, opening, { reference: "SITE-" + page,
+      genericPage: true, pagePath: "/" + page + "/", suffix: "\n" + extra, calendar: true });
+    assert.ok(lead.text.includes(extra));
+    assert.equal(sent.length, 1);
+    assert.match(sent[0], expected);
+    assert.doesNotMatch(sent[0], /agenda|horário|R\$|garant|prometo|incluídos|foto|[?]/i);
+    noBooking(calls);
+  });
+}
+
+test("A resposta específica exige uma única dúvida e respeita o procedimento do botão", () => {
+  for (const [page, extra] of trustQuestions) {
+    const opening = page === "lifting-facial" ? teamButtons[3] : teamButtons[4];
+    assert.equal(faceTeamQuestion(extra), "");
+    for (const more of ["Quais retornos estão incluídos?", "E o preço?", "Já operei.", "Tenho dor.", "Não me chamem mais.", "Quero marcar."]) {
+      assert.equal(faceTeamQuestion(opening + "\n" + extra + " " + more), "");
+      assert.equal(faceTeamQuestion(opening + "\n" + more + " " + extra), "");
+    }
+  }
+  assert.equal(faceTeamQuestion(teamButtons[3] + " Quero uma segunda opinião sobre a blefaroplastia."), "");
+  assert.equal(faceTeamQuestion(teamButtons[4] + " Quero uma segunda opinião sobre o lifting."), "");
+  assert.equal(faceTeamQuestion(teamButtons[0] + " Tenho medo de ficar artificial."), "");
+});
+
+for (const block of [{takeover: true}, {veto: true}]) {
+  test("O receio de ficar artificial não supera bloqueios • " + JSON.stringify(block), async t => {
+    const { sent, calls } = await turn(t, teamButtons[3], { suffix: "\nTenho medo de ficar artificial.", ...block });
+    assert.deepEqual(sent, []);
+    noBooking(calls);
+  });
+}
+
 test("the symptom in a longer message keeps priority over an educational opening", async t => {
   const { result, sent } = await turn(t, teamButtons[4], {
     suffix: "\nPreciso operar ou posso esperar? Estou com falta de ar.",
@@ -1012,5 +1059,20 @@ for (const message of [
   assert.equal(sent.length,1);
   assert.match(sent[0], /consulta presencial.*R\$ 500/);
   assert.doesNotMatch(sent[0], /pix|parcelamento|cirurgia|como posso|agenda|horários?|preferência|\?/i);
+  noBooking(calls);
+});
+
+test("o guia de escolha do cirurgião abre uma dúvida sobre acompanhamento, sem agenda", async t => {
+  const { readFileSync } = await import("node:fs");
+  const pagePath = "/conteudos/como-escolher-cirurgiao-plastico/";
+  const html = readFileSync(new URL("../../.." + pagePath + "index.html", import.meta.url), "utf8");
+  const button = html.match(/<a [^>]*data-prefill-intent="aftercare_question"[^>]*>/)[0];
+  const question = new URL(button.match(/href="([^"]+)"/)[1]).searchParams.get("text").split("\n")[0];
+  assert.equal(faceTeamQuestion(question),"follow_up");
+  assert.equal(faceTeamQuestion(question+" Já operei e estou com febre."),"");
+  const {sent,calls,result} = await turn(t, question, {reference:"SITE-conteudos",pagePath,genericPage:true,calendar:true});
+  assert.equal(sent.length,1,JSON.stringify([result.automation,result.aiActiveReason]));
+  assert.match(sent[0],/própria Dra\. Amanda.*retornos.*depois da alta.*equipe/i);
+  assert.doesNotMatch(sent[0],/agendar|horários?|R\$|urgência|garant/i);
   noBooking(calls);
 });

@@ -118,14 +118,31 @@ export function mentionsFacialFocus(body) {
   return /\b(?:foco(?: (?:principal|profissional))?(?: (?:dela|da (?:dra\.? )?amanda))?(?: e| esta)?|focad[ao]|especialista|especializada|voltada|dedicada|dedica(?:-se)?|atua(?:cao)? (?:principalmente|especialmente)|se concentra)\s+(?:(?:em|n[ao]s?|aos?|as?|para|com|o|de|da)\s+){0,3}(?:(?:cirurgias?|procedimentos?|plastica|regiao)\s+(?:(?:da|do|de|na)\s+)?)?(?:face(?! (?:interna|externa|anterior|posterior))|rosto|facial|faciais)\b/.test(text);
 }
 
+// Stated worries limit proactive invitations, never authorize an answer or
+// establish a diagnosis. Do not infer fear from a price or a body part.
+export function expressedConcern(value) {
+  const text = foldMarketingText(value);
+  if (/\b(?:nao quero (?:ficar (?:muito )?artificial|perder (?:a |minha )?expressao)|(?:medo|receio) de (?:ficar (?:muito )?artificial|(?:mudar|perder) (?:a |minha )?expressao|parecer outra pessoa))\b/.test(text)) return "expression";
+  if (/\b(?:medo|receio|preocupad[ao]|me preocupa)\b[^.!?]{0,40}\bcicatriz(?:es)?\b/.test(text)) return "scar";
+  if (/\b(?:medo|receio|insegur[ao]|preocupad[ao]|me preocupa)\b/.test(text)) return "concern";
+  return "";
+}
+
+const priceBeforeBooking = /\b(?:(?:antes|primeiro),? (?:eu )?(?:(?:preciso|quero|queria|gostaria de) )?(?:saber|ver|entender)|(?:preciso|quero|queria|gostaria de) (?:saber|ver|entender) (?:antes|primeiro)|antes de (?:eu )?(?:marcar|agendar))\b[^.!?]{0,80}\b(?:quanto (?:custa|fica|sai)|precos?|valor(?:es)?|custo|orcamento)\b/;
+
 // This only suppresses unsolicited invitations. A price question still gets
 // its answer and an explicit request to book follows the appointment owner.
 function researching(value) {
   const text = foldMarketingText(value);
   return /\b(?:estou|to) (?:(?:so|apenas|somente|ainda) )?(?:pesquisando|comparando|me planejando|me programando)\b/.test(text) ||
-    /\b(?:so|apenas|somente) (?:(?:quero|queria|preciso|gostaria de) )?(?:pesquisando|comparando|saber|entender|informacoes|(?:os? )?(?:valor(?:es)?|precos?)|(?:pra |para )?(?:ter uma (?:ideia|nocao)|me programar|me planejar))\b/.test(text) ||
+    /(?<!\bnao )\b(?:estou|to) (?:(?:so|apenas|somente) olhando|vendo com calma|cotando)(?=$|[,.!?;])/.test(text) ||
+    /(?<!\bnao )\b(?:estou|to) (?:ainda )?(?:juntando dinheiro|fazendo uma pesquisa de precos?)\b/.test(text) ||
+    /\bnao sei se (?:quero|vou) (?:operar|fazer (?:a|uma) cirurgia)\b/.test(text) ||
+    priceBeforeBooking.test(text) ||
+    /\b(?:so|apenas|somente) (?:(?:quero|queria|preciso|gostaria de) )?(?:pesquisando|comparando|saber|entender|informacoes|(?:os? )?(?:valor(?:es)?|precos?)|(?:(?:pra|para) (?:eu )?)?(?:ter uma (?:ideia|nocao)|me programar|me planejar|me organizar))\b/.test(text) ||
+    /(?<!\bnao (?:quero |queria )?)\b(?:(?:so|apenas|somente) (?:(?:quero|queria) )?|(?:quero|queria) (?:so|apenas|somente) )uma (?:estimativa|ideia|nocao)(?=$|[,.!?;]| (?:de|do) (?:valor(?:es)?|precos?|custos?)\b)/.test(text) ||
     /\b(?:quero|queria|preciso) (?:so|apenas|somente) (?:saber|entender|uma informacao|informacoes)\b/.test(text) ||
-    /\b(?:vou|preciso|quero|tenho que) (?:antes |primeiro )?(?:conversar|falar|decidir|ver) com (?:o |a )?(?:meu marido|minha esposa|minha familia|meu companheiro|minha companheira|minha mae|meu pai)\b/.test(text);
+    /(?<!\bnao )\b(?:vou|preciso|quero|tenho que) (?:antes |primeiro )?(?:conversar|falar|decidir|ver) com (?:o |a )?(?:meu (?:marido|esposo|companheiro|pai|filho)|minha (?:esposa|companheira|familia|mae|filha))\b/.test(text);
 }
 
 export function wantsInformationOnly(currentText, recentConversation = []) {
@@ -138,10 +155,17 @@ export function wantsInformationOnly(currentText, recentConversation = []) {
   });
 }
 
-// Remove only a locally negated scheduling phrase. Keep other clauses (including
+// Remove only a locally negated or conditional scheduling phrase. Keep other clauses (including
 // a positive request after "mas") so a refusal is neither consent nor a global veto.
 export function withoutNegatedSchedulingMentions(value) {
-  return String(value || "").replace(/\b(?:n[aã]o\s+(?:quero|quer|queremos|pretendo|pretende|vou|vamos|posso|podemos|preciso|precisa|precisamos)|prefiro\s+n[aã]o|sem(?:\s+(?:precisar|necessidade|inten[cç][aã]o)\s+de)?)\s+(?:(?:ver|verificar|consultar|conferir|escolher)\s+(?:(?:as?|os?)\s+)?(?:op[cç][oõ]es\s+de\s+)?(?:hor[aá]rios?|disponibilidade)|(?:reagendar|remarcar|agendar|marcar)(?:\s+(?:a|uma|minha)\s+(?:consulta|avalia[cç][aã]o))?|hor[aá]rios?|agendamento)(?:\s+(?:agora|ainda|por\s+enquanto|no\s+momento))?/gi,
+  const unconditioned = String(value || "").replace(
+    /\b(?:quero|queria|gostaria de) (?:agendar|marcar) (?:uma |a )?(?:consulta|avalia[cç][aã]o)\b/gi,
+    (match, offset, original) => {
+      const tail = foldMarketingText(original.slice(offset + match.length))
+        .replace(/^[,.!; ]*(?:(?:mas|so que|porem)[, ]+)?(?:eu )?/, "");
+      return tail.search(priceBeforeBooking) === 0 ? "" : match;
+    });
+  return unconditioned.replace(/\b(?:n[aã]o\s+(?:quero|quer|queremos|pretendo|pretende|vou|vamos|posso|podemos|preciso|precisa|precisamos|penso\s+em|(?:estou|t[oô])\s+(?:querendo|pensando\s+em))|prefiro\s+n[aã]o|sem(?:\s+(?:precisar|necessidade|inten[cç][aã]o)\s+de)?)\s+(?:(?:ver|verificar|consultar|conferir|escolher)\s+(?:(?:as?|os?)\s+)?(?:op[cç][oõ]es\s+de\s+)?(?:hor[aá]rios?|disponibilidade)|(?:reagendar|remarcar|agendar|marcar)(?:\s+(?:a|uma|minha)\s+(?:consulta|avalia[cç][aã]o))?|hor[aá]rios?|agendamento)(?:\s+(?:agora|ainda|por\s+enquanto|no\s+momento))?/gi,
     (match, offset, original) => {
       // "Não quer ver horários?" is still an offer, not a refusal. A comma or
       // adversative clause ends this local question scope.
@@ -385,6 +409,15 @@ export function isProcedureExplanationInquiry(text) {
   return [...questions].some(question => !/^\s+(?:(?:o|a|os|as|essa|esse|minha|meu)\s+)?(?:consulta|avaliacao|pagamento|parcelamento|agendamento|reembolso|contato|reserva)\b/i.test(value.slice(question.index + question[0].length)));
 }
 
+const surgeryWord = /\b(?:cirurgia|lifting|cervicoplastia|otoplastia|blefaroplastia|rinoplastia|mastopexia|abdominoplastia|lipo(?:aspiracao)?\s+(?:de\s+)?papada|lipoaspiracao|ninfoplastia|mamoplastia|minilifting|procedimento)\b/;
+// A visit mentioned elsewhere does not change the subject of an explicit
+// surgical price question. Keep two prices separate if both were requested.
+const namedSurgicalPrice = new RegExp(
+  String.raw`\b(?:quanto (?:custa|fica|sai|e) (?:[oa] |um[a]? )?|(?:valor(?:es)?|precos?|custo|orcamento|estimativa) (?:d[ao] |de (?:um[a]? )?))` +
+  surgeryWord.source, "i",
+);
+const sharedConsultationFee = /\b(?:e|ou) (?:tambem )?(?:o |a )?(?:da |de )?(?:consulta|avaliacao|teleconsulta)\b|\b(?:consulta|avaliacao|teleconsulta)(?: presencial| online)? (?:custa|tem custo|e cobr[a-z]+|e paga|quanto (?:custa|fica|sai))\b/i;
+
 export function isConsultationCostInquiry(text) {
   const value = priceRequestText(text)
     .replace(/\be r\$\s*\d+(?:[.,]\d+)? (?:a |uma )?(consulta|avaliacao)\b/gi, "valor da $1")
@@ -394,6 +427,7 @@ export function isConsultationCostInquiry(text) {
   // A visit can be the timing of an estimate, rather than the item being priced.
   // Keep an independent explicit fee question in the same message.
   if (/\b(?:valor|preco|custo|orcamento)\s+(?:da|de uma|de|do)\s+(?:consulta|avaliacao|teleconsulta)\b|\bquanto custa (?:a |uma )?(?:consulta|avaliacao|teleconsulta)\b/i.test(value)) return true;
+  if (namedSurgicalPrice.test(value) && !sharedConsultationFee.test(value)) return false;
   const subject = value
     .replace(/\b(?:orcamento|valor|preco)(?: final| definitivo| exato)? depende (?:da|de uma) (?:consulta|avaliacao)\b/gi, "")
     .replace(/\b(?:antes de |depois de )(?:agendar|marcar|passar|ir|fazer)\s+(?:pela |na |a |uma )?(?:consulta|avaliacao)\b/gi, "")
@@ -454,7 +488,6 @@ export function asksPostoperativeStay(text) {
 export function consultationQuestionTopics(text) {
   const value = String(text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const active = priceRequestText(value).split(/[\n.!?;]+/).map(part => part.trim()).filter(Boolean);
-  const surgeryWord = /\b(?:cirurgia|lifting|cervicoplastia|otoplastia|blefaroplastia|rinoplastia|mastopexia|abdominoplastia|lipo(?:aspiracao)?\s+(?:de\s+)?papada|lipoaspiracao|ninfoplastia|mamoplastia|minilifting|procedimento)\b/;
   const both = /\bonline\b/.test(value) && /\bpresencial\b/.test(value) && /\b(?:valor|preco) das duas\b/.test(value);
   // Only a bare second subject inherits the preceding price question.
   // "E a lipo de papada é segura?" asks something else.
@@ -473,9 +506,16 @@ export function consultationQuestionTopics(text) {
       /\b(?:cirurgia|lifting(?: facial| cervical)?|cervicoplastia|otoplastia|blefaroplastia|rinoplastia|minilifting|lipo(?:aspiracao)?\s+(?:de\s+)?papada)\s*(?:,|e|ou)\s*(?:d[ae]|a|da minha)?\s*(?:consulta|avaliacao)\b/.test(c) ||
       /\b(?:e|tambem)\s+(?:qual\s+(?:e\s+)?(?:o\s+)?|quanto\s+|[oa]\s+)?(?:preco|valor|faixa|media|custa|fica)\b.{0,45}\b(?:cirurgia|lifting|cervicoplastia|otoplastia|blefaroplastia|rinoplastia|minilifting|lipo(?:aspiracao)?\s+(?:de\s+)?papada)\b/.test(c);
   });
+  // A concrete request alongside a surgical price belongs to the same reply.
+  // A date, a consultation mentioned in passing, or "before booking" is not it.
+  const wantsVisit = surgeryPrice && namedSurgicalPrice.test(value) &&
+    /(?:^|[.!?;,\n]\s*| e )(?:(?:eu )?(?:quero|queria|gostaria de) (?:agendar|marcar) (?:uma |a )?(?:consulta|avaliacao)|como (?:eu )?faco (?:para|pra) (?:agendar|marcar) (?:uma |a )?(?:consulta|avaliacao))\b/.test(value) &&
+    !/\b(?:nao|sem|antes de|se|depois de|talvez|depende|ainda estou|remarcar|cancelar|retorno)\b/.test(value) &&
+    !wantsInformationOnly(value);
   return [
     consultationPrice && 'price_consultation',
     surgeryPrice && 'price_surgery',
+    wantsVisit && 'scheduling',
     value.endsWith(foldMarketingText(BOOKING_PAYMENT_REQUEST)) && 'payment_terms',
     (/\b(?:convenio|plano de saude|bradesco|unimed|sulamerica|amil)\b/.test(value) ||
       (/\bnota fiscal\b/.test(value) && /\breembolso\b/.test(value))) && 'insurance',

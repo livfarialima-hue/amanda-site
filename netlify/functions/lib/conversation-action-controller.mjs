@@ -5,7 +5,7 @@ import { buildReplyContinuityContext } from "./reply-continuity.mjs";
 import {
   latestConsultationModality, isClearInformationAcceptance, isPersonalAppearanceConcern, isPatientPhotoAssessmentRequest,
   isPriceAmountInquiry, isConsultationCostInquiry, isProcedureExplanationInquiry, resolveOfferedInformationChoice,
-  withoutNegatedSchedulingMentions, wantsInformationOnly, asksCostToBook, declinesPriceWithoutNewRequest, hasDeclinedPrice,
+  withoutNegatedSchedulingMentions, wantsInformationOnly, expressedConcern, asksCostToBook, declinesPriceWithoutNewRequest, hasDeclinedPrice,
 } from "./patient-turn-context.mjs";
 import {
   BRUNA_CONVERSION_EXPERIENCE_VERSION,
@@ -606,7 +606,7 @@ function buildReplyContract({
     withoutNegatedSchedulingMentions(String(turn?.text || "")) !== String(turn?.text || "") ||
     EXPLICIT_DEFERRAL_PATTERN.test(String(turn?.text || "")) ||
     /\b(?:n[aã]o\s+(?:quero|pretendo|vou)\s+(?:agendar|marcar)|s[oó]\s+(?:estou\s+)?pesquisando|sem\s+interesse)\b/i.test(String(turn?.text || "")));
-  const researchOnly = wantsInformationOnly(value, history);
+  const researchOnly = wantsInformationOnly(value, history) || Boolean(expressedConcern(value));
   const informationOnly = hasDeclinedPrice(value) || researchOnly;
   const mayInviteAfterRange = protectedApprovedRange && !declinesAvailability && !researchOnly;
   const mayOfferAvailability = !informationOnly && !declinesAvailability && !declinedEarlier && !priorAvailabilityOffer;
@@ -685,7 +685,9 @@ function buildReplyContract({
     ...(questionBundle ? {questionBundle:true, surgicalPriceReason:plan.bundledPricePlan?.reason || ''} : {}),
     ...(conversionExperienceEnabled
       ? {
-          offerLiveConsultationSlots: consultationNextStep === "offer_availability" && latestConsultationModality(text, history) !== "remote",
+          offerLiveConsultationSlots: consultationNextStep === "offer_availability" &&
+            (acceptedConsultationExplanation || expressedInterest) &&
+            latestConsultationModality(text, history) !== "remote",
           acceptedConsultationExplanation,
           experienceVersion: BRUNA_CONVERSION_EXPERIENCE_VERSION,
           allowedCtaTypes: questionBundle ? [] : allowedCtaTypes,

@@ -106,3 +106,33 @@ test('accepted consultation explanation leads to selectable live options without
   assert.equal(buildLiveConsultationOffer([{...slot,room:''}]),'');
   assert.equal(act('Claro',{recentConversation:[...history,clinic(body)],plan}).replyContract.offerLiveConsultationSlots,false);
 });
+
+test('um relato pessoal ou uma pergunta sobre a consulta não iniciam a busca de datas', () => {
+  for (const a of [act('Excesso de pele'),act('Como funciona a consulta?', {plan:{...plan,reason:'consultation_information_request'}})]) {
+    assert.equal(a.replyContract.consultationNextStep,'offer_availability');
+    assert.equal(a.replyContract.offerLiveConsultationSlots,false);
+  }
+});
+
+test('a preocupação expressa recebe uma explicação sem oferta de horários', () => {
+  for (const [text,expected] of [
+    ['Tenho medo de ficar artificial. Como funciona a consulta?', /expressão.*preservar.*limites/],
+    ['Tenho receio da cicatriz. Como é a consulta?', /onde ficaria a cicatriz/],
+    ['Não quero perder minha expressão. Como é a avaliação?', /traços.*preservar/],
+  ]) {
+    const a=act(text,{plan:{...plan,reason:'consultation_information_request'}});
+    assert.equal(a.replyContract.consultationNextStep,'answer_only');
+    assert.equal(a.replyContract.offerLiveConsultationSlots,false);
+    const body=buildConsultationInformationReply({procedure:'lifting_facial',currentText:text,
+      conversionExperienceEnabled:true,consultationNextStep:a.replyContract.consultationNextStep});
+    assert.match(body,expected);
+    assert.doesNotMatch(body,/^Claro|verificar|horário|agendar|garant|R\$|\?/i);
+    const first=buildConsultationInformationReply({procedure:'lifting_facial',currentText:text,
+      conversionExperienceEnabled:true,introduceBruna:true,briefOpening:true});
+    assert.match(first,/Bruna/);
+    assert.match(first,expected);
+    assert.doesNotMatch(first,/horário|agendar|garant|\?/i);
+    assert.equal(validateOutboundReply({body,currentText:text,conversationAction:a,recentConversation:history}).allowed,true);
+  }
+  assert.equal(act('Minha papada me incomoda e tenho medo de ficar artificial.').replyContract.consultationNextStep,'answer_only');
+});

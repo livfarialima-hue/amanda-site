@@ -1831,6 +1831,9 @@ function isAppointmentReviewCandidate(
   recentConversation = [],
 ) {
   if (plan?.marketingPrefill === true) return false;
+  // The mixed reply hands the time request to the team with a receipt.
+  // Do not also start a separate preference question or calendar review.
+  if (plan?.reason === "consultation_question_bundle" && plan.questionTopics?.includes("scheduling")) return false;
 
   return Boolean(
     plan?.professional === "amanda" &&
@@ -2519,7 +2522,8 @@ async function completeOpenAIActive({
       !unansweredPatientBlock.requiresContextualReply;
     const teamQuestion = faceTeamQuestion(input.text);
     const siteQuestionEligible = canUseFaceOpening && plan.automaticAllowed &&
-      ["known_procedure", "marketing_prefilled_without_procedure"].includes(plan.reason) &&
+      (["known_procedure", "marketing_prefilled_without_procedure"].includes(plan.reason) ||
+        (plan.reason === "open_question_for_ai" && teamQuestion === "follow_up")) &&
       !input.recentConversation?.length && !input.patientRelationship?.knownPatient;
     const specificAnswer = siteQuestionEligible
         ? buildFaceQuestionReply({ question: teamQuestion, patientName: input.patientProfileName, introduceBruna })
@@ -2830,6 +2834,7 @@ async function completeOpenAIActive({
                 input.procedure ||
                 "",
               availabilityRequested,
+              currentText: input.text,
               consultationNextStep: conversationAction?.replyContract?.consultationNextStep,
               consultationContextPreviouslyShared,
               briefOpening: introduceBruna,

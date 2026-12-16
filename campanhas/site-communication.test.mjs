@@ -235,6 +235,10 @@ test('every public WhatsApp fallback describes a conversation without claiming r
       } else if (link.includes('data-prefill-intent="recovery_planning"')) {
         assert.match(file, /^conteudos\/recuperacao-(blefaroplastia|lifting-(facial|cervical))\/index\.html$/);
         assert.match(message, /^Olá! Estou pensando em fazer .+ e quero conversar sobre a volta ao trabalho na consulta com a Dra\. Amanda\./);
+      } else if (link.includes('data-prefill-intent="aftercare_question"')) {
+        assert.equal(file,'conteudos/como-escolher-cirurgiao-plastico/index.html');
+        assert.equal(plain(link), 'Perguntar sobre os retornos');
+        assert.equal(message.split('\n')[0], "Olá! Quem me acompanha depois de uma cirurgia com a Dra. Amanda?");
       } else if (link.includes('data-prefill-intent="price_range_reference"')) {
         assert.match(message, /^Olá! Gostaria de uma faixa geral de valores para (?:o lifting facial|a cervicoplastia \(lifting cervical\)) como ponto de partida\./, file);
       } else if (link.includes('data-prefill-intent="price_planning"')) {

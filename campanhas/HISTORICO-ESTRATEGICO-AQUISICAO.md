@@ -1,3 +1,11 @@
+## 16/12/2026 · escolha do próximo passo no site e no WhatsApp · revisão local
+
+O guia de consulta oferecia tirar dúvidas, mas o botão final pedia horários. Nos testes com conversas fictícias, a Bruna podia consultar a agenda depois de um relato de incômodo ou responder com o preço da consulta a quem queria marcar e perguntava quanto custava a cirurgia.
+
+Foram separados os caminhos de dúvida e agenda e corrigida a leitura dos pedidos conjuntos. A hipótese é que a pessoa consiga esclarecer sua dúvida e decidir com mais confiança se quer marcar. Ainda não há medida de efeito. Preços, mídia e frequência de contato permanecem iguais.
+
+Revisão prevista para 01/01/2027. Se houver publicação autorizada, conferir os primeiros casos espontâneos e as primeiras 48 horas. Reverter o trecho afetado em caso de preço indevido, omissão de pergunta, falha de encaminhamento ou desrespeito à preferência da pessoa. Acompanhar por origem a continuidade útil em 24 horas e as consultas realizadas em 30 dias por oportunidade única. Manter se os pedidos forem atendidos sem os desvios acima e sem queda sustentada no comparecimento entre grupos com a mesma janela completa. Com poucos casos ou prazo incompleto, adiar a conclusão.
+
 ## 16/12/2026 · conversa da Bruna no WhatsApp · revisão local
 
 Em testes com perguntas fictícias sobre preço, dizer que se estava comparando ainda permitia uma oferta de horários. Uma leitura qualitativa de conversas curtas também mostrou que a pergunta sobre dias e período pode ficar sem resposta no recorte observado. Isso não permite concluir que houve desistência.

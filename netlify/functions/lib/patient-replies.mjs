@@ -1,4 +1,4 @@
-import { isConsultationCostInquiry, consultationQuestionTopics, asksPostoperativeStay } from "./patient-turn-context.mjs";
+import { isConsultationCostInquiry, consultationQuestionTopics, asksPostoperativeStay, expressedConcern } from "./patient-turn-context.mjs";
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { usableProfileFirstName } from "./profile-name.mjs";
 import {
@@ -295,11 +295,15 @@ const EVALUATION_OPENING_QUESTIONS = Object.freeze({
   cirurgias_combinadas: "Quais procedimentos você tem em mente?",
 });
 
+const NATURAL_RESULT_REPLY = "Você pode contar à Dra. Amanda quais traços da sua expressão quer preservar e o que seria um resultado natural para você. Na avaliação, ela explica o que pode mudar e quais são os limites.";
+
 // These replies describe the consultation and the team's role. They cannot
 // decide whether an individual patient needs surgery or can safely defer it.
 export function buildFaceQuestionReply({ question, patientName, introduceBruna }) {
   const answers = {
     continuity: "A própria Dra. Amanda faz a avaliação, realiza a cirurgia no hospital e acompanha você nos retornos. Depois da alta, você também pode falar com a equipe da LIV.",
+    follow_up: "A própria Dra. Amanda acompanha você nos retornos. Depois da alta, você também pode falar com a equipe da LIV.",
+    natural_result: NATURAL_RESULT_REPLY,
     second_opinion: "A Dra. Amanda atende para segunda opinião. Você pode levar a proposta que recebeu e as dúvidas que ficaram. Na consulta, ela examina a região e explica as opções e os limites de cada uma.",
     can_wait: "Na avaliação, você pode perguntar à Dra. Amanda o que mudaria se preferisse esperar. Ela precisa examinar você para orientar sobre o momento da cirurgia.",
     undecided: "Você não precisa decidir pela cirurgia na consulta. A Dra. Amanda ouve suas dúvidas, examina a região e conversa com você sobre as opções, inclusive a de esperar.",
@@ -559,6 +563,7 @@ export function buildConsultationInformationReply({
   procedure,
   availabilityRequested = false,
   consultationNextStep = "",
+  currentText = "",
   conciseFee = false,
   briefOpening = false,
   consultationContextPreviouslyShared = false,
@@ -569,17 +574,18 @@ export function buildConsultationInformationReply({
   locationPreviouslyShared = false,
   siteRequested = false,
 }) {
+  const concern = expressedConcern(currentText);
   const introduction = introduceBruna
     ? [
         greeting(patientName),
         BRUNA_INTRODUCTION,
       ].join(" ")
-    : "Claro.";
+    : concern ? "" : "Claro.";
   if (conciseFee && consultationPriceRequested && !locationRequested && !availabilityRequested && !siteRequested) {
     return [introduceBruna && introduction, AMANDA_CONSULTATION_PRICE_REPLY,
-      consultationNextStep === "offer_availability" && "Se quiser, posso verificar opções de horário com a equipe."].filter(Boolean).join(" ");
+      !concern && consultationNextStep === "offer_availability" && "Se quiser, posso verificar opções de horário com a equipe."].filter(Boolean).join(" ");
   }
-  if (briefOpening && !consultationPriceRequested && !locationRequested && !siteRequested &&
+  if (briefOpening && !concern && !consultationPriceRequested && !locationRequested && !siteRequested &&
       !availabilityRequested && !consultationNextStep && !consultationContextPreviouslyShared) {
     const privacy = SENSITIVE_PROCEDURES.has(procedure) ? "A conversa é reservada. " : "";
     const region = procedure === "lifting_facial" ? "o rosto e o pescoço" :
@@ -588,7 +594,12 @@ export function buildConsultationInformationReply({
       ", a Dra. Amanda ouve o que você gostaria de melhorar, examina " + region +
       " e explica as opções e os limites de cada uma. Que dúvida você tem sobre a consulta?";
   }
-  const consultationContext = consultationPriceRequested
+  const detail = concern === "expression" && ["lifting_facial", "lifting_cervical", "blefaroplastia", "avaliacao_facial"].includes(procedure)
+    ? NATURAL_RESULT_REPLY
+    : concern === "scar" && PROCEDURE_LABELS[procedure] && !SENSITIVE_PROCEDURES.has(procedure)
+      ? "Na consulta, você pode perguntar à Dra. Amanda onde ficaria a cicatriz e como ela costuma mudar com o tempo. Ela examina a região e explica as opções."
+      : "";
+  const consultationContext = detail || (consultationPriceRequested
     ? consultationContextPreviouslyShared
       ? ""
       : conversionExperienceEnabled && ["otoplastia", "blefaroplastia"].includes(procedure)
@@ -596,10 +607,9 @@ export function buildConsultationInformationReply({
           (procedure === "otoplastia" ? "nas orelhas" : "nas pálpebras") +
           ". A Dra. Amanda examina a região e explica o que a cirurgia pode ou não mudar."
         : "Na avaliação, a Dra. Amanda examina a região e explica as opções. Você pode tirar suas dúvidas sem obrigação de decidir pela cirurgia."
-    : consultationDescription(procedure);
-  const opening = consultationPriceRequested
-    ? `${introduction} ${AMANDA_CONSULTATION_PRICE_REPLY}`
-    : `${introduction} ${consultationContext}`;
+    : consultationDescription(procedure));
+  const opening = [introduction, consultationPriceRequested ? AMANDA_CONSULTATION_PRICE_REPLY : consultationContext]
+    .filter(Boolean).join(" ");
   const paymentInformation = consultationPriceRequested
     ? AMANDA_CONSULTATION_PAYMENT_REPLY
     : "";
@@ -639,12 +649,13 @@ export function buildConsultationInformationReply({
             : "Esta página reúne explicações sobre o procedimento e a consulta:",
           resourceUrl,
         ].join(" ")
-      : consultationNextStep === "offer_availability" && conversionExperienceEnabled
+      : !concern && consultationNextStep === "offer_availability" && conversionExperienceEnabled
         ? "Se quiser, posso verificar opções de horário com a equipe."
-      : consultationPriceRequested && consultationNextStep !== "answer_only"
+      : !concern && consultationPriceRequested && consultationNextStep !== "answer_only"
         ? "Se quiser, posso verificar opções de horário."
         : "";
   const explorationQuestion =
+    !concern &&
     !availabilityRequested &&
     !consultationPriceRequested &&
     !consultationNextStep &&
@@ -992,7 +1003,7 @@ export function personalOpeningCandidate(plan, text, introduce, history) {
     else answer = "Qual é a sua dúvida sobre a consulta?";
   } else if (plan.reason === "personal_addition") {
     if (opening.naturalResultConcern)
-      answer = "Você pode contar à Dra. Amanda quais traços da sua expressão quer preservar e o que seria um resultado natural para você. Na avaliação, ela explica o que pode mudar e quais são os limites.";
+      answer = NATURAL_RESULT_REPLY;
     else if (/^a avaliacao e (?:atraves de uma consulta )?presencial[?.! ]*$/.test(own))
       answer = "Sim, a Dra. Amanda faz a avaliação presencial na Clínica LIV, em Pinheiros. Também há consulta online.";
     else if (/^(?:queria|quero|gostaria de) melhorar (?:a )?regiao dos olhos[!. ]*$/.test(own))

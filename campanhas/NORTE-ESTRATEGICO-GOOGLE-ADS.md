@@ -1,5 +1,11 @@
 # Norte estratégico de aquisição e conversão
 
+## A escolha do próximo passo · revisão local de 16/12/2026
+
+No guia de consulta, oferecer dois caminhos claros para o WhatsApp. Quem quer tirar uma dúvida deve poder fazê-lo sem pedir horários. Quem compara cirurgiões pode perguntar diretamente sobre o acompanhamento depois da alta. Na conversa, responder ao receio relatado sem garantir resultado. Se houver pedido de consulta e pergunta sobre preço de cirurgia, tratar os dois na mesma conversa e conferir qual valor a pessoa pediu.
+
+Avaliar por origem quantas pessoas conseguem avançar na própria dúvida em 24 horas e quantas comparecem à consulta em 30 dias, por oportunidade única e em grupos com o mesmo tempo de observação. Cliques e pedidos de horário ajudam a identificar dificuldades, mas não comprovam comparecimento.
+
 ## Da pesquisa à consulta no WhatsApp · revisão local de 16/12/2026
 
 Facilitar a decisão começa por resolver a dúvida que a pessoa trouxe do site ou do anúncio. Quem diz que está pesquisando, organizando os gastos ou conversando com a família pode receber o valor solicitado e autorizado sem convite para marcar. Se mais tarde pedir uma consulta, aproveitar o contexto e verificar apenas o que falta para a agenda. Manter a distinção entre preferência, reserva e comparecimento.

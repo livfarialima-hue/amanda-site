@@ -123,6 +123,7 @@
     if (procedure === 'consulta' && intent === 'first_question') return 'Olá! Gostaria de saber como funciona a primeira consulta com a Dra. Amanda.';
     if (procedure === 'seguranca' && intent === 'prep_question') return 'Olá! Gostaria de saber como funciona o preparo para a cirurgia e o que levar à consulta.';
     if (procedure === 'mama' && intent === 'implant_question') return 'Olá! Gostaria de saber como a Dra. Amanda avalia a possibilidade de fazer mastopexia sem prótese.';
+    if (procedure === 'conteudos' && intent === 'aftercare_question') return 'Olá! Quem me acompanha depois de uma cirurgia com a Dra. Amanda?';
     if (procedure === 'conteudos' && intent === 'scar_question') return 'Olá! Gostaria de falar com a equipe da Dra. Amanda sobre cuidados com a cicatriz.';
     if (procedure === 'conteudos' && intent === 'neck_comparison') return 'Olá! Tenho uma dúvida sobre a diferença entre lipo de papada e lifting cervical. Como isso é avaliado?';
     if (intent === 'recovery_return') return 'Olá! Já fiz a cirurgia e tenho uma dúvida sobre meu retorno com a Dra. Amanda.';

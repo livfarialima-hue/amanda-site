@@ -155,6 +155,24 @@ test("Otoplastia, primeira consulta e guias preservam a pergunta e a referência
   assert.throws(() => campaignEntry("lifting-cervical/index.html", "<main/>"), /ausente/);
 });
 
+test("O guia da primeira consulta separa dúvidas de pedidos de horários no início e no fim", () => {
+  const html = page("/conteudos/consulta-cirurgia-plastica/");
+  for (const [intent, label, location, message] of [
+    ["first_times", "Pedir horários", "hero", /horários estão disponíveis/],
+    ["first_question", "Tirar uma dúvida", "page", /como funciona a primeira consulta/],
+  ]) {
+    const links = [...html.matchAll(/<a\b([^>]*data-procedure="consulta"[^>]*)>([^<]*)<\/a>/g)]
+      .filter(([, tag]) => tag.includes('data-prefill-intent="' + intent + '"'));
+    assert.deepEqual(links.map(([, tag]) => tag.match(/data-cta-location="([^"]+)"/)[1]), [location, "final"]);
+    const urls = links.map(([, tag]) => new URL(tag.match(/href="([^"]+)"/)[1]));
+    assert.equal(urls[0].href, urls[1].href);
+    assert.match(urls[0].searchParams.get("text"), message);
+    for (const [, , text] of links) {
+      assert.equal(text, label);
+    }
+  }
+});
+
 test("Os atalhos dos guias vão ao procedimento, à explicação do implante e às preferências", () => {
   for (const path of ["/abdominoplastia/", "/lipoaspiracao/", "/mastopexia/", "/protese-de-mama/",
     "/conteudos/lipoaspiracao-ou-abdominoplastia/", "/conteudos/mastopexia-com-ou-sem-protese/",

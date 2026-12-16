@@ -1,6 +1,6 @@
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { resolveContactIdentity, usableProfileFirstName } from "./profile-name.mjs";
-import { asksPapadaStartingPrice, resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern, wantsInformationOnly } from "./patient-turn-context.mjs";
+import { asksPapadaStartingPrice, resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern, wantsInformationOnly, expressedConcern } from "./patient-turn-context.mjs";
 import { approvedProcedureInformationFacts } from "./lifting-information.mjs";
 import { hasApprovedGlobalSurgicalPriceDisclosure, isAutomaticSurgicalPriceProcedure, hasIsolatedLipoPapadaScope, hasBlefaroplastiaRangeScope, BLEFAROPLASTIA_PRICE_LINE, facialPriceLines, earPriceScope, SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
 import { isDirectSiteRequest } from "./site-content.mjs";
@@ -598,7 +598,7 @@ export function buildSurgicalPriceSuggestedReply({
       paymentContext,
       LOCATION_REQUEST_PATTERN.test(currentText) && !hasClinicLocationInConversation(recentConversation) ? CLINIC_LOCATION_REPLY.split('\n')[0] : '',
       requestedPriceGuide(procedure, currentText, recentConversation),
-      offerNextStep && !wantsInformationOnly(currentText, recentConversation) ? opening?.invitation || priceNextStep(recentConversation, currentText, procedure) : '',
+      offerNextStep && !expressedConcern(currentText) && !wantsInformationOnly(currentText, recentConversation) ? opening?.invitation || priceNextStep(recentConversation, currentText, procedure) : '',
     ].filter(Boolean).join('\n\n');
   }
   if (procedure === "lifting_cervical") {

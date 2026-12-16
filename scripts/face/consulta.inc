@@ -63,8 +63,9 @@
     <div class="eyebrow">Primeira consulta</div>
     <h2>Como é a consulta <em>com a Dra. Amanda?</em></h2>
     <p>
-      Você conta o que percebeu e o que espera da cirurgia. A Dra. Amanda faz o exame e explica as opções.
-      Se houver indicação de operar, vocês conversam sobre cicatrizes, tempo de recuperação e custos.
+      Você conta o que percebeu e o que gostaria de entender. A Dra. Amanda faz o exame e explica as opções,
+      inclusive quando vale a pena esperar. Se houver indicação de cirurgia, vocês conversam sobre os riscos,
+      as cicatrizes, o tempo de recuperação e os custos.
     </p>
     <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
     <div class="buttons">

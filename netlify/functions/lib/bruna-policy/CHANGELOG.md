@@ -1,5 +1,7 @@
 # Fase 1 — candidato local de 1 de dezembro de 2026
 
+2026-12-16.integrada.3 · Candidata local. O atendimento distingue perguntas sobre retornos, receio com o resultado, pesquisa de preço e pedido de agenda. Em pedidos conjuntos, separa a estimativa cirúrgica do valor da consulta. Só avisa que vai verificar horários com a equipe após o recebimento do alerta. Mantidas as faixas e as exigências de revisão.
+
 2026-12-16.integrada.2 · Candidata local. Redação das aberturas, consulta, dúvidas de preço e passagem para a agenda. A pesquisa explícita dispensa novos convites. As explicações e as perguntas de preferência anteriores continuam reconhecidas. Preservados os fatos do catálogo, as faixas e as revisões obrigatórias.
 
 2026-12-07.1 — 37 redações aprovadas para a conversa sobre procedimentos. 43 redações de equipe permanecem fora do catálogo automático.

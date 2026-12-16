@@ -107,6 +107,7 @@ const SLOT_REQUESTS = new Set([
 // Extract only the patient's contribution. A known button never supplies an
 // indication, a quote, a request for surgery or an independent booking.
 const FACE_TEAM_OPENING = /^ola! gostaria de tirar uma duvida com a equipe sobre (?:o atendimento|a primeira consulta|a avaliacao facial|a avaliacao para (?:lifting facial|blefaroplastia)|a blefaroplastia|o lifting facial) com a dra\. amanda\.(?:\s+|$)/;
+const NATURAL_RESULT_CONCERN = /^(?:eu )?(?:(?:tenho|estou com|to com) (?:medo|receio) de (?:ficar (?:muito )?artificial|perder (?:a )?minha expressao)|nao quero (?:ficar (?:muito )?artificial|perder (?:a )?minha expressao)|quero (?:um )?resultado natural)[.! ]*$/;
 
 // Only for matching a complete, reviewed answer. Keep the full text for the
 // model, the safety checks and attribution, including anything after the button.
@@ -123,11 +124,21 @@ export function siteQuestionAddition(text) {
 
 export function faceTeamQuestion(text) {
   const message = foldMarketingText(text);
-  if (!FACE_TEAM_OPENING.test(message)) return "";
-  const added = message.replace(FACE_TEAM_OPENING, "").replace(/[.!?]+$/, "").trim();
+  if (/^ola! quem me acompanha depois de uma cirurgia com a dra\. amanda\?(?: ref\. site-conteudos| referencia: conteudo educativo)?$/.test(message)) return "follow_up";
+  const opening = message.match(FACE_TEAM_OPENING)?.[0];
+  if (!opening) return "";
+  const added = message.slice(opening.length).replace(/[.!?]+$/, "").trim();
   if (!added) return "";
   if (/^quem (?:faz|realiza) a cirurgia e quem (?:me )?acompanha (?:depois|no pos[- ]operatorio)$/.test(added)) return "continuity";
+  if (/^quem (?:me )?acompanha (?:depois da alta|apos a alta|os retornos|nos retornos)$/.test(added)) return "follow_up";
   if (/^(?:ja passei por (?:outro cirurgiao|outr[oa] medic[oa])[.,] )?(?:quero|gostaria de) (?:uma )?segunda opiniao$/.test(added)) return "second_opinion";
+  // Match the whole addition only. A different procedure or a second request
+  // must remain with contextual review, even if the first clause is familiar.
+  const facialLift = opening.includes("lifting facial");
+  const eyelids = opening.includes("blefaroplastia");
+  if ((facialLift || eyelids) && NATURAL_RESULT_CONCERN.test(added)) return "natural_result";
+  const opinion = /^(?:quero|gostaria de) (?:uma )?segunda opiniao sobre (o lifting(?: facial)?|a blefaroplastia)$/.exec(added);
+  if (opinion && (opinion[1] === "a blefaroplastia" ? eyelids : facialLift)) return "second_opinion";
   if (/^preciso operar ou (?:posso|da para) esperar$/.test(added)) return "can_wait";
   if (/^(?:eu )?(?:ainda )?nao sei se (?:eu )?quero (?:me )?operar$/.test(added)) return "undecided";
   return "";
@@ -184,7 +195,7 @@ export function openingContext(text) {
   const refusesBot = /\b(?:nao (?:quero|gostaria de|vou)|prefiro nao) (?:falar|conversar) com (?:um |uma |o |a )?(?:robo|bot|ia|inteligencia artificial|assistente virtual)\b/.test(folded);
   const human = refusesBot || humanRequest.test(folded.replace(/\bnao (?:quero|gostaria de|preciso|posso|prefiro|tem como|poderia) falar com\b/g, ""));
   const identityQuestion = /^(?:oi[!. ,]+|ola[!. ,]+)?(?:bruna[, ]+)?(?:voce|vc) e (?:um |uma )?(?:robo|bot|ia|assistente virtual|pessoa|humana|humano|inteligencia artificial)[?.! ]*$/.test(folded);
-  const naturalResultConcern = /^(?:eu )?(?:(?:tenho|estou com|to com) (?:medo|receio) de (?:ficar (?:muito )?artificial|perder (?:a )?minha expressao)|nao quero (?:ficar (?:muito )?artificial|perder (?:a )?minha expressao)|quero (?:um )?resultado natural)[.! ]*$/.test(folded);
+  const naturalResultConcern = NATURAL_RESULT_CONCERN.test(folded);
   return { original, origin:prefix?.[0].trim() || "", addition, correction, human, refusesBot, identityQuestion, naturalResultConcern,
     beneficiary:/\b(?:pra|para) (?:a )?minha mae\b/.test(folded) ? "mother" : "",
     referrer:/\bdra?\.? [a-z]+ me indicou a dra\.? amanda\b/.test(folded) ? "other" : "",

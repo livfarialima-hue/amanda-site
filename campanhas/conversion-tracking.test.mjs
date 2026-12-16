@@ -1375,3 +1375,18 @@ test("recusa pendente sobrevive ao fragmento mesmo sem o marcador da entrada ant
   assert.equal(history.state.section,"bolsas");
   assert.equal(loadConsentManager({local,session}).window.AmandaConsent.getState(),"denied");
 });
+
+test("o guia de escolha do cirurgião mantém a pergunta sobre acompanhamento com ou sem consentimento", () => {
+  const pathname = "/conteudos/como-escolher-cirurgiao-plastico/";
+  const page = readFileSync(new URL(".." + pathname + "index.html", import.meta.url), "utf8");
+  const button = page.match(/<a [^>]*data-prefill-intent="aftercare_question"[^>]*>/)[0];
+  const href = button.match(/href="([^"]+)"/)[1];
+  for (const consent of ["denied","granted"]) {
+    const link = {dataset:{procedure:"conteudos",prefillIntent:"aftercare_question"},href,
+      textContent:"Perguntar sobre os retornos",addEventListener(){},closest(){return null;},matches(){return true;}};
+    loadAttribution({consent,journeyEnabled:true,links:[link],pathname,readyState:"complete"});
+    const text = new URL(link.href).searchParams.get("text");
+    assert.equal(text.split("\n")[0],"Olá! Quem me acompanha depois de uma cirurgia com a Dra. Amanda?");
+    assertPrefillDoesNotQualify(link,text);
+  }
+});

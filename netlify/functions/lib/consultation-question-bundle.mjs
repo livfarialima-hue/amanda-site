@@ -20,6 +20,7 @@ export function buildConsultationQuestionBundle({plan, text = '', recentConversa
   if (!topics.length || (topics.length < 2 && resolvedText === text)) return null;
   const pricePlan = topics.includes("combined_face") ? null : resolveBundledSurgicalPricePlan(resolvedText, topics, recentConversation);
   const pendingDetails = [];
+  if (topics.includes('scheduling')) pendingDetails.push('quais horários estão disponíveis para a consulta');
   if (topics.includes("combined_face")) pendingDetails.push("a referência para rosto e pescoço juntos");
   const travelOption = !topics.includes("remote_consultation") && topics.includes("stay") &&
     /moramos longe/i.test(text) && !/presencial|não (?:quero|queremos|posso)|nao (?:quero|queremos|posso)/i.test(text);
@@ -28,7 +29,7 @@ export function buildConsultationQuestionBundle({plan, text = '', recentConversa
   if (topics.includes('reimbursement_document')) pendingDetails.push('a emissão do relatório para solicitar reembolso, além da nota fiscal');
   const needsPriceClarification = Boolean(pricePlan && !pricePlan.procedure);
   const priceAllowed = Boolean(pricePlan?.automaticAllowed && /price_range_direct$/.test(pricePlan.reason));
-  if (pricePlan && !needsPriceClarification && !priceAllowed) pendingDetails.push('a referência de valor para a cirurgia solicitada, considerando o que já foi conversado');
+  if (pricePlan && !needsPriceClarification && !priceAllowed) pendingDetails.push('a estimativa de valor para a cirurgia');
   const name = usableProfileFirstName(patientName);
   const opening = introduceBruna ? `Olá${name ? ', ' + name : ''}! ${BRUNA_INTRODUCTION}` : '';
   const concern = /pesco[cç]o[\s\S]{0,100}(?:mais me incomoda|mais incomoda)|(?:mais me incomoda|maior inc[oô]modo)[\s\S]{0,60}pesco[cç]o/i.test(text)

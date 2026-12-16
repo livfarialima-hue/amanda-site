@@ -1190,3 +1190,54 @@ test("a preference cannot take over after a human response or without a matching
     assert.equal(firstVisitPreferenceAnswer("Quarta à tarde",history,"2026-10-04T16:05:00Z"),null);
   }
 });
+
+for (const [text, range] of [
+  ["Quero agendar uma consulta. Quanto custa a blefaroplastia?", /10 mil e R\$ 18 mil/],
+  ["Quanto custa a otoplastia? Queria agendar a consulta.", /8 mil e R\$ 14 mil/],
+  ["Quero marcar uma avaliação e saber o valor do lifting facial", /26 mil e R\$ 42 mil/],
+]) test("preço cirúrgico e agenda na mesma conversa · " + text, async t => {
+  const r = await directCase(t, text, {slots:()=>assert.fail("agenda deve ficar com a equipe")});
+  assert.equal(r.patientMessages.length, 1, JSON.stringify([r.result.automation, r.result.aiActiveReason,r.previews[0]?.deterministicReplyCode]));
+  assert.match(r.patientMessages[0], range);
+  assert.match(r.patientMessages[0], /não é um orçamento fechado/);
+  assert.match(r.patientMessages[0], /equipe.*horários.*consulta/);
+  assert.doesNotMatch(r.patientMessages[0], /R\$\s*500|reservad|confirmad[oa]|quais dias|me conta/i);
+  assert.equal(r.alerts.length, 1);
+  assert.match(JSON.stringify(r.alerts[0].alert), /horários.*consulta/);
+  assert.equal(r.appointmentChanges.length, 0);
+});
+test("preço cirúrgico e agenda não prometem retorno sem recibo da equipe", async t => {
+  const r = await directCase(t,"Quero agendar uma consulta. Quanto custa a blefaroplastia?", {failAlert:true});
+  assert.deepEqual(r.patientMessages,[]);
+  assert.equal(r.appointmentChanges.length, 0);
+});
+
+for (const [label, body, options] of [
+  ["menor de idade", "Tenho 16 anos. Quero agendar uma consulta. Quanto custa a blefaroplastia?", {}],
+  ["procedimento combinado", "Quanto custa a lipo de papada com platisma? Quero marcar uma consulta.", {}],
+  ["faixa já informada", "Quero marcar uma consulta. Quanto custa a otoplastia?", {
+    history: firstVisitHistory("Quanto custa a otoplastia?", "A otoplastia costuma ficar entre R$ 8 mil e R$ 14 mil. Essa faixa não é um orçamento fechado."),
+  }],
+  ["veto à resposta automática", "Quero marcar uma consulta. Quanto custa o lifting facial?", {
+    draft: () => ({route:"human_review",automaticAllowed:false,replyCode:"",suggestedReply:""}),
+  }],
+]) test("preço cirúrgico e agenda respeitam a revisão humana · " + label, async t => {
+  const r = await directCase(t, body, options);
+  assert.doesNotMatch(r.patientMessages.join(" "), /R\$|\bmil\b|reservad|confirmad[oa]/i);
+  if (options.draft) assert.deepEqual(r.patientMessages, []);
+  assert.equal(r.alerts.length, 1);
+  assert.equal(r.appointmentChanges.length, 0);
+});
+
+for (const body of [
+  "Quero marcar uma consulta, mas antes preciso saber o valor da otoplastia.",
+  "Queria marcar a consulta, só que primeiro quero saber quanto custa a blefaroplastia.",
+  "Antes de agendar uma consulta queria saber o valor da blefaroplastia.",
+]) test("primeiro o preço, sem adiantar a agenda · " + body, async t => {
+  const r = await directCase(t, body, {slots:()=>assert.fail("não deve consultar a agenda")});
+  assert.equal(r.patientMessages.length, 1, JSON.stringify([r.result.automation,r.result.aiActiveReason]));
+  assert.match(r.patientMessages[0], body.includes("otoplastia") ? /8 mil e R\$ 14 mil/ : /10 mil e R\$ 18 mil/);
+  assert.doesNotMatch(r.patientMessages[0], /R\$\s*500|horários|agendar|quais dias|me conta/i);
+  assert.equal(r.alerts.length, 0);
+  assert.equal(r.appointmentChanges.length, 0);
+});
