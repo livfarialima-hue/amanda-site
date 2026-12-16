@@ -79,7 +79,7 @@
         <div class="heada">
           <span class="eyebrow">Consulta particular <i></i> Pinheiros, SP</span>
           <h1>Blefaroplastia <em>O que muda no olhar?</em></h1>
-          <p class="intro">O excesso de pele nas pálpebras e as bolsas sob os olhos podem dar um ar de cansaço. A Dra. Amanda avalia o que a cirurgia pode mudar no seu olhar.</p>
+          <p class="intro">Mesmo depois de uma boa noite de sono, seu olhar ainda parece cansado? A Dra. Amanda examina a pele das pálpebras e as bolsas sob os olhos para entender o que a cirurgia pode mudar.</p>
         </div>
         <a
           class="portrait"
@@ -155,7 +155,7 @@
           </div>
           <details class="consulta-escopo">
             <summary>O que a Dra. Amanda vai avaliar?</summary>
-            <p>Além das pálpebras, a Dra. Amanda observa a posição das sobrancelhas e como os olhos se fecham. Se houver cirurgia, ela também faz os retornos.</p>
+            <p>Além das pálpebras, a Dra. Amanda observa a posição das sobrancelhas e como os olhos se fecham. Se você optar pela cirurgia, ela também acompanha a recuperação.</p>
           </details>
         </div>
       </div>
@@ -288,8 +288,7 @@
         <span class="eyebrow">A avaliação da face</span>
         <h2>Pálpebras, bolsas <em>ou olheiras?</em></h2>
         <p>
-          Diga em que situações isso chama a sua atenção e desde quando. Uma bolsa, uma sombra e a cor da pele
-          podem parecer a mesma coisa no espelho.
+          O que parece uma olheira pode ser uma bolsa, a sombra de um sulco ou uma área de pele mais escura. Em que momentos você percebe a diferença?
         </p>
         <button data-video class="film">
           <span
@@ -353,9 +352,7 @@
           </summary>
           <div class="answer">
             <p>
-              Se as bolsas sempre estiveram ali, você pode começar só por essa dúvida. A Dra. Amanda examina a
-              passagem entre a pálpebra e a bochecha e explica o que mudaria se tratasse apenas a parte de
-              baixo. Se a principal queixa é a cor da olheira, tratar a bolsa pode mudar pouco o tom da pele.
+              A Dra. Amanda examina o volume abaixo dos olhos e o sulco entre a pálpebra e a bochecha. Se as bolsas são o que mais incomoda, vocês podem conversar sobre operar só as pálpebras inferiores.
             </p>
           </div>
         </details>
@@ -378,8 +375,7 @@
           </summary>
           <div class="answer">
             <p>
-              Se a cor da pele é a principal causa da olheira, a cirurgia das bolsas pode mudar pouco a
-              tonalidade. Distinguir cor, sulco e sombra ajuda a alinhar as expectativas.
+              A luz pode acentuar a sombra de um sulco. Já quando a olheira se deve à cor da pele, retirar uma bolsa pode fazer pouca diferença no tom da região.
             </p>
           </div>
         </details>
@@ -390,8 +386,7 @@
         <div>
           <strong>O olhar em movimento</strong>
           <p>
-            O que você percebe quando sorri? E quando está em repouso? Na consulta, a Dra. Amanda observa as duas
-            situações e conversa sobre o que a cirurgia pode mudar.
+            Uma foto com o rosto parado mostra apenas parte do que você vê no espelho. Por isso, a Dra. Amanda também observa o que muda quando você sorri.
           </p>
         </div>
         <div>
@@ -442,23 +437,19 @@
             <div id="resposta-0">
               <h3>O que vale mostrar à Dra. Amanda?</h3>
               <p>
-                Diga o que você gosta no seu olhar, por exemplo, a dobra da pálpebra ou o canto externo. A
-                posição das pálpebras pode mudar após a cirurgia. A Dra. Amanda explica quais riscos se aplicam ao
-                seu caso.
+                Há algum detalhe do seu olhar que você quer preservar, como a dobra da pálpebra ou o canto externo? Mostre à Dra. Amanda. A cirurgia pode mudar a posição das pálpebras, e ela explica os riscos no seu caso.
               </p>
             </div>
             <div id="resposta-1" hidden>
               <h3>E se as bolsas sempre estiveram ali?</h3>
               <p>
-                A Dra. Amanda observa a transição entre a pálpebra e a bochecha. Se o incômodo vem principalmente
-                da cor da pele, tratar uma bolsa pode fazer pouca diferença na olheira.
+                Conte à Dra. Amanda há quanto tempo você as percebe. Uma foto antiga pode ajudar a mostrar se a região abaixo dos olhos mudou com os anos.
               </p>
             </div>
             <div id="resposta-2" hidden>
               <h3>Dá para tratar só a parte de cima?</h3>
               <p>
-                Uma possibilidade é tratar apenas as pálpebras superiores. Vale entender quanto da dobra está
-                ligado à sobrancelha e quanto de pele precisa ficar para os olhos fecharem bem.
+                Sim. A Dra. Amanda avalia quanto da dobra vem da posição da sobrancelha e quanta pele é preciso preservar para os olhos fecharem bem.
               </p>
             </div>
           </div>
@@ -472,8 +463,7 @@
         <span class="eyebrow">Cicatrizes e recuperação</span>
         <h2>Quando retomar <em>a minha rotina?</em></h2>
         <p>
-          Voltar ao trabalho em casa, ir a uma reunião e participar de uma festa podem exigir tempos
-          diferentes. Conte à Dra. Amanda quais compromissos precisa organizar.
+          Se você passa o dia em frente à tela ou trabalha com o público, conte como é sua rotina. Uma reunião por vídeo e uma festa, por exemplo, podem pedir prazos bem diferentes.
         </p>
         <p>
           A cicatriz superior costuma acompanhar a dobra da pele. Na pálpebra inferior, a incisão pode ficar
@@ -507,15 +497,13 @@
         <li>
           <h3>Volta ao convívio social</h3>
           <p>
-            Algumas pessoas retomam compromissos sociais leves em cerca de 10 a 14 dias. Pode haver marcas e
-            inchaço. A retomada depende dos retornos e das exigências da sua rotina.
+            Algumas pessoas voltam a sair em cerca de 10 a 14 dias, ainda com manchas roxas ou inchaço. A Dra. Amanda orienta a volta aos compromissos conforme a recuperação.
           </p>
         </li>
         <li>
           <h3>Nos retornos</h3>
           <p>
-            A Dra. Amanda avalia a cicatrização e orienta a retomada de maquiagem, uso de lentes de contato e
-            exercícios.
+            A Dra. Amanda examina as cicatrizes e orienta quando retomar a maquiagem, o uso de lentes de contato e os exercícios.
           </p>
         </li>
       </ol>
@@ -545,8 +533,7 @@
           <div class="step">
             <h3>O que a cirurgia pode mudar?</h3>
             <p>
-              Se você se incomoda com as bolsas, a Dra. Amanda examina também o sulco abaixo dos olhos.
-              Ela mostra o que pode melhorar com a cirurgia e o que pode continuar visível.
+              Se a sua dúvida é se a olheira vai desaparecer, pergunte o que ainda pode ficar visível depois de tratar as bolsas.
             </p>
           </div>
           <div class="step">
@@ -578,9 +565,7 @@
         </div>
         <div>
           <p>
-            Antes de decidir, vocês conversam sobre seu histórico de saúde e os medicamentos que usa. Se
-            houver ressecamento ou cirurgias anteriores nos olhos, pode ser necessário consultar também um
-            oftalmologista.
+            Conte à Dra. Amanda quais medicamentos usa, se sente os olhos secos ou se já fez alguma cirurgia nos olhos. Conforme o seu histórico, pode ser preciso consultar também um oftalmologista.
           </p>
           <p>
             Ao sair do hospital, você recebe orientações e um canal de contato com a equipe para tirar dúvidas
@@ -749,7 +734,7 @@
             </summary>
             <div class="answer">
               <p>
-                Não. Você pode pensar nas opções, esperar ou decidir que prefere não operar.
+                Não. Você pode levar as informações para casa e decidir com calma se deseja operar.
               </p>
             </div>
           </details>
@@ -762,8 +747,7 @@
         <span class="eyebrow">Clínica LIV Faria Lima · Pinheiros</span>
         <h2>Uma consulta com <em>a Dra. Amanda</em></h2>
         <p>
-          Onde ficaria a cicatriz? Como seria a volta ao trabalho? A Dra. Amanda examina suas pálpebras e
-          conversa com você sobre essas dúvidas.
+          Traga suas dúvidas sobre as pálpebras, as cicatrizes e a volta ao trabalho. Se já fez uma cirurgia nos olhos, conte como foi a recuperação.
         </p>
         <p><b>Consulta presencial · R$ 500</b><br />Rua Pais Leme, 215, cj. 710 · Pinheiros, São Paulo</p>
         <a

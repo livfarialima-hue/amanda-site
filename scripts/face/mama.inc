@@ -39,8 +39,8 @@
           <div class="eyebrow">Clínica LIV · Pinheiros, SP</div>
           <h1>Cirurgias de mama <em>Forma, volume ou peso?</em></h1>
           <p>
-            Se você gosta do tamanho das mamas, talvez sua dúvida seja como levantá-las sem aumentar o
-            volume. Se o peso incomoda, vale conhecer a redução.
+            Dá para levantar as mamas sem aumentar o tamanho? E se o peso incomoda? A Dra. Amanda
+          explica quando usar o próprio tecido da mama, colocar uma prótese ou reduzir o volume.
           </p>
         </div>
         <a
@@ -113,8 +113,8 @@
         <div class="eyebrow">Compare as opções</div>
         <h2>O que você gostaria <em>de mudar?</em></h2>
         <p>
-          Você pode gostar do tamanho das mamas e querer mudar só a posição. Ou sentir falta de volume
-          depois de amamentar. O que gostaria de preservar?
+          Depois de amamentar, por exemplo, você pode sentir que o sutiã ficou folgado em cima, mesmo
+          usando o mesmo número. Veja o que cada cirurgia pode mudar.
         </p>
         <div class="options-list topics" role="group" aria-label="Escolha um tema para comparar">
           <button data-tab="0" aria-controls="op0" aria-pressed="true">Levantar</button
@@ -129,8 +129,8 @@
           <h3>Mastopexia</h3>
           <p class="concern">Quero levantar as mamas sem mudar muito o tamanho.</p>
           <p>
-            A mastopexia eleva e remodela as mamas. Na consulta, você pode mostrar o que gostaria de
-            manter e conversar sobre a pele, a posição da aréola e as cicatrizes.
+            A mastopexia levanta as mamas usando o próprio tecido. Se você gosta do volume atual,
+            pergunte à Dra. Amanda se dá para mantê-lo e onde ficariam as cicatrizes.
           </p>
           <a class="textlink" href="/mastopexia/">Conhecer a mastopexia<!-- icone out 15 --></a>
         </article>
@@ -139,8 +139,8 @@
           <h3>Prótese de mama</h3>
           <p class="concern">Sinto falta do volume que tinha antes.</p>
           <p>
-            O implante acrescenta volume. A Dra. Amanda avalia o tórax, a pele e o tecido mamário para
-            conversar sobre proporção, tamanho e posição da prótese.
+            Uma prótese pode dar mais volume ao colo. As medidas do tórax, a pele e o tecido que vai
+            cobrir o implante ajudam a definir o tamanho e a posição da prótese.
           </p>
           <a class="textlink" href="/protese-de-mama/"
             >Conhecer a prótese de mama<!-- icone out 15 --></a
@@ -151,8 +151,8 @@
           <h3>Redução de mamas</h3>
           <p class="concern">O peso me incomoda ao treinar ou usar sutiã.</p>
           <p>
-            A mamoplastia redutora diminui o volume e remodela as mamas. Vale contar em quais atividades
-            o peso mais incomoda e o que seria uma proporção confortável para você.
+            A mamoplastia redutora diminui o volume e remodela as mamas. Conte se sente dor, se as
+            alças deixam marcas ou se precisou mudar a forma de se exercitar.
           </p>
           <a class="textlink" href="/mamoplastia-redutora/"
             >Conhecer a redução de mamas<!-- icone out 15 --></a
@@ -163,8 +163,8 @@
           <h3>Mastopexia com prótese</h3>
           <p class="concern">Gostaria de levantar e também dar volume ao colo.</p>
           <p>
-            Quando há queda e perda de volume, a avaliação ajuda a decidir se faz sentido associar o
-            implante à mastopexia. Pergunte também o que seria possível fazer sem prótese.
+            A mastopexia levanta as mamas e o implante acrescenta volume. Antes de combinar as duas
+            cirurgias, a médica avalia se a pele e os tecidos conseguem sustentar o peso da prótese.
           </p>
           <a class="textlink" href="/mastopexia-com-protese/"
             >Conhecer a mastopexia com prótese<!-- icone out 15 --></a
@@ -188,13 +188,12 @@
           <div class="eyebrow">Na consulta</div>
           <h2>Preciso colocar <em>uma prótese?</em></h2>
           <p>
-            Elevar a mama e acrescentar volume são decisões diferentes. Se você gosta do tamanho atual,
-            conte isso logo no começo. A Dra. Amanda examina a pele, o tecido mamário, as assimetrias e a
-            posição da aréola.
+            Nem sempre. Se você quer apenas levantar as mamas, o volume que já tem pode ser suficiente.
+            A Dra. Amanda examina a pele, a posição das aréolas e as diferenças entre os lados.
           </p>
           <p>
-            Uma forma de começar a conversa é mostrar o que muda com o sutiã. Isso ajuda a explicar como
-            você gostaria de se sentir sem ele.
+            Uma maneira de explicar o que você procura é mostrar o que muda quando usa sutiã e o que
+            gostaria de manter ao tirá-lo.
           </p>
           <a class="textlink" href="/conteudos/mastopexia-com-ou-sem-protese/"
             >Mastopexia com ou sem prótese<!-- icone out 15 --></a
@@ -207,9 +206,9 @@
         <div class="eyebrow">Antes de decidir</div>
         <h2>Como organizar <em>a recuperação?</em></h2>
         <p>
-          Quem pode ajudar nos primeiros dias? Quando você precisa voltar ao trabalho, dirigir ou pegar
-          uma criança no colo? Leve essas perguntas à consulta para discutir prazos e limites no seu
-          caso.
+          Lavar o cabelo, vestir uma blusa ou pegar uma criança no colo exige movimentar os braços.
+          Pergunte quais atividades vão precisar de ajuda nos primeiros dias e como planejar a volta
+          ao trabalho.
         </p>
         <a class="textlink" href="/conteudos/cuidados-cicatrizacao-cirurgia/"
           >Ler sobre cicatrização<!-- icone out 15 --></a
@@ -232,8 +231,8 @@
           <summary>Como escolher o tamanho da prótese?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Converse sobre o que você deseja preservar, o formato do colo e a proporção com o tórax. A
-              avaliação inclui a pele e o tecido mamário disponível.
+              O mesmo volume pode parecer diferente em duas pessoas. A médica mede a base das mamas
+              e a largura do tórax e avalia a pele e os tecidos antes de comparar os modelos com você.
             </p>
             <a class="textlink" href="/conteudos/como-escolher-protese-de-mama/"
               >Entender a escolha do implante<!-- icone out 15 --></a
@@ -244,9 +243,9 @@
           <summary>E se eu quiser amamentar?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Conte seus planos de gestação e amamentação e leve exames anteriores, se houver. A
-              possibilidade de alterações de sensibilidade e de amamentação precisa ser discutida
-              individualmente.
+              Se você pretende engravidar ou amamentar, conte isso na consulta e leve os exames das
+              mamas que já tiver. A médica explica como cada técnica pode afetar a sensibilidade e a
+              amamentação e quando pode ser melhor esperar.
             </p>
           </div>
         </details>
@@ -254,8 +253,8 @@
           <summary>Quando vou poder voltar a treinar?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Depende da cirurgia e da sua recuperação. Conte à Dra. Amanda quais exercícios faz para
-              conversar sobre a volta aos treinos.
+              A volta depende da cirurgia e da sua recuperação. Diga se você faz musculação, corre ou
+              pratica outro esporte. A orientação pode variar de um exercício para outro.
             </p>
           </div>
         </details>
@@ -285,7 +284,7 @@
       </figure>
       <div>
         <div class="eyebrow">Dra. Amanda Schroeder</div>
-        <h2>Quem vai cuidar <em>de você?</em></h2>
+        <h2>Conheça a <em>cirurgiã</em></h2>
         <p>
           É a própria Dra. Amanda quem faz a avaliação, realiza a cirurgia e acompanha os retornos.
         </p>
@@ -322,7 +321,7 @@
     <section class="wrap space duo visit" id="consulta">
       <div>
         <div class="eyebrow">Primeira consulta</div>
-        <h2>Vamos conversar <em>sobre o seu caso?</em></h2>
+        <h2>Consulta para <em>cirurgia de mama</em></h2>
         <p>
           A Dra. Amanda examina as mamas e mostra onde ficariam as cicatrizes. Vocês conversam sobre as
           opções, os riscos e o tempo de recuperação.

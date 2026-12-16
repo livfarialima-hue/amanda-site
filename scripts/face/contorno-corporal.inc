@@ -113,8 +113,8 @@
         <div class="eyebrow">Compare as opções</div>
         <h2>O que incomoda <em>na sua rotina?</em></h2>
         <p>
-          Pode ser a forma como a roupa veste ou o desconforto da pele ao se movimentar. Use as opções
-          para conhecer as diferenças entre as cirurgias.
+          Uma dobra de pele pode incomodar ao caminhar. Já o volume que aparece na cintura da
+          calça pode ter outras causas. Veja o que a médica avalia em cada situação.
         </p>
         <div class="options-list topics" role="group" aria-label="Escolha um tema para comparar">
           <button data-tab="0" aria-controls="op0" aria-pressed="true">Gordura</button
@@ -127,10 +127,10 @@
         <article id="op0">
           <small>01 / 04</small>
           <h3>Lipoaspiração</h3>
-          <p class="concern">Uma região continua marcando a roupa.</p>
+          <p class="concern">A calça continua apertando na cintura.</p>
           <p>
-            A lipoaspiração trata gordura localizada. A Dra. Amanda examina a pele e a relação com as regiões
-            vizinhas para explicar o que pode mudar no contorno e onde pode permanecer flacidez.
+            A lipoaspiração retira gordura localizada. Quando a pele tem pouca elasticidade, a
+            flacidez pode ficar mais aparente. Por isso, a médica examina também a pele da região.
           </p>
           <a class="textlink" href="/lipoaspiracao/">Conhecer a lipoaspiração<!-- icone out 15 --></a>
         </article>
@@ -139,9 +139,8 @@
           <h3>Abdominoplastia</h3>
           <p class="concern">O abdômen mudou depois da gestação.</p>
           <p>
-            A abdominoplastia retira excesso de pele e pode incluir a correção de diástase quando
-            indicada. No exame, a Dra. Amanda avalia a parede abdominal e conversa sobre a cicatriz e a
-            recuperação.
+            A abdominoplastia retira o excesso de pele e, em alguns casos, permite corrigir a diástase.
+            No exame, a Dra. Amanda mostra onde ficaria a cicatriz e explica os cuidados na recuperação.
           </p>
           <a class="textlink" href="/abdominoplastia/"
             >Conhecer a abdominoplastia<!-- icone out 15 --></a
@@ -152,8 +151,8 @@
           <h3>Após o emagrecimento</h3>
           <p class="concern">Emagreci e agora a pele sobra em várias regiões.</p>
           <p>
-            Depois de uma grande perda de peso, pode haver excesso de pele nas mamas, no abdômen, nos
-            braços e nas coxas. A avaliação ajuda a escolher prioridades e discutir um plano em etapas.
+            Se sobra pele no abdômen, nos braços, nas mamas ou nas coxas, você pode mostrar todas
+            essas regiões na mesma consulta. A médica explica por onde começar e o que pode esperar.
           </p>
           <a class="textlink" href="/pos-bariatrica/"
             >Conhecer a cirurgia após emagrecimento<!-- icone out 15 --></a
@@ -164,8 +163,8 @@
           <h3>Braquioplastia</h3>
           <p class="concern">A pele dos braços incomoda quando me movimento.</p>
           <p>
-            A cirurgia dos braços retira excesso de pele. Converse sobre a posição e a extensão da
-            cicatriz e sobre como a recuperação pode afetar sua rotina.
+            A braquioplastia retira o excesso de pele e deixa uma cicatriz. Pergunte até onde ela
+            pode ir e por quanto tempo você precisará limitar os movimentos dos braços.
           </p>
           <a class="textlink" href="/braquioplastia/">Conhecer a braquioplastia<!-- icone out 15 --></a>
         </article>
@@ -188,12 +187,12 @@
           <div class="eyebrow">Na consulta</div>
           <h2>Uma lipo resolveria <em>o meu caso?</em></h2>
           <p>
-            A lipoaspiração reduz gordura localizada. Quando existe pele em excesso ou afastamento dos
-            músculos do abdômen, a conversa também passa pela abdominoplastia.
+            Se o volume vem da gordura localizada e a pele tem boa elasticidade, a lipo pode ser
+            suficiente. Quando sobra pele ou há diástase, vale conversar sobre a abdominoplastia.
           </p>
           <p>
-            A Dra. Amanda avalia a pele, a distribuição da gordura e a parede abdominal. Cicatrizes anteriores
-            e planos de uma nova gestação também entram na decisão.
+            Conte à Dra. Amanda se já fez uma cesárea ou outra cirurgia abdominal e se pensa em
+            engravidar. Esses detalhes ajudam a decidir o que tratar e quando operar.
           </p>
           <a class="textlink" href="/conteudos/lipoaspiracao-ou-abdominoplastia/"
             >Lipoaspiração ou abdominoplastia<!-- icone out 15 --></a
@@ -219,8 +218,8 @@
           <summary>A lipoaspiração corrige a diástase?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              A lipoaspiração atua na gordura localizada. A diástase é um afastamento dos músculos do
-              abdômen. O exame ajuda a entender a participação de cada fator.
+              Não. A diástase é o afastamento dos músculos do abdômen. Como a lipoaspiração atua
+              na gordura localizada, ela não aproxima esses músculos.
             </p>
           </div>
         </details>
@@ -228,8 +227,8 @@
           <summary>É possível operar várias regiões juntas?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              A decisão considera a extensão do tratamento, o tempo de cirurgia, suas condições de saúde
-              e o apoio disponível na recuperação. Dividir o plano em etapas pode ser mais seguro.
+              Às vezes, sim. A médica avalia sua saúde, a duração da cirurgia e a ajuda que você terá
+              em casa. Em alguns casos, é mais seguro operar uma região de cada vez.
             </p>
           </div>
         </details>
@@ -237,8 +236,8 @@
           <summary>E se eu ainda estiver emagrecendo?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Cirurgia de contorno corporal não é um tratamento para perda de peso. Converse sobre a
-              evolução do peso para avaliar o momento de operar.
+              Se você pretende perder mais peso, vale discutir se é melhor esperar o peso se estabilizar.
+              As cirurgias de contorno corporal não substituem o emagrecimento.
             </p>
             <a class="textlink" href="/conteudos/cirurgia-plastica-apos-emagrecimento/"
               >Entender o planejamento após emagrecer<!-- icone out 15 --></a
@@ -281,7 +280,7 @@
       </figure>
       <div>
         <div class="eyebrow">Dra. Amanda Schroeder</div>
-        <h2>Quem vai cuidar <em>de você?</em></h2>
+        <h2>Conheça a <em>cirurgiã</em></h2>
         <p>
           A Dra. Amanda ajuda você a escolher por onde começar e explica quando é melhor dividir o
           tratamento em etapas. Se houver cirurgia, ela realiza o procedimento e acompanha os retornos.
@@ -319,10 +318,10 @@
     <section class="wrap space duo visit" id="consulta">
       <div>
         <div class="eyebrow">Primeira consulta</div>
-        <h2>Vamos conversar <em>sobre o seu caso?</em></h2>
+        <h2>Sua avaliação <em>em Pinheiros</em></h2>
         <p>
-          Quais regiões podem ser operadas juntas? A Dra. Amanda examina você e explica os riscos e a
-          recuperação de cada etapa.
+          Mostre as áreas que gostaria de tratar e conte como é a sua rotina. A Dra. Amanda explica
+          o que é possível fazer em cada região, os riscos e o tempo de recuperação previsto.
         </p>
         <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
         <div class="buttons">

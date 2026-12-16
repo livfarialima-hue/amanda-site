@@ -44,8 +44,8 @@ function procedure(page, html) {
   const topic = cervical ? "cervicoplastia (lifting cervical)" : "lipo de papada";
   const title = cervical ? "O que muda no pescoço?" : "Lipo ou lifting?";
   const intro = cervical
-    ? "Na consulta, a Dra. Amanda avalia a pele, o volume abaixo do queixo e o contorno da mandíbula. Ela explica quando considerar o lifting cervical, também chamado de cervicoplastia."
-    : "A lipo trata a gordura abaixo do queixo. Quando há pele solta, ela pode não ser suficiente. A Dra. Amanda avalia essas diferenças com você.";
+    ? "Quando a pele do pescoço fica mais solta, uma dúvida comum é se dá para operar só essa região. A Dra. Amanda examina o pescoço e a linha da mandíbula e explica quando indicaria a cervicoplastia."
+    : "A lipo retira gordura abaixo do queixo. Se também houver pele solta, vale perguntar na consulta como ficaria o contorno do pescoço só com a lipo.";
   const ask = contact(page, "procedure_question", "Tirar uma dúvida", `Olá! Gostaria de tirar uma dúvida com a equipe da Dra. Amanda sobre ${topic}.`);
   const times = contact(page, "procedure_times", "Pedir horários", `Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre ${topic}.`, "hero");
   return replaceOnce(html, /<section class="cv-hero" data-section="hero">[\s\S]*?<\/section>/, `<section class="cv-hero am-open" data-section="hero">
@@ -71,15 +71,15 @@ function guide(page, html) {
   const times = "Olá! Gostaria de saber quais horários estão disponíveis para uma primeira consulta com a Dra. Amanda.";
   const title = isPrice ? "Quanto custa um <em>lifting cervical?</em>" : "Primeira consulta <em>Como funciona a avaliação?</em>";
   const copy = isPrice
-    ? "Operar só o pescoço ou incluir o rosto pode mudar o preço. A equipe prepara o orçamento da cirurgia após a avaliação."
-    : "A Dra. Amanda ouve o que você gostaria de mudar, faz o exame e explica o que é possível fazer. Você pode decidir depois.";
+    ? "O orçamento muda se a cirurgia incluir o rosto. Na consulta, a Dra. Amanda avalia se é possível tratar só o pescoço. Depois, a equipe detalha os custos."
+    : "Você pode vir com uma dúvida ou com uma proposta de cirurgia que queira discutir. A Dra. Amanda examina a região, explica as opções e diz em que situações recomendaria esperar.";
   const detail = isPrice
     ? "<b>O que está incluído?</b>Confira os honorários da equipe, a anestesia, o hospital, os materiais e os retornos."
     : "<b>O que levar</b>Suas dúvidas, a lista de medicamentos e os exames que já tiver.";
   const links = isPrice
     ? `${ask}<div class="am-links"><a href="/${neck}/#consulta">Avaliação do pescoço</a></div>`
     : `<div class="am-buttons">${contact("consulta", "first_times", "Pedir horários", times, "hero")}${contact("consulta", "first_question", "Tirar uma dúvida", "Olá! Gostaria de saber como funciona a primeira consulta com a Dra. Amanda.")}</div>
-       <div class="am-links"><a href="#video-lifting">Ver a Dra. Amanda explicar quando esperar</a></div>`;
+       <div class="am-links"><a href="#video-lifting">Quando vale a pena esperar? Veja o vídeo</a></div>`;
   html = replaceOnce(html, /<header class="cv-article-hero">[\s\S]*?<\/header>/, `<header class="cv-article-hero am-open">
   <div class="cv-shell am-layout">
     <div class="am-title"><span class="am-place">Consulta particular · Pinheiros, SP</span>
@@ -112,7 +112,7 @@ function ears(page, html) {
   const label = family ? "Perguntar à equipe" : "Perguntar sobre valores";
   const help = family
     ? "Se houver indicação de cirurgia, a família recebe o orçamento após a consulta com a criança."
-    : "Operar uma ou as duas orelhas pode mudar o valor. A equipe prepara o orçamento após a avaliação.";
+    : "O valor depende, entre outros fatores, de operar uma ou as duas orelhas. Você recebe o orçamento depois da avaliação.";
   const intro = family
     ? "A Dra. Amanda ouve a criança e conversa com a família sobre a cirurgia, a recuperação e a possibilidade de esperar."
     : "Às vezes, uma orelha fica mais afastada da cabeça que a outra. A Dra. Amanda avalia cada lado e explica o que a cirurgia pode mudar.";
@@ -154,18 +154,18 @@ function supportingPages(page, html) {
   }
   if (page === tummy) {
     return replaceOnce(html, /<h1>[^<]+<\/h1><p class="lead">[^<]+<\/p>/,
-      '<h1>Lipoaspiração ou abdominoplastia?</h1><p class="lead">Veja o que muda na avaliação da gordura localizada, da pele e da parede abdominal.</p>' +
+      '<h1>Lipoaspiração ou abdominoplastia?</h1><p class="lead">O que fazer quando há gordura localizada e sobra de pele na barriga? Veja o que cada cirurgia pode tratar e quando elas podem ser combinadas.</p>' +
       '<nav class="am-links" aria-label="Conhecer as cirurgias"><a href="/lipoaspiracao/">Lipoaspiração</a><a href="/abdominoplastia/">Abdominoplastia</a></nav>');
   }
   const openings = {
     "abdominoplastia": ["Abdominoplastia", "O que muda no abdômen?",
-      "A Dra. Amanda examina a pele, a parede abdominal e o umbigo. Na consulta, ela mostra onde ficaria a cicatriz e explica como seria a recuperação."],
+      "Onde ficaria a cicatriz? E o que mudaria no umbigo? Para responder, a Dra. Amanda examina a pele e a parede abdominal e mostra como planeja a cirurgia."],
     "lipoaspiracao": ["Lipoaspiração", "E se houver pele solta?",
-      "A Dra. Amanda avalia a gordura localizada e a flacidez. Na consulta, ela explica como a pele pode responder à cirurgia."],
+      "A lipo retira gordura localizada. Na consulta, a Dra. Amanda examina a elasticidade da pele e explica em que áreas pode persistir a flacidez."],
     "mamoplastia-redutora": ["Mamoplastia redutora", "O peso das mamas incomoda?",
-      "Conte como isso interfere nas roupas ou nos exercícios. A Dra. Amanda explica quanto é possível reduzir, onde ficam as cicatrizes e o que pode mudar na sensibilidade e na amamentação."],
+      "Conte se o peso das mamas dificulta a escolha das roupas ou a prática de exercícios. A Dra. Amanda explica quanto é possível reduzir, onde ficam as cicatrizes e o que pode mudar na sensibilidade e na amamentação."],
     "protese-de-mama": ["Prótese de mama", "Como escolher o tamanho?",
-      "Uma prótese do mesmo tamanho pode ficar diferente em duas pessoas. A Dra. Amanda mede o tórax e a base das mamas e avalia a pele."],
+      "Duas pessoas podem usar o mesmo volume de silicone e ter resultados diferentes. Para orientar a escolha, a Dra. Amanda mede o tórax e a base das mamas e examina a pele."],
   };
   if (openings[page]) {
     const [name, title, intro] = openings[page];
@@ -205,14 +205,14 @@ function articles(page, html) {
   }
   if (page === prep) {
     html = replaceOnce(html, /<h1>[^<]+<\/h1><p class="lead">[^<]+<\/p>/,
-      '<h1>Como é o preparo para a cirurgia?</h1><p class="lead">Como escolher o hospital? Quem cuida da anestesia? A Dra. Amanda explica como a equipe se organiza e quando é preciso consultar o cardiologista.</p>');
+      '<h1>Como é o preparo para a cirurgia?</h1><p class="lead">Veja como a equipe escolhe o hospital e qual é o papel do anestesiologista e do cardiologista antes da cirurgia.</p>');
     return html.replaceAll("<span>Cardiologia integrada</span>", "<span>Cardiologia quando indicada</span>")
       .replace(/<a class="btn" data-procedure="seguranca" [^>]*>Conversar sobre a consulta<\/a>/g,
         contact("seguranca", "prep_question", "Perguntar sobre o preparo", "Olá! Gostaria de saber como funciona o preparo para a cirurgia e o que levar à consulta.", "page", "btn"));
   }
   return replaceOnce(html, /<h1>[^<]*<\/h1><p class="lead">[^<]*<\/p>/,
     `<h1>Lipo de papada ou lifting cervical?</h1>
-    <p class="lead">Volume abaixo do queixo e pele solta podem aparecer juntos. A Dra. Amanda examina a pele, a gordura e o contorno da mandíbula para explicar as opções.</p>
+    <p class="lead">A lipo retira gordura abaixo do queixo. E se também houver pele solta? Veja o que a Dra. Amanda examina para saber se a lipo seria suficiente.</p>
     <nav class="am-links" aria-label="Comparar procedimentos"><a href="/lipo-de-papada/">Lipo de papada</a><a href="/lifting-cervical/">Lifting cervical</a></nav>
     ${contact("conteudos", "neck_comparison", "Perguntar sobre a diferença", "Olá! Tenho uma dúvida sobre a diferença entre lipo de papada e lifting cervical. Como isso é avaliado?")}`);
 }

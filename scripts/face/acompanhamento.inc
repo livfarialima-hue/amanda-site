@@ -3,7 +3,7 @@
     <div class="duo safety">
       <div>
         <div class="eyebrow">Segurança e acompanhamento</div>
-        <h2>Quem acompanha <em>a cirurgia?</em></h2>
+        <h2>Quem cuida de você <em>em cada etapa?</em></h2>
         <a class="textlink" href="/conteudos/seguranca-cirurgia-plastica/"
           >Cuidados antes da cirurgia<svg
             width="15"
@@ -21,12 +21,12 @@
       </div>
       <div>
         <p>
-          A Dra. Amanda revê seu histórico de saúde com você e explica os riscos, a escolha do hospital e
-          os cuidados em casa.
+          O hospital é escolhido de acordo com a cirurgia e o seu histórico de saúde. A Dra. Amanda explica
+          os riscos e o que você precisa organizar em casa para os primeiros dias.
         </p>
         <p>
-          A equipe de anestesia participa do preparo. Se houver indicação, o cardiologista também
-          participa. Depois da cirurgia, a Dra. Amanda acompanha você nos retornos.
+          Antes de operar, você passa pela avaliação da equipe de anestesia e, quando necessário, do cardiologista.
+          Nos retornos, a própria Dra. Amanda acompanha a cicatrização e orienta a volta à sua rotina.
         </p>
       </div>
     </div>
@@ -46,8 +46,8 @@
       </div>
       <div>
         <p>
-          Formado em Medicina pela USP, com residência em Clínica Médica no HC-FMUSP e em Cardiologia no
-          InCor, o Dr. Daniel avalia a saúde cardiovascular e conversa com a Dra. Amanda e o anestesiologista.
+          O Dr. Daniel avalia a saúde do coração e discute os cuidados da cirurgia com a Dra. Amanda e o anestesiologista.
+          Ele se formou em Medicina na USP e fez residência em Clínica Médica no HC-FMUSP e em Cardiologia no InCor.
         </p>
         <p>
           <b
@@ -56,8 +56,8 @@
           >
         </p>
         <small
-          >A primeira consulta com a Dra. Amanda é cobrada à parte. A avaliação anestésica é uma etapa
-          distinta. Confira no orçamento quais exames estão incluídos.</small
+          >A primeira consulta com a Dra. Amanda é cobrada à parte. A consulta com o cardiologista não substitui
+          a avaliação anestésica. Se precisar de exames, confira no orçamento se estão incluídos.</small
         >
       </div>
     </div>

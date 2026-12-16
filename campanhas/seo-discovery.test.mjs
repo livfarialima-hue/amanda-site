@@ -82,7 +82,7 @@ test('legacy ad fragment destinations lead to visible relevant content',()=>{
  const home=read('index.html');
  const otoplasty=read('otoplastia/index.html');
  assert.match(home,/<section\b[^>]*id="quem-conduz"[\s\S]*?<h2 id="sobre">Uma indicação bem feita começa por escutar\.<\/h2>/);
- assert.match(otoplasty,/<section\b[^>]*id="indicacao"[\s\S]*?<h3 id="naturalidade">Menos projeção, mas com relevo e identidade\.<\/h3>/);
+ assert.match(otoplasty,/<section\b[^>]*id="indicacao"[\s\S]*?<h3 id="naturalidade">Como preservar as curvas da orelha\?<\/h3>/);
  assert.equal([...home.matchAll(/\bid="sobre"/g)].length,1);
  assert.equal([...otoplasty.matchAll(/\bid="naturalidade"/g)].length,1);
 });

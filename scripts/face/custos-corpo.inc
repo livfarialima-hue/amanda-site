@@ -38,8 +38,8 @@
           <div class="eyebrow">Contorno corporal · São Paulo</div>
           <h1>Quanto custa <em>uma lipo ou abdominoplastia?</em></h1>
           <p>
-            O valor varia com as regiões tratadas e a duração da cirurgia. Antes de comparar dois
-            orçamentos, confira o que cada um inclui.
+            Uma lipo pode tratar só o abdômen ou incluir também as laterais da cintura. As áreas tratadas e o
+            tempo de cirurgia influenciam o valor.
           </p>
         </div>
         <div class="overview">
@@ -51,8 +51,8 @@
               </summary>
               <div class="explain">
                 <p>
-                  Veja se o valor inclui os honorários da cirurgiã, do auxiliar, do instrumentador e do
-                  anestesiologista. Confira a quem pagar cada parte.
+                  Quem participa da cirurgia? Veja quanto cabe à cirurgiã, ao auxiliar, ao instrumentador e ao
+                  anestesiologista e a quem pagar cada parte.
                 </p>
               </div>
             </details>
@@ -62,8 +62,8 @@
               </summary>
               <div class="explain">
                 <p>
-                  Confira a previsão de sala cirúrgica, medicamentos, recuperação anestésica, acomodação
-                  e eventual pernoite. Se houver mais de uma região, veja se todas constam da proposta.
+                  Confira se a proposta inclui todas as regiões que você pretende tratar. Veja o que o hospital
+                  cobra pela sala, medicação, recuperação da anestesia e internação.
                 </p>
               </div>
             </details>
@@ -73,8 +73,7 @@
               </summary>
               <div class="explain">
                 <p>
-                  Peça a relação de exames, avaliações, retornos e curativos. Pergunte quais despesas
-                  ficam por sua conta, como medicamentos para casa e malha cirúrgica, quando indicada.
+                  Pergunte quais exames, consultas e curativos já entram no orçamento. Considere também os gastos em casa, como remédios e malha cirúrgica, se indicada.
                 </p>
               </div>
             </details>
@@ -112,8 +111,7 @@
         <div class="eyebrow">Planejamento</div>
         <h2>Quais regiões estão no orçamento?</h2>
         <p>
-          Duas propostas com o mesmo nome podem prever áreas, tempos de cirurgia e internações
-          diferentes.
+          Se você tem duas propostas, veja quanto tempo cada uma prevê no centro cirúrgico e no hospital.
         </p>
         <a
           class="textlink"
@@ -129,7 +127,7 @@
           <summary>Lipoaspiração<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Uma lipo só no abdômen pode ter um preço diferente de outra que inclua também os flancos.
+              Quais áreas estão incluídas? Peça à cirurgiã que mostre onde começa e termina cada uma.
             </p>
           </div>
         </details>
@@ -137,8 +135,8 @@
           <summary>Abdominoplastia<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Verifique se o planejamento inclui apenas a retirada de pele ou também a correção da parede
-              abdominal e a associação com lipoaspiração.
+              Além de retirar pele, pode ser preciso corrigir a parede abdominal. Pergunte também se a proposta
+              inclui lipoaspiração.
             </p>
           </div>
         </details>
@@ -154,8 +152,8 @@
           <summary>Mais de uma região<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Tempo cirúrgico, internação e apoio em casa podem mudar. A Dra. Amanda avalia a segurança de
-              combinar os procedimentos antes de discutir o custo do conjunto.
+              Combinar cirurgias pode mudar o tempo de internação e a ajuda necessária em casa. Antes de calcular
+              o custo, a Dra. Amanda avalia se é seguro fazer os procedimentos juntos.
             </p>
           </div>
         </details>
@@ -167,8 +165,7 @@
           <div class="eyebrow">Um exemplo</div>
           <h2>O que significa <em>“abdômen” na proposta?</em></h2>
           <p>
-            Uma proposta pode prever lipoaspiração do abdômen. Outra pode incluir a retirada de pele e,
-            quando indicada, a correção da diástase. Isso muda a cirurgia e a recuperação.
+            Uma proposta pode prever só a lipoaspiração. Outra pode incluir a retirada de pele e, se houver indicação, a correção da diástase (afastamento dos músculos do abdômen). Isso também muda a recuperação.
           </p>
           <a class="textlink" href="/conteudos/lipoaspiracao-ou-abdominoplastia/"
             >Lipo ou abdominoplastia?<!-- icone out 15 --></a
@@ -188,7 +185,7 @@
           <div class="eyebrow">Sua lista</div>
           <h2>O que ainda <em>falta perguntar?</em></h2>
           <p>
-            Marque o que já tem resposta e copie as perguntas que faltam.
+            Marque as dúvidas que você já esclareceu e copie as que quer levar à consulta.
           </p>
         </div>
       </div>
@@ -204,11 +201,11 @@
           ></label
         ><label
           ><input type="checkbox" /><span
-            >Se houver associação de cirurgias, o que muda na duração e no hospital?</span
+            >Se eu fizer duas cirurgias juntas, o que muda no tempo de cirurgia e de internação?</span
           ></label
         ><label
           ><input type="checkbox" /><span
-            >Que despesas de hospital, materiais e eventual pernoite estão previstas?</span
+            >O que o hospital cobra pelos materiais e pela diária se eu precisar passar a noite?</span
           ></label
         ><label
           ><input type="checkbox" /><span
@@ -242,8 +239,9 @@
         <div class="eyebrow">Dra. Amanda Schroeder</div>
         <h2>Antes de definir <em>o orçamento</em></h2>
         <p>
-          A Dra. Amanda examina você e explica as opções, os riscos e os cuidados em casa. Se houver
-          indicação de cirurgia, a equipe detalha o orçamento.
+          Você pode ter dúvidas sobre a pele que sobrou depois de emagrecer ou sobre uma área que mudou após
+          a gestação. A Dra. Amanda examina a região e explica o que a cirurgia poderia mudar. Se houver
+          indicação, a equipe prepara o orçamento.
         </p>
         <p>
           A Dra. Amanda cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
@@ -275,8 +273,8 @@
         <div class="eyebrow">Primeira consulta</div>
         <h2>O que está incluído <em>na consulta?</em></h2>
         <p>
-          Quais regiões podem ser operadas juntas? A Dra. Amanda examina você e explica os riscos e a
-          recuperação de cada etapa.
+          A Dra. Amanda explica quais regiões podem ser tratadas juntas e quando é melhor separar as
+          cirurgias. Vocês conversam sobre os riscos, as cicatrizes e o tempo de recuperação de cada etapa.
         </p>
         <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
         <div class="buttons">
@@ -288,7 +286,7 @@
           <summary>Preciso decidir na primeira consulta?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Não. Você pode pensar nas opções e decidir depois.
+              Não. Você pode levar as informações para casa, conversar com quem quiser e decidir depois.
             </p>
           </div>
         </details>
@@ -304,7 +302,7 @@
           <summary>A consulta faz parte do preço da cirurgia?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Não. A consulta é particular. Se houver indicação de cirurgia, você recebe o orçamento
+              Não. A consulta é paga à parte. Se houver indicação de cirurgia, a equipe prepara o orçamento
               depois da avaliação.
             </p>
             <a class="textlink" href="#pagamento">Ver condições de pagamento<!-- icone arrow 17 --></a>
@@ -355,7 +353,7 @@
     </section>
     <div class="wrap references">
       <details>
-        <summary>Fontes e limites deste guia<!-- icone plus 20 --></summary>
+        <summary>Fontes deste guia<!-- icone plus 20 --></summary>
         <p>Este conteúdo é educativo. A indicação e o orçamento dependem de avaliação individual.</p>
         <div class="minilinks">
           <a

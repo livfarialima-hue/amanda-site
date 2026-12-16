@@ -79,7 +79,7 @@
         <div class="heada">
           <span class="eyebrow">Cirurgia da face <i></i> São Paulo</span>
           <h1>Lifting facial <em>E a minha expressão?</em></h1>
-          <p class="intro">Na consulta, a Dra. Amanda observa seu rosto em repouso e ao sorrir. Você pode mostrar o que mudou e o que gostaria de preservar.</p>
+          <p class="intro">Se o contorno do rosto mudou e você tem receio de perder seu jeito de sorrir, conte isso à Dra. Amanda. Na consulta, ela observa sua expressão em repouso e em movimento.</p>
           <a class="compare-care" href="/conteudos/lifting-facial-ou-injetaveis/">Cirurgia ou outro tratamento? <span aria-hidden="true">→</span></a>
         </div>
         <a
@@ -180,23 +180,19 @@
             <div id="resposta-0">
               <h3>Meu jeito de sorrir</h3>
               <p>
-                Uma foto em repouso não mostra como suas bochechas e seus lábios se movem quando você sorri. Conte
-                quais traços quer preservar e pergunte sobre possíveis alterações de sensibilidade e
-                movimento.
+                Ao sorrir, você movimenta os lábios e as bochechas de um jeito próprio. Mostre à Dra. Amanda qual detalhe quer preservar e pergunte sobre os riscos de alteração da sensibilidade ou dos movimentos.
               </p>
             </div>
             <div id="resposta-1" hidden>
               <h3>Se eu tratar só o rosto, o que fica igual?</h3>
               <p>
-                Se a flacidez fica abaixo da mandíbula, pergunte o que muda ao incluir o pescoço na
-                cirurgia, das cicatrizes à recuperação.
+                Se a flacidez também aparece abaixo da mandíbula, operar só o rosto pode deixar parte dela visível. Vale comparar as duas opções na consulta.
               </p>
             </div>
             <div id="resposta-2" hidden>
               <h3>E se eu gostar do volume que tenho?</h3>
               <p>
-                A posição das bochechas influencia o contorno do rosto. Se houver proposta de enxerto de
-                gordura, pergunte onde ele seria usado, com qual objetivo e o que esperar sem ele.
+                O enxerto de gordura é uma decisão à parte. Se a Dra. Amanda sugerir essa opção, pergunte onde usaria a gordura e o que mudaria sem o enxerto.
               </p>
             </div>
           </div>
@@ -212,8 +208,7 @@
         <span class="eyebrow">A avaliação da face</span>
         <h2>Só o rosto <em>ou também o pescoço?</em></h2>
         <p>
-          Se o contorno do rosto mudou, mostre à Dra. Amanda onde você percebe a diferença. A relação entre as
-          bochechas, a linha da mandíbula e o pescoço ajuda a definir a extensão da cirurgia.
+          Talvez você tenha reparado que a linha da mandíbula está menos marcada nas fotos de perfil. Para entender por quê, a Dra. Amanda examina as bochechas, o queixo e o pescoço.
         </p>
         <button data-video class="film">
           <span
@@ -277,8 +272,7 @@
           </summary>
           <div class="answer">
             <p>
-              A Dra. Amanda compara as duas opções e explica como mudar a extensão da cirurgia pode afetar
-              a recuperação.
+              Se vocês considerarem operar o pescoço junto com o rosto, a Dra. Amanda explica onde ficariam as cicatrizes e como seria a recuperação em cada opção.
             </p>
           </div>
         </details>
@@ -301,8 +295,7 @@
           </summary>
           <div class="answer">
             <p>
-              A palavra minilifting costuma descrever uma cirurgia mais limitada. Pergunte à Dra. Amanda quais
-              regiões seriam tratadas no seu caso e o que permaneceria como está.
+              O minilifting costuma tratar uma área menor do rosto. Pergunte quais regiões a cirurgia alcançaria e o que você ainda perceberia depois dela.
             </p>
           </div>
         </details>
@@ -337,8 +330,7 @@
         <div>
           <strong>Uma foto para a consulta</strong>
           <p>
-            Leve à consulta uma foto em que goste do seu sorriso. Ela pode ajudar a mostrar à Dra. Amanda quais
-            traços fazem parte da sua expressão.
+            Se quiser, traga uma foto antiga em que se reconheça bem. Ela pode ajudar a explicar quando você começou a perceber a mudança.
           </p>
         </div>
         <div>
@@ -381,9 +373,7 @@
           <span class="eyebrow">Contorno e volume</span>
           <h2>Meu rosto vai ficar <em>mais cheio?</em></h2>
           <p>
-            O lifting reposiciona os tecidos e pode mudar o contorno das bochechas. Se você gosta do volume
-            que já tem, conte isso à Dra. Amanda. Acrescentar volume com a própria gordura, a lipoenxertia, é uma
-            decisão à parte.
+            Reposicionar os tecidos pode mudar o contorno das bochechas. Já a lipoenxertia acrescenta volume com a sua própria gordura. Se você gosta do volume que tem, vale dizer isso na consulta.
           </p>
           <div class="source">
             <p>
@@ -415,8 +405,7 @@
         <span class="eyebrow">Cicatrizes e recuperação</span>
         <h2>Quando retomar <em>a minha rotina?</em></h2>
         <p>
-          Trabalhar de casa e voltar às reuniões presenciais podem exigir prazos diferentes. Conte quais
-          compromissos precisa organizar.
+          Voltar ao trabalho em casa é diferente de passar o dia atendendo pessoas ou fazer esforço físico. Conte como é a sua rotina para combinar a volta com a Dra. Amanda.
         </p>
         <p>
           As incisões costumam seguir o contorno das orelhas e a linha do cabelo. Em alguns casos, também há
@@ -453,8 +442,7 @@
         <li>
           <h3>Volta ao convívio social</h3>
           <p>
-            Algumas pessoas retomam compromissos sociais leves em cerca de 10 a 14 dias. Pode haver marcas e
-            inchaço. A retomada depende dos retornos e das exigências da sua rotina.
+            Algumas pessoas retomam atividades sociais leves em cerca de 10 a 14 dias. O inchaço e as manchas roxas podem durar mais. Se houver uma festa ou viagem marcada, converse sobre a data antes de programar a cirurgia.
           </p>
         </li>
         <li>
@@ -488,15 +476,13 @@
           <div class="step">
             <h3>Antes de definir a cirurgia</h3>
             <p>
-              Se o contorno da mandíbula mudou, vale perguntar o que a cirurgia do rosto, sozinha,
-              pode melhorar. A Dra. Amanda explica quando incluir o pescoço e por quê.
+              O que você espera ver de diferente no espelho? A Dra. Amanda explica quais mudanças considera possíveis e o que talvez continue incomodando mesmo depois da cirurgia.
             </p>
           </div>
           <div class="step">
             <h3>Nos retornos</h3>
             <p>
-              A Dra. Amanda acompanha a cicatrização. Antes da alta, pergunte como falar com a equipe
-              caso tenha dúvidas sobre inchaço, sensibilidade ou diferenças entre os lados do rosto.
+              A Dra. Amanda examina as cicatrizes. Conte se percebeu mudanças na sensibilidade ou diferenças entre os dois lados do rosto e tire suas dúvidas sobre o inchaço.
             </p>
           </div>
           <div class="links">
@@ -521,8 +507,7 @@
         </div>
         <div>
           <p>
-            Antes de decidir, vocês conversam sobre seu histórico de saúde e os medicamentos que usa. O plano
-            de anestesia e a escolha do hospital levam em conta a sua saúde e a extensão da cirurgia.
+            Na consulta, conte sobre sua saúde, as cirurgias que já fez e os medicamentos que usa. Essas informações ajudam a equipe a planejar a anestesia e escolher o hospital.
           </p>
           <p>
             Ao sair do hospital, você recebe orientações e um canal de contato com a equipe para tirar dúvidas
@@ -619,9 +604,7 @@
             </summary>
             <div class="answer">
               <p>
-                Preservar os seus traços faz parte do planejamento. A Dra. Amanda explica o que a técnica pode
-                mudar e discute o risco de alterações indesejadas. Não é possível garantir uma aparência
-                específica.
+                Se esse é o seu receio, mostre à Dra. Amanda quais traços gostaria de manter. Ela explica os limites da técnica e os riscos de uma mudança indesejada. O resultado varia de pessoa para pessoa.
               </p>
             </div>
           </details>
@@ -668,7 +651,7 @@
             </summary>
             <div class="answer">
               <p>
-                Não. Você pode pensar nas opções, esperar ou decidir que prefere não operar.
+                Não. Você pode levar as informações para casa e pensar com calma, inclusive se preferir não operar.
               </p>
             </div>
           </details>
@@ -681,8 +664,7 @@
         <span class="eyebrow">Clínica LIV Faria Lima · Pinheiros</span>
         <h2>Uma consulta com <em>a Dra. Amanda</em></h2>
         <p>
-          Na consulta, a Dra. Amanda pode mostrar o que muda ao tratar só o rosto ou incluir o pescoço,
-          onde ficariam as cicatrizes e como seria a recuperação.
+          Se ainda está em dúvida entre tratar só o rosto ou incluir o pescoço, a Dra. Amanda pode explicar como mudam as cicatrizes e a recuperação em cada opção.
         </p>
         <p><b>Consulta presencial · R$ 500</b><br />Rua Pais Leme, 215, cj. 710 · Pinheiros, São Paulo</p>
         <a

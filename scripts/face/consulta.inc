@@ -63,8 +63,8 @@
     <div class="eyebrow">Primeira consulta</div>
     <h2>Como é a consulta <em>com a Dra. Amanda?</em></h2>
     <p>
-      Você conta o que gostaria de mudar. A Dra. Amanda faz o exame e explica as opções de tratamento, as
-      cicatrizes, a recuperação e os custos.
+      Você conta o que percebeu e o que espera da cirurgia. A Dra. Amanda faz o exame e explica as opções.
+      Se houver indicação de operar, vocês conversam sobre cicatrizes, tempo de recuperação e custos.
     </p>
     <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
     <div class="buttons">
@@ -146,7 +146,7 @@
       </summary>
       <div class="explain">
         <p>
-          Não. Basta contar o que gostaria de mudar. Você pode pensar nas opções em casa antes de decidir.
+          Não. Você pode vir só para entender as alternativas, levar as informações para casa e decidir com calma.
         </p>
       </div>
     </details>
@@ -194,8 +194,8 @@
       </summary>
       <div class="explain">
         <p>
-          Se tiver exames recentes ou uma proposta de outro cirurgião, pode trazer. Vale anotar as dúvidas
-          que não quer esquecer.
+          Se tiver exames recentes ou um orçamento de outro cirurgião, pode trazer. Anote também suas dúvidas.
+          Quando poderá voltar ao trabalho? Vai precisar de ajuda em casa?
         </p>
       </div>
     </details>
@@ -217,8 +217,8 @@
       </summary>
       <div class="explain">
         <p>
-          Se houver indicação de cirurgia, você recebe um orçamento após a avaliação. A equipe explica o
-          que está incluído.
+          Depois da avaliação, se a cirurgia for indicada, a equipe prepara um orçamento. Peça para conferir
+          os honorários, a anestesia, o hospital e o que será pago à parte.
         </p>
         <a
           class="textlink"
@@ -267,8 +267,8 @@
       </summary>
       <div class="explain">
         <p>
-          Antes da cirurgia, vocês combinam os retornos, os cuidados em casa e como falar com a equipe.
-          Nas consultas seguintes, a Dra. Amanda acompanha a recuperação e orienta a volta às atividades.
+          Antes da cirurgia, você combina com a equipe quando voltar e como entrar em contato entre as consultas.
+          Nos retornos, a Dra. Amanda examina a região operada e orienta quando retomar atividades como dirigir e fazer exercícios.
         </p>
       </div>
     </details>

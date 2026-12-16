@@ -79,7 +79,7 @@
         <div class="heada">
           <span class="eyebrow">Cirurgia da face <i></i> Pinheiros, SP</span>
           <h1>Quanto custa um <em>lifting facial?</em></h1>
-          <p class="intro">Incluir o pescoço pode mudar o valor do lifting. O orçamento da cirurgia vem depois da avaliação com a Dra. Amanda.</p>
+          <p class="intro">Tratar só o rosto ou incluir o pescoço pode mudar o valor do lifting. O orçamento da cirurgia vem depois da avaliação com a Dra. Amanda.</p>
         </div>
         <a
           class="portrait"
@@ -187,7 +187,7 @@
         <h2>O que inclui um <em>minilifting?</em></h2>
         <div>
           <p>
-            O nome “minilifting” pode se referir a cirurgias de extensões diferentes. Pergunte quais áreas do rosto serão tratadas e se o valor inclui hospital e anestesia.
+            Dois cirurgiões podem usar o nome “minilifting” para operações diferentes. Pergunte qual parte do rosto cada um pretende tratar e onde ficariam as cicatrizes.
           </p>
           <a class="more" href="/lifting-facial/#avaliacao">Comparar minilifting e lifting facial →</a>
         </div>
@@ -279,8 +279,8 @@
         <span class="eyebrow">Custos da cirurgia</span>
         <h2>O que entra <em>no total?</em></h2>
         <p>
-          Ao comparar o lifting do rosto com o de rosto e pescoço, confira os honorários e as despesas do
-          hospital.
+          Um orçamento pode trazer só os honorários da equipe. Outro pode incluir hospital e materiais. Veja
+          onde procurar essas diferenças.
         </p>
         <a class="more" data-track="content-depth" data-track-id="procedure_overview" data-cta-location="price_explanation" href="/lifting-facial/#avaliacao">Conhecer a cirurgia →</a>
       </div>
@@ -304,7 +304,7 @@
           </summary>
           <div class="answer">
             <p>
-              Confira os honorários da cirurgiã, do anestesiologista e dos demais profissionais previstos.
+              Quem participa da cirurgia? Pergunte quanto cabe à cirurgiã, ao anestesiologista e aos demais profissionais.
             </p>
           </div>
         </details>
@@ -327,8 +327,8 @@
           </summary>
           <div class="answer">
             <p>
-              Pergunte se a proposta cobre sala cirúrgica, materiais, medicamentos e eventual pernoite.
-              Verifique se o hospital oferece um pacote ou uma estimativa.
+              A conta do hospital pode vir como um pacote ou uma estimativa. Veja se inclui sala, materiais,
+              medicamentos e uma noite de internação, se for preciso.
             </p>
           </div>
         </details>
@@ -375,8 +375,8 @@
           </summary>
           <div class="answer">
             <p>
-              Confira quantos retornos estão previstos e quais curativos ou medicamentos você precisará
-              comprar.
+              Quantas consultas estão incluídas depois da cirurgia? Pergunte também sobre os curativos e os
+              remédios que vai usar em casa.
             </p>
           </div>
         </details>
@@ -387,7 +387,7 @@
         <div>
           <strong>Já tem um orçamento?</strong>
           <p>
-            Leve a proposta à consulta para conferir o que está incluído e o que será cobrado à parte.
+            Se quiser, traga a proposta. Assim fica mais fácil ver o que entra no total e o que você paga à parte.
           </p>
         </div>
         <div>
@@ -427,9 +427,9 @@
         <div>
           <span class="eyebrow">Para levar à consulta</span>
           <h2>Antes de comparar <em>dois valores</em></h2>
-          <p>Marque as perguntas que já têm resposta e copie as que faltam.</p>
+          <p>Marque as dúvidas que você já esclareceu. Depois, copie as que quer levar à consulta.</p>
           <p class="aside">
-            A lista fica só nesta página. Ao recarregar, você perde as marcações.
+            Copie a lista antes de fechar ou atualizar a página. As marcações não ficam salvas.
           </p>
           <a class="more" href="/lifting-facial/#criterio">Entender o papel do enxerto de gordura →</a>
         </div>
@@ -464,13 +464,13 @@
       </div>
       <div>
         <p>
-          Confira as datas de pagamento e quais despesas podem variar, como o tempo de internação.
+          A equipe e o hospital podem ter prazos diferentes. Pergunte também o que muda na conta se a internação for mais longa.
         </p>
         <p>
           À vista, você pode pagar por Pix ou débito. Para parcelar, consulte os prazos e os juros, se
           houver. A última parcela vence até a data da cirurgia.
         </p>
-        <a class="more" href="#inicio">Voltar às opções de valores →</a>
+        <a class="more" href="#inicio">Voltar ao início do guia →</a>
       </div>
     </section>
     <section class="wrap trust" id="medica">
@@ -501,12 +501,13 @@
         </div>
         <div>
           <p>
-            A Dra. Amanda participa da avaliação, realiza a cirurgia e acompanha os retornos. Antes de
-            decidir, vocês conversam sobre o seu histórico, os medicamentos que usa e os cuidados necessários.
+            A Dra. Amanda faz a consulta, opera e acompanha você nos retornos. Antes de decidir, conte se já
+            fez alguma cirurgia no rosto, como foi a recuperação e quais remédios usa hoje.
           </p>
           <p>
-            A escolha do hospital e o plano de anestesia levam em conta a sua saúde e a extensão da cirurgia.
-            Depois da cirurgia, você recebe orientações e um canal de contato com a equipe.
+            A equipe leva em conta sua saúde e a extensão do lifting ao escolher o hospital e planejar a
+            anestesia. Depois da cirurgia, você recebe orientações para casa e um contato para tirar dúvidas
+            entre os retornos.
           </p>
         </div>
       </div>
@@ -608,8 +609,8 @@
             </summary>
             <div class="answer">
               <p>
-                A foto ajuda a mostrar o que incomoda. Para indicar a cirurgia, a Dra. Amanda precisa
-                examinar você e conhecer seu histórico de saúde.
+                Não. Uma foto ajuda a mostrar o que mudou no seu rosto. Para saber se vale a pena operar e qual
+                seria o custo, a Dra. Amanda precisa examinar você e conhecer seu histórico de saúde.
               </p>
             </div>
           </details>
@@ -632,9 +633,9 @@
             </summary>
             <div class="answer">
               <p>
-                Preservar os seus traços faz parte do planejamento. A Dra. Amanda explica o que a técnica pode
-                mudar e discute o risco de alterações indesejadas. Não é possível garantir uma aparência
-                específica.
+                Conte à Dra. Amanda quais traços quer manter e o que teme que mude na sua expressão. Ela pode
+                explicar o que se espera da cirurgia e quais mudanças indesejadas podem ocorrer. Não é possível
+                garantir uma aparência específica.
               </p>
             </div>
           </details>
@@ -717,8 +718,8 @@
         <span class="eyebrow">Clínica LIV Faria Lima · Pinheiros</span>
         <h2>Uma consulta com <em>a Dra. Amanda</em></h2>
         <p>
-          Na consulta, a Dra. Amanda pode mostrar o que muda ao tratar só o rosto ou incluir o pescoço,
-          onde ficariam as cicatrizes e como seria a recuperação.
+          Você pode vir à consulta mesmo sem saber se quer operar. A Dra. Amanda mostra onde ficariam as
+          cicatrizes e explica o que mudaria na recuperação se o lifting incluísse o pescoço.
         </p>
         <p><b>Consulta presencial · R$ 500</b><br />Rua Pais Leme, 215, cj. 710 · Pinheiros, São Paulo</p>
         <a

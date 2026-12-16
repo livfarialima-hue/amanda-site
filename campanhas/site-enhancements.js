@@ -515,7 +515,7 @@
       suppressResults: true,
       contents: [
         ['Cirurgias de mama', 'Veja a diferença entre mastopexia, prótese e redução.', '../mama/'],
-        ['Queda e volume', 'Mastopexia com prótese: quando também é preciso recuperar volume.', '../mastopexia-com-protese/'],
+        ['Queda e volume', 'Quando considerar uma prótese para dar mais volume ao colo?', '../mastopexia-com-protese/'],
         ['Prótese de mama', 'Como as medidas do tórax ajudam a escolher o implante.', '../protese-de-mama/']
       ]
     },
@@ -530,53 +530,53 @@
     'protese-de-mama': {
       suppressResults: true,
       contents: [
-        ['Queda e remodelação', 'Mastopexia: quando também é preciso levantar a mama.', '../mastopexia/'],
+        ['Queda e remodelação', 'Quando pode ser preciso levantar a mama além de colocar a prótese?', '../mastopexia/'],
         ['Cirurgias de mama', 'Veja a diferença entre prótese, mastopexia e redução.', '../mama/'],
-        ['Peso e proporção', 'Mamoplastia redutora: conforto, volume e cicatriz.', '../mamoplastia-redutora/']
+        ['Peso e proporção', 'Quanto é possível reduzir e onde ficam as cicatrizes?', '../mamoplastia-redutora/']
       ]
     },
     'mamoplastia-redutora': {
       suppressResults: true,
       contents: [
         ['Cirurgias de mama', 'Veja a diferença entre redução, mastopexia e prótese.', '../mama/'],
-        ['Queda e remodelação', 'Mastopexia: quando o incômodo é a posição da mama.', '../mastopexia/'],
-        ['Queda e volume', 'Mastopexia com prótese: quando também se deseja mais volume.', '../mastopexia-com-protese/']
+        ['Queda e remodelação', 'O que a mastopexia muda na posição das mamas?', '../mastopexia/'],
+        ['Queda e volume', 'Quando associar a mastopexia a uma prótese?', '../mastopexia-com-protese/']
       ]
     },
     'contorno-corporal': {
       suppressResults: true,
       contents: [
-        ['Pele e parede abdominal', 'Abdominoplastia: quando há pele solta ou diástase.', '../abdominoplastia/'],
-        ['Gordura localizada', 'Lipoaspiração: quando a pele pode acompanhar a redução de volume.', '../lipoaspiracao/'],
+        ['Pele e parede abdominal', 'O que a abdominoplastia pode tratar além da pele solta?', '../abdominoplastia/'],
+        ['Gordura localizada', 'Como pode ficar a pele depois da lipo?', '../lipoaspiracao/'],
         ['Após grande perda de peso', 'Cirurgia pós-bariátrica: prioridades, etapas e recuperação.', '../pos-bariatrica/']
       ]
     },
     'abdominoplastia': {
       contents: [
         ['Contorno corporal', 'Entenda a diferença entre gordura, pele e diástase.', '../contorno-corporal/'],
-        ['Gordura localizada', 'Lipoaspiração: quando pode ser associada à abdominoplastia.', '../lipoaspiracao/'],
-        ['Após grande perda de peso', 'Cirurgia pós-bariátrica: como decidir por onde começar.', '../pos-bariatrica/']
+        ['Gordura localizada', 'Em que casos a lipo pode ser feita junto com a abdominoplastia?', '../lipoaspiracao/'],
+        ['Após grande perda de peso', 'Qual região operar primeiro depois de emagrecer?', '../pos-bariatrica/']
       ]
     },
     'lipoaspiracao': {
       contents: [
-        ['Contorno corporal', 'Compare gordura localizada, pele e parede abdominal.', '../contorno-corporal/'],
-        ['Pele e abdome', 'Abdominoplastia: quando também é preciso retirar pele.', '../abdominoplastia/'],
-        ['Braços', 'Braquioplastia: quando a queixa é excesso de pele.', '../braquioplastia/']
+        ['Contorno corporal', 'O que muda quando há gordura localizada e sobra de pele?', '../contorno-corporal/'],
+        ['Pele e abdome', 'Quando vale considerar a abdominoplastia?', '../abdominoplastia/'],
+        ['Braços', 'Onde fica a cicatriz da retirada de pele dos braços?', '../braquioplastia/']
       ]
     },
     'pos-bariatrica': {
       contents: [
         ['Contorno corporal', 'Entenda o que cada cirurgia pode tratar.', '../contorno-corporal/'],
         ['Pele e abdome', 'Abdominoplastia depois de grande perda de peso.', '../abdominoplastia/'],
-        ['Braços', 'Braquioplastia: quando sobra pele nos braços.', '../braquioplastia/']
+        ['Braços', 'Como é a cirurgia para retirar o excesso de pele dos braços?', '../braquioplastia/']
       ]
     },
     'braquioplastia': {
       contents: [
         ['Após grande perda de peso', 'Cirurgia pós-bariátrica: prioridades, etapas e recuperação.', '../pos-bariatrica/'],
         ['Contorno corporal', 'Veja a diferença entre pele solta e gordura localizada.', '../contorno-corporal/'],
-        ['Gordura localizada', 'Lipoaspiração: quando ela pode ser suficiente para os braços.', '../lipoaspiracao/']
+        ['Gordura localizada', 'Quando a lipo pode ser suficiente para os braços?', '../lipoaspiracao/']
       ]
     }
   };
@@ -1208,23 +1208,23 @@ document.addEventListener('DOMContentLoaded', function () {
     var messages = {
       'lifting-facial': {
         eyebrow: 'Cirurgia plástica com foco principal na face · Lifting facial',
-        text: 'A avaliação integra face, olhar e pescoço para entender a causa da queixa e decidir se cirurgia, tratamento complementar ou acompanhamento fazem sentido.'
+        text: 'A Dra. Amanda examina o rosto e o pescoço e explica se vale a pena operar agora ou esperar.'
       },
       'lifting-cervical': {
         eyebrow: 'Cirurgia plástica com foco principal na face · Pescoço e contorno',
-        text: 'Pescoço e linha mandibular são avaliados em conjunto com a face para diferenciar pele, gordura, músculos e estrutura antes de indicar uma técnica.'
+        text: 'A Dra. Amanda examina a pele e os músculos do pescoço e observa como o contorno da mandíbula se liga ao rosto.'
       },
       blefaroplastia: {
         eyebrow: 'Cirurgia plástica com foco principal na face · Blefaroplastia',
-        text: 'A avaliação do olhar não se limita às pálpebras: sobrancelhas, volume, pele e expressão são considerados dentro do conjunto facial.'
+        text: 'A posição das sobrancelhas também interfere no olhar. Por isso, a Dra. Amanda examina essa região junto com as pálpebras.'
       },
       'lipo-de-papada': {
         eyebrow: 'Cirurgia plástica com foco principal na face · Contorno cervical',
-        text: 'Nem toda papada é apenas gordura: a avaliação integrada identifica quando a lipo é suficiente e quando pele, músculos ou estrutura também precisam ser considerados.'
+        text: 'A Dra. Amanda avalia se há gordura localizada, pele solta ou uma combinação das duas e explica o que pode mudar com a lipo.'
       },
       otoplastia: {
         eyebrow: 'Cirurgia plástica com foco principal na face · Otoplastia',
-        text: 'A proporção das orelhas é avaliada dentro do conjunto facial, com atenção à anatomia e ao objetivo de preservar naturalidade.'
+        text: 'A Dra. Amanda examina cada orelha de frente e de perfil. Assim, pode explicar quais dobras da cartilagem influenciam a posição de cada lado.'
       },
       injetaveis: {
         eyebrow: 'Planejamento facial · Tratamentos não cirúrgicos',
@@ -1253,32 +1253,32 @@ document.addEventListener('DOMContentLoaded', function () {
       '/blefaroplastia/': {
         eyebrow: 'Explicações em vídeo',
         title: 'Entenda o envelhecimento do olhar e o planejamento da blefaroplastia.',
-        intro: 'Conteúdos curtos para visualizar anatomia, indicação, naturalidade e cicatrizes antes da consulta.',
+        intro: 'Veja como as pálpebras e as sobrancelhas influenciam a expressão e onde pode ficar a cicatriz.',
         items: [
           ['envelhecimento-do-olho.mp4', 'Como o olhar envelhece', 'Pálpebras, bolsas e estruturas ao redor dos olhos mudam de maneiras diferentes.'],
-          ['blefaroplastia-em-jovens.mp4', 'Blefaroplastia em jovens', 'Idade isolada não define indicação; anatomia, queixa e função precisam ser avaliadas.'],
-          ['como-e-feita-a-blefaroplastia.mp4', 'Como é feita a blefaroplastia', 'Uma explicação visual das estruturas consideradas no planejamento cirúrgico.'],
-          ['sobrancelha-elevada-naturalidade.mp4', 'Sobrancelha elevada nem sempre é natural', 'Posição, formato e expressão devem ser analisados em conjunto.'],
+          ['blefaroplastia-em-jovens.mp4', 'Blefaroplastia em jovens', 'O que a Dra. Amanda observa nas pálpebras além da idade.'],
+          ['como-e-feita-a-blefaroplastia.mp4', 'Como é feita a blefaroplastia', 'Veja quais partes das pálpebras podem ser tratadas na cirurgia.'],
+          ['sobrancelha-elevada-naturalidade.mp4', 'Sobrancelha elevada nem sempre é natural', 'Como a altura e o formato da sobrancelha afetam a expressão.'],
           ['cicatrizes-blefaroplastia-desenho.mp4', 'Onde ficam as cicatrizes', 'O desenho mostra como as incisões acompanham dobras e limites naturais.'],
-          ['olhar-envelhecido-blefaroplastia.mp4', 'Queixa e possíveis soluções', 'Nem todo aspecto cansado tem a mesma causa ou pede a mesma abordagem.'],
+          ['olhar-envelhecido-blefaroplastia.mp4', 'Por que o olhar parece cansado?', 'Veja o que pode estar relacionado às pálpebras e o que depende de outras regiões.'],
           ['cicatriz-blefaroplastia.mp4', 'Evolução da cicatriz', 'A aparência muda ao longo dos meses e depende da resposta individual.']
         ]
       },
       '/lifting-facial/': {
         eyebrow: 'Planejamento em vídeo',
         title: 'Recursos para entender volume, contorno e naturalidade.',
-        intro: 'Simulações e explicações ajudam a separar queixas diferentes antes de discutir uma técnica.',
+        intro: 'Veja a diferença entre levantar os tecidos e repor volume no rosto.',
         items: [
           ['lifting-com-enxertia-de-gordura.mp4', 'Lifting e enxertia de gordura', 'Uma simulação para diferenciar reposicionamento dos tecidos e recuperação de volume.'],
           ['queixa-e-solucao-face.mp4', 'Da queixa ao plano facial', 'Cada incômodo precisa ser relacionado à estrutura que realmente o produz.'],
-          ['medo-de-resultados-exagerados.mp4', 'Medo de um resultado exagerado', 'Naturalidade depende de indicação, proporção e respeito à identidade facial.']
+          ['medo-de-resultados-exagerados.mp4', 'Medo de um resultado exagerado', 'Como explicar à cirurgiã quais traços do seu rosto você gostaria de preservar.']
         ]
       },
       '/conteudos/cuidados-cicatrizacao-cirurgia/': {
         eyebrow: 'Explicação em vídeo',
         title: 'Fatores que influenciam a cicatrização.',
-        intro: 'Técnica, biologia, hábitos e cuidados pós-operatórios participam da evolução.',
-        items: [['fatores-cicatrizacao.mp4', 'Cicatrização é multifatorial', 'Uma visão prática dos fatores que podem favorecer ou dificultar a recuperação.']]
+        intro: 'Por que duas pessoas podem cicatrizar de maneiras diferentes?',
+        items: [['fatores-cicatrizacao.mp4', 'Como a cicatriz muda com o tempo', 'O papel da técnica cirúrgica, dos hábitos e dos cuidados em casa.']]
       }
     };
     var gallery = galleries[path];

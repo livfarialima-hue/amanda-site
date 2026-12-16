@@ -124,10 +124,9 @@
         <div class="intro">
           <div class="eyebrow">Cirurgiã plástica <i></i> São Paulo</div>
           <h1>Dra. Amanda <em>Schroeder</em></h1>
-          <p>A Dra. Amanda se dedica principalmente à cirurgia da face e do pescoço.</p>
+          <p>A Dra. Amanda fez as residências de Cirurgia Geral e Cirurgia Plástica na Unicamp. Atende na Clínica LIV, em Pinheiros.</p>
           <p>
-            Fez residência em Cirurgia Geral e em Cirurgia Plástica na Unicamp. Atua em cirurgias da face,
-            das mamas e do contorno corporal.
+            Realiza cirurgias da face, das mamas e do contorno corporal, com dedicação especial ao rosto e ao pescoço.
           </p>
         </div>
         <a href="#formacao" class="portrait" aria-label="Conhecer a formação da Dra. Amanda">
@@ -373,16 +372,16 @@
         </figure>
         <div>
           <div class="eyebrow">Na consulta</div>
-          <h2>Que dúvidas posso <em>levar?</em></h2>
+          <h2>O que vale <em>perguntar?</em></h2>
           <p>
-            Mesmo que já tenha uma cirurgia em mente, vale perguntar por que ela seria indicada e
-            em que situação a Dra. Amanda recomendaria esperar.
+            Se você já tem uma cirurgia em mente, pergunte o que mudaria se decidisse esperar.
+            Também vale trazer a proposta de outro médico para pedir uma segunda opinião.
           </p>
           <div class="scenarios">
             <div>
               <h3>Face e pescoço</h3>
               <p>
-                Gosto do volume das minhas bochechas. O que acontece com elas se eu fizer um lifting?
+                Gosto do volume das minhas bochechas. Um lifting mudaria isso?
               </p>
             </div>
             <div>
@@ -394,7 +393,7 @@
             <div>
               <h3>Corpo</h3>
               <p>
-                Depois que emagreci, sobrou pele na barriga e nos braços. Posso começar pelo abdômen?
+                Emagreci e sobrou pele na barriga e nos braços. Posso operar uma região de cada vez?
               </p>
             </div>
           </div>
@@ -454,8 +453,7 @@
           <small>Coautora · 2022</small>
           <h3>Contorno corporal</h3>
           <p>
-            A equipe investigou quantos pacientes fizeram cirurgia de contorno corporal após a cirurgia
-            bariátrica em um hospital universitário.
+            Em um hospital universitário, a equipe estudou quantas pessoas fizeram cirurgia de contorno corporal depois da bariátrica.
           </p>
           <a
             class="textlink"

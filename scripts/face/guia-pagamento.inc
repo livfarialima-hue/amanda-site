@@ -2,10 +2,10 @@
   <div class="wrap duo questions">
     <div>
       <div class="eyebrow">Pagamento</div>
-      <h2>Quem recebe <em>cada parcela?</em></h2>
+      <h2>A quem eu <em>pago cada parte?</em></h2>
       <p>
-        A equipe, o hospital e o fornecedor da prótese, quando houver, podem cobrar em datas diferentes.
-        Confira o valor e o vencimento de cada pagamento.
+        Os honorários da equipe e as despesas do hospital podem vencer em dias diferentes. Se houver
+        prótese, confirme também se você paga o implante diretamente ao fornecedor.
       </p>
       <!-- contato custos price_explanation textlink -->
     </div>
@@ -31,9 +31,9 @@
         <summary>A avaliação cardiológica entra no orçamento?<!-- icone plus 20 --></summary>
         <div class="explain">
           <p>
-            Quando indicada, a consulta cardiológica pré-operatória na LIV está incluída no valor da
-            cirurgia, sem custo adicional. A avaliação anestésica é uma etapa distinta. Confira também
-            quais exames estão incluídos.
+            Quando indicada, a consulta cardiológica pré-operatória na LIV já está incluída no valor da
+            cirurgia. Ela não substitui a avaliação do anestesiologista. Pergunte também se há exames cobrados
+            à parte.
           </p>
         </div>
       </details>

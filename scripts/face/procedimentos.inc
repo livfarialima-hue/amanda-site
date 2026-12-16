@@ -37,8 +37,7 @@
           <div class="eyebrow">Procedimentos · Clínica LIV</div>
           <h1>O que gostaria <em>de avaliar?</em></h1>
           <p>
-            Escolha uma região para conhecer os procedimentos. Se tiver dúvidas sobre o nome da cirurgia,
-            comece pelo que gostaria de mudar.
+            Escolha uma região para comparar as cirurgias, ver onde ficam as cicatrizes e entender como é a recuperação.
           </p>
         </div>
         <nav class="overview" aria-label="Escolha uma área">
@@ -71,14 +70,14 @@
           <div class="eyebrow">01 / 05</div>
           <h2>Face e pescoço</h2>
           <p>
-            O que você quer preservar na sua expressão? A avaliação considera o olhar, as bochechas, a
-            mandíbula, o pescoço e a pele em conjunto.
+            O que mudou no seu rosto? Se for difícil dizer se a diferença está nas pálpebras ou nas
+            sobrancelhas, por exemplo, comece pela avaliação facial.
           </p>
           <div class="minilinks">
             <a class="textlink" href="/conteudos/quanto-custa-lifting-facial-sao-paulo/"
-              >Custos de lifting<!-- icone out 15 --></a
+              >Custos do lifting facial<!-- icone out 15 --></a
             ><a class="textlink" href="/conteudos/quanto-custa-blefaroplastia-sao-paulo/"
-              >Custos de pálpebras<!-- icone out 15 --></a
+              >Custos da blefaroplastia<!-- icone out 15 --></a
             >
           </div>
         </div>
@@ -86,7 +85,7 @@
           <div class="paths">
             <a class="row" href="/avaliacao-facial/"
               ><span
-                ><strong>Avaliação facial</strong><small>Ainda tenho dúvida sobre a região.</small></span
+                ><strong>Avaliação facial</strong><small>Como a Dra. Amanda examina o rosto</small></span
               ><!-- icone arrow 21 --></a
             ><a class="row" href="/blefaroplastia/"
               ><span
@@ -94,7 +93,7 @@
                 ><small>Pálpebras e bolsas ao redor dos olhos</small></span
               ><!-- icone arrow 21 --></a
             ><a class="row" href="/lifting-facial/"
-              ><span><strong>Lifting facial</strong><small>Contorno do rosto e sustentação</small></span
+              ><span><strong>Lifting facial</strong><small>Bochechas e contorno do rosto</small></span
               ><!-- icone arrow 21 --></a
             ><a class="row" href="/lifting-cervical/"
               ><span><strong>Lifting cervical</strong><small>Pescoço e linha da mandíbula</small></span
@@ -137,22 +136,22 @@
             ><a class="row" href="/mastopexia/"
               ><span
                 ><strong>Mastopexia</strong
-                ><small>Quero levantar as mamas sem mudar muito o tamanho.</small></span
+                ><small>Levantar as mamas sem aumentar o volume</small></span
               ><!-- icone arrow 21 --></a
             ><a class="row" href="/protese-de-mama/"
               ><span
                 ><strong>Prótese de mama</strong
-                ><small>Sinto falta do volume que tinha antes.</small></span
+                ><small>Aumentar ou recuperar volume</small></span
               ><!-- icone arrow 21 --></a
             ><a class="row" href="/mamoplastia-redutora/"
               ><span
                 ><strong>Redução de mamas</strong
-                ><small>O peso me incomoda ao treinar ou usar sutiã.</small></span
+                ><small>Diminuir o peso e o tamanho das mamas</small></span
               ><!-- icone arrow 21 --></a
             ><a class="row" href="/mastopexia-com-protese/"
               ><span
                 ><strong>Mastopexia com prótese</strong
-                ><small>Gostaria de levantar e também dar volume ao colo.</small></span
+                ><small>Levantar as mamas e dar volume ao colo</small></span
               ><!-- icone arrow 21 --></a
             >
           </div>
@@ -166,8 +165,8 @@
           <div class="eyebrow">03 / 05</div>
           <h2>Corpo</h2>
           <p>
-            Depois da gestação ou de uma perda de peso, pode sobrar pele em várias regiões. Na consulta,
-            vocês decidem por onde começar.
+            Quando a barriga muda depois da gestação ou do emagrecimento, a dúvida costuma ser entre lipo e
+            abdominoplastia. A escolha depende da pele, da gordura e da parede abdominal.
           </p>
           <div class="minilinks">
             <a class="textlink" href="/conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo/"
@@ -178,24 +177,24 @@
         <div>
           <div class="paths">
             <a class="row" href="/contorno-corporal/"
-              ><span><strong>Entender o contorno corporal</strong></span><!-- icone arrow 21 --></a
+              ><span><strong>Comparar as cirurgias para o corpo</strong></span><!-- icone arrow 21 --></a
             ><a class="row" href="/lipoaspiracao/"
               ><span
-                ><strong>Lipoaspiração</strong><small>Uma região continua marcando a roupa.</small></span
+                ><strong>Lipoaspiração</strong><small>Gordura localizada</small></span
               ><!-- icone arrow 21 --></a
             ><a class="row" href="/abdominoplastia/"
               ><span
-                ><strong>Abdominoplastia</strong><small>O abdômen mudou depois da gestação.</small></span
+                ><strong>Abdominoplastia</strong><small>Excesso de pele e mudanças na parede abdominal</small></span
               ><!-- icone arrow 21 --></a
             ><a class="row" href="/pos-bariatrica/"
               ><span
                 ><strong>Após o emagrecimento</strong
-                ><small>Emagreci e agora a pele sobra em várias regiões.</small></span
+                ><small>Pele solta em mais de uma região</small></span
               ><!-- icone arrow 21 --></a
             ><a class="row" href="/braquioplastia/"
               ><span
                 ><strong>Braquioplastia</strong
-                ><small>A pele dos braços incomoda quando me movimento.</small></span
+                ><small>Excesso de pele nos braços</small></span
               ><!-- icone arrow 21 --></a
             >
           </div>
@@ -209,8 +208,8 @@
           <div class="eyebrow">04 / 05</div>
           <h2>Sem cirurgia</h2>
           <p>
-            Se você prefere uma opção temporária, converse sobre o que deseja suavizar e quanto tempo
-            espera que o efeito dure.
+            O que pode melhorar com uma aplicação? Veja para que servem a toxina botulínica, os
+            preenchedores e os bioestimuladores.
           </p>
           <div class="minilinks"><!-- contato injetaveis content textlink --></div>
         </div>
@@ -219,7 +218,7 @@
             <a class="row" href="/injetaveis/"
               ><span
                 ><strong>Tratamentos injetáveis</strong
-                ><small>Movimento, volume e qualidade da pele</small></span
+                ><small>Diferenças entre os tratamentos e duração dos efeitos</small></span
               ><!-- icone arrow 21 --></a
             >
           </div>
@@ -233,8 +232,8 @@
           <div class="eyebrow">05 / 05</div>
           <h2>Região íntima</h2>
           <p>
-            Atrito ao se exercitar, incômodo com a roupa e dúvidas sobre a aparência da região íntima
-            podem ser tratados com privacidade na consulta.
+            O atrito durante o exercício ou o incômodo ao usar certas roupas podem ser difíceis de explicar.
+            Na consulta, você pode falar sobre isso em particular com a Dra. Amanda.
           </p>
           <div class="minilinks"><!-- contato intima page textlink --></div>
         </div>
@@ -281,10 +280,10 @@
     <section class="wrap space duo visit" id="consulta">
       <div>
         <div class="eyebrow">Primeira consulta</div>
-        <h2>Ainda em dúvida <em>por onde começar?</em></h2>
+        <h2>Como é <em>a avaliação?</em></h2>
         <p>
-          Você pode vir sem saber qual procedimento escolher. Depois do exame, a Dra. Amanda explica as
-          opções para a região que incomoda.
+          Comece contando o que incomoda no dia a dia. A Dra. Amanda examina a região e explica as alternativas,
+          inclusive em que situações ela recomenda esperar.
         </p>
         <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
         <div class="buttons">
@@ -312,18 +311,18 @@
           <summary>A consulta faz parte do preço da cirurgia?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Não. A consulta é particular. Se houver indicação de cirurgia, você recebe o orçamento
-              depois da avaliação.
+              Não. A primeira consulta é cobrada à parte. Se a cirurgia for indicada, a equipe prepara o
+              orçamento depois da avaliação.
             </p>
             <a class="textlink" href="/conteudos/">Ver os guias da clínica<!-- icone out 15 --></a>
           </div>
         </details>
         <details>
-          <summary>Quem acompanha os retornos?<!-- icone plus 20 --></summary>
+          <summary>Quem vai me atender depois da cirurgia?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              A própria Dra. Amanda. Antes da cirurgia, vocês combinam os retornos e como falar com a
-              equipe durante a recuperação.
+              A própria Dra. Amanda. Antes da cirurgia, vocês conversam sobre os retornos e sobre como falar com a equipe
+              se surgir uma dúvida em casa.
             </p>
           </div>
         </details>

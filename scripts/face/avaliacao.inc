@@ -76,7 +76,7 @@
         <div class="heada">
           <span class="eyebrow">Face e pescoço <i></i> Pinheiros</span>
           <h1>Avaliação facial <em>Por onde começar?</em></h1>
-          <p class="intro">Você pode vir sem saber se quer operar. A Dra. Amanda escuta o que incomoda e explica as opções, inclusive a de esperar.</p>
+          <p class="intro">Você percebeu uma mudança no rosto, mas ainda não sabe se quer fazer algo a respeito? A Dra. Amanda examina a região e explica as opções, inclusive a de esperar.</p>
         </div>
         <a
           class="portrait"
@@ -189,7 +189,7 @@
         <h2>O que levar <em>à consulta?</em></h2>
         <div>
           <p>
-            Se quiser, traga uma foto em que goste do seu sorriso ou do desenho dos olhos. Ela ajuda a mostrar o que você quer preservar.
+            Uma foto antiga pode ajudar a mostrar o que mudou ou o que você quer preservar, como o desenho dos olhos ou o jeito de sorrir.
           </p>
           <a class="more" href="#perguntas">Montar minha lista de perguntas →</a>
         </div>
@@ -203,8 +203,7 @@
         <span class="eyebrow">A consulta</span>
         <h2>Como é <em>a avaliação?</em></h2>
         <p>
-          Uma mesma mudança no espelho pode ter mais de uma causa. A Dra. Amanda examina seu rosto e
-          explica o que pode melhorar com cada tratamento.
+          Pode ser difícil explicar o que mudou. Se o olhar parece mais cansado, por exemplo, comece contando quando reparou nisso.
         </p>
         <div><a class="cg-fast" href="#consulta">Ver valor e pedir horários →</a></div>
         <a class="line" href="#perguntas"
@@ -226,20 +225,18 @@
       <ol class="steps">
         <li>
           <h3>O que você percebe</h3>
-          <p>Quando notou a mudança? Ela aparece mais nas fotos, no espelho ou quando você sorri?</p>
+          <p>A mudança aparece mais nas fotos de perfil ou de frente? Você percebe diferença quando sorri?</p>
         </li>
         <li>
           <h3>O rosto em movimento</h3>
           <p>
-            A Dra. Amanda examina o rosto em repouso e em movimento. Conforme a sua dúvida, observa as
-            pálpebras, as sobrancelhas, o contorno da mandíbula e o pescoço.
+            A Dra. Amanda observa o seu rosto em repouso e em movimento. Se o incômodo for nas pálpebras, por exemplo, ela também examina a posição das sobrancelhas.
           </p>
         </li>
         <li>
           <h3>As opções e os limites</h3>
           <p>
-            A Dra. Amanda explica o que dá para fazer sem operar e quando vale a pena esperar. Se
-            indicar uma cirurgia, ela conversa com você sobre riscos, cicatrizes, recuperação e custos.
+            Vocês conversam sobre o que pode melhorar com ou sem cirurgia. Se houver indicação de operar, a Dra. Amanda explica os riscos, as cicatrizes e a recuperação. Você também pode perguntar sobre os custos.
           </p>
         </li>
       </ol>
@@ -251,8 +248,7 @@
           <span class="eyebrow">Para levar à consulta</span>
           <h2>Minha lista <em>de perguntas</em></h2>
           <p>
-            Selecione as dúvidas e copie a lista para levar à consulta. As escolhas se perdem ao
-            recarregar a página.
+            Marque o que quer perguntar e copie a lista antes de sair ou atualizar a página. As escolhas não ficam salvas.
           </p>
         </div>
         <div class="pick">
@@ -271,7 +267,7 @@
               <path d="M4 12h16M12 4v16" />
             </svg></button
           ><button class="option" aria-pressed="false">
-            O que continuaria igual se eu tratasse só essa região?<svg
+            Se eu tratar só essa região, o que pode continuar igual?<svg
               aria-hidden="true"
               viewBox="0 0 24 24"
               width="18"
@@ -369,7 +365,7 @@
               <path d="M4 12h16M12 4v16" />
             </svg></button
           ><button class="option" aria-pressed="false">
-            O que está incluído no orçamento e nos retornos?<svg
+            O orçamento inclui os retornos? O que é cobrado à parte?<svg
               aria-hidden="true"
               viewBox="0 0 24 24"
               width="18"
@@ -397,10 +393,9 @@
           <span class="eyebrow">Segunda opinião</span>
           <h2>Já tenho <em>uma indicação</em></h2>
           <p>
-            Se quiser, traga a proposta que recebeu. Depois do exame, você pode perguntar à Dra.
-            Amanda o que ela recomendaria no seu caso e por quê.
+            Se já recebeu uma proposta, pode trazê-la. A Dra. Amanda examina você e explica se faria a mesma recomendação e por quê.
           </p>
-          <p class="aside">Você pode decidir depois.</p>
+          <p class="aside">Você pode pensar com calma antes de decidir.</p>
           <a
             class="visit-op"
             data-chat="opiniao"
@@ -429,7 +424,7 @@
             >
               <path d="M3 12h17m-7-7 7 7-7 7" /></svg></a
           ><a class="depart" href="/lifting-facial/#avaliacao"
-            ><span><strong>Face e pescoço</strong>O que muda ao incluir o pescoço no plano?</span
+            ><span><strong>Face e pescoço</strong>Quando vale a pena operar o pescoço junto com o rosto?</span
             ><svg
               aria-hidden="true"
               viewBox="0 0 24 24"
@@ -481,8 +476,7 @@
             casa.
           </p>
           <p>
-            A equipe de anestesia participa do preparo e, quando indicado, o cardiologista da LIV também.
-            Você recebe orientações para a recuperação e sabe com quem falar se tiver dúvidas.
+            A equipe de anestesia participa do preparo, assim como o cardiologista da LIV, quando indicado. Antes da alta, você recebe orientações sobre os cuidados em casa e como falar com a equipe.
           </p>
           <a
             class="line"

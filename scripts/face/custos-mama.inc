@@ -38,8 +38,7 @@
           <div class="eyebrow">Cirurgias de mama · São Paulo</div>
           <h1>Quanto custa <em>uma cirurgia de mama?</em></h1>
           <p>
-            Levantar, reduzir e dar volume às mamas envolvem custos diferentes. Veja como a técnica, o
-            implante e o hospital entram na conta.
+            O custo de levantar, reduzir ou dar volume às mamas varia. Se a cirurgia inclui uma prótese, veja se o implante entra no total ou se você paga direto ao fornecedor.
           </p>
         </div>
         <div class="overview">
@@ -51,8 +50,8 @@
               </summary>
               <div class="explain">
                 <p>
-                  Veja se o valor inclui os honorários da cirurgiã, do auxiliar, do instrumentador e do
-                  anestesiologista. Confira a quem pagar cada parte.
+                  Quem participa da cirurgia? Veja quanto cabe à cirurgiã, ao auxiliar, ao instrumentador e ao
+                  anestesiologista e a quem pagar cada parte.
                 </p>
               </div>
             </details>
@@ -62,9 +61,8 @@
               </summary>
               <div class="explain">
                 <p>
-                  Confira a previsão de sala cirúrgica, medicamentos, recuperação anestésica, acomodação
-                  e eventual pernoite. Se houver prótese, identifique o modelo e confira se o valor do
-                  implante entra no total.
+                  Veja se a conta inclui sala, remédios, recuperação da anestesia e acomodação. Se houver prótese,
+                  pergunte qual é o modelo e se o preço já inclui o implante.
                 </p>
               </div>
             </details>
@@ -74,8 +72,8 @@
               </summary>
               <div class="explain">
                 <p>
-                  Peça a relação de exames, avaliações, retornos e curativos. Pergunte quais despesas
-                  ficam por sua conta, como medicamentos para casa e sutiã cirúrgico.
+                  Além dos exames e retornos, há os cuidados depois da alta. Pergunte o que você vai precisar
+                  comprar, como remédios, curativos e sutiã cirúrgico.
                 </p>
               </div>
             </details>
@@ -113,7 +111,7 @@
         <div class="eyebrow">Planejamento</div>
         <h2>O que muda de uma cirurgia para outra?</h2>
         <p>
-          A técnica, o tempo de cirurgia e o uso de prótese influenciam o preço.
+          A técnica, o tempo de cirurgia e a escolha da prótese, quando indicada, influenciam o preço.
         </p>
         <a
           class="textlink"
@@ -129,8 +127,8 @@
           <summary>Mastopexia<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Confira se a proposta considera apenas a elevação ou também o uso de implante. Pergunte o
-              que muda entre os dois planos.
+              É possível levantar as mamas sem aumentar o volume? Pergunte à cirurgiã como seria a operação com e
+              sem implante.
             </p>
           </div>
         </details>
@@ -138,7 +136,7 @@
           <summary>Prótese de mama<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Confira o modelo, o fornecedor e se a prótese já está no valor total.
+              Qual prótese a cirurgiã sugere e por quê? Peça que a proposta identifique o modelo, o fornecedor e o valor.
             </p>
           </div>
         </details>
@@ -168,8 +166,9 @@
           <div class="eyebrow">Um exemplo</div>
           <h2>A prótese está <em>incluída no total?</em></h2>
           <p>
-            Duas propostas podem mencionar mastopexia e prever técnicas diferentes. Mesmo quando as duas
-            incluem o uso de prótese, o implante pode ser pago separadamente.
+            Em uma mastopexia com prótese, o orçamento pode incluir o implante ou prever o pagamento direto ao
+            fornecedor. Essa diferença ajuda a explicar por que duas propostas para a mesma cirurgia podem ter
+            totais diferentes.
           </p>
           <a class="textlink" href="/conteudos/mastopexia-com-ou-sem-protese/"
             >Com ou sem prótese?<!-- icone out 15 --></a
@@ -178,7 +177,7 @@
         <div class="example-question">
           <small>Uma pergunta para levar à consulta</small>
           <blockquote>
-            “Se eu preferir manter meu volume, o que muda na cirurgia e no orçamento?”
+            “Se eu quiser manter o tamanho das mamas, o que muda na cirurgia e no orçamento?”
           </blockquote>
         </div>
       </div>
@@ -189,7 +188,7 @@
           <div class="eyebrow">Sua lista</div>
           <h2>O que ainda <em>falta perguntar?</em></h2>
           <p>
-            Marque o que já tem resposta e copie as perguntas que faltam.
+            Marque as dúvidas que você já esclareceu e copie as que quer levar à consulta.
           </p>
         </div>
       </div>
@@ -210,7 +209,7 @@
           ></label
         ><label
           ><input type="checkbox" /><span
-            >Que despesas de hospital, materiais e eventual pernoite estão previstas?</span
+            >O que o hospital cobra pelos materiais e pela diária se eu precisar passar a noite?</span
           ></label
         ><label
           ><input type="checkbox" /><span
@@ -244,8 +243,9 @@
         <div class="eyebrow">Dra. Amanda Schroeder</div>
         <h2>Antes de definir <em>o orçamento</em></h2>
         <p>
-          A Dra. Amanda examina você e explica as opções, os riscos e os cuidados em casa. Se houver
-          indicação de cirurgia, a equipe detalha o orçamento.
+          Comece contando se o que incomoda é a posição, o volume ou o peso das mamas. Depois do exame, a
+          Dra. Amanda explica quais opções se aplicam ao seu caso. Se houver indicação, a equipe prepara o
+          orçamento.
         </p>
         <p>
           A Dra. Amanda cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
@@ -277,8 +277,9 @@
         <div class="eyebrow">Primeira consulta</div>
         <h2>O que está incluído <em>na consulta?</em></h2>
         <p>
-          A Dra. Amanda examina as mamas e mostra onde ficariam as cicatrizes. Vocês conversam sobre as
-          opções, os riscos e o tempo de recuperação.
+          A Dra. Amanda mostra onde ficariam as cicatrizes e conversa com você sobre os riscos e o tempo de
+          recuperação. Se tiver dúvidas sobre prótese, pergunte o que mudaria no seu caso com ou sem o
+          implante.
         </p>
         <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
         <div class="buttons">
@@ -290,7 +291,7 @@
           <summary>Preciso decidir na primeira consulta?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Não. Você pode pensar nas opções e decidir depois.
+              Não. Você pode levar as informações para casa, conversar com quem quiser e decidir depois.
             </p>
           </div>
         </details>
@@ -306,7 +307,7 @@
           <summary>A consulta faz parte do preço da cirurgia?<!-- icone plus 20 --></summary>
           <div class="explain">
             <p>
-              Não. A consulta é particular. Se houver indicação de cirurgia, você recebe o orçamento
+              Não. A consulta é paga à parte. Se houver indicação de cirurgia, a equipe prepara o orçamento
               depois da avaliação.
             </p>
             <a class="textlink" href="#pagamento">Ver condições de pagamento<!-- icone arrow 17 --></a>
@@ -357,7 +358,7 @@
     </section>
     <div class="wrap references">
       <details>
-        <summary>Fontes e limites deste guia<!-- icone plus 20 --></summary>
+        <summary>Fontes deste guia<!-- icone plus 20 --></summary>
         <p>Este conteúdo é educativo. A indicação e o orçamento dependem de avaliação individual.</p>
         <div class="minilinks">
           <a

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "changeId": "BRUNA-AMANDA-UNICA-1512",
-  "title": "Versão única do site e da Bruna com galerias, formação e revisão da agenda, da idade e da preferência de contato",
+  "title": "Versão única do site e da Bruna com revisão dos textos, galerias, formação, agenda, idade e preferência de contato",
   "status": "tested_local",
   "baseCommit": "f4d0895c5efa2ed484acedd29980717e5a61a25b",
   "authorization": {
@@ -52,6 +52,7 @@
       "campanhas/otoplasty-pages.test.mjs",
       "campanhas/procedure-marketing.js",
       "campanhas/secondary-conversion.js",
+      "campanhas/seo-discovery.test.mjs",
       "campanhas/site-communication.test.mjs",
       "campanhas/site-enhancements.css",
       "campanhas/site-enhancements.js",
@@ -75,12 +76,14 @@
       "conteudos/naturalidade-envelhecimento/index.html",
       "conteudos/otomodelacao-ou-otoplastia/index.html",
       "conteudos/papada-contorno-cervical/index.html",
+      "conteudos/quanto-custa-blefaroplastia-sao-paulo/index.html",
       "conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo/index.html",
       "conteudos/quanto-custa-lifting-cervical-sao-paulo/index.html",
       "conteudos/recuperacao-blefaroplastia/index.html",
       "conteudos/recuperacao-lifting-cervical/index.html",
       "conteudos/recuperacao-lifting-facial/index.html",
       "conteudos/seguranca-cirurgia-plastica/index.html",
+      "contorno-corporal/index.html",
       "docs/BRUNA-CUSTO-API.md",
       "docs/CONTRATO-DE-ALTERACAO-SEGURA.md",
       "docs/GOVERNANCA-OPERACIONAL-LOCAL-E-DRIVE.md",
@@ -95,6 +98,7 @@
       "lip-lifting/index.html",
       "lipo-de-papada/index.html",
       "lipoaspiracao/index.html",
+      "mama/index.html",
       "mamoplastia-redutora/index.html",
       "mastopexia-com-protese/index.html",
       "mastopexia/index.html",
@@ -209,6 +213,7 @@
       "scripts/face/avaliacao.inc",
       "scripts/face/blefaroplastia.inc",
       "scripts/face/build.test.mjs",
+      "scripts/face/cardiologia.inc",
       "scripts/face/consulta.inc",
       "scripts/face/contorno-corporal.inc",
       "scripts/face/custos-corpo.inc",
@@ -314,6 +319,7 @@
       "campanhas/secondary-conversion.css",
       "campanhas/secondary-conversion.js",
       "campanhas/seo-discovery.test.mjs",
+      "campanhas/site-communication.test.mjs",
       "campanhas/site-enhancements.css",
       "campanhas/site-enhancements.js",
       "campanhas/tracking-loader.js",
@@ -439,6 +445,23 @@
       "scripts/check-bruna-model-live.mjs",
       "scripts/check-bruna-writer-hosted.mjs",
       "scripts/compare-bruna-models.mjs",
+      "scripts/face/acompanhamento.inc",
+      "scripts/face/amanda.inc",
+      "scripts/face/avaliacao.inc",
+      "scripts/face/blefaroplastia.inc",
+      "scripts/face/cardiologia.inc",
+      "scripts/face/consulta.inc",
+      "scripts/face/contorno-corporal.inc",
+      "scripts/face/custos-corpo.inc",
+      "scripts/face/custos-mama.inc",
+      "scripts/face/entradas.mjs",
+      "scripts/face/guia-pagamento.inc",
+      "scripts/face/inicio.inc",
+      "scripts/face/lifting-facial.inc",
+      "scripts/face/mama.inc",
+      "scripts/face/preco-blefaroplastia.inc",
+      "scripts/face/preco-lifting.inc",
+      "scripts/face/procedimentos.inc",
       "scripts/run-tests.mjs",
       "scripts/static-site-artifact.mjs"
     ],
@@ -465,7 +488,8 @@
       "Somente prévia local. Daniel pediu aguardar nova autorização depois de conferir as galerias. Confirmar termos, anonimato e apresentação das fotos com a Dra. Amanda antes de liberar, além do saldo Netlify.",
       "Terra baixo somente para aberturas elegíveis com resposta aprovada. Sol médio para incertezas. Pausa bloqueia retomada comercial.",
       "Um único commit de trabalho e de futura publicação em reestruturacao-site. Os testes, a prévia com fotos, a seleção do procedimento e a conversa da Bruna devem usar a mesma fonte. Preservar as confirmações anteriores e os registros da versão ativa.",
-      "Dúvidas e alterações alheias à consulta não suspendem os lembretes. A revisão de menores precede preços e horários sem interferir na triagem de urgências. Uma recusa ou a falta de uma resposta válida da Central bloqueia o envio automático. Não repetir envios já confirmados."
+      "Dúvidas e alterações alheias à consulta não suspendem os lembretes. A revisão de menores precede preços e horários sem interferir na triagem de urgências. Uma recusa ou a falta de uma resposta válida da Central bloqueia o envio automático. Não repetir envios já confirmados.",
+      "A revisão editorial de 16/12 preserva preço da consulta, identificação profissional, limites de indicação, riscos, credenciais, imagens, rotas, links de contato, texto pré-preenchido, atribuição e privacidade. Sem nova indicação, promessa ou oferta."
     ],
     "liveReadOnlyPreflight": [
       {
@@ -566,7 +590,7 @@
       {
         "contract": "site-editorial-copy",
         "system": "Site publico, Google Ads, GA4, LEADS agregado, Google Drive",
-        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar."
+        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar. 16/12/2026 às 07h46 BRT. GET público no domínio draamandaschroeder.com.br da página inicial, perfil, procedimentos, conteúdos, lifting facial e artigo da consulta. Seis respostas HTTP 200. O texto servido precede a revisão local. Sem envio de mensagem ou operação de mídia."
       },
       {
         "contract": "website-conversation-continuity",
@@ -591,6 +615,7 @@
       "node --check campanhas/secondary-conversion.js",
       "node --check campanhas/site-enhancements.js",
       "node --check campanhas/tracking-loader.js",
+      "node --check scripts/face/entradas.mjs",
       "node --check scripts/face/face.js",
       "node --test apps-script/clinica-liv-leads/AnibalCalendar.test.mjs apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/ConsultasSync.test.mjs apps-script/clinica-liv-leads/ConsultasSync.reserve-slot.test.mjs apps-script/clinica-liv-leads/ConsultasSync.v2.test.mjs apps-script/clinica-liv-leads/ContactPreferences.test.mjs apps-script/clinica-liv-leads/CuidadosProgramados.test.mjs apps-script/clinica-liv-leads/LembretesConsultas.test.mjs apps-script/clinica-liv-leads/OpportunityStore.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs",
       "node --test apps-script/clinica-liv-leads/CentralAtendimento.test.mjs apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/LeadClassification.test.mjs apps-script/clinica-liv-leads/MetaAdsFunnelReview.test.mjs apps-script/clinica-liv-leads/Retomadas.test.mjs netlify/functions/lib/commercial-contact.test.mjs netlify/functions/lib/procedure-context.test.mjs",
@@ -607,6 +632,7 @@
       "node --test apps-script/clinica-liv-leads/Retomadas.test.mjs",
       "node --test apps-script/clinica-liv-leads/WhatsAppCosts.test.mjs netlify/functions/lib/ycloud-message-observability.test.mjs netlify/functions/lib/webhook-intake-observability.test.mjs netlify/functions/lib/ycloud-patient-message.test.mjs netlify/functions/lib/ycloud-appointment-reminder.test.mjs netlify/functions/lib/ycloud-post-consult.test.mjs",
       "node --test apps-script/clinica-liv-leads/site-contrast.test.mjs",
+      "node --test campanhas/*.test.mjs scripts/face/*.test.mjs scripts/jornada-amanda.test.mjs",
       "node --test campanhas/cta-runtime.test.mjs",
       "node --test campanhas/google-ads-ad-strength-20260913.test.mjs",
       "node --test campanhas/google-ads-lift-max-conversions-20260913.test.mjs",
@@ -615,6 +641,7 @@
       "node --test campanhas/site-communication.test.mjs",
       "node --test campanhas/site-whatsapp-attribution.test.mjs",
       "node --test netlify/functions/lib/ai-usage.test.mjs netlify/functions/lib/operational-log-safety.test.mjs netlify/functions/lib/openai-shadow.test.mjs",
+      "node --test netlify/functions/lib/appointment-confirmation.test.mjs netlify/functions/lib/appointment-registration.test.mjs netlify/functions/lib/appointment-review-webhook.test.mjs netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs netlify/functions/lib/bruna-perguntas-simples.integration.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/bruna-sol61.integration.test.mjs netlify/functions/lib/consultation-payment.test.mjs netlify/functions/lib/contact-preference-fast-path.test.mjs netlify/functions/lib/extreme-night-webhook.test.mjs netlify/functions/lib/face-contact.integration.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/human-resume-queue.test.mjs netlify/functions/lib/missing-text-webhook.test.mjs netlify/functions/lib/openai-shadow.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/overnight-webhook.test.mjs netlify/functions/lib/pediatric-handoff-webhook.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/semantic-route-recovery-webhook.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs",
       "node --test netlify/functions/lib/appointment-review-webhook.test.mjs netlify/functions/lib/automation-identity-guard.test.mjs netlify/functions/lib/pediatric-handoff-webhook.test.mjs",
       "node --test netlify/functions/lib/appointment-suggestions.test.mjs",
       "node --test netlify/functions/lib/bruna-acolhimento.integration.test.mjs",
@@ -679,20 +706,23 @@
       "npm.cmd run ops:check",
       "npm.cmd run site:build",
       "npm.cmd run site:check",
-      "npm.cmd test",
-      "node --test netlify/functions/lib/appointment-confirmation.test.mjs netlify/functions/lib/appointment-registration.test.mjs netlify/functions/lib/appointment-review-webhook.test.mjs netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs netlify/functions/lib/bruna-perguntas-simples.integration.test.mjs netlify/functions/lib/bruna-preco-direto.integration.test.mjs netlify/functions/lib/bruna-sol61.integration.test.mjs netlify/functions/lib/consultation-payment.test.mjs netlify/functions/lib/contact-preference-fast-path.test.mjs netlify/functions/lib/extreme-night-webhook.test.mjs netlify/functions/lib/face-contact.integration.test.mjs netlify/functions/lib/human-resume-processor.test.mjs netlify/functions/lib/human-resume-queue.test.mjs netlify/functions/lib/missing-text-webhook.test.mjs netlify/functions/lib/openai-shadow.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs netlify/functions/lib/overnight-webhook.test.mjs netlify/functions/lib/pediatric-handoff-webhook.test.mjs netlify/functions/lib/price-holding-webhook.test.mjs netlify/functions/lib/semantic-route-recovery-webhook.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs"
+      "npm.cmd test"
     ],
     "results": [
+      "Validação anterior, no commit 12b90bfd, antes da revisão dos textos.",
       "Rodada final na pasta principal em 16/12/2026. 3.649 testes locais passaram. Nenhuma falha, cancelamento ou teste ignorado. Verificações de arquitetura, escopo e diff sem erros.",
       "Mensagens sintéticas chegaram até a fronteira de envio ou de atualização da consulta. Pedidos claros de mudança foram reconhecidos. Viagem, exame, trabalho, negação e dúvida sobre prazo não suspenderam os lembretes na simulação.",
       "A idade informada na mensagem ou no histórico bloqueou valores e horários para menores, inclusive na entrada de anúncios. Valores em dinheiro e tempo de recuperação não foram tratados como idade nos controles.",
       "Releitura da preferência antes do envio. Recusa posterior, indisponibilidade, resposta incompleta, atividade mais recente e intervenção humana impediram a resposta nas simulações. Uma tentativa sem envio pode ser revalidada sem duplicar uma entrega já registrada.",
       "Verificação independente de 56 casos sintéticos. Nenhuma mensagem enviada. Sem alterações em campanhas, páginas, mídias, Google ou configuração de produção.",
-      "As 54 páginas, o antes e depois e os textos da integração d0d51d1b foram preservados. O ensaio local não valida o modelo real, o áudio, a latência, o histórico completo ou o comportamento dos serviços externos."
+      "As 54 páginas, o antes e depois e os textos da integração d0d51d1b foram preservados. O ensaio local não valida o modelo real, o áudio, a latência, o histórico completo ou o comportamento dos serviços externos.",
+      "Revisão dos textos em 16/12/2026 sobre 12b90bfd. Foram 215 testes específicos de site e jornada e 3.649 testes na suíte completa, com sobreposição. Nenhuma falha. Conferidos escopo, arquitetura, sintaxe, links, SEO, diff e montagem local com 206 arquivos e 54 páginas.",
+      "Comparação em memória com 12b90bfd. Texto alterado em 53 páginas, privacidade sem alteração. Foram preservados os 5.792 atributos comparados de navegação, mídia, identificação e comportamento, assim como os valores em reais. As descrições revisadas também foram atualizadas nos metadados.",
+      "Conferência em navegador da prévia local nas 54 rotas a 390 e 1440 px, sem erros de página ou estouro horizontal. Busca de artigos testada nas duas larguras. Sem envio ao WhatsApp. Sem estender ou renovar a aprovação médica das versões anteriores."
     ]
   },
   "rollback": {
-    "local": "Para isolar as correções de 16/12, reverter apenas o commit dessas correções sobre d0d51d1b. Se necessário, reverter a integração em novo commit pelo primeiro pai f4d0895c, preservando os originais, registros históricos, recibos e as alterações posteriores. Não reaplicar conversas nem refazer reservas.",
+    "local": "Para desfazer somente a revisão editorial, reverter seu commit sobre 12b90bfd, mantendo os demais trabalhos. Para isolar as correções de 16/12, reverter apenas o commit dessas correções sobre d0d51d1b. Se necessário, reverter a integração em novo commit pelo primeiro pai f4d0895c, preservando os originais, registros históricos, recibos e as alterações posteriores. Não reaplicar conversas nem refazer reservas.",
     "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações."
   },
   "monitoring": {
@@ -712,11 +742,13 @@
       "Validar domínio, páginas, arquivos e saúde da Bruna sem envio de teste.",
       "Verificar a continuidade entre as galerias, botões, intenção do contato e primeira resposta. Rever comparações de orçamento sem julgamento, desconto ou promessa de resultado.",
       "Verificar cobertura de cada pergunta e demora sem duplicidade. Conferir manualmente pedidos de revisão, agendamento, recusas e pagamentos.",
-      "Conferir pedidos reais de remarcação, negativas, casos de menores, indisponibilidade da Central e latência da verificação final. Interromper envios se ocorrer contato após recusa, duplicidade ou envio sem verificação."
+      "Conferir pedidos reais de remarcação, negativas, casos de menores, indisponibilidade da Central e latência da verificação final. Interromper envios se ocorrer contato após recusa, duplicidade ou envio sem verificação.",
+      "Verificar no celular e no computador a leitura, os casos aprovados e o caminho da dúvida ou do pedido de horário até o WhatsApp. Comparar conversas e consultas realizadas por origem e procedimento com a mesma janela de observação."
     ]
   },
   "externalChecksPending": [
-    "Antes de publicar, obter aprovação específica para o mesmo HEAD da branch principal, conferir as fotos com a médica, histórico e versão de cada destino, saldo da Netlify, modelo real, histórico completo e áudio, compatibilidade da Central e sincronização documental. Não ativar campanhas, recursos de cadastro ou de agenda por este recibo."
+    "Antes de publicar, obter aprovação específica para o mesmo HEAD da branch principal, conferir as fotos com a médica, histórico e versão de cada destino, saldo da Netlify, modelo real, histórico completo e áudio, compatibilidade da Central e sincronização documental. Não ativar campanhas, recursos de cadastro ou de agenda por este recibo.",
+    "Antes de publicar, submeter a redação à médica e rever as galerias com base no Manual de Publicidade Médica do CFM, inclusive a de pálpebras com três casos e a de mama e abdômen com um caso em três vistas. Mesmas fotos na prévia local. Permanece a divergência anterior do manual da Bruna com a projeção do Drive."
   ],
   "integratedSources": [
     "94036692dac4db1b2fcdcff46d1a6a8e1c83efdc",
@@ -758,5 +790,75 @@
       "netlify/functions/ycloud-webhook.mjs"
     ],
     "observed": "16/12/2026 às 06h44 BRT. Netlify em 8c302dac, serviço ycloud-webhook com versão 2026-12-07.1. A resposta da Central foi verificada pelo contrato local de ContactPreferences.gs da v193 registrada e por simulações. Sem consulta de dados individuais ou disparo real."
+  },
+  "editorialRevision": {
+    "baseCommit": "12b90bfda0ab5d33333018b866ac192664adb112",
+    "observed": "16/12/2026 às 07h46 BRT. GET público no domínio draamandaschroeder.com.br da página inicial, perfil, procedimentos, conteúdos, lifting facial e artigo da consulta. Seis respostas HTTP 200. O texto servido precede a revisão local. Sem envio de mensagem ou operação de mídia.",
+    "scope": [
+      "abdominoplastia/index.html",
+      "braquioplastia/index.html",
+      "campanhas/seo-discovery.test.mjs",
+      "campanhas/site-communication.test.mjs",
+      "campanhas/site-enhancements.js",
+      "conteudos/blefaroplastia-quando-faz-sentido/index.html",
+      "conteudos/botox-preenchimento-bioestimulador/index.html",
+      "conteudos/cicatrizes-cirurgia-de-mama/index.html",
+      "conteudos/cirurgia-plastica-apos-emagrecimento/index.html",
+      "conteudos/como-escolher-cirurgiao-plastico/index.html",
+      "conteudos/como-escolher-protese-de-mama/index.html",
+      "conteudos/como-se-preparar-cirurgia-plastica/index.html",
+      "conteudos/consulta-cirurgia-plastica/index.html",
+      "conteudos/cuidados-cicatrizacao-cirurgia/index.html",
+      "conteudos/index.html",
+      "conteudos/lifting-facial-ou-injetaveis/index.html",
+      "conteudos/lip-lifting-ou-preenchimento-labial/index.html",
+      "conteudos/lipoaspiracao-ou-abdominoplastia/index.html",
+      "conteudos/lipoenxertia-facial/index.html",
+      "conteudos/mastopexia-com-ou-sem-protese/index.html",
+      "conteudos/minilifting-lifting-facial-deep-plane/index.html",
+      "conteudos/naturalidade-envelhecimento/index.html",
+      "conteudos/otomodelacao-ou-otoplastia/index.html",
+      "conteudos/papada-contorno-cervical/index.html",
+      "conteudos/quanto-custa-blefaroplastia-sao-paulo/index.html",
+      "conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo/index.html",
+      "conteudos/quanto-custa-lifting-cervical-sao-paulo/index.html",
+      "conteudos/recuperacao-blefaroplastia/index.html",
+      "conteudos/recuperacao-lifting-cervical/index.html",
+      "conteudos/recuperacao-lifting-facial/index.html",
+      "conteudos/seguranca-cirurgia-plastica/index.html",
+      "contorno-corporal/index.html",
+      "injetaveis/index.html",
+      "lifting-cervical/index.html",
+      "lip-lifting/index.html",
+      "lipo-de-papada/index.html",
+      "lipoaspiracao/index.html",
+      "mama/index.html",
+      "mamoplastia-redutora/index.html",
+      "mastopexia-com-protese/index.html",
+      "mastopexia/index.html",
+      "ninfoplastia/index.html",
+      "otoplastia-adulto/index.html",
+      "otoplastia-infantil/index.html",
+      "otoplastia/index.html",
+      "pos-bariatrica/index.html",
+      "protese-de-mama/index.html",
+      "scripts/face/acompanhamento.inc",
+      "scripts/face/amanda.inc",
+      "scripts/face/avaliacao.inc",
+      "scripts/face/blefaroplastia.inc",
+      "scripts/face/cardiologia.inc",
+      "scripts/face/consulta.inc",
+      "scripts/face/contorno-corporal.inc",
+      "scripts/face/custos-corpo.inc",
+      "scripts/face/custos-mama.inc",
+      "scripts/face/entradas.mjs",
+      "scripts/face/guia-pagamento.inc",
+      "scripts/face/inicio.inc",
+      "scripts/face/lifting-facial.inc",
+      "scripts/face/mama.inc",
+      "scripts/face/preco-blefaroplastia.inc",
+      "scripts/face/preco-lifting.inc",
+      "scripts/face/procedimentos.inc"
+    ]
   }
 }

@@ -79,7 +79,7 @@
         <div class="heada">
           <span class="eyebrow">Cirurgia da face <i></i> Pinheiros, SP</span>
           <h1>Quanto custa uma <em>blefaroplastia?</em></h1>
-          <p class="intro">O preço varia conforme as pálpebras que serão operadas. O orçamento da cirurgia vem depois da avaliação com a Dra. Amanda.</p>
+          <p class="intro">Tratar também as pálpebras de baixo pode mudar o preço. O orçamento da cirurgia vem depois da avaliação com a Dra. Amanda.</p>
         </div>
         <a
           class="portrait"
@@ -187,7 +187,7 @@
         <h2>O valor inclui <em>quais pálpebras?</em></h2>
         <div>
           <p>
-            Um orçamento pode incluir só a retirada das bolsas sob os olhos. Outro pode incluir também a pele das pálpebras superiores.
+            Veja se a proposta prevê retirar as bolsas sob os olhos, o excesso de pele nas pálpebras de cima ou tratar as duas regiões.
           </p>
           <a class="more" href="/blefaroplastia/#avaliacao">Ver a avaliação das pálpebras →</a>
         </div>
@@ -279,7 +279,7 @@
         <span class="eyebrow">Custos da cirurgia</span>
         <h2>O que entra <em>no total?</em></h2>
         <p>
-          Além dos honorários da equipe, veja se o preço inclui anestesia, hospital e retornos.
+          Além dos honorários, algumas despesas aparecem na conta do hospital. Há também os cuidados em casa depois da alta.
         </p>
         <a class="more" data-track="content-depth" data-track-id="procedure_overview" data-cta-location="price_explanation" href="/blefaroplastia/#avaliacao">Conhecer a cirurgia →</a>
       </div>
@@ -303,7 +303,7 @@
           </summary>
           <div class="answer">
             <p>
-              Confira os honorários da cirurgiã, do anestesiologista e dos demais profissionais previstos.
+              Quem participa da cirurgia? Pergunte quanto cabe à cirurgiã, ao anestesiologista e aos demais profissionais.
             </p>
           </div>
         </details>
@@ -326,8 +326,8 @@
           </summary>
           <div class="answer">
             <p>
-              Pergunte se a proposta cobre sala cirúrgica, materiais, medicamentos e eventual pernoite.
-              Verifique se o hospital oferece um pacote ou uma estimativa.
+              A conta do hospital pode vir como um pacote ou uma estimativa. Veja se inclui sala, materiais,
+              medicamentos e uma noite de internação, se for preciso.
             </p>
           </div>
         </details>
@@ -374,8 +374,8 @@
           </summary>
           <div class="answer">
             <p>
-              Confira quantos retornos estão previstos e quais curativos ou medicamentos você precisará
-              comprar.
+              Quantas consultas estão incluídas depois da cirurgia? Pergunte também sobre os curativos e os
+              remédios que vai usar em casa.
             </p>
           </div>
         </details>
@@ -386,7 +386,7 @@
         <div>
           <strong>Já tem um orçamento?</strong>
           <p>
-            Leve a proposta à consulta para conferir o que está incluído e o que será cobrado à parte.
+            Se quiser, traga a proposta. Assim fica mais fácil ver o que entra no total e o que você paga à parte.
           </p>
         </div>
         <div>
@@ -426,9 +426,9 @@
         <div>
           <span class="eyebrow">Para levar à consulta</span>
           <h2>Antes de comparar <em>dois valores</em></h2>
-          <p>Marque as perguntas que já têm resposta e copie as que faltam.</p>
+          <p>Marque as dúvidas que você já esclareceu. Depois, copie as que quer levar à consulta.</p>
           <p class="aside">
-            A lista fica só nesta página. Ao recarregar, você perde as marcações.
+            Copie a lista antes de fechar ou atualizar a página. As marcações não ficam salvas.
           </p>
           <a class="more" href="/blefaroplastia/#criterio">Por que examinar a sobrancelha? →</a>
         </div>
@@ -461,13 +461,13 @@
       </div>
       <div>
         <p>
-          Confira as datas de pagamento e quais despesas podem variar, como o tempo de internação.
+          Pergunte o que o hospital cobra à parte e em que datas você precisa pagar a equipe e o hospital.
         </p>
         <p>
           À vista, você pode pagar por Pix ou débito. Para parcelar, consulte os prazos e os juros, se
           houver. A última parcela vence até a data da cirurgia.
         </p>
-        <a class="more" href="#inicio">Voltar às opções de valores →</a>
+        <a class="more" href="#inicio">Voltar ao início do guia →</a>
       </div>
     </section>
     <section class="wrap trust" id="medica">
@@ -498,12 +498,13 @@
         </div>
         <div>
           <p>
-            A Dra. Amanda participa da avaliação, realiza a cirurgia e acompanha os retornos. Antes de
-            decidir, vocês conversam sobre o seu histórico, os medicamentos que usa e os cuidados necessários.
+            A própria Dra. Amanda examina suas pálpebras, faz a cirurgia e acompanha você nos retornos. Já na
+            consulta, conte quais medicamentos usa e como está a saúde dos seus olhos.
           </p>
           <p>
-            Se houver ressecamento ou cirurgias anteriores nos olhos, pode ser necessário consultar também um
-            oftalmologista. Depois da cirurgia, você recebe orientações e um canal de contato com a equipe.
+            Se você tem os olhos secos ou já fez uma cirurgia nos olhos, talvez precise passar também pelo
+            oftalmologista. Depois da cirurgia, a equipe orienta os cuidados em casa e explica como entrar em
+            contato.
           </p>
         </div>
       </div>
@@ -605,8 +606,8 @@
             </summary>
             <div class="answer">
               <p>
-                A foto ajuda a mostrar o que incomoda. Para indicar a cirurgia, a Dra. Amanda precisa
-                examinar você e conhecer seu histórico de saúde.
+                Não. A foto ajuda a mostrar o que incomoda. A Dra. Amanda precisa avaliar as pálpebras e conhecer
+                seu histórico de saúde antes de indicar a cirurgia e definir o orçamento.
               </p>
             </div>
           </details>
@@ -629,8 +630,8 @@
             </summary>
             <div class="answer">
               <p>
-                A técnica, a posição das pálpebras e a cicatrização influenciam o resultado. Pergunte
-                quais mudanças no desenho dos olhos podem ser temporárias ou persistentes.
+                Pode haver mudanças no formato dos olhos. A posição das pálpebras, a técnica e a cicatrização
+                influenciam o resultado. Pergunte o que costuma ser temporário e o que pode permanecer.
               </p>
             </div>
           </details>
@@ -701,7 +702,7 @@
             </summary>
             <div class="answer">
               <p>
-                Não. Você pode pensar nas opções, esperar ou decidir que prefere não operar.
+                Não. Se ainda tiver dúvidas, você pode pedir mais explicações, buscar uma segunda opinião ou esperar para decidir.
               </p>
             </div>
           </details>

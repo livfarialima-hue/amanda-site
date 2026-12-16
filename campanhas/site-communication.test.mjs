@@ -85,6 +85,19 @@ const nodes = html => [...html.matchAll(/<script\b[^>]*type="application\/ld\+js
   return parsed['@graph'] || [parsed];
 });
 
+// The September inventory stays frozen. Only the reviewed titles differ.
+const updatedHeadings = new Map([
+  [adultVariant, 'Otoplastia em adultos e assimetria'],
+  ['mastopexia/index.html', 'Mastopexia Preciso colocar prótese?'],
+  ['mastopexia-com-protese/index.html', 'Mastopexia com prótese O que muda no colo?'],
+  ['braquioplastia/index.html', 'Braquioplastia para retirar o excesso de pele dos braços'],
+  ['injetaveis/index.html', 'Injetáveis faciais e linhas de expressão'],
+  ['lip-lifting/index.html', 'Lip lifting e o desenho do sorriso'],
+  ['ninfoplastia/index.html', 'Ninfoplastia e desconforto nos pequenos lábios'],
+  ['otoplastia-infantil/index.html', 'Otoplastia na infância'],
+  ['otoplastia/index.html', 'Otoplastia em crianças e adultos'],
+]);
+
 test('editorial inventory covers the requested scope without adding public routes', () => {
   assert.equal(audit.inventory.publicPages, 54);
   assert.equal(audit.pages.length, 39);
@@ -93,7 +106,7 @@ test('editorial inventory covers the requested scope without adding public route
   for (const page of currentPages) {
     const html = read(page.file);
     assert.equal([...html.matchAll(/<h1\b/g)].length, 1, page.file);
-    assert.equal(plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]), page.file === adultVariant ? "Otoplastia em adultos e assimetria" : page.file === "mastopexia/index.html" ? "Mastopexia Preciso colocar prótese?" : page.after.h1, page.file);
+    assert.equal(plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]), updatedHeadings.get(page.file) ?? page.after.h1, page.file);
     assert.ok(nodes(html).length > 0, page.file);
     assert.ok(html.includes('191605') && html.includes('110472'), page.file);
   }

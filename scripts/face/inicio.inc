@@ -125,7 +125,7 @@
           <div class="eyebrow">Clínica LIV <i></i> São Paulo</div>
           <h1>Cirurgia plástica <em>Face, mamas e corpo</em></h1>
           <p>
-            Você pode marcar uma consulta mesmo sem saber qual cirurgia procurar.
+            Sua primeira consulta é com a Dra. Amanda. Se houver cirurgia, é ela quem opera e acompanha sua recuperação.
           </p>
         </div>
         <a href="/dra-amanda-schroeder/" class="portrait" aria-label="Conhecer a formação da Dra. Amanda">
@@ -276,8 +276,8 @@
         <div class="eyebrow">Conheça a cirurgiã</div>
         <h2>Dra. Amanda <em>Schroeder</em></h2>
         <p>
-          Você pode contar à Dra. Amanda o que gostaria de mudar e o que quer preservar. Se a cirurgia
-          não for indicada, ela explica por quê.
+          Na consulta, a Dra. Amanda pergunta o que você gostaria de mudar e o que prefere manter como está.
+          Depois do exame, explica o que é possível fazer e quando recomenda esperar.
         </p>
         <p>
           Ela cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
@@ -285,7 +285,7 @@
         </p>
         <div class="buttons">
           <a class="textlink" href="/dra-amanda-schroeder/"
-            >Conheça a formação da médica<svg
+            >Conhecer a formação da Dra. Amanda<svg
               width="17"
               height="17"
               viewBox="0 0 24 24"
@@ -322,10 +322,9 @@
           <div class="eyebrow">Cirurgia da face</div>
           <h2>O que você gostaria <em>de preservar?</em></h2>
           <p>
-            É possível tratar as pálpebras sem mudar o desenho dos olhos? E melhorar o contorno do rosto
-            mantendo o volume das bochechas?
+            É possível tirar o excesso de pele das pálpebras sem mudar o formato dos olhos?
           </p>
-          <p>Na consulta, a Dra. Amanda explica o que pode mudar em cada região e quais são os limites da cirurgia.</p>
+          <p>Para responder, a Dra. Amanda examina as pálpebras e as sobrancelhas e observa como seu rosto se move quando você sorri.</p>
           <a class="textlink" href="/avaliacao-facial/"
             >Conhecer a avaliação facial<svg
               width="15"
@@ -361,7 +360,7 @@
           ><a class="row" href="/lifting-facial/"
             ><span
               ><strong>Lifting facial</strong
-              ><small>Como cuidar do contorno e manter minha expressão?</small></span
+              ><small>O lifting muda a minha expressão?</small></span
             ><svg
               width="21"
               height="21"
@@ -377,7 +376,7 @@
           ><a class="row" href="/lifting-cervical/"
             ><span
               ><strong>Lifting cervical</strong
-              ><small>Quando faz sentido avaliar o pescoço também?</small></span
+              ><small>Posso operar só o pescoço?</small></span
             ><svg
               width="21"
               height="21"
@@ -455,8 +454,8 @@
         <div class="eyebrow">Cirurgias de mama</div>
         <h2>Forma, volume <em>ou peso?</em></h2>
         <p>
-          Levantar as mamas, recuperar volume e aliviar o peso são objetivos diferentes. Veja quando
-          considerar a mastopexia, a prótese ou a redução.
+          Há quem queira levantar as mamas e manter o tamanho. Para outras pessoas, o que incomoda é o
+          peso no dia a dia. Veja como a escolha da cirurgia muda em cada situação.
         </p>
         <div class="paths">
           <a class="row" href="/mastopexia/"
@@ -491,7 +490,7 @@
           ><a class="row" href="/mamoplastia-redutora/"
             ><span
               ><strong>Redução de mamas</strong
-              ><small>O peso das mamas atrapalha minha rotina.</small></span
+              ><small>Como é a cirurgia para reduzir as mamas?</small></span
             ><svg
               width="21"
               height="21"
@@ -525,8 +524,8 @@
         <div class="eyebrow">Contorno corporal</div>
         <h2>O que mudou <em>no seu corpo?</em></h2>
         <p>
-          Depois de uma gestação ou de uma perda de peso, é comum ter dúvidas sobre a pele do abdômen.
-          Entenda a diferença entre lipoaspiração e abdominoplastia.
+          Depois de emagrecer ou de ter filhos, pode ser difícil distinguir o que é pele solta e o que é
+          gordura localizada. Essa diferença ajuda a entender o que a lipoaspiração e a abdominoplastia podem tratar.
         </p>
         <div class="paths">
           <a class="row" href="/abdominoplastia/"
@@ -546,7 +545,7 @@
           ><a class="row" href="/lipoaspiracao/"
             ><span
               ><strong>Lipoaspiração</strong
-              ><small>A lipo pode mudar o contorno que me incomoda?</small></span
+              ><small>Como fica a pele depois da lipo?</small></span
             ><svg
               width="21"
               height="21"
@@ -594,8 +593,8 @@
     <div class="nudge">
       <div class="wrap">
         <div>
-          <h3>Ainda em dúvida?</h3>
-          <p>Se ainda não sabe qual procedimento procurar, conte à equipe o que gostaria de mudar.</p>
+          <h3>Antes de marcar</h3>
+          <p>Você pode falar com a equipe mesmo sem saber qual cirurgia procurar. Pelo WhatsApp, tire dúvidas sobre a consulta e os horários.</p>
         </div>
         <div class="buttons">
           <a class="textlink" href="/procedimentos/"
@@ -643,10 +642,10 @@
     </div>
     <span class="legacy-anchor" id="seguranca-integrada"></span><!-- acompanhamento -->
     <section class="feedback wrap" aria-label="Avaliações públicas">
-      <div class="eyebrow">Experiência de quem consultou</div>
-      <h2>Como é ser atendida <em>pela Dra. Amanda?</em></h2>
+      <div class="eyebrow">Avaliações no Google</div>
+      <h2>Como foi <em>o atendimento?</em></h2>
       <p>
-        Veja o que pacientes contam sobre a consulta e os retornos nas avaliações do Google.
+        Leia os relatos de pacientes sobre a consulta e os retornos com a Dra. Amanda.
       </p>
       <a
         class="textlink"

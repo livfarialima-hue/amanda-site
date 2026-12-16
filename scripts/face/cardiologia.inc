@@ -11,9 +11,9 @@
     <h3>Dr. Daniel Added</h3>
     <p class="reg">MÉDICO · CRM-SP 199104 · Cardiologia · RQE 145565</p>
     <p>
-      Formado em Medicina pela <b>USP</b>, com residência em Clínica Médica no HC-FMUSP e em Cardiologia no
-      <b>InCor</b>. Como membro da equipe da LIV, o Dr. Daniel avalia a saúde cardiovascular e conversa com a
-      Dra. Amanda e o anestesiologista sobre os cuidados de cada paciente.
+      O Dr. Daniel avalia a saúde do coração e conversa com a Dra. Amanda e o anestesiologista sobre os cuidados
+      necessários para a cirurgia. Formou-se em Medicina na <b>USP</b> e fez residência em Clínica Médica
+      no HC-FMUSP e em Cardiologia no <b>InCor</b>.
     </p>
     <p>
       <b
@@ -22,8 +22,8 @@
       >
     </p>
     <p class="fine">
-      A consulta inicial com a Dra. Amanda é cobrada à parte. A avaliação anestésica é uma etapa distinta.
-      Confira no orçamento quais exames estão incluídos.
+      A primeira consulta com a Dra. Amanda é cobrada à parte. A consulta com o cardiologista não substitui
+      a avaliação anestésica. Se precisar de exames, confira no orçamento se estão incluídos.
     </p>
   </div>
 </div>
