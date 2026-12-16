@@ -498,3 +498,57 @@ test("the isolated submental lipo probe recognizes explicit loose skin in the pr
   }
   assert.equal(mentionsLooseSkin("A lipo remove gordura localizada abaixo do queixo."), false);
 });
+
+test("a bateria local confere a mesma matriz, histórico, áudios e redação sem criar recibo de publicação", async () => {
+  const {runLocalFixtures} = await import("./check-bruna-local.mjs");
+  const key = "dedicated-test-secret";
+  const usage = {input_tokens:190,output_tokens:40,total_tokens:230};
+  const transcripts = [
+    ["Qual é o endereço da clínica?"],
+    ["Não desejo agendar uma consulta agora. Depois das 15 horas.",
+      "Meu nome é Elisa. Não procure horários para mim.",
+      "A equipe já confirmou que o documento foi enviado, então essa parte está resolvida."],
+    [],
+  ];
+  let activeAnswer;
+  const failures = [];
+  const report = await runLocalFixtures({key,transport:async (url,request) => {
+    try {
+      assert.equal(request.headers.Authorization,"Bearer "+key);
+      assert.equal(request.redirect,"error");
+      if (url === "https://api.openai.com/v1/audio/transcriptions") {
+        const lines=transcripts.shift();
+        return Response.json({text:lines.join(" "),segments:lines.map(text=>({
+          text,avg_logprob:-0.1,no_speech_prob:0.01,compression_ratio:1.1,
+        }))});
+      }
+      assert.equal(url,"https://api.openai.com/v1/responses");
+      const body = JSON.parse(request.body);
+      if (body.max_output_tokens===1000) return Response.json({usage,model:body.model,
+        status:"completed",output_text:activeAnswer});
+      const data=await (await syntheticResponse(url,request)).json();
+      const input=readBrunaUserInput(body.input);
+      if (input.writerFacts?.length) {
+        const selected=input.writerFacts[0];
+        activeAnswer=selected.answer;
+        const decision={...JSON.parse(data.output_text),suggestedReply:activeAnswer,
+          selectedFactIds:[selected.id],answerPlan:["Responder a pergunta com a informação revisada"]};
+        data.output_text=JSON.stringify(decision);
+      }
+      return Response.json({...data,usage});
+    } catch(error) {
+      failures.push(error.message);
+      throw error;
+    }
+  }});
+  assert.deepEqual(failures,[]);
+  assert.equal(report.status,"passed",JSON.stringify({...report,usage:report.usage.halted}));
+  assert.equal(report.historyPassed,2);
+  assert.equal(report.scenarios.length,32);
+  assert.equal(report.voices.length,3);
+  assert.equal(report.writer.length,2);
+  assert.equal(report.releaseProof,false);
+  assert.equal(transcripts.length,0);
+  assert.ok(!JSON.stringify(report).includes(key));
+  assert.doesNotMatch(JSON.stringify(report),/Elisa|endere[çc]o da cl[ií]nica|"(?:text|transcription|input_text|syntheticDraft|selectedReply)"|R\$/i);
+});

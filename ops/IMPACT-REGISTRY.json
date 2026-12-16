@@ -305,6 +305,7 @@
       "id": "site-publication",
       "ownerFiles": [
         ".netlifyignore",
+        "_headers",
         "scripts/build-static-site.mjs",
         "scripts/check-site-technical.mjs",
         "scripts/seo-identity.mjs"
@@ -366,6 +367,7 @@
       ],
       "coveredPaths": [
         ".netlifyignore",
+        "_headers",
         "_redirects",
         "abdominoplastia/index.html",
         "apps-script/clinica-liv-leads/site-contrast.test.mjs",
@@ -1908,7 +1910,11 @@
         "netlify/functions/lib/ai-usage.mjs",
         "scripts/check-bruna-writer-hosted.mjs",
         "scripts/compare-bruna-models.mjs",
-        "netlify/plugins/bruna-checks/index.js"
+        "netlify/plugins/bruna-checks/index.js",
+        "scripts/Testar-Bruna.cmd",
+        "scripts/Testar-Bruna.ps1",
+        "scripts/check-bruna-local.mjs",
+        "scripts/check-bruna-audio-live.mjs"
       ],
       "coveredPaths": [
         "netlify/functions/lib/bruna-model-config.mjs",
@@ -1936,21 +1942,30 @@
         "docs/BRUNA-CUSTO-API.md",
         "scripts/compare-bruna-models.test.mjs",
         "scripts/check-bruna-release.test.mjs",
-        "netlify/functions/lib/bruna-policy/manifest.json"
+        "netlify/functions/lib/bruna-policy/manifest.json",
+        "scripts/Testar-Bruna.cmd",
+        "scripts/Testar-Bruna.ps1",
+        "scripts/check-bruna-local.mjs",
+        "scripts/check-bruna-audio-live.mjs",
+        "scripts/check-bruna-local.test.mjs",
+        "scripts/check-bruna-audio-live.test.mjs"
       ],
       "requiredTestFiles": [
         "netlify/functions/lib/bruna-sol61.integration.test.mjs",
         "scripts/check-bruna-model-live.test.mjs",
         "netlify/functions/lib/bruna-runtime.test.mjs",
         "scripts/compare-bruna-models.test.mjs",
-        "scripts/check-bruna-release.test.mjs"
+        "scripts/check-bruna-release.test.mjs",
+        "scripts/check-bruna-local.test.mjs",
+        "scripts/check-bruna-audio-live.test.mjs"
       ],
       "requiredCommands": [
         "node --test netlify/functions/lib/bruna-sol61.integration.test.mjs",
         "node --test scripts/check-bruna-model-live.test.mjs",
         "node --test netlify/functions/lib/bruna-runtime.test.mjs",
         "node --test scripts/compare-bruna-models.test.mjs",
-        "node --test scripts/check-bruna-release.test.mjs"
+        "node --test scripts/check-bruna-release.test.mjs",
+        "node --test scripts/check-bruna-local.test.mjs scripts/check-bruna-audio-live.test.mjs"
       ],
       "requiresReadOnlyPreflight": true
     },

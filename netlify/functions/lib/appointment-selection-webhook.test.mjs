@@ -25,6 +25,12 @@ const INPUT = {
   },
 };
 
+const checkedSelection = "record_checked_pending_appointment_selection";
+const freshReceipt = {
+  ok: true, selectionId: INPUT.eventId, opportunityId: INPUT.opportunityId,
+  state: "selected_pending_human", created: true, duplicate: false,
+};
+
 test("a patient choice is recorded for human confirmation without reserving the agenda", async () => {
   const sheetActions = [];
   const patientMessages = [];
@@ -39,13 +45,7 @@ test("a patient choice is recorded for human confirmation without reserving the 
     getHumanResumeControlImpl: async () => baselineControl,
     deliverSheetsActionImpl: async (action, payload) => {
       sheetActions.push({ action, payload });
-      return {
-        ok: true,
-        responseData: {
-          ok: true,
-          reserved: true,
-        },
-      };
+      return { ok: true, responseData: action === checkedSelection ? freshReceipt : { sent: true } };
     },
     completeReviewAlertImpl: async (alert) => {
       alerts.push(alert);
@@ -79,7 +79,7 @@ test("a patient choice is recorded for human confirmation without reserving the 
   assert.equal(sheetActions.length, 2);
   assert.equal(
     sheetActions[0].action,
-    "record_pending_appointment_selection",
+    checkedSelection,
   );
   assert.equal(
     sheetActions[0].payload.appointment.scheduledDate,
@@ -111,14 +111,14 @@ test("a patient agreement cannot bypass registration even when marked silent", a
   const result = await completeSelectedAppointment({
     ...INPUT, selection: { ...INPUT.selection, silentConfirmation: true },
   }, {
-    deliverSheetsActionImpl: async action => { actions.push(action); return { ok: true }; },
+    deliverSheetsActionImpl: async action => { actions.push(action); return { ok: true, responseData: freshReceipt }; },
     sendAppointmentEmailImpl: async () => {},
     completeReviewAlertImpl: async () => {},
     beginRegistrationImpl: async () => assert.fail("no request after an apparent human agreement"),
   });
   assert.equal(result.reserved, false);
   assert.equal(result.confirmationSent, false);
-  assert.deepEqual(actions, ["record_pending_appointment_selection"]);
+  assert.deepEqual(actions, [checkedSelection]);
 });
 
 test("a failed pending record still creates a human review alert", async () => {
@@ -132,6 +132,7 @@ test("a failed pending record still creates a human review alert", async () => {
     }),
     completeReviewAlertImpl: async (alert) => {
       alerts.push(alert);
+      return { status: "completed" };
     },
     sendControlledPatientReplyImpl: async (message) => {
       patientMessages.push(message);
@@ -145,7 +146,7 @@ test("a failed pending record still creates a human review alert", async () => {
   assert.equal(alerts.length, 1);
   assert.match(
     alerts[0].messageText,
-    /nome completo e o CPF/,
+    /Confira a conversa, a agenda e a ficha/,
   );
   assert.match(
     alerts[0].messageText,
@@ -161,13 +162,9 @@ test("patient selection never sends an automatic confirmation", async () => {
       generation: "offer-message",
       updatedAt: "2026-07-29T20:50:00.000Z",
     }),
-    deliverSheetsActionImpl: async () => ({
-      ok: true,
-      responseData: {
-        ok: true,
-        reserved: true,
-      },
-    }),
+    deliverSheetsActionImpl: async () => ({ok: true, responseData: freshReceipt}),
+    sendAppointmentEmailImpl: async () => ({ok: true, responseData: {sent: true}}),
+    completeReviewAlertImpl: async () => ({status: "completed"}),
     guardBookedAppointmentReplyImpl: async () => ({
       shouldSend: false,
     }),
@@ -183,6 +180,55 @@ test("patient selection never sends an automatic confirmation", async () => {
     "pending_human_confirmation",
   );
   assert.equal(patientMessages.length, 0);
+});
+
+test("Central v193 recusa a ação nova sem repetir a escrita antiga ou pedir cadastro", async () => {
+  for (const receipt of [{status: "completed"}, {emailStatus: "completed"}, {status: "failed"}]) {
+    const actions = [];
+    const result = await completeSelectedAppointment({...INPUT, text: "Opção 2"}, {
+      deliverSheetsActionImpl: async action => {
+        actions.push(action);
+        return {ok: false, errorCode: "unsupported_action"};
+      },
+      beginRegistrationImpl: async () => assert.fail("não pedir dados"),
+      completeReviewAlertImpl: async alert => {
+        assert.match(alert.messageText, /2026-08-04[\s\S]*10:00/);
+        assert.match(alert.messageText, /SEM SUGESTÃO PRONTA/);
+        assert.doesNotMatch(alert.messageText, /CPF|nome completo|para copiar/);
+        return receipt;
+      },
+    });
+    assert.deepEqual(actions, [checkedSelection, "send_review_alert_email"]);
+    assert.equal(result.status, receipt.status === "failed" ? "failed" : "pending_human_confirmation");
+    assert.equal(result.pendingRecorded, false);
+    assert.equal(result.reserved, false);
+    assert.equal(result.confirmationSent, false);
+  }
+});
+
+test("recibo ambíguo exige revisão e não autoriza o pedido de dados", async () => {
+  const closed = {...freshReceipt, created: false, duplicate: true, state: "confirmed_human", preservedClosed: true};
+  for (const responseData of [
+    {preservedClosed: true}, {...closed, ok: false}, {...closed, selectionId: "other"},
+    {...closed, opportunityId: "other"}, {...closed, state: "selected_pending_human"},
+    {...closed, created: true}, {...closed, duplicate: false}, {...freshReceipt, duplicate: true},
+    {...freshReceipt, selectionId: "other"}, {...freshReceipt, preservedClosed: true},
+    {ok: true, created: true, opportunityId: INPUT.opportunityId},
+  ]) {
+    let reviews = 0;
+    const result = await completeSelectedAppointment({...INPUT, text: "Opção 2"}, {
+      deliverSheetsActionImpl: async () => ({ok: true, responseData}),
+      beginRegistrationImpl: async () => assert.fail("não pedir dados"),
+      sendAppointmentEmailImpl: async () => ({ok: true, responseData: {sent: true}}),
+      completeReviewAlertImpl: async alert => {
+        reviews++;
+        assert.match(alert.messageText, /SEM SUGESTÃO PRONTA/);
+      },
+    });
+    assert.equal(reviews, 1);
+    assert.equal(result.pendingRecorded, false);
+    assert.equal(result.errorCode, "pending_receipt_mismatch");
+  }
 });
 
 test("a clear manual confirmation reserves the slot without a routine email", async () => {

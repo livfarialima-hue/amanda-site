@@ -45,6 +45,28 @@ function externalIdFor(eventId) {
   return normalized ? `liv-review-${normalized}` : undefined;
 }
 
+function urgentEmailAccepted(payload) {
+  // sendReviewAlertEmail_ writes the event + recipient only after MailApp
+  // returns. Its explicit duplicate receipt therefore confirms a prior send.
+  return payload?.ok === true && !payload.error && (
+    (payload.sent === true && (payload.duplicate === false || payload.duplicate === undefined)) ||
+    (payload.sent === false && payload.duplicate === true)
+  );
+}
+
+function urgentWhatsAppAccepted(payload, eventId, recipient) {
+  const message = payload?.whatsappMessage ?? payload?.data ?? payload;
+  if (!message || typeof message !== "object") return false;
+  const accepted = ["accepted", "sent", "delivered", "read"];
+  for (const record of [payload, message]) {
+    if (record.error || record.ok === false || record.duplicate === true ||
+        (record.externalId != null && record.externalId !== externalIdFor(eventId)) ||
+        (record.to != null && normalizePhone(record.to) !== recipient) ||
+        (record.status != null && !accepted.includes(record.status))) return false;
+  }
+  return accepted.includes(message.status ?? payload.status);
+}
+
 export function ensureReviewAlertSuggestion({
   messageText,
   patientName,
@@ -119,6 +141,7 @@ export async function sendReviewAlertEmailCopy(
     patientName,
     patientPhone,
     messageText,
+    urgent = false,
   },
   { env = process.env, fetchImpl = fetch } = {},
 ) {
@@ -173,7 +196,7 @@ export async function sendReviewAlertEmailCopy(
 
     const payload = await response.json().catch(() => null);
 
-    if (!payload?.ok) {
+    if (!payload?.ok || (urgent && !urgentEmailAccepted(payload))) {
       return result("failed", {
         httpStatus: response.status,
         errorCode: "email_rejected",
@@ -266,6 +289,7 @@ export async function sendYCloudReviewAlert(
           patientName,
           patientPhone,
           messageText: emailMessageText,
+          urgent,
         },
         { env, fetchImpl },
       )
@@ -399,6 +423,13 @@ export async function sendYCloudReviewAlert(
       return delivered("failed", {
         httpStatus: response.status,
         errorCode: "http_error",
+      });
+    }
+
+    if (urgent && !urgentWhatsAppAccepted(await response.json().catch(() => null), eventId, recipient)) {
+      return delivered("failed", {
+        httpStatus: response.status,
+        errorCode: "urgent_receipt_unconfirmed",
       });
     }
 

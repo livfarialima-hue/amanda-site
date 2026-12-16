@@ -2,9 +2,40 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/
   Cache-Control: public, max-age=0, must-revalidate
 
-/campanhas/assets/*
+/*/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Não combinar a política das fotos clínicas com uma regra pública de longa duração.
+/campanhas/assets/resultados/*
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex
+
+/campanhas/assets/preenchimento-*.webp
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex
+
+/campanhas/assets/botox-pescoco-site.webp
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex
+
+/campanhas/assets/rejuvenescimento-orelha-site.webp
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex
+
+/campanhas/assets/*.mp4
+  Cache-Control: public, max-age=31536000, immutable
+
+/campanhas/assets/amanda-*.webp
+  Cache-Control: public, max-age=31536000, immutable
+
+/campanhas/assets/clinica-*.webp
   Cache-Control: public, max-age=31536000, immutable
 
 /campanhas/*.css

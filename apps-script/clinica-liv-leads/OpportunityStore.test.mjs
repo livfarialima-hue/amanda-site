@@ -1085,6 +1085,13 @@ test("shared service opening with acquisition hints waits for the patient choice
   assert.equal(next.professional, "daniel");
 });
 
+function activeOpportunity(stage = "Novo") {
+  const { OPPORTUNITY_ALL_HEADERS: headers } = load();
+  const row = Array(headers.length).fill("");
+  row.splice(0, 8, "opp", "+55000", "", "amanda", "lead", "2", "open", stage);
+  return makeSheet("_CRM_OPORTUNIDADES", headers, [row]);
+}
+
 test("cadastro exige a última escolha pendente da mesma pessoa, oportunidade, data e hora", () => {
   const { selecaoCadastroAindaPendente_: pending } = load();
   const headers = "Event ID|Opportunity ID|Telefone|Profissional|Data escolhida|Horário escolhido|Estado|Criado em|Confirmado em".split("|");
@@ -1092,25 +1099,37 @@ test("cadastro exige a última escolha pendente da mesma pessoa, oportunidade, d
   const input = { phone: "+55000", professional: "amanda", registration: {
     selectionId: "evt", opportunityId: "opp", scheduledDate: "2026-12-21", scheduledTime: "14:00",
   } };
-  const check = (...rows) => pending({ getSheetByName: () => makeSheet("pending", headers, rows) }, input);
+  const crm = activeOpportunity();
+  const check = (...rows) => pending({ getSheetByName: name => name === crm.getName() ? crm : makeSheet("pending", headers, rows) }, input);
   assert.equal(check(row), true);
+  assert.equal(check(row, row), false);
+  assert.equal(check([...row.slice(0, 8), false]), false);
+  assert.equal(check(["prior", ...row.slice(1, 6), "confirmed_human", new Date(), new Date()], row), false);
   for (const i of [0,1,2,3,4,5,6,8]) {
     const changed = row.slice();
     changed[i] = "changed";
     assert.equal(check(changed), false);
     if (i !== 2) assert.equal(check(row, changed), false);
   }
+  for (const [index, value] of [[1, "+55123"], [3, "daniel"], [6, "closed"], [7, "Consulta agendada"], [7, ""]]) {
+    const saved = crm.data[1][index];
+    crm.data[1][index] = value;
+    assert.equal(check(row), false);
+    crm.data[1][index] = saved;
+  }
+  assert.equal(crm.getWriteCount(), 0);
 });
 
 
-function replaySelection(rows, changes = {}) {
+function replaySelection(rows, changes = {}, stage = "Novo") {
   const headers = ["Event ID", "Opportunity ID", "Telefone", "Profissional",
     "Data escolhida", "Horário escolhido", "Estado", "Criado em", "Confirmado em"];
   const sheet = makeSheet("_AGENDAMENTOS_PENDENTES", headers, rows);
+  const crm = activeOpportunity(stage);
   let updates = 0;
   sheet.appendRow = row => sheet.data.push(row);
   const api = load({
-    spreadsheet: { getSheetByName: name => name === sheet.getName() ? sheet : null },
+    spreadsheet: { getSheetByName: name => name === sheet.getName() ? sheet : name === crm.getName() ? crm : null },
     pendingStubs: {
       Utilities: {formatDate(date,zone,pattern) {
         assert.equal(zone,"America/Sao_Paulo");
@@ -1119,7 +1138,6 @@ function replaySelection(rows, changes = {}) {
         const [day,time] = format.format(date).split(" ");
         return pattern === "yyyy-MM-dd" ? day : time;
       }},
-      resolverOportunidadeCanonica_: () => ({ok:true, found:{values:["opp", "", "", "amanda", "lead"]}}),
       atualizarOportunidadeClassificada_: () => { updates++; },
     },
   });
@@ -1127,8 +1145,44 @@ function replaySelection(rows, changes = {}) {
     phone:"+55000", professional:"Dra. Amanda", opportunityId:"opp", eventId:"evt",
     scheduledDate:"2026-12-21", scheduledTime:"14:00", ...changes,
   });
-  return { result, updates, writes:sheet.getWriteCount(), rows:sheet.data.length - 1 };
+  return { result, updates, writes:sheet.getWriteCount() + crm.getWriteCount(), rows:sheet.data.length - 1 };
 }
+
+function selectionEndpoint(action, appointment, write, secret = "synthetic-secret") {
+  let locked = false;
+  const api = {
+    LockService: { getScriptLock: () => ({
+      tryLock: () => (locked = true), hasLock: () => locked, releaseLock: () => { locked = false; },
+    }) },
+    PropertiesService: { getScriptProperties: () => ({getProperty: () => "synthetic-secret"}) },
+    registrarSelecaoPendenteAgendamento_: payload => {
+      assert.ok(locked);
+      return write(payload);
+    },
+  };
+  vm.runInNewContext(readFileSync(new URL("./Code.gs", import.meta.url), "utf8"), api);
+  api.json_ = data => data;
+  const response = api.doPost({postData: {contents: JSON.stringify({secret, action, appointment})}});
+  assert.equal(locked, false);
+  return response;
+}
+
+test("Central compatível mantém a ação anterior e identifica a escolha na nova", () => {
+  const appointment = {eventId: "evt", scheduledDate: "2026-12-21", scheduledTime: "14:00"};
+  for (const action of ["record_pending_appointment_selection", "record_checked_pending_appointment_selection"]) {
+    let writes = 0;
+    const process = payload => {
+      writes++;
+      return replaySelection([], payload).result;
+    };
+    assert.equal(selectionEndpoint(action, appointment, process, "wrong").error, "unauthorized");
+    const receipt = selectionEndpoint(action, appointment, process);
+    assert.equal(writes, 1);
+    assert.equal(receipt.created, true);
+    assert.equal(receipt.selectionId, action === "record_checked_pending_appointment_selection" ? "evt" : undefined);
+    assert.equal(receipt.state, "selected_pending_human");
+  }
+});
 
 const closedSelection = ["evt","opp","+55000","amanda","2026-12-21","14:00",
   "confirmed_human", new Date(), new Date("2026-12-13T15:00:00Z")];
@@ -1143,9 +1197,10 @@ test("a confirmed selection replay preserves the clinic decision and produces no
     eventId:"evt", opportunityId:"opp", patientPhone:"+55000", text:"confirmo",
     selection:{professional:"Dra. Amanda",scheduledDate:"2026-12-21",scheduledTime:"14:00"},
   }, {
-    deliverSheetsActionImpl:async action => {
-      assert.equal(action,"record_pending_appointment_selection");
-      return {ok:result.ok,responseData:result};
+    deliverSheetsActionImpl:async (action, {appointment}) => {
+      assert.equal(action,"record_checked_pending_appointment_selection");
+      const receipt = selectionEndpoint(action, appointment, payload => replaySelection([closedSelection], payload).result);
+      return {ok:receipt.ok,responseData:receipt};
     },
     sendAppointmentEmailImpl:forbidden, completeReviewAlertImpl:forbidden, beginRegistrationImpl:forbidden,
   });
@@ -1166,15 +1221,33 @@ test("ambiguous, incomplete or conflicting receipts never reopen the lead or sup
   assert.equal(replaySelection([closedSelection,closedSelection]).result.ok,false);
 });
 
-test("a new selection and a still pending retry retain the registration flow", () => {
+test("uma escolha diferente permanece disponível e a repetição não regrava a ficha", () => {
   const pending = [...closedSelection.slice(0,6),"selected_pending_human",new Date(),""];
-  const fresh = replaySelection([closedSelection],{eventId:"new"});
+  const fresh = replaySelection([closedSelection],{eventId:"new",scheduledTime:"15:30"});
   assert.equal(fresh.result.created,true);
   assert.equal(fresh.rows,2);
   const retry = replaySelection([pending]);
   assert.equal(retry.result.duplicate,true);
   assert.equal(retry.result.preservedClosed,undefined);
   assert.equal(retry.rows,1);
+  assert.equal(retry.updates,0);
+  assert.equal(retry.writes,0);
+});
+
+test("outro evento no horário confirmado e cadastros já agendados pedem conferência sem reabrir", () => {
+  for (const replay of [
+    replaySelection([closedSelection], {eventId: "new"}),
+    replaySelection([], {eventId: "new"}, "Consulta agendada"),
+    replaySelection([], {eventId: "new"}, "Consulta realizada"),
+    replaySelection([], {eventId: "new"}, ""),
+    replaySelection([], {eventId: ""}),
+    replaySelection([], {phone: "+55123"}),
+  ]) {
+    assert.equal(replay.result.ok,false);
+    assert.equal(replay.result.preservedClosed,undefined);
+    assert.equal(replay.updates,0);
+    assert.equal(replay.writes,0);
+  }
 });
 
 

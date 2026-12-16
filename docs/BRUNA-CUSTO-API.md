@@ -39,6 +39,14 @@ Uma alteração exclusivamente visual pode reutilizar o recibo por até 24 horas
 
 Na conversa e classificação, o formato experimental separa instruções e dados em mensagens de desenvolvedor e de usuário. Somente as instruções recebem a marca explícita de cache, pelo período padrão. O histórico inteiro, os limites de tempo e a seleção da resposta continuam sob os proprietários atuais. A telemetria preserva as contagens de leitura e gravação informadas pela API e trata ausências como desconhecidas.
 
+## Ensaio da versão candidata sem usar a Netlify
+
+A partir da pasta principal, use `scripts\Testar-Bruna.cmd --conferir` ou `node scripts/check-bruna-local.mjs` para verificar a configuração sem cobrança. Para o ensaio pago, abra `scripts\Testar-Bruna.cmd`. Confira a versão, digite SIM e informe a chave exclusiva de testes no campo oculto. Não envie chaves pelo chat nem use a de produção. Quem já disponibilizou `BRUNA_TEST_API_KEY` ao processo pode usar `node scripts/check-bruna-local.mjs --live-synthetic` diretamente. Exige a branch principal limpa. A chave é retirada do ambiente do processo de teste antes de consultar o Git.
+
+O ensaio verifica os mesmos 32 cenários sintéticos do atendimento, incluindo históricos de 80 e 81 mensagens, mais três arquivos de áudio sintéticos e duas verificações da redação em observação. Somente a API da OpenAI recebe requisições. Não há publicação, serviço de agenda, consulta a conversas reais, envio de WhatsApp ou gravação na Central. O relatório em `tmp/bruna-teste-local/` registra o commit, a situação de cada cenário e a estimativa de consumo. Não guarda a chave, o áudio, o texto das respostas ou dados de pacientes. Não vale como recibo de publicação.
+
+A trava de US$ 5 é uma estimativa por execução. O programa reserva o custo antes de cada chamada e interrompe os próximos pedidos em caso de falha de transporte, modelo inesperado, ausência de consumo de texto verificável ou limite insuficiente. Não repita automaticamente. Antes de iniciar outra execução confira o relatório e a cobrança da OpenAI. Revalidar os [preços dos modelos](https://developers.openai.com/api/docs/pricing/) e do [Whisper](https://developers.openai.com/api/docs/models/whisper-1) se houver mudança de perfil ou tarifa.
+
 ## Comparação local
 
 O comando `node scripts/compare-bruna-models.mjs` apenas verifica o desenho do ensaio, sem conexão. Para a medição paga, usar uma chave exclusiva de testes disponibilizada ao processo como `BRUNA_TEST_API_KEY` e `node scripts/compare-bruna-models.mjs --live-synthetic`. Nunca usar a chave da produção. Evitar repetir a execução automaticamente após falha. A trava de US$ 5 vale por execução. O custo final é o do painel da OpenAI.

@@ -675,8 +675,7 @@
         if (title) title.textContent = 'Este caso mostra mama e abdome operados juntos.';
         if (text) text.textContent = 'Observe o contorno e a proporção nas diferentes vistas. Como houve mais de uma cirurgia, as imagens não mostram o resultado isolado de uma abdominoplastia.';
       }
-      var disclaimer = results.querySelector('.disclaimer');
-      if (disclaimer) disclaimer.textContent = 'Caso real autorizado de cirurgia combinada de mama e abdome. As imagens não garantem resultado semelhante: anatomia, indicação, cicatrização e cuidados influenciam a evolução. Riscos e possibilidade de revisão são discutidos na consulta.';
+      // Manter a ressalva clínica completa do HTML, inclusive complicações e revisão.
     }
   }
 

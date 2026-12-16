@@ -46,7 +46,7 @@ function parsePayload(rawBody) {
   }
 }
 
-function recoveryAlert(job, reason, instagramTimeout) {
+function recoveryAlert(job, reason, instagramTimeout, urgent) {
   const payload = parsePayload(job.rawBody);
   if (job.humanEcho) {
     return {
@@ -70,7 +70,13 @@ function recoveryAlert(job, reason, instagramTimeout) {
     eventId: `${job.eventId}-recovery-failure`,
     patientName,
     patientPhone: String(message.from || job.phone || ""),
-    messageText: instagramTimeout ? [
+    ...(urgent ? { urgent: true } : {}),
+    messageText: urgent ? [
+      "URGENTE — A equipe assistencial precisa conferir a conversa imediatamente.",
+      "O processamento automático não terminou. Confira o WhatsApp e o registro na LEADS.",
+      "SEM SUGESTÃO PRONTA. Não iniciar atendimento comercial.",
+      `Mensagem da paciente: ${String(message.text?.body || message[message.type]?.caption || "Conferir a mensagem original no WhatsApp.")}`,
+    ].join("\n") : instagramTimeout ? [
       "A mensagem foi registrada na LEADS. A Bruna esgotou o tempo de resposta.",
       "Confira a conversa completa no WhatsApp. O pedido de Instagram pode estar em uma mensagem anterior.",
       "Se confirmar que a pessoa pediu o perfil da Dra. Amanda e ainda aguarda resposta, use o perfil oficial.",
@@ -109,8 +115,9 @@ export async function processInboundRecoveryJob(
   const latest = job.humanEcho ? null : await getLatestInboundReplyMarkerImpl({
     phone: job.phone,
   });
+  const storedUrgency = !job.humanEcho && job.careAlert?.urgent === true;
   if (
-    !job.humanEcho && job.primaryIntake !== true &&
+    !job.humanEcho && !storedUrgency && job.primaryIntake !== true &&
     latest.status === "completed" &&
     latest.found &&
     latest.eventId !== String(job.eventId)
@@ -141,7 +148,7 @@ export async function processInboundRecoveryJob(
         },
         body: job.rawBody,
       }),
-      { livInboundBackground: true, ...(job.humanEcho ? {
+      { livInboundBackground: true, ...(storedUrgency ? { livPendingUrgentAlert: true } : {}), ...(job.humanEcho ? {
         livHumanEcho: job.humanEcho,
         livHumanEchoKey: job.eventId,
         checkpointAppointment: result => checkpointEchoAppointmentImpl(job, result),
@@ -194,24 +201,28 @@ export async function processInboundRecoveryJob(
     };
   }
 
-  const instagramTimeout = !replayBlockReason && !job.humanEcho && response?.ok &&
+  const urgent = storedUrgency || body?.urgentAlertPending === true || body?.automation?.reason === "possible_urgent_symptoms";
+  const instagramTimeout = !urgent && !replayBlockReason && !job.humanEcho && response?.ok &&
     body?.leadRecorded === true && body.leadRouted === true && activeStatus === "failed" &&
     body.aiActiveReplySent === false && body.aiReviewTopic === "instagram_timeout";
-  const alertInput = recoveryAlert(job, replayBlockReason, instagramTimeout);
+  const alertInput = recoveryAlert(job, replayBlockReason, instagramTimeout, urgent);
   const email = await sendReviewAlertEmailCopyImpl(alertInput);
   const alert = await sendYCloudReviewAlertImpl(alertInput, {
     sendEmailCopy: false,
   });
-  if (email?.status === "completed") {
+  // A missing lead still requires the full email receipt. When the lead was
+  // routed already, either transport can confirm the urgent escalation.
+  const urgentHandoff = urgent && body?.leadRecorded === true && body?.leadRouted === true;
+  if (email?.status === "completed" || (urgentHandoff && alert?.status === "completed")) {
     const completion = await completeInboundRecoveryImpl(job, {
-      outcome: job.humanEcho ? "human_echo_review" : instagramTimeout
+      outcome: job.humanEcho ? "human_echo_review" : urgentHandoff ? "urgent_team_alert_accepted" : instagramTimeout
         ? "human_alerted_after_reply_timeout" : "human_alerted_by_email_after_lead_failure",
     });
     return {
       status: completion?.status === "completed"
         ? "alerted" : `completion_${completion?.status || "failed"}`,
       replayBlockReason: replayBlockReason || "none",
-      emailStatus: email.status,
+      emailStatus: email?.status || "unknown",
       whatsappAlertStatus: alert?.status || "unknown",
     };
   }

@@ -301,6 +301,7 @@ function doPost(e, internalOptions) {
       body.action !== "reserve_appointment_slot" &&
       body.action !== "reserve_appointment_slot_v2" &&
       body.action !== "record_pending_appointment_selection" &&
+      body.action !== "record_checked_pending_appointment_selection" &&
       body.action !== "send_review_alert_email" &&
       body.action !== "claim_due_classifications" &&
       body.action !== "hydrate_classification_jobs" &&
@@ -748,7 +749,10 @@ function doPost(e, internalOptions) {
       });
     }
 
-    if (body.action === "record_pending_appointment_selection") {
+    // A Bruna anterior continua usando a ação antiga. A nova exige o recibo
+    // conferido e não pode cair na escrita antiga em uma Central desatualizada.
+    if (body.action === "record_pending_appointment_selection" ||
+        body.action === "record_checked_pending_appointment_selection") {
       stage = "record_pending_appointment_selection";
       if (!lock.tryLock(5000)) {
         return json_({ ok: false, error: "busy_retry" });
@@ -758,6 +762,8 @@ function doPost(e, internalOptions) {
       );
       return json_({
         ...pendingResult,
+        ...(pendingResult.ok === true && body.action === "record_checked_pending_appointment_selection"
+          ? { selectionId: body.appointment.eventId } : {}),
         ok: pendingResult.ok === true,
       });
     }

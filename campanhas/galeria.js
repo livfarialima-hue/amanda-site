@@ -1,8 +1,27 @@
-// A página contém todas as comparações, inclusive sem JavaScript.
-// A navegação só altera a exibição local. Não grava nem envia a escolha.
+// As comparações restritas só saem dos templates por ação no aviso.
+// A navegação é local. Não grava nem envia a escolha.
 (() => {
   "use strict";
   for (const fold of document.querySelectorAll("details.cg-fold, details.clinical-case, details#implante")) {
+    if (fold.hasAttribute("data-combined-case")) {
+      const photos = Array.from(fold.querySelectorAll("template[data-case-photo]"),
+        source => [source, source.content.querySelector("img")]);
+      function display(open) {
+        for (const [source, image] of photos) {
+          if (open) source.after(image);
+          else source.content.append(image);
+        }
+        fold.open = open;
+      }
+      fold.querySelector("summary").addEventListener("click", event => {
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        display(!fold.open);
+      });
+      // Ao voltar pelo histórico, pedir confirmação de novo.
+      window.addEventListener("pagehide", () => display(false));
+      continue;
+    }
     const reveal = () => {
       if (location.hash === "#" + fold.id && !fold.open) fold.open = true;
     };
@@ -35,13 +54,15 @@
     }
     function enlarge() {
       const view = cases[current].querySelector(".cg-view:not([hidden])");
+      const photo = view.querySelector("img");
+      if (!photo) return;
       const dialog = document.createElement("dialog");
       dialog.className = "cg-lightbox";
       dialog.setAttribute("aria-label", "Comparação ampliada");
       const close = document.createElement("button");
       close.type = "button";
       close.textContent = "Fechar ×";
-      const img = view.querySelector("img").cloneNode();
+      const img = photo.cloneNode();
       img.loading = "eager";
       const caption = document.createElement("p");
       caption.textContent = count.textContent + " · " + view.querySelector("figcaption").textContent;
@@ -60,11 +81,18 @@
         panel.scrollTo((panel.scrollWidth - panel.clientWidth) / 2, (panel.scrollHeight - panel.clientHeight) / 2);
       });
       dialog.append(controls, panel, caption);
+      const limits = book.closest(".cg").querySelector(".cg-info p");
+      if (limits) dialog.append(limits.cloneNode(true));
       document.body.append(dialog);
       dialog.addEventListener("click", e => {
         if (e.target === close || e.target === dialog) dialog.close();
       });
-      dialog.addEventListener("close", () => dialog.remove(), { once: true });
+      const dismiss = () => dialog.remove();
+      window.addEventListener("pagehide", dismiss, { once: true });
+      dialog.addEventListener("close", () => {
+        window.removeEventListener("pagehide", dismiss);
+        dialog.remove();
+      }, { once: true });
       dialog.showModal();
       close.focus();
     }

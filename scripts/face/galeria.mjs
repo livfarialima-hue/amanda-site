@@ -108,6 +108,14 @@ const questions = {
   avaliacao: "Que mudanças você percebe?",
 };
 
+function combinedFold(content, id) {
+  const anchor = id ? ` id="${id}"` : "";
+  // Um alvo dentro do painel pode abrir o <details> nativamente. A âncora
+  // secundária também deve apontar para o aviso visível antes da confirmação.
+  const heading = id ? ' id="cg-heading"' : "";
+  return `<details class="cg-fold"${anchor} data-combined-case><summary${heading}>Ver antes e depois <span>Cirurgia combinada de mama e abdômen</span></summary>${content}</details>`;
+}
+
 function gallery(key, { id = "antes-e-depois", target = "#consulta", compact = false, showRegions = true } = {}) {
   const group = groups[key];
   const question = !compact && questions[key];
@@ -117,11 +125,12 @@ function gallery(key, { id = "antes-e-depois", target = "#consulta", compact = f
     <button type="button" data-dir="-1" aria-label="Caso anterior">←</button>
     <button type="button" data-dir="1" aria-label="Próximo caso">→</button>
   </div>`;
-  const content = `<section class="cg" data-group="${key}" aria-labelledby="cg-heading"${compact ? "" : ' id="' + id + '"'}>
+  const label = key === "corpo" ? 'aria-label="Antes e depois de cirurgia combinada de mama e abdômen"' : 'aria-labelledby="cg-heading"';
+  const content = `<section class="cg" data-group="${key}" ${label}${compact ? "" : ' id="' + id + '"'}>
     <div class="cg-grid">
       <div class="cg-lead">
         <p class="cg-tag">${group.title}</p>
-        <h2 id="cg-heading">${question || "Antes e <em>depois</em>"}</h2>
+        <h2${key === "corpo" ? "" : ' id="cg-heading"'}>${question || "Antes e <em>depois</em>"}</h2>
         <p>${group.intro}</p>
       </div>
       <div class="cg-book">
@@ -141,7 +150,8 @@ function gallery(key, { id = "antes-e-depois", target = "#consulta", compact = f
       ${group.other && showRegions ? regions : ""}
     </div>
   </section>`;
-  return compact ? `<details class="cg-fold" id="${id}"${key === "corpo" ? " data-combined-case" : ""}><summary>${id === "visao-geral-face" ? "Ver seleção de casos" : "Ver antes e depois"} <span>${key === "corpo" ? "Cirurgia combinada de mama e abdômen" : group.title}</span></summary>${content}</details>` : content;
+  if (key === "corpo") return combinedFold(content, id);
+  return compact ? `<details class="cg-fold" id="${id}"><summary>${id === "visao-geral-face" ? "Ver seleção de casos" : "Ver antes e depois"} <span>${group.title}</span></summary>${content}</details>` : content;
 }
 
 export function insertCases(template) {
@@ -189,9 +199,29 @@ function nextSteps(html) {
   return html.replace(more, more + link);
 }
 
+// Um aviso no próprio controle de abertura. A foto fica inerte até a confirmação,
+// inclusive se o navegador chegar por uma âncora ou o JavaScript não carregar.
+function protectCombinedCase(html) {
+  if (!html.includes("/resultados/antes-depois-mama-abdomen-")) return html;
+  const notice = '<small class="cg-age">Acesso exclusivo a maiores de 18 anos. <b>Tenho mais de 18 anos e quero ver as fotos</b></small>';
+  const block = /<details\b[^>]*(?:data-combined-case|class="clinical-case")[^>]*>[\s\S]*?<\/details>/g;
+  const images = /<img\b[^>]*src="[^"]*\/resultados\/antes-depois-mama-abdomen-[^"]+"[^>]*>/g;
+  const cases = html.match(block) || [];
+  const count = html.match(images)?.length;
+  if (!count || cases.length !== 1 || !/<summary\b[^>]*>[^<]*<span>[^<]+<\/span>/.test(cases[0]) ||
+      cases[0].match(images)?.length !== count)
+    throw Error("Caso combinado sem proteção integral das fotos");
+  const panel = cases[0]
+    .replace('class="clinical-case">', 'class="clinical-case" data-combined-case>')
+    .replace("</span>", notice + "</span>")
+    .replace("</summary>", "</summary><noscript>Ative o JavaScript para confirmar sua idade e ver as fotos.</noscript>")
+    .replace(images, '<template data-case-photo>$&</template>');
+  return html.replace(cases[0], () => panel);
+}
+
 export function galleryAssets(html) {
   if (!html.includes('class="cg') && !html.includes('class="clinical-case"')) return html;
-  html = nextSteps(html);
+  html = protectCombinedCase(nextSteps(html));
   const style = '<link rel="stylesheet" href="/campanhas/galeria.css">';
   const script = '<script defer src="/campanhas/galeria.js"></script>';
   return html.replace("</head>", style + script + "\n</head>");
@@ -244,7 +274,12 @@ export function staticCases(file, html) {
       .replace('href="#resultados">Resultados', 'href="#resultados">Antes e depois');
     return galleryAssets(html);
   } else {
-    html = html.replace(existing, section => section.replace("</section>", more + "</section>"));
+    html = html.replace(existing, section => {
+      if (page === "abdominoplastia")
+        section = section.replace(/<div class="result-grid"[\s\S]*?<\/div>(?=<p class="disclaimer">)/,
+          grid => combinedFold(grid));
+      return section.replace("</section>", more + "</section>");
+    });
   }
   const beforeCases = page === "lipo-de-papada" ? /<section class="cv-authority">[\s\S]*?<\/section>/ : hero;
   if (!beforeCases.test(html)) throw Error("Introdução dos casos ausente em " + file);

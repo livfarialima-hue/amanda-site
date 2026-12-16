@@ -485,9 +485,9 @@ export async function rescheduleInboundRecovery(
 
 export { DEFAULT_RECOVERY_DELAY_MS };
 
-// A worker may exit between a team notification and resolution of the
-// financial task. Reuse a known receipt, keeping ambiguous attempts pending.
-export async function ensureCareAlert({ eventId, rawBody }, notify, { getStoreImpl = getStore } = {}) {
+// Reuse a known receipt, keeping ambiguous attempts pending. Retain urgency on
+// the claim too, so recovery can escalate safely even if the worker times out.
+export async function ensureCareAlert({ eventId, rawBody, urgent }, notify, { getStoreImpl = getStore } = {}) {
   try {
     const store = recoveryStore(getStoreImpl);
     const key = pendingKey(eventId, contentReceipt(rawBody));
@@ -498,7 +498,8 @@ export async function ensureCareAlert({ eventId, rawBody }, notify, { getStoreIm
     }
     const previous = entry.data.careAlert;
     if (previous && previous.rejected !== true) return previous;
-    const claim = { status: "unconfirmed", attemptId: randomUUID() };
+    const claim = { status: "unconfirmed", attemptId: randomUUID(),
+      ...(urgent === true || previous?.urgent === true ? { urgent: true } : {}) };
     const saved = await store.setJSON(key, { ...entry.data, careAlert: claim }, { onlyIfMatch: entry.etag });
     if (!saved?.modified) return { status: "pending" };
     const result = await notify();

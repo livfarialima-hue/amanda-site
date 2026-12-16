@@ -9,6 +9,48 @@ test("recovery checks the fallback queue every five minutes", () => {
   assert.equal(config.schedule, "*/5 * * * *");
 });
 
+for (const [scenario, attempts, email, whatsapp, expected] of [
+  ["both rejected", 3, "failed", "failed", "alert_failed_rescheduled"],
+  ["email only", 3, "completed", "failed", "alerted"],
+  ["WhatsApp only", 3, "failed", "completed", "alerted"],
+  ["lead missing", 3, "failed", "completed", "alert_failed_rescheduled"],
+  ["retry limit", 4, "failed", "failed", "alert_failed_rescheduled"],
+]) {
+  test("urgent recovery keeps priority and omits the commercial draft: " + scenario, async () => {
+    const alerts = [];
+    let completed = false, rescheduled = false, replays = 0;
+    const result = await processInboundRecoveryJob({
+      eventId: "synthetic-urgent", phone: "+5511900000000", attempts,
+      createdAt: new Date().toISOString(), origin: "https://example.test",
+      rawBody: JSON.stringify({ whatsappInboundMessage: { text: { body: "Não consigo respirar." } } }),
+      ...(attempts > 3 ? { careAlert: { urgent: true, status: "unconfirmed" } } : {}),
+    }, {
+      getLatestInboundReplyMarkerImpl: async () => ({ status: "completed", found: true,
+        eventId: attempts > 3 ? "newer" : "synthetic-urgent" }),
+      processImpl: async () => {
+        replays++;
+        return Response.json({ leadRecorded: scenario !== "lead missing", leadRouted: true,
+          automaticWorkFinished: false, urgentAlertPending: true });
+      },
+      sendReviewAlertEmailCopyImpl: async input => { alerts.push(input); return { status: email }; },
+      sendYCloudReviewAlertImpl: async input => { alerts.push(input); return { status: whatsapp }; },
+      completeInboundRecoveryImpl: async () => { completed = true; return { status: "completed" }; },
+      rescheduleInboundRecoveryImpl: async () => { rescheduled = true; return { status: "completed" }; },
+    });
+    assert.equal(result.status, expected);
+    assert.equal(completed, expected === "alerted");
+    assert.equal(rescheduled, !completed);
+    assert.equal(replays, attempts > 3 ? 0 : 1);
+    assert.equal(alerts.length, 2);
+    for (const alert of alerts) {
+      assert.equal(alert.urgent, true);
+      assert.match(alert.messageText, /URGENTE.*imediatamente/);
+      assert.match(alert.messageText, /SEM SUGESTÃO PRONTA/);
+      assert.doesNotMatch(alert.messageText, /Sugestão para copiar|desculpe a demora/i);
+    }
+  });
+}
+
 for (const attempts of [1, 3]) {
   for (const writeStatus of ["failed", "superseded", "skipped"]) {
     test(`recovery reports ${writeStatus} instead of claiming reschedule at attempt ${attempts}`, async () => {

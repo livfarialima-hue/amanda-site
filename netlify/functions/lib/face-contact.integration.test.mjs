@@ -42,6 +42,12 @@ async function turn(
     calendar = false,
     commitment = true,
     alertFailure = false,
+    emailFailure = alertFailure,
+    whatsappFailure = alertFailure,
+    at = "2026-12-10T16:00:00.000Z",
+    urgentDecision = false,
+    retryUrgent = false,
+    worker = false,
     shadow = false,
     veto = false,
     genericPage = false,
@@ -76,8 +82,7 @@ async function turn(
       else process.env[key] = saved[key];
   });
   const id = "face-test-" + ++seq,
-    phone = "+5511900000" + String(seq).padStart(3, "0"),
-    at = "2026-12-10T16:00:00.000Z";
+    phone = "+5511900000" + String(seq).padStart(3, "0");
   const payload = {
     id,
     type: "whatsapp.inbound_message.received",
@@ -105,10 +110,12 @@ async function turn(
     headers: {
       "YCloud-Signature": "t=" + stamp + ",s=" + signature,
       "Content-Type": "application/json",
+      ...(retryUrgent ? { "X-LIV-Durable-Retry": "1" } : {}),
     },
     body: raw,
   });
   const sent = [],
+    teamMessages = [],
     tasks = [],
     calls = [],
     unknown = [];
@@ -123,8 +130,9 @@ async function turn(
         return Response.json({ ok: true, slots: simulatedSlots });
       if (data.action === "record_patient_commitment")
         return Response.json({ ok: true, created: commitment });
-      if (data.action === "send_review_alert_email" && alertFailure)
-        return Response.json({ ok: false }, { status: 403 });
+      if (data.action === "send_review_alert_email")
+        return emailFailure ? Response.json({ ok: false }, { status: 403 })
+          : Response.json({ ok: true, sent: true, duplicate: false });
       return Response.json({
         ok: true,
         inserted: true,
@@ -141,7 +149,10 @@ async function turn(
     }
     if (String(url).includes("ycloud.com/v2/whatsapp/messages")) {
       if (data.to === phone) sent.push(data.text?.body);
-      else if (alertFailure) return Response.json({ ok: false }, { status: 403 });
+      else {
+        teamMessages.push(data);
+        if (whatsappFailure) return Response.json({ ok: false }, { status: 403 });
+      }
       return Response.json({ status: "accepted" });
     }
     if (String(url).includes("/v1/responses")) {
@@ -149,10 +160,10 @@ async function turn(
       return Response.json({
         model: "synthetic",
         output_text: JSON.stringify({
-          route: veto ? "human_review" : "standard_reply",
+          route: veto || urgentDecision ? "human_review" : "standard_reply",
           confidence: "high",
-          automaticAllowed: !veto,
-          urgent: false,
+          automaticAllowed: !veto && !urgentDecision,
+          urgent: urgentDecision,
           professional: "amanda",
           procedure: ph.deterministicReplyProcedure || ph.procedure || "",
           replyCode: ph.deterministicReplyCode || "",
@@ -179,7 +190,8 @@ async function turn(
   });
   const response = await handleYCloudWebhook(
     req,
-    { waitUntil: (task) => tasks.push(task), livInboundBackground: true },
+    { waitUntil: worker ? undefined : (task) => tasks.push(task), livInboundBackground: true,
+      livPendingUrgentAlert: retryUrgent },
     {
       registerInboundRecoveryImpl: async () => ({ status: "completed" }),
       ensureCareAlertImpl: async (_event, notify) => notify(),
@@ -211,6 +223,7 @@ async function turn(
   return {
     result,
     sent,
+    teamMessages,
     calls,
     lead: calls.find((c) => c.action === "append_lead")?.lead,
   };
@@ -458,6 +471,32 @@ test("an added urgent message is retained and escalated", async (t) => {
   assert.match(lead.text, /falta de ar/);
   assert.doesNotMatch(sent.join(" "), /agendamento|R\$/);
 });
+
+for (const [when, at, options, finished] of [
+  ["horário comercial sem recibo", "2026-12-10T16:00:00Z", { alertFailure: true }, false],
+  ["madrugada de domingo sem recibo", "2026-12-13T05:00:00Z", { alertFailure: true, worker: true }, false],
+  ["madrugada com recibo só de e-mail", "2026-12-10T05:00:00Z", { whatsappFailure: true }, true],
+  ["domingo com recibo só de WhatsApp", "2026-12-13T16:00:00Z", { emailFailure: true }, true],
+  ["fora do expediente com os dois recibos", "2026-12-10T23:00:00Z", {}, true],
+  ["avaliação semântica sem recibo", "2026-12-10T16:00:00Z", { urgentDecision: true, worker: true, alertFailure: true }, false],
+  ["avaliação semântica com recibo", "2026-12-10T16:00:00Z", { urgentDecision: true, worker: true }, true],
+  ["urgência já registrada na fila, mesmo se o modelo mudar", "2026-12-10T16:00:00Z", { retryUrgent: true, worker: true }, true],
+]) {
+  test("alerta urgente — " + when, async t => {
+    const text = options.urgentDecision || options.retryUrgent ? "Qual o valor da consulta?" : "Não consigo respirar. Quanto custa a blefaroplastia?";
+    const { result, sent, teamMessages, calls } = await turn(t, text, { calendar: true, omitCodes: true, at, ...options });
+    if (!options.urgentDecision) assert.equal(result.automation.reason, "possible_urgent_symptoms");
+    assert.equal(result.appointmentReviewQueued, false);
+    assert.equal(result.extremeNightAcknowledgementQueued, false);
+    assert.deepEqual(sent, []);
+    assert.equal(calls.filter(c => c.action === "send_review_alert_email").length, 1);
+    assert.equal(teamMessages.length, 1);
+    assert.equal(teamMessages[0].to, "+5511900099999");
+    assert.equal(result.automaticWorkFinished, finished);
+    assert.equal(result.urgentAlertPending === true, !finished);
+    if (!finished) assert.equal(result.recoveryStatus, "pending");
+  });
+}
 
 test("an intact question without codes asks only for a preference and never invents attribution", async (t) => {
   const { result, sent, calls, lead } = await turn(t, slots, { omitCodes: true, resolved: false, calendar: true });

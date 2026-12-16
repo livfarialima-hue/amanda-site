@@ -11,12 +11,4 @@
     document.getElementById("reset").addEventListener("click", update);
     update();
   }
-
-  // Também abrir o caso ao chegar por uma âncora antiga do site.
-  function revealCase() {
-    const panel = document.querySelector(".clinical-case");
-    if (panel && location.hash === "#" + panel.id) panel.open = true;
-  }
-  window.addEventListener("hashchange", revealCase);
-  revealCase();
 })();

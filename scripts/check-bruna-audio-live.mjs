@@ -18,6 +18,17 @@ export async function checkBrunaAudioLive({ env = process.env, manifest, fetchIm
     return { status: "skipped", reason: "not_a_marked_hosted_production_release" };
   }
   if (!env.OPENAI_API_KEY || /\*{3,}|•{3,}/u.test(env.OPENAI_API_KEY)) return { status: "failed", reason: "production_key_unavailable" };
+  return runAudioFixtures(env, fetchImpl);
+}
+
+// A local test never has access to the hosted credential or deployment proof.
+// The adapter receives a placeholder. Only the caller can supply a test transport.
+export function checkLocalAudioFixtures(transport) {
+  if (typeof transport !== "function") throw Error("test_transport_required");
+  return runAudioFixtures({OPENAI_API_KEY: "synthetic-local-only"}, transport);
+}
+
+async function runAudioFixtures(env, fetchImpl) {
   const checks = [], started = Date.now();
   for (const fixture of fixtures) {
     const bytes = fs.readFileSync(new URL("./fixtures/bruna-audio-" + fixture.name + ".wav", import.meta.url));

@@ -124,6 +124,16 @@ body:has(.cg-lightbox[open]) { overflow: hidden; }
 .cg-fold[open] > summary::after { content: "−"; }
 .cg-fold[open] > summary { border-bottom: 1px solid var(--cg-line); }
 .cg-fold[open] .cg { padding-block: 25px; }
+.cg-fold[data-combined-case] > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+.cg-fold[data-combined-case] > summary span { grid-row: 2; }
+.cg-fold[data-combined-case] > summary span::before { content: none; }
+.cg-fold[data-combined-case] > summary::after { grid-row: 1 / span 2; grid-column: 2; }
+[data-combined-case] .cg-age { display: block; margin-top: 6px; font: 400 15px/1.45 var(--sans, Arial, sans-serif); color: inherit; }
+[data-combined-case] .cg-age b { display: block; text-decoration: underline; text-underline-offset: 3px; }
+[data-combined-case][open] .cg-age b { display: none; }
+#resultados.results .cg-fold { background: transparent; }
+#resultados.results .cg-fold > summary { width: 100%; color: inherit; }
+#resultados.results .cg-fold > summary span { color: inherit; }
 .cg-jump a { min-height: 48px; display: inline-flex; align-items: center; }
 /* A otoplastia adulta usa flex e ordena a abertura em 1. Manter o atalho depois dela. */
 main > .ota2-hero + .cg-jump { order: 1; }

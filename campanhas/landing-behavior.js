@@ -20,7 +20,7 @@
     var target = document.getElementById(id);
     if (!target || target.tagName !== 'DETAILS') return;
 
-    target.open = true;
+    if (!target.hasAttribute('data-combined-case')) target.open = true;
     target.classList.add('campaign-target');
     window.setTimeout(function () { target.classList.remove('campaign-target'); }, 5000);
 

@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
 import { staticCases } from "./galeria.mjs";
 import { campaignEntry } from "./entradas.mjs";
 import { areaRoutes } from "./areas.mjs";
@@ -64,7 +65,7 @@ test("O CSS público muda de versão com o conteúdo em páginas estáticas e ge
 test("A versão dos textos dinâmicos acompanha o arquivo publicado, inclusive em páginas antigas", () => {
   const entries = planSiteOutput(root, planStaticArtifact({ root }).files);
   const version = stylesheetVersioner(root, entries);
-  for (const asset of ["tracking-loader", "article-conversion", "secondary-conversion", "site-enhancements", "face/face"]) {
+  for (const asset of ["tracking-loader", "article-conversion", "secondary-conversion", "site-enhancements", "landing-behavior", "galeria", "face/areas", "face/face"]) {
     const file = "campanhas/" + asset + ".js";
     const hash = createHash("sha256").update(read(entries.get(file).source).replace(/\r\n/g, "\n")).digest("hex").slice(0, 12);
     for (const prefix of ["/", "../", "../../"]) {
@@ -402,6 +403,91 @@ test("As fotos clínicas fora das galerias ficam no acervo local e sem links no 
   }
 });
 
+test("O cache e a indexação das 25 fotos clínicas não afetam as páginas", () => {
+  const rules = read("_headers").replace(/^#.*$/gm, "").trim().split(/\r?\n\s*\r?\n/).map(block => {
+    const [pattern, ...headers] = block.trim().split(/\r?\n/);
+    return { path: new RegExp("^" + pattern.replaceAll(".", "\\.").replaceAll("*", ".*") + "$"), headers };
+  });
+  const headers = url => rules.filter(rule => rule.path.test(url)).flatMap(rule => rule.headers).join("\n");
+  const files = planStaticArtifact({ root }).files;
+  const images = files.filter(file =>
+    /^campanhas\/assets\/(?:resultados\/|preenchimento-|botox-pescoco-|rejuvenescimento-orelha-)/.test(file));
+  assert.equal(images.length, 25);
+  for (const file of images) {
+    const policy = headers("/" + file);
+    assert.match(policy, /Cache-Control: private, no-store/, file);
+    assert.match(policy, /X-Robots-Tag: noindex/, file);
+    assert.doesNotMatch(policy, /immutable|public|max-age/, file);
+  }
+  for (const file of files.filter(name => name.endsWith("index.html"))) {
+    for (const url of ["/" + file, "/" + file.replace(/index\.html$/, "")])
+      assert.doesNotMatch(headers(url), /noindex|no-store/, url);
+  }
+});
+
+test("Apenas o caso combinado exige confirmação antes de carregar as fotos nas 12 páginas", () => {
+  let count = 0;
+  for (const file of planStaticArtifact({ root }).files.filter(name => name.endsWith("index.html"))) {
+    const html = campaignEntry(file, builtPage("/" + file.replace(/index\.html$/, "")));
+    const files = photos(html).filter(name => name.startsWith("antes-depois-mama-abdomen-"));
+    if (!files.length) {
+      assert.doesNotMatch(html, /data-combined-case|data-case-photo|class="cg-age"/, file);
+      continue;
+    }
+    count++;
+    const panel = html.match(/<details\b[^>]*data-combined-case[^>]*>[\s\S]*?<\/details>/)?.[0] || "";
+    const [summary, content] = panel.split("</summary>");
+    assert.match(summary, /Acesso exclusivo a maiores de 18 anos.*Tenho mais de 18 anos e quero ver as fotos/, file);
+    assert.doesNotMatch(summary, /<details[^>]*\bopen\b|<img/, file);
+    assert.doesNotMatch(content, /\sid="cg-heading"/, file);
+    const views = file === "abdominoplastia/index.html" ? ["frente", "perfil"] : ["frente", "obliqua", "perfil"];
+    assert.deepEqual(files, views.map(view => "antes-depois-mama-abdomen-" + view + ".webp"), file);
+    const inert = content.match(/<template data-case-photo><img[^>]+><\/template>/g) || [];
+    assert.deepEqual(photos(inert.join("")), files, file);
+    assert.doesNotMatch(html.replace(/<template data-case-photo>[\s\S]*?<\/template>/g, ""), /antes-depois-mama-abdomen-/, file);
+  }
+  assert.equal(count, 12);
+});
+
+test("Uma âncora não confirma a idade e a volta pelo histórico não mantém as fotos abertas", () => {
+  const handlers = {};
+  const image = {};
+  const source = {
+    content: { querySelector: () => image, append: () => { image.visible = false; } },
+    after: () => { image.visible = true; },
+  };
+  const fold = {
+    id: "resultados", open: false,
+    hasAttribute: name => name === "data-combined-case",
+    querySelectorAll: () => [source],
+    querySelector: () => ({ addEventListener: (event, fn) => { handlers[event] = fn; } }),
+  };
+  runInNewContext(read("campanhas/galeria.js"), {
+    document: { querySelectorAll: selector => selector.includes("details") ? [fold] : [] },
+    window: { addEventListener: (event, fn) => { handlers[event] = fn; } },
+    location: { hash: "#resultados" },
+  });
+  assert.ok(!fold.open && !image.visible);
+  handlers.click({ preventDefault() {} });
+  assert.ok(fold.open && image.visible);
+  handlers.pagehide();
+  assert.ok(!fold.open && !image.visible);
+});
+
+test("O JavaScript da abdominoplastia preserva a nota de riscos e a possibilidade de revisão", () => {
+  const html = builtPage("/abdominoplastia/");
+  const text = html.match(/<p class="disclaimer">([^<]*Resultados insatisfatórios[^<]*)<\/p>/)[1];
+  assert.match(text, /intercorrências e complicações.*necessidade de revisão/);
+  const note = { textContent: text };
+  const results = { querySelector: selector => selector === ".disclaimer" ? note : null };
+  const refine = read("campanhas/site-enhancements.js").match(/function refineResults\([\s\S]*?\n  \}/)[0];
+  runInNewContext("(" + refine + ")(main, {})", {
+    document: { documentElement: { dataset: { procedure: "abdominoplastia" } }, querySelector: () => null },
+    main: { querySelector: () => results },
+  });
+  assert.equal(note.textContent, text);
+});
+
 test("Todos os destinos com tráfego ou cadastrados exibem fotos, contexto e acesso à consulta", () => {
   const before = new Set();
   const after = new Set();
@@ -478,7 +564,7 @@ test("As duas vistas de cada lifting ficam juntas e o assunto de cada anúncio �
 test("Páginas de mama só apresentam o caso combinado identificado, por ação da pessoa", () => {
   for (const page of ["mastopexia", "mastopexia-com-protese", "mamoplastia-redutora", "protese-de-mama"]) {
     const html = builtPage("/" + page + "/");
-    assert.match(html, /<details class="cg-fold" id="resultados" data-combined-case><summary>Ver antes e depois <span>Cirurgia combinada de mama e abdômen/);
+    assert.match(html, /<details class="cg-fold" id="resultados" data-combined-case><summary id="cg-heading">Ver antes e depois <span>Cirurgia combinada de mama e abdômen/);
     assert.equal(photos(html).length, 3);
     assert.match(html, /site-enhancements\.js\?v=20261215-casos/);
     assert.ok(!html.includes('data-section="results" id="resultados"'));

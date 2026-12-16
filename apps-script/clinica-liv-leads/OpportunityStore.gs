@@ -2360,6 +2360,19 @@ function alinharCabecalhosSelecaoPendente_(sheet, headers) {
   return true;
 }
 
+function mesmoHorarioEscolhido_(row, phone, professional, request) {
+  const field = (value, format) => value instanceof Date
+    ? Utilities.formatDate(value, "America/Sao_Paulo", format) : String(value || "").trim();
+  return normalizePhone_(row[2]) === phone && row[3] === professional &&
+    field(row[4], "yyyy-MM-dd") === request.scheduledDate &&
+    field(row[5], "HH:mm") === request.scheduledTime;
+}
+
+function oportunidadeAntesDoAgendamento_(identity) {
+  const stage = identity.ok && identity.found.values[7];
+  return faseOportunidadeValida_(stage) && rankFaseOportunidade_(stage) < rankFaseOportunidade_("Consulta agendada");
+}
+
 // Somente leitura. A última escolha do telefone deve continuar pendente e coincidir integralmente.
 function selecaoCadastroAindaPendente_(book, patient) {
   const request = patient.registration || {};
@@ -2371,17 +2384,18 @@ function selecaoCadastroAindaPendente_(book, patient) {
   if (!sheet || sheet.getLastRow() < 2) return false;
   const rows = sheet.getRange(1, 1, sheet.getLastRow(), 9).getValues();
   if (rows[0].join("|") !== "Event ID|Opportunity ID|Telefone|Profissional|Data escolhida|Horário escolhido|Estado|Criado em|Confirmado em") return false;
-  const field = (value, format) => value instanceof Date
-    ? Utilities.formatDate(value, "America/Sao_Paulo", format) : String(value || "").trim();
-  for (let i = rows.length - 1; i > 0; i--) {
-    const row = rows[i];
-    if (normalizePhone_(row[2]) !== phone) continue;
-    return row[0] === request.selectionId && row[1] === request.opportunityId &&
-      row[3] === professional && row[6] === "selected_pending_human" && !row[8] &&
-      field(row[4], "yyyy-MM-dd") === request.scheduledDate &&
-      field(row[5], "HH:mm") === request.scheduledTime;
-  }
-  return false;
+  const matches = rows.slice(1).filter(row => String(row[0]).toLowerCase() === String(request.selectionId).toLowerCase());
+  if (matches.length !== 1) return false;
+  const [row] = matches;
+  if (row[0] !== request.selectionId || row[1] !== request.opportunityId ||
+      row[6] !== "selected_pending_human" || row[8] !== "" ||
+      !mesmoHorarioEscolhido_(row, phone, professional, request)) return false;
+  if (rows.slice(rows.indexOf(row) + 1).some(later => normalizePhone_(later[2]) === phone) ||
+      rows.some(other => other[6] === "confirmed_human" && mesmoHorarioEscolhido_(other, phone, professional, request))) return false;
+  const identity = resolverOportunidadeCanonica_(book, {
+    opportunityId: request.opportunityId, phone, professional, verifyActiveIdentity: true, verifyResponseHeaders: true,
+  });
+  return oportunidadeAntesDoAgendamento_(identity);
 }
 
 function registrarSelecaoPendenteAgendamento_(input) {
@@ -2389,7 +2403,9 @@ function registrarSelecaoPendenteAgendamento_(input) {
   const professional = normalizarProfissionalOportunidade_(
     input && input.professional,
   );
-  if (!phone || !profissionalPermitidoOportunidade_(professional)) {
+  const eventId = String(input && input.eventId || "");
+  if (!phone || !profissionalPermitidoOportunidade_(professional) || !eventId.trim() ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(input.scheduledDate) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.scheduledTime)) {
     return { ok: false, error: "invalid_pending_appointment" };
   }
   const spreadsheet = SpreadsheetApp.openById(CONFIG.spreadsheetId);
@@ -2397,6 +2413,8 @@ function registrarSelecaoPendenteAgendamento_(input) {
     opportunityId: input.opportunityId,
     phone,
     professional,
+    verifyActiveIdentity: true,
+    verifyResponseHeaders: true,
   });
   const opportunity = resolvedOpportunity.ok
     ? {
@@ -2409,7 +2427,8 @@ function registrarSelecaoPendenteAgendamento_(input) {
       }
     : null;
   if (
-    !opportunity ||
+    !opportunity || !opportunity.opportunityId ||
+    (input.opportunityId && input.opportunityId !== opportunity.opportunityId) ||
     normalizarProfissionalOportunidade_(opportunity.professional) !== professional
   ) {
     return { ok: false, error: "opportunity_not_found" };
@@ -2435,25 +2454,17 @@ function registrarSelecaoPendenteAgendamento_(input) {
   if (!alinharCabecalhosSelecaoPendente_(sheet, headers)) {
     return { ok: false, error: "pending_appointment_schema_mismatch" };
   }
-  const eventId = String(input.eventId || "");
-  const matches = eventId && sheet.getLastRow() >= 2
-    ? sheet.getRange(2, 1, sheet.getLastRow() - 1, 1)
-        .createTextFinder(eventId).matchEntireCell(true).findAll()
+  const rows = sheet.getLastRow() >= 2
+    ? sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).getValues()
     : [];
+  const matches = rows.filter(row => String(row[0]).toLowerCase() === eventId.toLowerCase());
   const duplicate = matches.length > 0;
+  const conflict = { ok: false, error: "pending_appointment_receipt_conflict" };
   if (duplicate) {
-    const conflict = { ok: false, error: "pending_appointment_receipt_conflict" };
     if (matches.length !== 1) return conflict;
-    const [row] = sheet.getRange(matches[0].getRow(), 1, 1, headers.length).getValues();
-    const field = (value, format) => value instanceof Date
-      ? Utilities.formatDate(value, "America/Sao_Paulo", format)
-      : String(value || "").trim();
-    if (String(row[0]) !== eventId || !opportunity.opportunityId ||
-        (input.opportunityId && input.opportunityId !== opportunity.opportunityId) ||
-        row[1] !== opportunity.opportunityId || normalizePhone_(row[2]) !== phone ||
-        row[3] !== professional || !input.scheduledDate || !input.scheduledTime ||
-        field(row[4], "yyyy-MM-dd") !== input.scheduledDate ||
-        field(row[5], "HH:mm") !== input.scheduledTime) return conflict;
+    const [row] = matches;
+    if (String(row[0]) !== eventId || row[1] !== opportunity.opportunityId ||
+        !mesmoHorarioEscolhido_(row, phone, professional, input)) return conflict;
     // Only the exact human confirmation receipt can silence a replay.
     if (row[6] === "confirmed_human" && row[8] instanceof Date &&
         Number.isFinite(row[8].getTime())) {
@@ -2462,19 +2473,17 @@ function registrarSelecaoPendenteAgendamento_(input) {
     }
     if (row[6] !== "selected_pending_human" || row[8] !== "") return conflict;
   }
-  if (!duplicate) {
-    sheet.appendRow([
-      eventId,
-      opportunity.opportunityId,
-      phone,
-      professional,
-      String(input.scheduledDate || ""),
-      String(input.scheduledTime || ""),
-      "selected_pending_human",
-      new Date(),
-      "",
-    ]);
-  }
+  // Uma nova mensagem sobre um horário já confirmado pode ser um pedido
+  // diferente. Encaminhar para revisão sem reabrir a oportunidade.
+  if (!oportunidadeAntesDoAgendamento_(resolvedOpportunity) ||
+      rows.some(row => row[6] === "confirmed_human" && mesmoHorarioEscolhido_(row, phone, professional, input))) return conflict;
+  if (duplicate) return { ok: true, created: false, duplicate: true,
+    opportunityId: opportunity.opportunityId, state: "selected_pending_human" };
+
+  sheet.appendRow([
+    eventId, opportunity.opportunityId, phone, professional, input.scheduledDate,
+    input.scheduledTime, "selected_pending_human", new Date(), "",
+  ]);
 
   const leadSheet = spreadsheet.getSheetByName(opportunity.sheetName);
   const leadRow = leadSheet
@@ -2517,8 +2526,8 @@ function registrarSelecaoPendenteAgendamento_(input) {
 
   return {
     ok: true,
-    created: !duplicate,
-    duplicate,
+    created: true,
+    duplicate: false,
     opportunityId: opportunity.opportunityId,
     state: "selected_pending_human",
   };

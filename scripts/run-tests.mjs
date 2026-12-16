@@ -10,6 +10,8 @@ const roots = [
 
 const standaloneTests = [
   "scripts/check-bruna-release.test.mjs",
+  "scripts/check-bruna-local.test.mjs",
+  "scripts/check-bruna-audio-live.test.mjs",
   "scripts/compare-bruna-models.test.mjs",
   "scripts/check-bruna-model-live.test.mjs",
   "scripts/jornada-amanda.test.mjs",

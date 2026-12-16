@@ -949,6 +949,7 @@ function isDuplicateConfirmation(data) {
 const SAFE_DOWNSTREAM_ERROR_CODES = new Set([
   "unauthorized",
   "unsupported_action",
+  "pending_appointment_receipt_conflict",
   "busy_retry",
   "internal_error",
   "internal_error_parse_body",
@@ -1897,27 +1898,37 @@ export async function completeSelectedAppointment(
   }
 
   // A choice (even "confirmo") is never authorization to create a new reservation.
-  const pending = await deliverSheetsActionImpl("record_pending_appointment_selection", {
+  // Never retry with the old action: an older Central can reopen a confirmed
+  // appointment before reporting that the selection was a duplicate.
+  const pending = await deliverSheetsActionImpl("record_checked_pending_appointment_selection", {
     appointment: { ...appointment, status: "selected_pending_human", eventId, opportunityId,
       phone: patientPhone, name: patientName, professional: selected },
   });
-  if (pending.ok && pending.responseData?.preservedClosed === true) {
+  const receipt = pending.responseData;
+  const matchesSelection = pending.ok === true && receipt?.ok === true &&
+    Boolean(eventId && receipt.selectionId === eventId && receipt.opportunityId &&
+      (!opportunityId || receipt.opportunityId === opportunityId));
+  const replay = matchesSelection && receipt.created === false && receipt.duplicate === true;
+  if (replay && receipt.preservedClosed === true && receipt.state === "confirmed_human") {
     return { status: "preserved_closed", reserved: false, recorded: true, duplicate: true,
       confirmationSent: false, errorCode: "none" };
   }
+  const created = matchesSelection && receipt.created === true && receipt.duplicate === false;
+  const pendingRecorded = (created || replay) && receipt.state === "selected_pending_human" &&
+    receipt.preservedClosed === undefined;
+  const errorCode = pendingRecorded ? "none" : pending.ok ? "pending_receipt_mismatch" :
+    pending.errorCode || "pending_record_failed";
   const fields = registrationFields(text);
   let requested = false;
-  if (text && pending.ok && pending.responseData?.created === true && !silentConfirmation &&
-      pending.responseData.opportunityId === opportunityId && !fields.pause) {
+  const canRequestRegistration = pendingRecorded && created && opportunityId && text && !silentConfirmation && !fields.pause;
+  if (canRequestRegistration) {
     try {
       requested = await beginRegistrationImpl({ from, phone: patientPhone, professional: key,
         opportunityId, selectionId: eventId, text, at, anchor,
         scheduledDate: appointment.scheduledDate, scheduledTime: appointment.scheduledTime });
     } catch { /* The team receives the pending case even when automatic delivery fails. */ }
   }
-  const canDraftRegistration = text && opportunityId && pending.ok &&
-    pending.responseData?.created === true && pending.responseData.opportunityId === opportunityId &&
-    !requested && !silentConfirmation && !fields.pause;
+  const canDraftRegistration = canRequestRegistration && !requested;
   const reviewAlert = {
     from, eventId: eventId + "-booking-human-confirmation", patientName, patientPhone,
     messageText: [
@@ -1925,8 +1936,9 @@ export async function completeSelectedAppointment(
       "Data escolhida: " + (appointment.scheduledDate || "não informada"),
       "Horário escolhido: " + (appointment.scheduledTime || "não informado"),
       "Profissional: " + selected,
-      pending.ok ? "Escolha registrada, sem reservar a agenda." : "Registro pendente: " + (pending.errorCode || "falha técnica"),
-      "Confira o nome completo e o CPF de quem vai se consultar, a agenda e o WhatsApp antes de confirmar.",
+      pendingRecorded ? "Escolha registrada, sem reservar a agenda." : "Registro pendente: " + errorCode,
+      pendingRecorded ? "Confira o nome completo e o CPF de quem vai se consultar, a agenda e o WhatsApp antes de confirmar." :
+        "Confira a conversa, a agenda e a ficha antes de agir. Pode já haver uma confirmação. Não peça dados outra vez.",
       canDraftRegistration ? [
         fields.name && fields.cpf
           ? "Use somente se os dados foram recebidos e ainda não houve resposta."
@@ -1944,9 +1956,13 @@ export async function completeSelectedAppointment(
   } catch { /* Keep the independent alert path available with the same event ID. */ }
   const emailDelivered = email?.ok === true &&
     (email.responseData?.sent === true || email.responseData?.duplicate === true);
-  await completeReviewAlertImpl({ ...reviewAlert, sendEmailCopy: !emailDelivered });
+  const alert = await completeReviewAlertImpl({ ...reviewAlert, sendEmailCopy: !emailDelivered });
+  if (!pendingRecorded && !emailDelivered && alert?.status !== "completed" && alert?.emailStatus !== "completed") {
+    return { status: "failed", reserved: false, confirmationSent: false, pendingRecorded: false,
+      errorCode: "pending_selection_alert_failed" };
+  }
   return { status: "pending_human_confirmation", reserved: false, confirmationSent: false,
-    pendingRecorded: pending.ok === true, errorCode: pending.ok ? "none" : pending.errorCode || "pending_record_failed" };
+    pendingRecorded, errorCode };
 }
 
 async function completeOpenAIShadow(
@@ -2210,6 +2226,7 @@ async function completeOpenAIActive({
   input,
   alertInput,
   reviewAlertAlreadyQueued,
+  deliverReviewAlert,
   plan,
   humanTakeoverToday,
   exactDuplicate,
@@ -3055,7 +3072,7 @@ async function completeOpenAIActive({
         },
       });
       if (!reviewAlertAlreadyQueued && isReviewAlertConfigured()) {
-        await completeReviewAlert(
+        await deliverReviewAlert(
           prepareReviewAlertInput(alertInput, {
             decision: {
               ...semanticResult.decision,
@@ -3128,7 +3145,7 @@ async function completeOpenAIActive({
           preferenceText: input.text,
         });
       } else if (!reviewAlertAlreadyQueued && isReviewAlertConfigured()) {
-        await completeReviewAlert(prepareReviewAlertInput(alertInput, {decision:activeResult.decision, plan}));
+        await deliverReviewAlert(prepareReviewAlertInput(alertInput, {decision:activeResult.decision, plan}));
       }
       return { status: "reviewed", replySent: false, errorCode:"appointment_review" };
     }
@@ -3201,7 +3218,7 @@ async function completeOpenAIActive({
         (unknownReview || !reviewAlertAlreadyQueued) &&
         isReviewAlertConfigured()
       ) {
-        unknownReviewAlert = await completeReviewAlert(
+        unknownReviewAlert = await deliverReviewAlert(
           prepareReviewAlertInput(alertInput, {
             decision: {
               ...activeResult.decision,
@@ -3339,7 +3356,7 @@ async function completeOpenAIActive({
       isReviewAlertConfigured() &&
       shouldSendReviewAlertForDecision(activeResult.decision)
     ) {
-      await completeReviewAlert(
+      await deliverReviewAlert(
         prepareReviewAlertInput(alertInput, {
           decision: activeResult.decision,
           plan,
@@ -5143,10 +5160,19 @@ export async function handleYCloudWebhook(
         : []),
     contactAt,
   });
+  // Only the recovery worker can pass this flag from a stored alert for the
+  // same signed message. A second model assessment cannot undo that handoff.
+  const retryUrgentAlert = context?.livPendingUrgentAlert === true && durableRetry;
+  if (retryUrgentAlert && preliminaryAutomationPlan.reason !== "possible_urgent_symptoms") {
+    preliminaryAutomationPlan = {
+      route: "human_review", reason: "possible_urgent_symptoms", replyCode: "ALERT-URG-01",
+      professional: null, procedure: preliminaryAutomationPlan.procedure || null, automaticAllowed: false,
+    };
+  }
 
   // Evaluate these requests before reading a prior offer or attempting an
   // attendance update. A time in the message need not refer to that offer.
-  let reviewBeforeBooking = preliminaryAutomationPlan.route === "human_review" &&
+  let reviewBeforeBooking = retryUrgentAlert || preliminaryAutomationPlan.route === "human_review" &&
     ["pediatric_review", "existing_patient_administrative_followup", "liv_professional_correction", "other_professional_fee", "human_requested", "contact_refused", "individual_assessment", "technique_question"]
       .includes(preliminaryAutomationPlan.reason);
   if (preliminaryAutomationPlan.route === "ignore") {
@@ -5198,9 +5224,8 @@ export async function handleYCloudWebhook(
             professional: appointmentSelection.professional,
             selection: appointmentSelection,
           });
-        const recoveryStatus = await finishEarlyRecovery(
-          "appointment_selection_processed",
-        );
+        const recoveryStatus = bookingResult.status === "failed" ? recoveryRegistration.status :
+          await finishEarlyRecovery("appointment_selection_processed");
 
         return json({
           received: true,
@@ -6705,6 +6730,23 @@ export async function handleYCloudWebhook(
 
   let reviewAlertReceipt = null;
   let reviewSuggestionStatus;
+  // A team alert can be marked urgent either by the original plan or by the
+  // later review. Reuse the same durable receipt across worker retries.
+  let urgentAlertPending = alertInput.urgent === true;
+  const durableIntakeAvailable = recoverableInbound && (backgroundExecution ||
+    recoveryRegistration.status === "completed" || (recoveryRegistration.status === "duplicate" &&
+      recoveryRegistration.reason === "already_pending"));
+  const deliverReviewAlert = async (reviewInput) => {
+    const urgent = reviewInput.urgent === true;
+    if (urgent) urgentAlertPending = true;
+    const notifyTeam = () => completeReviewAlert(reviewInput);
+    const durableReview = (paymentAlert || urgent) && durableIntakeAvailable;
+    const receipt = durableReview
+      ? await ensureCareAlertImpl({ eventId: String(eventId), rawBody, ...(urgent ? { urgent: true } : {}) }, notifyTeam)
+      : await notifyTeam();
+    if (urgent) urgentAlertPending = receipt?.status !== "completed" && receipt?.emailStatus !== "completed";
+    return receipt;
+  };
   if (shouldQueueReviewAlert) {
     const reviewInput = professionalFactReview
         ? {
@@ -6722,16 +6764,10 @@ export async function handleYCloudWebhook(
             plan: automationPlan, preference: faceHandoff ? facePreference : null,
           });
     reviewSuggestionStatus = reviewInput.reviewSuggestionStatus || (professionalFactReview ? "ready_in_context" : undefined);
-    const notifyTeam = () => completeReviewAlert(reviewInput);
-    const durableReview = paymentAlert && recoverableInbound && (backgroundExecution ||
-      recoveryRegistration.status === "completed" || (recoveryRegistration.status === "duplicate" &&
-        recoveryRegistration.reason === "already_pending"));
-    const alertPromise = durableReview
-      ? ensureCareAlertImpl({ eventId: String(eventId), rawBody }, notifyTeam)
-      : notifyTeam();
+    const alertPromise = deliverReviewAlert(reviewInput);
     reviewAlertQueued = true;
 
-    if (receiptRequired || paymentAlert || shouldQueuePriceHolding || examReturn || faceHandoff) {
+    if (reviewInput.urgent || receiptRequired || paymentAlert || shouldQueuePriceHolding || examReturn || faceHandoff) {
       // A queued promise is not a delivered alert. Do not promise a return
       // until the existing transport has an accepted WhatsApp or email receipt.
       reviewAlertReceipt = await alertPromise;
@@ -7159,6 +7195,7 @@ export async function handleYCloudWebhook(
         ].includes(recoveredRelationshipState)
     );
     const activePromise = completeOpenAIActive({
+      deliverReviewAlert,
       backgroundReplyEligible: backgroundExecution && !humanResumeControl,
       writerRuntimeAvailable: backgroundExecution || typeof context?.waitUntil === "function",
       refreshInboundReplyContextImpl,
@@ -7218,7 +7255,9 @@ export async function handleYCloudWebhook(
       precomputedSemanticResult: routeAssessmentCanBeReusedForReply
         ? semanticRouteAssessment
         : null,
-    });
+    }).then(outcome => urgentAlertPending
+      ? { status: "failed", errorCode: "urgent_alert_unconfirmed", replySent: false }
+      : outcome);
 
     aiActiveQueued = true;
 
@@ -7435,6 +7474,7 @@ export async function handleYCloudWebhook(
     );
   const automaticWorkFinished =
     leadRoutingFinished &&
+    !urgentAlertPending &&
     (!paymentAlert || (reviewAlertDelivered &&
       (!patientCommitment || ["completed", "duplicate"].includes(commitmentSyncStatus)))) &&
     (!receiptRequired || !shouldQueueReviewAlert || reviewAlertDelivered) &&
@@ -7451,7 +7491,7 @@ export async function handleYCloudWebhook(
     (!extremeNightAcknowledgementQueued || terminalSendStatuses.has(extremeNightAcknowledgementStatus)) &&
     (!extremeNightDeferral || ["scheduled", "waiting_human"].includes(extremeNightMorningResumeStatus)) &&
     (!patientReplyQueued || terminalSendStatuses.has(patientReplyStatus));
-  let recoveryStatus = recoveryRegistration.status;
+  let recoveryStatus = urgentAlertPending && durableIntakeAvailable ? "pending" : recoveryRegistration.status;
   if (
     recoveryRegistration.status !== "skipped" &&
     shouldCompleteInboundRecovery({
@@ -7572,6 +7612,7 @@ export async function handleYCloudWebhook(
       {
         received: false,
         error: "lead_delivery_failed",
+        ...(urgentAlertPending ? { urgentAlertPending: true } : {}),
         downstreamStatus: delivery.httpStatus,
         downstreamError: delivery.errorCode,
         leadDeliveryAttempts: delivery.deliveryAttempts || 1,
@@ -7583,6 +7624,13 @@ export async function handleYCloudWebhook(
     );
   }
 
+  // A media caption or a failed inline registration has no worker to retry.
+  // Ask for redelivery of the signed event instead of acknowledging lost work.
+  if (urgentAlertPending && !durableIntakeAvailable) {
+    return json({ received: false, leadRecorded: true, automaticWorkFinished: false,
+      urgentAlertPending: true, recoveryStatus, error: "urgent_alert_unconfirmed" }, 503);
+  }
+
   return json({
     received: true,
     leadRecorded: true,
@@ -7592,6 +7640,7 @@ export async function handleYCloudWebhook(
     leadRouted: delivery.routed !== false,
     leadRouteStatus: delivery.routeStatus || "resolved",
     automaticWorkFinished,
+    ...(urgentAlertPending ? { urgentAlertPending: true } : {}),
     leadInserted: delivery.inserted === true,
     leadUpdated: delivery.updated === true,
     humanTakeoverToday: humanTakeoverActive,

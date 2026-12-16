@@ -1,7 +1,7 @@
 import coverageBaseline from "../netlify/functions/lib/bruna-policy/regression-baseline.json" with {type:"json"};
 import fs from 'node:fs';
 import { ACTIVE_GUIDELINES_MODE } from '../netlify/functions/lib/conversation-guidelines.mjs';
-import { checkBrunaAudioLive } from './check-bruna-audio-live.mjs';
+import { checkBrunaAudioLive, checkLocalAudioFixtures } from './check-bruna-audio-live.mjs';
 import { pathToFileURL } from 'node:url';
 import { runOpenAIShadow } from '../netlify/functions/lib/openai-shadow.mjs';
 import { sendBrunaResponse } from '../netlify/functions/lib/bruna-response-transport.mjs';
@@ -75,7 +75,15 @@ export async function compareSyntheticConversations({transport, model, onCase, s
   return run.results;
 }
 
-async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compareGuidelines,technicalRetest,experiment}) {
+// Shares the fixed scenarios, production adapters and assertions, never the hosted
+// entry point, production key, cache proof, deployment environment or event store.
+export async function checkLocalModelFixtures(transport) {
+  if (typeof transport !== 'function') throw Error('test_transport_required');
+  return runSyntheticChecks({env:{OPENAI_API_KEY:'synthetic-local-only'}, fetchImpl:transport,
+    guidelinesMode:ACTIVE_GUIDELINES_MODE, local:true});
+}
+
+async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compareGuidelines,technicalRetest,experiment,local=false}) {
   const adapterEnv = { OPENAI_API_KEY: env.OPENAI_API_KEY, BRUNA_CONVERSION_EXPERIENCE_V1: 'enabled', WHATSAPP_FULL_HISTORY_ENABLED: 'true', CONTEXT: 'production' };
   const history = [
     { direction: 'IN', role: 'user', text: 'Gostaria de entender a avaliação.', at: '2026-10-11T13:00:00Z' },
@@ -206,7 +214,7 @@ async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compare
     };
     // Synthetic source only: the hosted gate must never query a real patient's
     // ledger or send a WhatsApp message while exercising full-history loading.
-    const options = { guidelinesMode, env: adapterEnv, fetchImpl: auditedFetch, ...(experiment ? {logImpl:()=>{}} : {}), getDurableConversationContextImpl: async () => ({
+    const options = { guidelinesMode, env: adapterEnv, fetchImpl: auditedFetch, ...(experiment || local ? {logImpl:()=>{}} : {}), getDurableConversationContextImpl: async () => ({
       status: 'completed', historyMode: 'full', turns: scenario.fullHistory || scenarioHistory,
       coverage: { availableTurns: (scenario.fullHistory || scenarioHistory).length, omittedTurns: 0 },
     }) };
@@ -335,14 +343,14 @@ async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compare
   if (experiment) return {results};
   // Collect the independent synthetic audio diagnostic even when a conversation
   // fails. Deployment still requires every conversation and the audio gate.
-  const audioCheck = await checkBrunaAudioLive({ env, manifest, fetchImpl });
+  const audioCheck = local ? await checkLocalAudioFixtures(fetchImpl) : await checkBrunaAudioLive({ env, manifest, fetchImpl });
   const coverage = compareGuidelines && technicalRetest ? null : directAnswerCoverage(results);
   const coveragePassed = !coverage || Object.values(coverage).every(family => family.passed);
   return { coverage, status: coveragePassed && results.length === selected.length && results.every(r => r.passed) && audioCheck.status !== 'failed' ? 'passed' : 'failed',
     checkedAt: new Date().toISOString(), model: BRUNA_CONVERSATION_MODEL, effort: BRUNA_REASONING_EFFORT,
     classifierModel: BRUNA_CLASSIFIER_MODEL, classifierEffort: BRUNA_CLASSIFIER_EFFORT, followupModel: BRUNA_MODEL,
     maxOutputTokens: BRUNA_MAX_OUTPUT_TOKENS, verbosity: BRUNA_TEXT_VERBOSITY,
-    billingMode: 'api_paid_authorized', syntheticOnly: true, patientMessagesSent: 0, results, audioCheck };
+    billingMode: local ? 'local_synthetic' : 'api_paid_authorized', syntheticOnly: true, patientMessagesSent: 0, results, audioCheck };
 }
 
 // Keep every hosted log line bounded. A single serialized run can exceed the

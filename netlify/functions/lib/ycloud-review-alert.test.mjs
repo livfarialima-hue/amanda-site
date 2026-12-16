@@ -26,6 +26,49 @@ test("missing configuration skips the review alert", async () => {
   assert.equal(isReviewAlertConfigured({}), false);
 });
 
+for (const [name, email, whatsapp, emailStatus, status] of [
+  ["empty 2xx", { ok: true }, {}, "failed", "failed"],
+  ["unconfirmed duplicate", { ok: true, duplicate: true }, { duplicate: true }, "failed", "failed"],
+  ["negative receipt", { ok: true, sent: false }, { status: "failed" }, "failed", "failed"],
+  ["contradictory receipt", { ok: true, duplicate: true, sent: true }, { ok: false, status: "accepted" }, "failed", "failed"],
+  ["wrong message", { ok: false }, { status: "accepted", externalId: "other" }, "failed", "failed"],
+  ["wrong recipient", { ok: false }, { status: "accepted", to: INPUT.patientPhone }, "failed", "failed"],
+  ["malformed response", null, null, "failed", "failed"],
+  ["email accepted", { ok: true, sent: true }, { status: "failed" }, "completed", "failed"],
+  ["recorded email", { ok: true, sent: false, duplicate: true }, { status: "failed" }, "completed", "failed"],
+  ["WhatsApp accepted", { ok: false }, { status: "accepted" }, "failed", "completed"],
+  ["WhatsApp sent", { ok: false }, { data: { status: "sent" } }, "failed", "completed"],
+  ["both confirmed", { ok: true, sent: true, duplicate: false }, { whatsappMessage: { status: "delivered",
+    externalId: "liv-review-evt_test_01", to: "+5511900099999" } }, "completed", "completed"],
+]) {
+  test("urgent team alert requires an explicit provider receipt — " + name, async () => {
+    const env = { YCLOUD_API_KEY: "synthetic", WHATSAPP_ALERT_NUMBER: "+5511900099999",
+      GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.test/", GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic" };
+    const receipt = await sendYCloudReviewAlert({ ...INPUT, urgent: true }, {
+      env, getHumanResumeControlImpl: async () => null,
+      fetchImpl: async url => {
+        const data = url === env.GOOGLE_SHEETS_WEBHOOK_URL ? email : whatsapp;
+        return data ? Response.json(data) : new Response("invalid");
+      },
+    });
+    assert.equal(receipt.emailStatus, emailStatus);
+    assert.equal(receipt.status, status);
+  });
+}
+
+test("ordinary review transport retains the existing HTTP acknowledgement contract", async () => {
+  const receipt = await sendYCloudReviewAlert(INPUT, {
+    env: { YCLOUD_API_KEY: "synthetic", WHATSAPP_ALERT_NUMBER: "+5511900099999",
+      GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.test/", GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic" },
+    getHumanResumeControlImpl: async () => null,
+    claimReviewAlertSlotImpl: async () => ({ status: "claimed" }),
+    completeReviewAlertSlotImpl: async () => {},
+    fetchImpl: async () => Response.json({ ok: true }),
+  });
+  assert.equal(receipt.emailStatus, "completed");
+  assert.equal(receipt.status, "completed");
+});
+
 test("review alert uses the approved template shape", async () => {
   const calls = [];
   const env = {

@@ -1,6 +1,34 @@
 # Plano executivo — auditorias, pendências e prazos
 
-## Conferência antes da publicação · 16/12/2026
+## Revisão de prontidão de 16/12/2026 · versão local 2026-12-16.integrada.5
+
+**Publicação bloqueada.** Esta revisão substitui o diagnóstico anterior onde houve correção. A Bruna em produção continua na versão 2026-12-07.1 e a Central observada é a v193. Não houve envio de teste a pacientes ou à equipe, mudança de campanha, publicação nem ativação de cadastro. A geração local do site e os ensaios desta etapa não utilizam minutos de compilação da Netlify.
+
+### O que já foi conferido
+
+- **Escolha de horário.** Em 20 simulações de compatibilidade, a nova Central preservou casos resolvidos. A Bruna candidata pede um registro com identificação da oportunidade, evento e horário. Ao falar com a v193, exige revisão pela equipe se o registro não for reconhecido. Não confirma reserva por conta própria. Para a implantação autorizada, atualizar a Central primeiro, validar a compatibilidade da Bruna antiga e só então trocar a Bruna. Reconfirmar o destino e o registro de uma duplicata de teste sem afetar agendamentos reais.
+- **Urgências.** Corrigida a baixa sem confirmação quando WhatsApp e e-mail falham. O sistema preserva o alerta para recuperação, sem oferecer preço ou horário. Quando falta a fila persistente, devolve falha para solicitar nova entrega do evento assinado. Os testes cobrem falha simultânea, conteúdo negativo com resposta HTTP de sucesso, mudança de classificação no reprocessamento e último recurso. O [aceite do provedor de WhatsApp](https://nndocs.ycloud.com/reference/whatsapp-message-sending-guide) só comprova entrada na fila. Não comprova leitura, atendimento ou tempo de resposta da clínica.
+- **Imagens.** Nas 12 páginas do caso combinado de mama e abdômen, a confirmação de maioridade passou a anteceder o carregamento das fotos. A ressalva sobre abdominoplastia permanece após a abertura e há informações na ampliação. As 25 fotos de resultados receberam instruções locais contra armazenamento em cache e indexação. A confirmação na página não verifica identidade nem restringe os endereços diretos. As instruções novas tampouco removem cópias já distribuídas. Rever acesso direto, cache e retirada antes de liberar.
+- **Ensaios.** 3.756 testes passaram, sem falhas ou testes ignorados. Recibo local em `ops/CHANGE-CANDIDATE.json`. Site com 194 arquivos, 54 páginas e 29 apresentações com fotos. Em 27 verificações no Chrome com imagens substituídas por elementos de teste, as páginas restritas não pediram as fotos antes da confirmação. Os 307 links de WhatsApp e as âncoras foram preservados. As duas fichas de conferência funcionam em celular simulado e computador e não enviam dados.
+
+### Decisões de Daniel
+
+1. Usar uma chave exclusiva da API da OpenAI para testes, com acesso aos modelos e transcrição. O atalho local `scripts/Testar-Bruna.cmd` pede confirmação e recebe a chave em campo oculto. Não enviar pelo chat. A estimativa de custo tem trava de US$ 5 por execução e deve ser conciliada com o painel da OpenAI. Sem chave dedicada, o teste pago permanece pendente. O diagnóstico sem cobrança e a matriz com respostas simuladas passaram. O roteiro está em `docs/BRUNA-CUSTO-API.md`.
+2. Confirmar com a equipe o responsável e o substituto pelo recebimento das urgências em cada turno, como acompanhar a fila e como agir quando os dois canais falharem. Definir destinatários internos e autorizar um ensaio de ponta a ponta com dados fictícios. Confirmar os valores administrativos e compartilhar a localização dos termos de imagem com a responsável pela conferência, sem copiar documentos de pacientes para o repositório.
+3. Somente depois das verificações, decidir sobre o conjunto a publicar. A última leitura de 16/12 indicou nove minutos na Netlify, abaixo da reserva de 15. Revalidar saldo, estado da produção, plano de reversão, recibo oficial de liberação e projeção do manual no Drive. A aprovação para testar não autoriza a publicação.
+
+### Decisões da Dra. Amanda
+
+1. Conferir as 20 informações do catálogo sem registro nominal de aprovação e as 37 respostas educativas já rastreadas à redação de 07/12. Verificar escopo, valores, recuperação, limites do atendimento, sinais que exigem avaliação e fluxo de urgência. Registrar ajustes, aprovação, data e responsável. A ficha local está em `tmp/revisao-clinica-bruna.html`.
+2. Rever as 29 páginas na ficha local `tmp/revisao-galerias-amanda.html`. As 19 páginas listadas no levantamento abaixo ainda não comprovam quatro pessoas distintas. Para cada apresentação, completar com casos autorizados ou indicar a retirada da comparação. Nas dez restantes, conferir pessoas, intervenções e legendas, inclusive o caso 05 e o resultado 01. Certificar autorizações, privacidade, acesso, indicações, resultados insatisfatórios e complicações segundo o [manual de publicidade médica do CFM](https://publicidademedica.cfm.org.br/manual/aplicacao-pratica/capitulo-12). Nenhuma das fichas concede autorização ou muda o site.
+
+### O que ainda depende de execução técnica
+
+O ensaio local pago usa 32 conversas sintéticas, incluindo dois históricos longos, três arquivos de áudio e duas verificações da redação em observação. Inspecionar especialmente a recusa no áudio longo, mantendo os limites de confiança. O recibo local não libera o site nem substitui o teste obrigatório na hospedagem. O manual ativo da produção foi preservado. Uma eventual mudança de versão requer nova conferência do conjunto.
+
+Só medir conversão após entrada efetiva no ar, registrando a data, o horário e a versão. Aplicar o protocolo abaixo de acompanhamento em 24 e 48 horas, comparação por origem em janelas de 28 dias e consulta realizada em até 30 dias. Não há ganho medido nesta etapa.
+
+## Registro anterior de 16/12/2026 · versão local 2026-12-16.integrada.4
 
 **Manter a publicação bloqueada.** A revisão local 2026-12-16.integrada.4 parte de 4bc22489 e não altera a produção. A autorização de Daniel para testar não abrange publicar, ligar o cadastro automático, mudar campanhas ou acionar pacientes. O recibo técnico está em `ops/CHANGE-CANDIDATE.json`.
 

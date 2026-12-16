@@ -15,6 +15,10 @@ const input = {
   selectionId: "evt", anchor: "in", text: "Opção 1", at: new Date(start).toISOString(),
   scheduledDate: "2026-12-16", scheduledTime: "10:00",
 };
+const freshReceipt = {
+  ok: true, created: true, duplicate: false, state: "selected_pending_human",
+  selectionId: input.selectionId, opportunityId: input.opportunityId,
+};
 
 function setup() {
   let clock = start, last = { role: "user", eventId: "in" };
@@ -68,8 +72,8 @@ test("selection starts a request once, without using the profile as a full name"
     selection: { scheduledDate: input.scheduledDate, scheduledTime: input.scheduledTime, professional: "Dra. Amanda" },
   }, {
     deliverSheetsActionImpl: async action => {
-      assert.equal(action, "record_pending_appointment_selection");
-      return { ok: true, responseData: { created: true, opportunityId: "opp" } };
+      assert.equal(action, "record_checked_pending_appointment_selection");
+      return { ok: true, responseData: freshReceipt };
     },
     beginRegistrationImpl: args => beginRegistration(args, deps),
     completeReviewAlertImpl: async alert => alerts.push(alert.messageText),
@@ -86,7 +90,7 @@ test("selection starts a request once, without using the profile as a full name"
 });
 
 async function selectionReview({ text = input.text, silentConfirmation = false,
-  pending = { created: true, opportunityId: "opp" }, email = { ok: true, responseData: { sent: true } } } = {}) {
+  pending = freshReceipt, email = { ok: true, responseData: { sent: true } } } = {}) {
   let notice, alert;
   const result = await completeSelectedAppointment({
     from: input.from, patientPhone: input.phone, professional: "amanda", opportunityId: "opp",
@@ -94,7 +98,7 @@ async function selectionReview({ text = input.text, silentConfirmation = false,
       scheduledDate: input.scheduledDate, scheduledTime: input.scheduledTime, silentConfirmation },
   }, {
     deliverSheetsActionImpl: async action => {
-      assert.equal(action, "record_pending_appointment_selection");
+      assert.equal(action, "record_checked_pending_appointment_selection");
       return { ok: Boolean(pending), responseData: pending };
     },
     beginRegistrationImpl: async () => false,
@@ -130,8 +134,8 @@ test("review after selection gives staff one separate draft for only the missing
 
 test("pauses, ambiguous selection, replay or mismatched registration never request data or hours again", async () => {
   for (const options of [{ silentConfirmation: true }, { text: "Vou enviar depois" }, { text: "" },
-    { pending: null }, { pending: { created: false, duplicate: true, opportunityId: "opp" } },
-    { pending: { created: true, opportunityId: "other" } }]) {
+    { pending: null }, { pending: { ...freshReceipt, created: false, duplicate: true } },
+    { pending: { ...freshReceipt, opportunityId: "other" } }]) {
     const alert = await selectionReview(options);
     assert.match(alert.messageText, /SEM SUGESTÃO PRONTA/);
     assert.doesNotMatch(alert.messageText, /para copiar|enviar por aqui/i);
@@ -266,6 +270,21 @@ test("no automatic effect without opt-in switch, fresh read or future slot", asy
   await beginRegistration(input, { ...deps, env: { WHATSAPP_AUTOMATION_MODE: "active" } });
   await beginRegistration(input, { ...deps, lookup: async () => ({ status: "failed" }) });
   assert.deepEqual(calls, []);
+});
+
+test("cadastro e lembrete exigem confirmação explícita e atual da Central", async () => {
+  for (const value of [undefined, false, "true", 1]) {
+    const first = setup();
+    first.relationship.registrationPending = value;
+    assert.equal(await beginRegistration(input, first.deps), false);
+    assert.equal(first.calls.length, 0);
+    const retry = setup();
+    assert.equal(await beginRegistration(input, retry.deps), true);
+    retry.relationship.registrationPending = value;
+    retry.advance(2);
+    await processRegistrationReminders(retry.deps);
+    assert.equal(retry.calls.length, 1);
+  }
 });
 
 test("registration requires a verified preference, even when the other flags permit contact", async () => {

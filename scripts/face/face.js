@@ -346,7 +346,7 @@
     many(".dive a").forEach((a) =>
       a.addEventListener("click", () => {
         let pane = document.getElementById(a.hash.slice(1));
-        if (pane && pane.tagName === "DETAILS") pane.open = true;
+        if (pane?.matches("details:not([data-combined-case])")) pane.open = true;
         if (location.hash === a.hash) navigate();
       }),
     );

@@ -12,6 +12,7 @@ import {
   claimDueInboundRecoveries,
   rescheduleInboundRecovery,
   completeInboundRecovery,
+  ensureCareAlert,
 } from "./inbound-recovery.mjs";
 import { processInboundRecoveryJob } from "../ycloud-recovery.mjs";
 
@@ -425,7 +426,6 @@ test("provider retry and recovery self-registration preserve the claimed job aft
 });
 
 test("two workers cannot send the same financial alert or use a different envelope", async () => {
-  const { ensureCareAlert } = await import("./inbound-recovery.mjs");
   const { getStoreImpl } = transportStore();
   const event = { ...incoming, rawBody: recoverableMessage("text") };
   let attempts = 0;
@@ -444,7 +444,6 @@ test("two workers cannot send the same financial alert or use a different envelo
 });
 
 test("care alert survives a fresh worker claim and retries only confirmed rejections",async()=>{
-  const {ensureCareAlert}=await import("./inbound-recovery.mjs");
   const cooldown = {status:"skipped",errorCode:"same_patient_cooldown"};
   for (const [first, expected] of [
     [{status:"completed",emailStatus:"completed"},1],
@@ -476,3 +475,123 @@ test("care alert survives a fresh worker claim and retries only confirmed reject
     assert.equal(requests,expected,JSON.stringify(first));
   }
 });
+
+for (const [mode, firstStatus] of [
+  ["durable", 200], ["durable", 403], ["durable", 500], ["caption", 403], ["store down", 403],
+]) {
+  test(`urgent intake, receipt and replay: ${mode}, initial HTTP ${firstStatus}`, async t => {
+    const { getStoreImpl } = transportStore();
+    let now = Date.parse("2026-12-13T05:00:01Z");
+    const env = {
+      WHATSAPP_INBOUND_BACKGROUND_ENABLED: String(mode !== "store down"), WHATSAPP_AUTOMATION_MODE: "active",
+      YCLOUD_WEBHOOK_SECRET: "synthetic", YCLOUD_API_KEY: "synthetic", OPENAI_API_KEY: "",
+      GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic", GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.test/",
+      WHATSAPP_ALERT_NUMBER: "+5511900099999", YCLOUD_ALERT_TEMPLATE_NAME: "synthetic",
+      YCLOUD_ALERT_TEMPLATE_LANGUAGE: "pt_BR",
+    };
+    for (const [key, value] of Object.entries(env)) {
+      const old = process.env[key];
+      process.env[key] = value;
+      t.after(() => { if (old === undefined) delete process.env[key]; else process.env[key] = old; });
+    }
+    const text = "Estou com falta de ar. Quanto custa a consulta?";
+    const body = recoverableMessage(mode === "caption" ? "image" : "text", {
+      sendTime: "2026-12-13T05:00:00Z",
+      ...(mode === "caption" ? { errors: [], image: { caption: text } } : { text: { body: text } }),
+    });
+    const sig = createHmac("sha256", env.YCLOUD_WEBHOOK_SECRET).update("1." + body).digest("hex");
+    const request = () => new Request("https://example.test/api/ycloud/webhook", {
+      method: "POST", body, headers: { "YCloud-Signature": "t=1,s=" + sig },
+    });
+    const channels = [], unexpected = [], leads = [], commitments = [], emailIds = [], whatsappIds = [];
+    let attempts = 0;
+    t.mock.method(console, "log", () => {});
+    t.mock.method(globalThis, "fetch", async (url, options) => {
+      const data = JSON.parse(options.body);
+      if (url === env.GOOGLE_SHEETS_WEBHOOK_URL) {
+        if (data.action === "append_lead") leads.push(data.lead.eventId);
+        if (data.action === "record_patient_commitment") commitments.push(data.commitment.requestId);
+        if (data.action !== "send_review_alert_email") return Response.json({
+          ok: true, inserted: attempts === 1, duplicate: attempts > 1, duplicateReason: "event_id",
+          routeStatus: "resolved", routed: true, professional: "amanda", opportunityId: "synthetic",
+          patientRelationship: { found: false }, turns: [],
+        });
+        channels.push("email");
+        emailIds.push(data.alert.eventId);
+      } else if (url === "https://api.ycloud.com/v2/whatsapp/messages" && data.to === env.WHATSAPP_ALERT_NUMBER) {
+        channels.push("whatsapp");
+        whatsappIds.push(data.externalId);
+      } else {
+        unexpected.push(url);
+        throw Error("offline");
+      }
+      if (attempts === 1) return Response.json({ ok: true, status: "failed" }, { status: firstStatus });
+      return url === env.GOOGLE_SHEETS_WEBHOOK_URL
+        ? Response.json({ ok: true, sent: true, duplicate: false }) : Response.json({ status: "accepted" });
+    });
+    const deps = {
+      queueConversationArchiveImpl: async () => ({ status: "queued" }),
+      registerInboundRecoveryImpl: (input, opts) => mode === "store down" ? { status: "failed" }
+        : registerInboundRecovery(input, { getStoreImpl, now, ...opts }),
+      ensureCareAlertImpl: (input, notify) => ensureCareAlert(input, notify, { getStoreImpl }),
+      appendConversationTurnImpl: input => appendConversationTurn(input, { getStoreImpl, now }),
+      markLatestInboundForReplyImpl: async () => ({ status: "completed" }),
+      dispatchInboundRecoveryImpl: async () => ({ status: "dispatched" }),
+    };
+    const intake = () => handleYCloudWebhook(request(), {}, deps);
+    const claim = async () => (await claimDueInboundRecoveries({ getStoreImpl, now })).jobs;
+    const processJob = job => processInboundRecoveryJob(job, {
+      now, processImpl: (req, ctx) => handleYCloudWebhook(req, ctx, deps),
+      getLatestInboundReplyMarkerImpl: async () => ({ status: "completed", found: false }),
+      completeInboundRecoveryImpl: (j, opts) => completeInboundRecovery(j, { getStoreImpl, now, ...opts }),
+      rescheduleInboundRecoveryImpl: (j, opts) => rescheduleInboundRecovery(j, { getStoreImpl, now, ...opts }),
+    });
+    if (mode !== "durable") {
+      attempts++;
+      const failure = await intake();
+      assert.equal(failure.status, 503);
+      const pending = await failure.json();
+      assert.equal(pending.automaticWorkFinished, false);
+      assert.equal(pending.recoveryStatus, mode === "caption" ? "skipped" : "failed");
+      assert.deepEqual(await claim(), []);
+      attempts++;
+      const accepted = await intake();
+      assert.equal(accepted.status, 200);
+      const result = await accepted.json();
+      assert.equal(result.automaticWorkFinished, true);
+      assert.equal(result.duplicate, true);
+      assert.equal(result.automation.reason, "possible_urgent_symptoms");
+      assert.equal(result.imageAcknowledgementQueued, false);
+      assert.deepEqual(leads, [incoming.eventId, incoming.eventId]);
+      assert.deepEqual(commitments, [incoming.eventId, incoming.eventId]);
+      assert.deepEqual(emailIds, [incoming.eventId, incoming.eventId]);
+      assert.deepEqual(whatsappIds, Array(2).fill("liv-review-" + incoming.eventId));
+      assert.deepEqual(unexpected, []);
+      return;
+    }
+    assert.equal((await intake()).status, 202);
+    const [first] = await claim();
+    attempts++;
+    assert.equal((await processJob(first)).status, "rescheduled");
+    assert.deepEqual(channels, ["email", "whatsapp"]);
+    now += 61_000;
+    const [second] = await claim();
+    assert.equal(second.careAlert.urgent, true);
+    assert.equal(second.careAlert.rejected, firstStatus === 403);
+    attempts++;
+    const retry = await processJob(second);
+    if (firstStatus === 403) {
+      assert.equal(retry.status, "completed");
+    } else {
+      assert.equal(retry.status, "rescheduled");
+      assert.deepEqual(channels, ["email", "whatsapp"]);
+      now += 121_000;
+      const [third] = await claim();
+      assert.equal((await processJob(third)).status, "alerted");
+    }
+    assert.deepEqual(channels, ["email", "whatsapp", "email", "whatsapp"]);
+    assert.equal((await (await intake()).json()).recoveryStatus, "already_completed");
+    assert.deepEqual(await claim(), []);
+    assert.deepEqual(unexpected, []);
+  });
+}
