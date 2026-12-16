@@ -1,3 +1,5 @@
+import { briefVisit } from "./consulta-breve.mjs";
+
 // All page families pass through this step, including the hand-written guides.
 // Links are ordinary site paths. The compact bar never needs browsing history.
 const doctor = "/dra-amanda-schroeder/";
@@ -11,13 +13,13 @@ function compactBar({ home, profile, bio, visit, gallery, clinic, procedures }) 
   const links = home ? [
     ["#medica", "A cirurgiã"], ["#face", "Face"], ["#mamas", "Mamas"], ["#corpo", "Corpo"],
     ["#resultados", "Antes e depois"], ["#clinica-liv", "Como chegar"],
-    ["/procedimentos/", "Todos os procedimentos", true], ["#consulta", "Como é a consulta?", true],
+    ["/procedimentos/", "Todos os procedimentos", true], ["#consulta", "Consulta e horários", true],
   ] : profile ? [
     ["#formacao", "Formação"], ["#planejamento", "O que perguntar"], ["#pesquisa", "Publicações"],
-    ["#areas", "Procedimentos"], ["#consulta", "Como é a consulta?"], ["#clinica", "Clínica"],
+    ["#areas", "Procedimentos"], ["#consulta", "Consulta e horários"], ["#clinica", "Clínica"],
   ] : [
     [bio, "A cirurgiã"], [procedures, "Procedimentos"], [gallery, "Antes e depois"],
-    [visit, "Como é a consulta?"], [clinic, "Como chegar"],
+    [visit, visit === "#etapas" ? "Etapas da consulta" : "Consulta e horários"], [clinic, "Como chegar"],
   ];
   const items = links.map(([href, label, mobile]) =>
     '<a href="' + href + '"' + (mobile ? ' class="am-mobile"' : '') + '>' + label + '</a>').join("");
@@ -68,10 +70,10 @@ export function navigation(file, html) {
   if (!bioId && !profile && file.startsWith("conteudos/")) {
     const options = '<nav class="am-options am-guide" aria-label="Continue a leitura">' +
       '<a href="/#medica">Conheça a cirurgiã <span aria-hidden="true">→</span></a>' +
-      '<a href="/procedimentos/">Ver procedimentos <span aria-hidden="true">→</span></a>' +
-      '<a href="' + visit + '">Como é a consulta? <span aria-hidden="true">→</span></a></nav>';
+      '<a href="/procedimentos/">Ver procedimentos <span aria-hidden="true">→</span></a></nav>';
     html = html.replace("</main>", "</main>\n" + options);
   }
+  html = briefVisit(file, html);
   const procedures = file === "procedimentos/index.html" ? "#face" : "/procedimentos/";
   const bar = compactBar({ home, profile, bio, visit, gallery, clinic, procedures });
   return html.replace("</header>", "</header>\n  " + bar)

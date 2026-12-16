@@ -248,7 +248,7 @@
         </div>
       </div>
     </section>
-    <section class="forest">
+    <section class="forest" id="medica">
       <div class="wrap duo planning space">
         <figure class="editorial">
           <img
@@ -264,9 +264,10 @@
           <div class="eyebrow">Sua cirurgiã</div>
           <h2>Dra. Amanda <em>Schroeder</em></h2>
           <p>
-            A Dra. Amanda cursou Medicina e fez residência em Cirurgia Geral e em Cirurgia Plástica na
-            Unicamp. Ela acompanha você da primeira consulta aos retornos.
+            A Dra. Amanda cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na
+            Unicamp. É ela quem faz a primeira consulta, opera e acompanha você nos retornos.
           </p>
+          <p>CRM-SP 191605 · RQE 110472</p>
           <div class="buttons">
             <a class="textlink" href="/dra-amanda-schroeder/"
               >Conheça a trajetória<!-- icone out 15 --></a

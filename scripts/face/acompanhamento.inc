@@ -4,6 +4,16 @@
       <div>
         <div class="eyebrow">Segurança e acompanhamento</div>
         <h2>Quem cuida de você <em>em cada etapa?</em></h2>
+      </div>
+      <div>
+        <p>
+          O hospital é escolhido de acordo com a cirurgia e o seu histórico de saúde. A Dra. Amanda explica
+          os riscos e o que você precisa organizar em casa para os primeiros dias.
+        </p>
+        <p>
+          Antes de operar, você passa pela avaliação da equipe de anestesia e, quando necessário, do cardiologista.
+          Nos retornos, a própria Dra. Amanda acompanha a cicatrização e orienta a volta à sua rotina.
+        </p>
         <a class="textlink" href="/conteudos/seguranca-cirurgia-plastica/"
           >Cuidados antes da cirurgia<svg
             width="15"
@@ -18,16 +28,6 @@
           >
             <path d="M5 19 19 5M5 5h14v14" /></svg
         ></a>
-      </div>
-      <div>
-        <p>
-          O hospital é escolhido de acordo com a cirurgia e o seu histórico de saúde. A Dra. Amanda explica
-          os riscos e o que você precisa organizar em casa para os primeiros dias.
-        </p>
-        <p>
-          Antes de operar, você passa pela avaliação da equipe de anestesia e, quando necessário, do cardiologista.
-          Nos retornos, a própria Dra. Amanda acompanha a cicatrização e orienta a volta à sua rotina.
-        </p>
       </div>
     </div>
     <div class="person" id="daniel-added">

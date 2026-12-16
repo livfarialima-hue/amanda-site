@@ -203,10 +203,15 @@ function nextSteps(html) {
     destination = "#" + id;
     html = html.replace(bio, section => {
       if (section.includes('class="space wrap duo bio"') && section.includes('href="/dra-amanda-schroeder/"')) {
-        const procedures = html.includes('id="areas"') ? "#areas" : "/procedimentos/";
+        const nextArea = section.includes("<!-- próximas áreas -->");
+        const procedures = nextArea ? "#face" : "/procedimentos/";
         const choices = '<div class="am-options am-bio-links">' + route +
-          '<a href="' + procedures + '">Ver procedimentos <span aria-hidden="true">→</span></a></div>';
-        return section.replace('<div class="buttons">', choices + '<div class="buttons">');
+          '<a href="' + procedures + '">Ver procedimentos <span aria-hidden="true">' + (nextArea ? "↓" : "→") + '</span></a></div>';
+        return section.replace("<!-- próximas áreas -->", "").replace('<div class="buttons">', choices + '<div class="buttons">');
+      }
+      if (section.includes('class="wrap duo planning space"')) {
+        // The procedure directory already has a portrait, credentials and a full visit just below.
+        return section.replace(/<\/button>\s*<\/div>/, block => block + route);
       }
       return section.replace("</p>", "</p>" + route);
     });

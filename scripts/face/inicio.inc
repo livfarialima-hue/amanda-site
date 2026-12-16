@@ -285,6 +285,7 @@
           Ela cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
           membro da Sociedade Brasileira de Cirurgia Plástica.
         </p>
+        <!-- próximas áreas -->
         <div class="buttons">
           <a class="textlink" href="/dra-amanda-schroeder/"
             >Ver perfil completo<svg

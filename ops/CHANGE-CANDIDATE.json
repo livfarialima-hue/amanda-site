@@ -226,6 +226,7 @@
       "scripts/face/blefaroplastia.inc",
       "scripts/face/build.test.mjs",
       "scripts/face/cardiologia.inc",
+      "scripts/face/consulta-breve.mjs",
       "scripts/face/consulta.inc",
       "scripts/face/contorno-corporal.inc",
       "scripts/face/custos-corpo.inc",
@@ -508,6 +509,7 @@
       "scripts/face/blefaroplastia.inc",
       "scripts/face/build.test.mjs",
       "scripts/face/cardiologia.inc",
+      "scripts/face/consulta-breve.mjs",
       "scripts/face/consulta.inc",
       "scripts/face/contorno-corporal.inc",
       "scripts/face/custos-corpo.inc",
@@ -566,7 +568,8 @@
       "Na abertura da página inicial, manter CRM e RQE legíveis, identificação da cirurgiã, preço e destinos do WhatsApp. Preservar âncoras, fotos e escolha por procedimento. A navegação por âncora nunca confirma a idade.",
       "O aviso de acesso exclusivo a maiores de 18 anos permanece visível antes da abertura do caso combinado. Manter confirmação explícita, tarjas e fotos originais, explicação sobre procedimentos associados, limites e riscos. Sem acesso por âncora nem alteração do WhatsApp.",
       "Manter os ângulos, as tarjas e as informações educativas. Excluir os três arquivos do acesso estático. Nenhuma foto por GET, falha ou ausência de confirmação. Sem registros de escolha, cookies ou acionamento dos canais da clínica.",
-      "Navegação da versão local sem mudar o destino das conversas, o consentimento, os valores, as imagens, a confirmação de idade ou os registros da médica. Não publicar."
+      "Navegação da versão local sem mudar o destino das conversas, o consentimento, os valores, as imagens, a confirmação de idade ou os registros da médica. Não publicar.",
+      "Não retirar argumentos nem etapas. Preservar acesso direto pelo menu, contatos, valores, credenciais, avisos, consentimentos, material educativo e fotos. Revisão de leitura somente local."
     ],
     "liveReadOnlyPreflight": [
       {
@@ -622,7 +625,7 @@
       {
         "contract": "face-local",
         "system": "Bruna, Central",
-        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar. 16/12/2026 às 10h09 BRT. Netlify do domínio da Amanda em 8c302dac. GET do webhook com assinatura e preferência de contato ativas, automação ativa, versão 2026-12-07.1, áudio habilitado. Central v193 verificada pela listagem do destino canônico. Manual ativo no Drive coincide com o hash registrado para produção. 16/12/2026 12h07 BRT. Webhook público 2026-12-07.1 com assinatura e automação ativas, áudio habilitado e alerta de revisão configurado. IDs canônicos da Central verificados. Destino observado no mesmo dia na v193. Ambiente local sem chave dedicada de teste e sem contexto de publicação. Nenhuma mudança externa de configuração. 16/12/2026. Início público da Amanda em HTTP 200. O cabeçalho público não inclui o link Antes e depois da prévia. Na pasta principal e3263174, menu e botão quebram entre 1024 e 1240 px. Os casos aparecem logo após os atalhos e antes da médica. Trabalho apenas no início local. 16/12/2026. Página pública de abdominoplastia HTTP 200 com os dois elementos de imagem do caso combinado. O HTML lido não contém aviso de 18 anos. Na prévia a5db08e9 o aviso existe, mas há contraste insuficiente no fundo marrom e repetição da legenda. Avaliação técnica do HTML, sem validar permissões de imagem e sem interagir com a página pública. 16/12/2026. A versão local bec9d069 preserva o aviso nas 12 páginas, mas ainda inclui três arquivos do caso combinado no pacote de acesso direto. A leitura pública das sete páginas com tags de imagem foi registrada na mesma data e nenhuma publicação foi autorizada. Em 16/12/2026 às 18h35 BRT, as 54 páginas públicas da Dra. Amanda responderam HTTP 200. O HTML difere da prévia nas 54. Há 12 páginas com “Voltar ao início” e dez com links absolutos para o próprio domínio. No perfil, o retorno no rodapé leva ao topo da mesma página. Leitura do HTML, sem enviar dados à clínica."
+        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar. 16/12/2026 às 10h09 BRT. Netlify do domínio da Amanda em 8c302dac. GET do webhook com assinatura e preferência de contato ativas, automação ativa, versão 2026-12-07.1, áudio habilitado. Central v193 verificada pela listagem do destino canônico. Manual ativo no Drive coincide com o hash registrado para produção. 16/12/2026 12h07 BRT. Webhook público 2026-12-07.1 com assinatura e automação ativas, áudio habilitado e alerta de revisão configurado. IDs canônicos da Central verificados. Destino observado no mesmo dia na v193. Ambiente local sem chave dedicada de teste e sem contexto de publicação. Nenhuma mudança externa de configuração. 16/12/2026. Início público da Amanda em HTTP 200. O cabeçalho público não inclui o link Antes e depois da prévia. Na pasta principal e3263174, menu e botão quebram entre 1024 e 1240 px. Os casos aparecem logo após os atalhos e antes da médica. Trabalho apenas no início local. 16/12/2026. Página pública de abdominoplastia HTTP 200 com os dois elementos de imagem do caso combinado. O HTML lido não contém aviso de 18 anos. Na prévia a5db08e9 o aviso existe, mas há contraste insuficiente no fundo marrom e repetição da legenda. Avaliação técnica do HTML, sem validar permissões de imagem e sem interagir com a página pública. 16/12/2026. A versão local bec9d069 preserva o aviso nas 12 páginas, mas ainda inclui três arquivos do caso combinado no pacote de acesso direto. A leitura pública das sete páginas com tags de imagem foi registrada na mesma data e nenhuma publicação foi autorizada. Em 16/12/2026 às 18h35 BRT, as 54 páginas públicas da Dra. Amanda responderam HTTP 200. O HTML difere da prévia nas 54. Há 12 páginas com “Voltar ao início” e dez com links absolutos para o próprio domínio. No perfil, o retorno no rodapé leva ao topo da mesma página. Leitura do HTML, sem enviar dados à clínica. Em 16/12/2026 às 18h55 BRT as 54 rotas públicas da Dra. Amanda responderam HTTP 200, todas com HTML diferente do pacote local. Cinco contêm “Como é a consulta?”. Apenas leitura do HTML. Na versão local, a apresentação da médica levava diretamente à consulta, passando por equipe, avaliações e custos."
       },
       {
         "contract": "followup-message-copy",
@@ -830,7 +833,8 @@
       "16/12. Página inicial. 3.757 testes aprovados. Em Chrome, 72 verificações de largura no início e no perfil e oito percursos com e sem JavaScript, incluindo teclado, menu e âncoras. Os 41 links do início preservam seus destinos. Mantidos 307 links para o WhatsApp em 54 páginas, sem mudar a Bruna. As pendências de validação clínica, modelo e publicação seguem abertas.",
       "16/12. Controle de acesso ao caso combinado. 3.757 testes locais aprovados. 108 verificações de interface em 12 páginas e 36 de chegada pelas âncoras. Contraste mínimo observado de 6,43 para 1 nos textos medidos. Controles verificados com imagens sintéticas no navegador. Mantidas as imagens, tarjas, descrições alternativas, 54 páginas e 307 links de WhatsApp. Sem envio de dados de pacientes ou publicação.",
       "16/12/2026. Fotos do caso combinado fora do pacote estático. 3.758 testes, 54 URLs, 191 arquivos, 108 verificações de interface nas 12 rotas, três links diretos com 404, GET da função 405, POST sem declaração 403 e ensaio com erro 503 e nova tentativa. Sem publicação.",
-      "16/12/2026. Navegação local em 54 páginas. Passaram 52 testes focados e 3.758 no conjunto, a montagem dos 193 arquivos, as verificações de arquitetura e de escopo e a inspeção técnica do pacote. Os 108 retornos e os 54 percursos de teclado funcionaram sem solicitar antes da confirmação as fotos do caso combinado. Não houve publicação."
+      "16/12/2026. Navegação local em 54 páginas. Passaram 52 testes focados e 3.758 no conjunto, a montagem dos 193 arquivos, as verificações de arquitetura e de escopo e a inspeção técnica do pacote. Os 108 retornos e os 54 percursos de teclado funcionaram sem solicitar antes da confirmação as fotos do caso combinado. Não houve publicação.",
+      "16/12/2026. Segunda revisão local das 54 páginas. Referência anterior à reorganização em fc724878. De 2.924 trechos de texto, 2.921 permanecem idênticos. Só o título repetido e os dois parágrafos sobrepostos da página de procedimentos foram reunidos. Os 307 links de WhatsApp mantêm destinos, mensagens e identificadores. Passaram 52 testes específicos, 3.758 no conjunto completo, montagem, conferência técnica, escopo e arquitetura. Nenhuma publicação."
     ]
   },
   "rollback": {
@@ -1271,5 +1275,35 @@
       "preloadedCombinedCasePhotos": 0,
       "previewOnly": true
     }
+  },
+  "readingReview": {
+    "baseCommit": "610d079c45ad4102d672ef8deb589aed6f2ede55",
+    "scope": [
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "ops/IMPACT-REGISTRY.json",
+      "scripts/face/acompanhamento.inc",
+      "scripts/face/amanda.inc",
+      "scripts/face/build.test.mjs",
+      "scripts/face/consulta-breve.mjs",
+      "scripts/face/consulta.inc",
+      "scripts/face/galeria.mjs",
+      "scripts/face/inicio.inc",
+      "scripts/face/navegacao.css",
+      "scripts/face/navegacao.mjs",
+      "scripts/face/procedimentos.inc"
+    ],
+    "observed": "Em 16/12/2026 às 18h55 BRT as 54 rotas públicas da Dra. Amanda responderam HTTP 200, todas com HTML diferente do pacote local. Cinco contêm “Como é a consulta?”. Apenas leitura do HTML. Na versão local, a apresentação da médica levava diretamente à consulta, passando por equipe, avaliações e custos.",
+    "goal": "Preservar os argumentos da página, responder no trecho em que surge a dúvida e manter a leitura até a clínica e o rodapé. Manter as ações explícitas de navegação e contato.",
+    "consumers": "54 rotas da prévia, incluindo orientações, áreas, artigos e perfil. Na página de privacidade, manter o texto legal e separar a navegação institucional.",
+    "rollback": "Reverter a segunda revisão caso um conteúdo fique inacessível, uma âncora se perca ou algum contato, imagem ou consentimento mude. Conferir as 54 rotas na mesma pasta principal.",
+    "monitoring": "Testar leitura por teclado, celular e computador. Somente após autorização e implantação comparar dúvidas e consultas por origem com igual tempo de observação.",
+    "publicationAuthorized": false,
+    "referenceBeforeNavigation": "fc724878ce168ea6ce855686d4543485ca59432c",
+    "results": [
+      "Prévia local com 54 rotas e 193 arquivos. Leitura por trechos em 53 páginas. Texto de privacidade preservado. Registro, formação, equipe, acompanhamento, custos e perguntas permanecem disponíveis.",
+      "Navegador em 390 e 1.366 pixels. 108 voltas, 54 navegações por teclado e 130 aberturas e fechamentos de respostas sem trocar o endereço. As respostas dentro de galerias com confirmação de idade ficaram fora do teste interativo em nove páginas. Não houve requisições às fotos protegidas nas 12 páginas que contêm o caso combinado.",
+      "17 páginas exibem o lembrete sobre quem opera quando se chega direto à consulta. Nas mesmas 17, o lembrete fica oculto no percurso sequencial. Cabeçalho e retorno conferidos em 19 larguras na página inicial, no perfil e na abdominoplastia.",
+      "A seleção de imagens, os identificadores e os controles de privacidade coincidem com a etapa anterior. Sem alteração da Bruna e sem medição de conversão em produção."
+    ]
   }
 }

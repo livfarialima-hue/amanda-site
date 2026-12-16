@@ -67,6 +67,10 @@
       inclusive quando vale a pena esperar. Se houver indicação de cirurgia, vocês conversam sobre os riscos,
       as cicatrizes, o tempo de recuperação e os custos.
     </p>
+    <div class="visit-care">
+      <h3>Quem vai me operar?</h3>
+      <p>Se houver cirurgia, a Dra. Amanda realiza o procedimento e acompanha você nos retornos.</p>
+    </div>
     <div class="fee"><span>Consulta particular</span><strong>R$ 500</strong></div>
     <div class="buttons">
       <a
@@ -122,10 +126,6 @@
           /></svg
         >Tirar uma dúvida</a
       >
-    </div>
-    <div class="visit-care">
-      <h3>Quem vai me operar?</h3>
-      <p>Se houver cirurgia, a Dra. Amanda realiza o procedimento e acompanha você nos retornos.</p>
     </div>
   </div>
   <div class="faqs">

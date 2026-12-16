@@ -1,5 +1,15 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Leitura e preservação dos argumentos do site · 16/12/2026
+
+Na versão local, as perguntas curtas abrem onde aparecem. Na página inicial, “Ver procedimentos” segue para as áreas logo abaixo da apresentação. A leitura continua pelos casos, equipe, avaliações, comparação de orçamentos, consulta e localização. Quem chega pela consulta vê quem opera e acompanha a recuperação antes de pedir horários. Em 17 páginas, essa informação já está na apresentação e o lembrete só aparece quando o acesso é direto. A página de procedimentos reúne em uma apresentação a formação, os registros, a primeira consulta, a cirurgia e os retornos.
+
+A referência é o trabalho anterior à primeira reorganização, em `fc724878`. Dos 2.924 trechos de conteúdo comparados nas 54 páginas, 2.921 permanecem literalmente iguais. As três diferenças são o título repetido e os dois parágrafos que foram reunidos em Procedimentos. Foram preservados os 307 links do WhatsApp e suas mensagens. A revisão alcança 53 páginas de conteúdo e a navegação da política de privacidade. Os avisos e as proteções das imagens permanecem em vigor.
+
+Passaram 3.758 testes locais, as verificações do pacote, da arquitetura e do escopo. No navegador, foram conferidas 108 voltas, 54 percursos de teclado no menu e 130 aberturas e fechamentos de respostas no celular e no computador. As galerias com confirmação de idade ficaram fechadas nessa conferência. Não foram solicitadas as fotos protegidas.
+
+A prévia permanece local. Seguem pendentes a validação clínica e das imagens, os testes da Bruna com modelo real, áudio e histórico, a reconciliação operacional e a autorização expressa de Daniel. Só depois da implantação será possível avaliar o efeito nas consultas por origem.
+
 ## Volta à página inicial e perfil da Dra. Amanda · 16/12/2026
 
 A revisão ficou na pasta principal. Na página inicial, “A cirurgiã” e a foto levam à apresentação breve. O perfil completo organiza a formação e as publicações em duas seções expansíveis. A barra compacta acompanha a leitura. “Página inicial” volta à página principal e “Voltar ao topo” permanece na página atual. Os atalhos para procedimentos e consulta aproveitam os destinos existentes. Os canais de contato e a seleção das fotos foram mantidos.

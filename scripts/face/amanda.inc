@@ -122,7 +122,10 @@
     <section class="hero" data-section="hero">
       <div class="wrap heroGrid">
         <div class="intro">
-          <!-- retorno à página inicial -->
+          <div class="am-profile-origin">
+            <!-- retorno à página inicial -->
+            <span>Cirurgiã plástica · São Paulo</span>
+          </div>
           <h1>Dra. Amanda <em>Schroeder</em></h1>
           <p>A Dra. Amanda fez as residências de Cirurgia Geral e Cirurgia Plástica na Unicamp. Atende na Clínica LIV, em Pinheiros.</p>
           <p>
@@ -222,6 +225,7 @@
         <summary>Formação e título de especialista</summary>
         <div class="duo info">
           <div>
+            <div class="eyebrow">Formação e registro</div>
             <h2>Especialista em <em>Cirurgia Plástica</em></h2>
             <dl>
               <div>

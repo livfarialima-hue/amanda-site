@@ -2152,7 +2152,8 @@
         "scripts/face/render.mjs",
         "scripts/face/navegacao.mjs",
         "scripts/face/navegacao.js",
-        "scripts/face/navegacao.css"
+        "scripts/face/navegacao.css",
+        "scripts/face/consulta-breve.mjs"
       ],
       "consumerFiles": [
         "index.html",
@@ -2233,7 +2234,8 @@
         "scripts/face/entradas.test.mjs",
         "scripts/face/navegacao.mjs",
         "scripts/face/navegacao.js",
-        "scripts/face/navegacao.css"
+        "scripts/face/navegacao.css",
+        "scripts/face/consulta-breve.mjs"
       ],
       "requiredTestFiles": [
         "scripts/face/build.test.mjs",

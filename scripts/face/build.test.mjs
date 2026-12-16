@@ -633,7 +633,7 @@ test("Os endereços com âncora dos anúncios preservam a seção de destino", (
   assert.match(pages["/"], /id="rejuvenescimento-facial"><\/span>\s*<details class="cg-fold home-cases" id="resultados">/);
 });
 
-test("As 54 rotas mantêm zoom, retorno, atalhos e a versão das folhas de estilo e da navegação", t => {
+test("As 54 rotas mantêm zoom, retorno, atalhos e estilos, com perguntas locais e sem duplicar a apresentação", t => {
   const entries = planSiteOutput(root, planStaticArtifact({ root }).files);
   const css = "campanhas/face/leitura.css";
   const output = mkdtempSync(path.join(tmpdir(), "amanda-reading-"));
@@ -654,10 +654,48 @@ test("As 54 rotas mantêm zoom, retorno, atalhos e a versão das folhas de estil
     assert.match(html, /navegacao\.css\?v=[0-9a-f]{12}/, file);
     assert.match(html, /navegacao\.js\?v=[0-9a-f]{12}/, file);
     assert.equal(html.split('id="am-shortcuts"').length, 2, file);
+    const panels = [...html.matchAll(/<details class="am-answer[^"]*"><summary>([^<]+)<\/summary><div class="am-reply"><p>([^<]+)<\/p><a href="([^"]+)"[\s\S]*?<\/a><\/div><\/details>/g)];
+    assert.equal(panels.length, html.split('<details class="am-answer').length - 1, file);
+    assert.equal(panels.length > 0, file !== "privacidade/index.html", file);
+    assert.equal(new Set(panels.map(([, title]) => title)).size, panels.length, file);
+    for (const [, , , href] of panels) {
+      const dest = new URL(href, "https://example.org/" + file.replace(/index\.html$/, ""));
+      const target = dest.pathname.slice(1) + "index.html";
+      assert.ok(subset.has(target), file + " → " + href);
+      assert.ok(ids(readFileSync(path.join(output, target), "utf8")).includes(dest.hash.slice(1)), file + " → " + href);
+    }
+    const visit = html.match(/<section\b[^>]*id="consulta"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    if (visit && file !== "injetaveis/index.html") {
+      const who = visit.search(/class="(?:visit-care|am-care(?: am-direct)?)"/);
+      const action = visit.search(/class="fee"|https:\/\/wa\.me\//);
+      assert.ok(who >= 0 && (action === -1 || who < action), file);
+    }
+    if (file === "procedimentos/index.html") {
+      assert.equal(html.split('id="medica"').length, 2);
+      assert.doesNotMatch(html, /class="cg-bio"/);
+      const bio = html.split('id="medica"')[1].split("</section>")[0];
+      assert.match(bio, /Cirurgia Geral e Cirurgia Plástica na\s+Unicamp/);
+      assert.match(bio, /primeira consulta, opera e acompanha você nos retornos/);
+      assert.match(bio, /CRM-SP 191605 · RQE 110472/);
+      assert.match(bio, /href="\/dra-amanda-schroeder\/"[\s\S]*?data-film="amanda"[\s\S]*?href="#consulta"/);
+      assert.match(visit, /class="am-care am-direct"/);
+    }
     assert.doesNotMatch(html, /<a href="https:\/\/draamandaschroeder\.com\.br\//, file);
     const menu = html.match(/<nav id="am-shortcuts"[\s\S]*?<\/nav>/)[0];
     for (const [, anchor] of menu.matchAll(/href="#([^"]+)"/g)) assert.ok(ids(html).includes(anchor), file + "#" + anchor);
     if (file === "index.html") {
+      const order = [
+        'id="medica"', "<summary>Como é a consulta?", 'href="#face">Ver procedimentos',
+        'id="face"', 'id="mamas"', 'id="corpo"', 'id="resultados"', 'id="equipe"',
+        'aria-label="Avaliações públicas"', 'class="prices"', 'id="consulta"',
+        'class="visit-care"', 'class="fee"', 'id="clinica-liv"',
+      ];
+      let previous = -1;
+      for (const marker of order) {
+        const position = html.indexOf(marker);
+        assert.ok(position > previous, marker);
+        previous = position;
+      }
       assert.match(html, /class="am-origin" href="#topo"[^>]*>.*?Topo<\/a>/);
       assert.match(html, /href="#medica">A cirurgiã/);
       assert.match(html, /href="#medica" class="portrait"/);
