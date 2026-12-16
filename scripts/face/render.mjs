@@ -60,8 +60,34 @@ function headFor(current, stylesheets) {
   );
 }
 
+// Reuse the same qualifications, clinical notes and contact links in both layouts.
+function teamSection(source, home) {
+  // The area pages also load this partial. Remove the markers everywhere.
+  const parts = source.split(/<!-- cardiologia:([^ ]+) -->/);
+  const names = parts.filter((_, i) => i % 2 === 1);
+  if (names.join(" ") !== "atuação formação fim-formação inclusão condições fim")
+    throw new Error("Revisar blocos de cardiologia");
+  const markup = parts.filter((_, i) => i % 2 === 0);
+  if (!home) return markup.join("");
+  const [start, role, training, close, benefit, conditions, end] = markup;
+  return start + benefit + role.trimEnd() + close + conditions +
+    '\n        <details class="team-training"><summary>Formação do Dr. Daniel</summary>' +
+    '<p>' + training + '</p></details>' + end;
+}
+
+function consultationSection(source, home) {
+  const [guides, visit, extra] = source.split("<!-- primeira consulta -->");
+  if (!guides || !visit || extra !== undefined) throw new Error("Revisar seções de consulta e orçamentos");
+  return home ? visit + guides : guides + visit;
+}
+
 export function render(name, root = siteRoot) {
-  const read = (file) => readFileSync(path.join(root, "scripts/face", file), "utf8");
+  const read = (file) => {
+    const source = readFileSync(path.join(root, "scripts/face", file), "utf8");
+    if (file === "acompanhamento.inc") return teamSection(source, name === "inicio");
+    if (file === "consulta.inc") return consultationSection(source, name === "inicio");
+    return source;
+  };
   const relative = routes[name].slice(1) + "index.html";
   const current = readFileSync(path.join(root, relative), "utf8");
   const scripts = sharedScripts.map((asset) => {

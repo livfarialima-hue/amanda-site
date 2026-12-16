@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Página inicial da Dra. Amanda · 16/12/2026
+
+A apresentação explica quem opera e acompanha a recuperação. “Escolher a área” abre a lista de regiões e “Cirurgias da face” leva à seção seguinte. Depois da galeria vêm a equipe e a explicação sobre a avaliação cardiológica quando indicada. Os registros profissionais e as condições de atendimento ficam visíveis. A formação do Dr. Daniel pode ser consultada ali mesmo. A barra de contato evita a repetição de “Tirar uma dúvida” no celular. Depois das avaliações vêm a consulta, as dúvidas, os quatro guias de orçamento e a clínica.
+
+Na comparação com `f5780225`, os 95 links da página inicial foram preservados, inclusive os dez de WhatsApp, com os mesmos destinos e mensagens. Não houve mudança de conteúdo nas outras 53 páginas. A verificação em 11 larguras, de 320 a 1.440 pixels, incluiu o acesso direto à consulta, navegação por teclado, galeria fechada e abertura do seletor, perguntas e rodapé. Passaram 53 testes específicos e 3.759 no conjunto completo.
+
+Daniel autorizou somente a revisão local. Não houve publicação nem alteração na Bruna. A autorização para publicar, as validações clínicas, das imagens e da Bruna e a conferência do manual operacional permanecem separadas desta revisão. O efeito na conversão ainda não foi medido.
+
 ## Leitura e preservação dos argumentos do site · 16/12/2026
 
 Na versão local, as perguntas curtas abrem onde aparecem. Na página inicial, “Ver procedimentos” segue para as áreas logo abaixo da apresentação. A leitura continua pelos casos, equipe, avaliações, comparação de orçamentos, consulta e localização. Quem chega pela consulta vê quem opera e acompanha a recuperação antes de pedir horários. Em 17 páginas, essa informação já está na apresentação e o lembrete só aparece quando o acesso é direto. A página de procedimentos reúne em uma apresentação a formação, os registros, a primeira consulta, a cirurgia e os retornos.

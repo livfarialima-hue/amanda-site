@@ -204,9 +204,10 @@ function nextSteps(html) {
     html = html.replace(bio, section => {
       if (section.includes('class="space wrap duo bio"') && section.includes('href="/dra-amanda-schroeder/"')) {
         const nextArea = section.includes("<!-- próximas áreas -->");
-        const procedures = nextArea ? "#face" : "/procedimentos/";
-        const choices = '<div class="am-options am-bio-links">' + route +
-          '<a href="' + procedures + '">Ver procedimentos <span aria-hidden="true">' + (nextArea ? "↓" : "→") + '</span></a></div>';
+        const next = nextArea
+          ? '<a href="#face">Cirurgias da face <span aria-hidden="true">↓</span></a>'
+          : '<a href="/procedimentos/">Ver procedimentos <span aria-hidden="true">→</span></a>';
+        const choices = '<div class="am-options am-bio-links">' + route + next + '</div>';
         return section.replace("<!-- próximas áreas -->", "").replace('<div class="buttons">', choices + '<div class="buttons">');
       }
       if (section.includes('class="wrap duo planning space"')) {

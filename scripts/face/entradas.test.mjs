@@ -82,7 +82,7 @@ test("As chamadas de avaliação facial usam as mesmas etapas e preservam o atal
 
 test("A primeira tela apresenta a consulta e o procedimento antes de mostrar os casos", () => {
   const home = page("/");
-  assert.match(home, /class="textlink" href="#areas">Ver procedimentos/);
+  assert.match(home, /class="textlink" href="#areas">Escolher a área ↓/);
   assert.match(home, /id="areas"[\s\S]*?id="resultados"[\s\S]*?Escolha um procedimento para ver os casos/);
   for (const path of ["/", "/dra-amanda-schroeder/"]) {
     const html = page(path);

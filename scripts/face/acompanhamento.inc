@@ -45,20 +45,20 @@
         <small>MÉDICO · CRM-SP 199104<br />Cardiologia · RQE 145565</small>
       </div>
       <div>
-        <p>
+        <!-- cardiologia:atuação --><p>
           O Dr. Daniel avalia a saúde do coração e discute os cuidados da cirurgia com a Dra. Amanda e o anestesiologista.
-          Ele se formou em Medicina na USP e fez residência em Clínica Médica no HC-FMUSP e em Cardiologia no InCor.
+          <!-- cardiologia:formação -->Ele se formou em Medicina na USP e fez residência em Clínica Médica no HC-FMUSP e em Cardiologia no InCor.<!-- cardiologia:fim-formação -->
         </p>
-        <p>
+        <!-- cardiologia:inclusão --><p>
           <b
             >Quando indicada, a consulta cardiológica pré-operatória na LIV está incluída no valor da
             cirurgia, sem custo adicional.</b
           >
         </p>
-        <small
+        <!-- cardiologia:condições --><small
           >A primeira consulta com a Dra. Amanda é cobrada à parte. A consulta com o cardiologista não substitui
           a avaliação anestésica. Se precisar de exames, confira no orçamento se estão incluídos.</small
-        >
+        ><!-- cardiologia:fim -->
       </div>
     </div>
   </div>

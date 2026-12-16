@@ -58,7 +58,7 @@
     </div>
   </div>
 </div>
-<section class="space wrap duo visit" id="consulta">
+<!-- primeira consulta --><section class="space wrap duo visit" id="consulta">
   <div>
     <div class="eyebrow">Primeira consulta</div>
     <h2>Como é a consulta <em>com a Dra. Amanda?</em></h2>

@@ -181,7 +181,7 @@
                   d="M8 6.7C5 8 7.4 12.7 10.2 15s6.4 3.5 7.4.7c.4-1-.3-1.2-1.3-1.7l-1.7-.8c-.5-.2-.8-.1-1.2.4l-.9 1c-.9.2-4-2.7-4.1-3.7l.8-.9c.5-.5.2-1-.1-1.7-.6-1.5-.8-2.4-2.2-1.8Z"
                 /></svg
               >Pedir horários</a
-            ><a class="textlink" href="#areas">Ver procedimentos ↓</a>
+            ><a class="textlink" href="#areas">Escolher a área ↓</a>
           </div>
           <p class="location">
             <svg
@@ -278,8 +278,8 @@
         <div class="eyebrow">Conheça a cirurgiã</div>
         <h2>Dra. Amanda <em>Schroeder</em></h2>
         <p>
-          A primeira consulta é com a própria Dra. Amanda. Depois do exame, ela explica o que a cirurgia pode mudar,
-          quais são os limites e quando é melhor esperar.
+          A primeira consulta é com a própria Dra. Amanda. Depois do exame, ela explica o que é possível
+          mudar e quais são os limites. Se houver cirurgia, é ela quem opera e acompanha sua recuperação.
         </p>
         <p>
           Ela cursou Medicina e fez as residências em Cirurgia Geral e Cirurgia Plástica na Unicamp. É
@@ -595,12 +595,13 @@
     </section>
     <span class="legacy-anchor" id="rejuvenescimento-facial"></span>
     <!-- fotos inicio -->
+    <span class="legacy-anchor" id="seguranca-integrada"></span><!-- acompanhamento -->
     <div class="nudge">
       <div class="wrap">
-        <div>
-          <h3>Converse com a equipe</h3>
-          <p>Pelo WhatsApp, você pode perguntar sobre a consulta e os horários, mesmo sem saber qual cirurgia procurar.</p>
-        </div>
+        <p>
+          Você pode falar com a equipe pelo WhatsApp sobre a consulta e os horários,
+          mesmo sem saber qual cirurgia procurar.
+        </p>
         <div class="buttons">
           <a class="textlink" href="/procedimentos/"
             >Todos os procedimentos<svg
@@ -645,7 +646,6 @@
         </div>
       </div>
     </div>
-    <span class="legacy-anchor" id="seguranca-integrada"></span><!-- acompanhamento -->
     <section class="feedback wrap" aria-label="Avaliações públicas">
       <div class="eyebrow">Avaliações no Google</div>
       <h2>Como foi <em>o atendimento?</em></h2>

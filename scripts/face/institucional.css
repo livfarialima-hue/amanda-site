@@ -1915,3 +1915,36 @@ body:has(dialog[open]) {
 .heroGrid .intro p{margin-top:12px}
 .heroGrid .credentials div{font-size:13.5px}
 }
+
+/* On the home page the surgeon's introduction already explains follow-up.
+   Keep that information at the point of entry for direct consultation links. */
+body.inicio #consulta:not(:target) .visit-care {
+  display: none;
+}
+.inicio .person .team-training {
+  margin-top: 16px;
+  border-bottom: 0;
+}
+.inicio .team-training summary {
+  min-height: 48px;
+  padding: 10px 0;
+  font-size: 15px;
+  color: var(--ink);
+}
+.inicio .team-training summary::after {
+  content: "+";
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--gold);
+}
+.inicio .team-training[open] summary::after { content: "−"; }
+.inicio .team-training p { padding: 6px 0 8px; }
+.inicio .nudge .wrap > p { max-width: 65ch; margin: 0; }
+.inicio .feedback + .legacy-anchor + .visit { border-top: 1px solid var(--line); }
+@media (max-width: 740px) {
+  /* The fixed mobile bar already offers both WhatsApp actions. With
+     scripting off the inline contact remains available instead. */
+  body.inicio.journey .nudge [data-cta-location="content"] { display: none; }
+  .inicio .nudge .wrap { gap: 4px; padding-block: 24px 14px; }
+  .inicio .nudge .buttons { display: flex; flex-wrap: wrap; }
+}

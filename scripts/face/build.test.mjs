@@ -252,6 +252,30 @@ test("the seven openings use the reviewed copy and keep review-only tools privat
   assert.match(pages[routes.avaliacao], /inclusive a de esperar/);
 });
 
+test("Somente o início antecipa o acompanhamento, destaca a inclusão da cardiologia e deixa os guias após a consulta", () => {
+  const home = pages["/"];
+  const bio = home.split('id="medica"')[1].split("</section>")[0].replace(/\s+/g, " ");
+  assert.match(bio, /o que é possível mudar e quais são os limites.*quem opera e acompanha sua recuperação/);
+  assert.match(bio, /Unicamp.*Sociedade Brasileira de Cirurgia Plástica/);
+  const team = home.split('id="daniel-added"')[1].split("</section>")[0].replace(/\s+/g, " ");
+  const [visible, training] = team.split('<details class="team-training">');
+  assert.match(visible, /CRM-SP 199104.*RQE 145565/);
+  assert.match(visible, /Quando indicada.*incluída no valor da cirurgia, sem custo adicional.*avalia a saúde do coração/);
+  assert.match(visible, /cobrada à parte.*não substitui a avaliação anestésica.*exames, confira no orçamento/);
+  assert.doesNotMatch(visible, /HC-FMUSP/);
+  assert.match(training, /Formação do Dr\. Daniel.*Medicina na USP.*HC-FMUSP.*Cardiologia no InCor/);
+  const visit = home.split('id="consulta"')[1].split('class="prices"')[0];
+  assert.match(visit, /vale a pena esperar[\s\S]*?riscos[\s\S]*?recuperação e os custos/);
+  assert.match(visit, /Consulta particular[\s\S]*?R\$ 500[\s\S]*?Como saber o valor da cirurgia/);
+  assert.equal((home.split('class="prices"')[1].split('id="clinica-liv"')[0].match(/href="\/conteudos\/quanto-custa-/g) || []).length, 4);
+  for (const [route, html] of Object.entries(pages)) {
+    assert.doesNotMatch(html, /<!-- (?:cardiologia:|primeira consulta -->)/, route);
+    assert.equal(html.includes('class="team-training"'), route === "/", route);
+  }
+  const profile = pages[routes.amanda];
+  assert.match(profile, /HC-FMUSP[\s\S]*?incluída no valor da[\s\S]*?class="prices"[\s\S]*?id="consulta"/);
+});
+
 test("Início e perfil oferecem caminhos por região e preservam o motivo do contato", () => {
   for (const [name, route] of Object.entries(routes)) {
     const html = pages[route];
@@ -685,10 +709,12 @@ test("As 54 rotas mantêm zoom, retorno, atalhos e estilos, com perguntas locais
     for (const [, anchor] of menu.matchAll(/href="#([^"]+)"/g)) assert.ok(ids(html).includes(anchor), file + "#" + anchor);
     if (file === "index.html") {
       const order = [
-        'id="medica"', "<summary>Como é a consulta?", 'href="#face">Ver procedimentos',
+        'href="#areas">Escolher a área', 'id="areas"', 'id="medica"', "é ela quem opera",
+        "<summary>Como é a consulta?", 'href="#face">Cirurgias da face',
         'id="face"', 'id="mamas"', 'id="corpo"', 'id="resultados"', 'id="equipe"',
-        'aria-label="Avaliações públicas"', 'class="prices"', 'id="consulta"',
-        'class="visit-care"', 'class="fee"', 'id="clinica-liv"',
+        'id="daniel-added"', 'class="team-training"', 'class="nudge"',
+        'aria-label="Avaliações públicas"', 'id="consulta"', 'class="visit-care"', 'class="fee"',
+        'class="faqs"', 'class="prices"', 'id="clinica-liv"',
       ];
       let previous = -1;
       for (const marker of order) {
