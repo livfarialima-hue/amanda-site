@@ -195,7 +195,8 @@
       var hint = document.createElement('span');
       hint.className = 'mobile-scroll-hint';
       hint.setAttribute('aria-hidden', 'true');
-      hint.textContent = 'Deslize para ver mais resultados';
+      hint.textContent = row.closest('[data-combined-case]')
+        ? 'Deslize para ver outro ângulo' : 'Deslize para ver mais resultados';
       row.parentNode.insertBefore(hint, row);
       row.dataset.mobileScrollEnhanced = 'true';
 
@@ -272,13 +273,15 @@
       row.classList.add('auxiliary-results-carousel');
       row.setAttribute('tabindex', '0');
       row.setAttribute('role', 'region');
-      row.setAttribute('aria-label', 'Resultados; deslize horizontalmente para ver mais');
+      row.setAttribute('aria-label', row.closest('[data-combined-case]')
+        ? 'Antes e depois, de frente e de perfil' : 'Resultados; deslize horizontalmente para ver mais');
 
       if (!row.previousElementSibling || !row.previousElementSibling.classList.contains('auxiliary-scroll-hint')) {
         var hint = document.createElement('span');
         hint.className = 'auxiliary-scroll-hint';
         hint.setAttribute('aria-hidden', 'true');
-        hint.textContent = 'Deslize para ver mais resultados';
+        hint.textContent = row.closest('[data-combined-case]')
+          ? 'Deslize para ver outro ângulo' : 'Deslize para ver mais resultados';
         row.parentNode.insertBefore(hint, row);
       }
 
@@ -667,16 +670,7 @@
       if (resultsNav) resultsNav.remove();
       return;
     }
-    if (results && document.documentElement.dataset.procedure === 'abdominoplastia') {
-      var head = results.querySelector('.section-head');
-      if (head) {
-        var title = head.querySelector('h2');
-        var text = head.querySelector('p');
-        if (title) title.textContent = 'Este caso mostra mama e abdome operados juntos.';
-        if (text) text.textContent = 'Observe o contorno e a proporção nas diferentes vistas. Como houve mais de uma cirurgia, as imagens não mostram o resultado isolado de uma abdominoplastia.';
-      }
-      // Manter a ressalva clínica completa do HTML, inclusive complicações e revisão.
-    }
+    // O caso combinado e seus limites são descritos no HTML, inclusive sem JavaScript.
   }
 
   function install() {

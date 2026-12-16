@@ -553,7 +553,8 @@
       "Pedido de preço não se sobrepõe a sinal de urgência, menor de idade ou decisão clínica individual. Preservar silêncio, ação humana, recusas e perguntas administrativas independentes.",
       "A seleção repetida não deve reabrir registro encerrado. Sem contrato de seleção compatível, preservar revisão humana sem cadastro ou confirmação. Ensaios locais usam só dados sintéticos, fora de publicação e sem credenciais do bot de produção.",
       "Alerta de urgência não confirmado permanece pendente. Ausência de fila persistente e de aceite requer nova tentativa. Não usar resposta comercial nem marcar leitura humana. A confirmação de maioridade ocorre antes de solicitar o caso combinado.",
-      "Na abertura da página inicial, manter CRM e RQE legíveis, identificação da cirurgiã, preço e destinos do WhatsApp. Preservar âncoras, fotos e escolha por procedimento. A navegação por âncora nunca confirma a idade."
+      "Na abertura da página inicial, manter CRM e RQE legíveis, identificação da cirurgiã, preço e destinos do WhatsApp. Preservar âncoras, fotos e escolha por procedimento. A navegação por âncora nunca confirma a idade.",
+      "O aviso de acesso exclusivo a maiores de 18 anos permanece visível antes da abertura do caso combinado. Manter confirmação explícita, tarjas e fotos originais, explicação sobre procedimentos associados, limites e riscos. Sem acesso por âncora nem alteração do WhatsApp."
     ],
     "liveReadOnlyPreflight": [
       {
@@ -609,7 +610,7 @@
       {
         "contract": "face-local",
         "system": "Bruna, Central",
-        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar. 16/12/2026 às 10h09 BRT. Netlify do domínio da Amanda em 8c302dac. GET do webhook com assinatura e preferência de contato ativas, automação ativa, versão 2026-12-07.1, áudio habilitado. Central v193 verificada pela listagem do destino canônico. Manual ativo no Drive coincide com o hash registrado para produção. 16/12/2026 12h07 BRT. Webhook público 2026-12-07.1 com assinatura e automação ativas, áudio habilitado e alerta de revisão configurado. IDs canônicos da Central verificados. Destino observado no mesmo dia na v193. Ambiente local sem chave dedicada de teste e sem contexto de publicação. Nenhuma mudança externa de configuração. 16/12/2026. Início público da Amanda em HTTP 200. O cabeçalho público não inclui o link Antes e depois da prévia. Na pasta principal e3263174, menu e botão quebram entre 1024 e 1240 px. Os casos aparecem logo após os atalhos e antes da médica. Trabalho apenas no início local."
+        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar. 16/12/2026 às 10h09 BRT. Netlify do domínio da Amanda em 8c302dac. GET do webhook com assinatura e preferência de contato ativas, automação ativa, versão 2026-12-07.1, áudio habilitado. Central v193 verificada pela listagem do destino canônico. Manual ativo no Drive coincide com o hash registrado para produção. 16/12/2026 12h07 BRT. Webhook público 2026-12-07.1 com assinatura e automação ativas, áudio habilitado e alerta de revisão configurado. IDs canônicos da Central verificados. Destino observado no mesmo dia na v193. Ambiente local sem chave dedicada de teste e sem contexto de publicação. Nenhuma mudança externa de configuração. 16/12/2026. Início público da Amanda em HTTP 200. O cabeçalho público não inclui o link Antes e depois da prévia. Na pasta principal e3263174, menu e botão quebram entre 1024 e 1240 px. Os casos aparecem logo após os atalhos e antes da médica. Trabalho apenas no início local. 16/12/2026. Página pública de abdominoplastia HTTP 200 com os dois elementos de imagem do caso combinado. O HTML lido não contém aviso de 18 anos. Na prévia a5db08e9 o aviso existe, mas há contraste insuficiente no fundo marrom e repetição da legenda. Avaliação técnica do HTML, sem validar permissões de imagem e sem interagir com a página pública."
       },
       {
         "contract": "followup-message-copy",
@@ -654,7 +655,7 @@
       {
         "contract": "site-editorial-copy",
         "system": "Site publico, Google Ads, GA4, LEADS agregado, Google Drive",
-        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar. 16/12/2026 às 07h46 BRT. GET público no domínio draamandaschroeder.com.br da página inicial, perfil, procedimentos, conteúdos, lifting facial e artigo da consulta. Seis respostas HTTP 200. O texto servido precede a revisão local. Sem envio de mensagem ou operação de mídia. 16/12/2026 às 08h40 BRT. Leitura pública do domínio da Amanda. Início HTTP 200 e GET /api/ycloud/webhook ok, assinatura e automação ativas, Bruna 2026-12-07.1 e conversão v1. Sem disparos, leitura de agenda, consulta paga ou publicação. 16/12/2026. Início público da Amanda em HTTP 200. O cabeçalho público não inclui o link Antes e depois da prévia. Na pasta principal e3263174, menu e botão quebram entre 1024 e 1240 px. Os casos aparecem logo após os atalhos e antes da médica. Trabalho apenas no início local."
+        "reference": "Leitura pública em 15/12/2026 a partir de 21h20 BRT. As 54 rotas devolveram 200, nenhuma coincidiu integralmente com 94036692. GET de status da Bruna respondeu 200, versão 2026-12-07.1, modo modular. Referência histórica 8c302dac para Netlify e f4d0895c para Central v193. Atualizar leituras, cota e recibos com autorização para publicar. 16/12/2026 às 07h46 BRT. GET público no domínio draamandaschroeder.com.br da página inicial, perfil, procedimentos, conteúdos, lifting facial e artigo da consulta. Seis respostas HTTP 200. O texto servido precede a revisão local. Sem envio de mensagem ou operação de mídia. 16/12/2026 às 08h40 BRT. Leitura pública do domínio da Amanda. Início HTTP 200 e GET /api/ycloud/webhook ok, assinatura e automação ativas, Bruna 2026-12-07.1 e conversão v1. Sem disparos, leitura de agenda, consulta paga ou publicação. 16/12/2026. Início público da Amanda em HTTP 200. O cabeçalho público não inclui o link Antes e depois da prévia. Na pasta principal e3263174, menu e botão quebram entre 1024 e 1240 px. Os casos aparecem logo após os atalhos e antes da médica. Trabalho apenas no início local. 16/12/2026. Página pública de abdominoplastia HTTP 200 com os dois elementos de imagem do caso combinado. O HTML lido não contém aviso de 18 anos. Na prévia a5db08e9 o aviso existe, mas há contraste insuficiente no fundo marrom e repetição da legenda. Avaliação técnica do HTML, sem validar permissões de imagem e sem interagir com a página pública."
       },
       {
         "contract": "website-conversation-continuity",
@@ -781,7 +782,8 @@
       "node tmp/previa/abrir.cjs --casos --conferir",
       "node --test scripts/check-bruna-local.test.mjs scripts/check-bruna-audio-live.test.mjs",
       "node scripts/check-bruna-local.mjs",
-      "scripts/Testar-Bruna.cmd --conferir"
+      "scripts/Testar-Bruna.cmd --conferir",
+      "node --test --test-reporter=spec campanhas/site-communication.test.mjs scripts/face/entradas.test.mjs scripts/face/build.test.mjs"
     ],
     "results": [
       "Validação anterior, no commit 12b90bfd, antes da revisão dos textos.",
@@ -813,11 +815,12 @@
       "Urgência verificada com respostas HTTP 403, 500, 200 sem recibo, fila indisponível, repetição do evento, alteração do parecer do modelo e falha dos dois canais. Acolhimento comercial não é usado na recuperação. Testes sem contato com a equipe. Aceite técnico não atesta leitura.",
       "Chrome em 360 e 1366 px. 27 verificações de acesso e navegação com imagens simuladas. Aviso nas 12 páginas do caso combinado, fotos sob demanda. Mesmas 122 ocorrências de imagens, 29 páginas, 307 links de WhatsApp. Conferência das duas fichas locais e dos 29 destinos sem requisições externas.",
       "Controle de uso de imagem e aprovação clínica permanecem pendentes. O aviso de maioridade não autentica acessos diretos e os cabeçalhos locais não removem conteúdo já cacheado. A compilação oficial e a medição de conversão não foram executadas.",
-      "16/12. Página inicial. 3.757 testes aprovados. Em Chrome, 72 verificações de largura no início e no perfil e oito percursos com e sem JavaScript, incluindo teclado, menu e âncoras. Os 41 links do início preservam seus destinos. Mantidos 307 links para o WhatsApp em 54 páginas, sem mudar a Bruna. As pendências de validação clínica, modelo e publicação seguem abertas."
+      "16/12. Página inicial. 3.757 testes aprovados. Em Chrome, 72 verificações de largura no início e no perfil e oito percursos com e sem JavaScript, incluindo teclado, menu e âncoras. Os 41 links do início preservam seus destinos. Mantidos 307 links para o WhatsApp em 54 páginas, sem mudar a Bruna. As pendências de validação clínica, modelo e publicação seguem abertas.",
+      "16/12. Controle de acesso ao caso combinado. 3.757 testes locais aprovados. 108 verificações de interface em 12 páginas e 36 de chegada pelas âncoras. Contraste mínimo observado de 6,43 para 1 nos textos medidos. Controles verificados com imagens sintéticas no navegador. Mantidas as imagens, tarjas, descrições alternativas, 54 páginas e 307 links de WhatsApp. Sem envio de dados de pacientes ou publicação."
     ]
   },
   "rollback": {
-    "local": "Para isolar os ajustes da página inicial, reverter o commit sobre e3263174 sem alterar as proteções anteriores. Para desfazer apenas a etapa integrada.5, reverter seu commit sobre da0f72ad em novo commit, preservar demais mudanças e revalidar a compatibilidade e os alertas. Para desfazer a preparação local após da0f72ad, isolar o commit dessa etapa, preservar a ação anterior da Central para versões antigas, manter as escolhas para conferência humana e não repetir mensagens. Para a revisão clínica, isolar a mudança após 4bc22489 e manter revisão humana nos casos de risco sem reprocessar contatos. Para a última revisão do atendimento, reverter apenas o commit sobre 95adceba, preservando a revisão anterior, agendas, fotos, recibos e intervenções humanas. Para isolar a revisão de conversa, reverter seu commit sobre 213e12d5 mantendo o trabalho posterior e os registros. Sem replay, reenvio ou alteração na agenda. Para desfazer somente a revisão editorial, reverter seu commit sobre 12b90bfd, mantendo os demais trabalhos. Para isolar as correções de 16/12, reverter apenas o commit dessas correções sobre d0d51d1b. Se necessário, reverter a integração em novo commit pelo primeiro pai f4d0895c, preservando os originais, registros históricos, recibos e as alterações posteriores. Não reaplicar conversas nem refazer reservas.",
+    "local": "Isolar a revisão de acesso às fotos revertendo seu commit sobre a5db08e9 com o aviso de maioridade preservado. Para isolar os ajustes da página inicial, reverter o commit sobre e3263174 sem alterar as proteções anteriores. Para desfazer apenas a etapa integrada.5, reverter seu commit sobre da0f72ad em novo commit, preservar demais mudanças e revalidar a compatibilidade e os alertas. Para desfazer a preparação local após da0f72ad, isolar o commit dessa etapa, preservar a ação anterior da Central para versões antigas, manter as escolhas para conferência humana e não repetir mensagens. Para a revisão clínica, isolar a mudança após 4bc22489 e manter revisão humana nos casos de risco sem reprocessar contatos. Para a última revisão do atendimento, reverter apenas o commit sobre 95adceba, preservando a revisão anterior, agendas, fotos, recibos e intervenções humanas. Para isolar a revisão de conversa, reverter seu commit sobre 213e12d5 mantendo o trabalho posterior e os registros. Sem replay, reenvio ou alteração na agenda. Para desfazer somente a revisão editorial, reverter seu commit sobre 12b90bfd, mantendo os demais trabalhos. Para isolar as correções de 16/12, reverter apenas o commit dessas correções sobre d0d51d1b. Se necessário, reverter a integração em novo commit pelo primeiro pai f4d0895c, preservando os originais, registros históricos, recibos e as alterações posteriores. Não reaplicar conversas nem refazer reservas.",
     "production": "Sem publicação. Sob autorização, restaurar a versão verificada de cada destino com protocolo compatível e preservar registros e recibos sem repetir ações."
   },
   "monitoring": {
@@ -844,7 +847,8 @@
       "Após eventual publicação, verificar na primeira conversa de risco e em 24h e 48h se houve prioridade clínica e se não foi oferecido preço ou agenda. Suspender o fluxo inadequado em caso de falha.",
       "Verificar a versão do contrato de escolha antes de ativar a Bruna, além do primeiro caso recebido e repetido, da nova política de cache das galerias e do resultado de cada modelo no teste hospedado.",
       "Em ensaio interno autorizado e no primeiro caso espontâneo, acompanhar fila, aceites e cobertura humana por turno. Verificar nova tentativa sem duplicar tarefas ou reabrir horário. Interromper o fluxo afetado se houver falha.",
-      "Conferir cabeçalho, atalhos para casos, consulta e navegação pelo celular após implantação autorizada."
+      "Conferir cabeçalho, atalhos para casos, consulta e navegação pelo celular após implantação autorizada.",
+      "Na entrega autorizada conferir contraste, navegação, bloqueio das fotos antes da confirmação nas 12 páginas e revisar acesso direto aos arquivos. Urgente conferir versão pública de abdominoplastia com a responsável."
     ]
   },
   "externalChecksPending": [
@@ -852,7 +856,8 @@
     "Antes de publicar, submeter a redação à médica e rever as galerias com base no Manual de Publicidade Médica do CFM, inclusive a de pálpebras com três casos e a de mama e abdômen com um caso em três vistas. Mesmas fotos na prévia local. Permanece a divergência anterior do manual da Bruna com a projeção do Drive.",
     "Bruna no WhatsApp em 16/12. Validar conversas completas e áudio com o modelo real, revisar textos e faixas com a médica, conferir a Central e a projeção do manual antes de liberar o conjunto autorizado.",
     "16/12. Não liberar sem aval médico das galerias, termos, respostas e cobertura dos alertas. Reconciliar a Central, preservar cadastro desligado e conferir cota, versões e autorização do commit. A validação de modelo, histórico, áudio e redação na Netlify não ocorreu. O plano de medição por origem começa no instante de implantação.",
-    "Versão integrada.5. Aguardar chave exclusiva de teste para a API, revisão médica dos 57 itens e dos casos, decisões sobre as 19 páginas, termos e restrições de acesso, responsáveis por turno e teste interno autorizado. Reconfirmar cota, Central, fila, destinos e versão antes de pedir autorização de publicação a Daniel. Neste momento, não atualizar o manual ativo, publicar, ativar cadastro, testar com pacientes ou modificar campanhas."
+    "Versão integrada.5. Aguardar chave exclusiva de teste para a API, revisão médica dos 57 itens e dos casos, decisões sobre as 19 páginas, termos e restrições de acesso, responsáveis por turno e teste interno autorizado. Reconfirmar cota, Central, fila, destinos e versão antes de pedir autorização de publicação a Daniel. Neste momento, não atualizar o manual ativo, publicar, ativar cadastro, testar com pacientes ou modificar campanhas.",
+    "16/12. Conferir com a médica a exposição em sete rotas públicas com elementos de imagem do caso combinado e sem aviso detectado no HTML. Validar acesso direto e versões em cache antes da liberação do candidato. Nenhuma mudança de produção autorizada."
   ],
   "integratedSources": [
     "94036692dac4db1b2fcdcff46d1a6a8e1c83efdc",
@@ -1164,6 +1169,32 @@
       "urlsPreserved": 41,
       "pageCount": 54,
       "siteWhatsAppLinks": 307,
+      "publicationAuthorized": false
+    }
+  },
+  "caseAccessReview": {
+    "baseCommit": "a5db08e9ea7cf54e0db86fd307bfe33c1b142448",
+    "observed": "16/12/2026. Página pública de abdominoplastia HTTP 200 com os dois elementos de imagem do caso combinado. O HTML lido não contém aviso de 18 anos. Na prévia a5db08e9 o aviso existe, mas há contraste insuficiente no fundo marrom e repetição da legenda. Avaliação técnica do HTML, sem validar permissões de imagem e sem interagir com a página pública.",
+    "scope": [
+      "abdominoplastia/index.html",
+      "campanhas/galeria.css",
+      "campanhas/site-enhancements.js",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "scripts/face/build.test.mjs",
+      "scripts/face/contorno-corporal.inc",
+      "scripts/face/entradas.test.mjs",
+      "scripts/face/galeria.mjs",
+      "scripts/face/mama.inc"
+    ],
+    "results": {
+      "tests": 3757,
+      "focused": 61,
+      "browserChecks": 108,
+      "anchorChecks": 36,
+      "accessPages": 12,
+      "clinicalImageRequestsBeforeConfirmation": 0,
+      "minTextContrastMeasured": 6.43,
+      "livePagesWithCaseImageTagsAndNoNoticeFoundInHTML": 7,
       "publicationAuthorized": false
     }
   }

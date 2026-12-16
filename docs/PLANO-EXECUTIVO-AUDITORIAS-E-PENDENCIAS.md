@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Acesso às fotos de mama e abdômen · 16/12/2026
+
+**Conferir prioritariamente a versão pública com a Dra. Amanda.** Na leitura das 12 rotas, encontrei elementos de imagem desse caso e nenhum aviso de 18 anos no HTML de sete páginas. São abdominoplastia, contorno corporal, mama, mamoplastia redutora, mastopexia, mastopexia com prótese e prótese de mama. Essa leitura não confirma todas as condições de exibição. Conferir proteção dos arquivos, consentimentos e necessidade de retirada do material. O site público não foi alterado.
+
+O [manual do CFM, art. 14 comentado](https://publicidademedica.cfm.org.br/manual/resolucao-comentada/capitulo-9) distingue o uso de tarjas do aviso de maioridade. A prévia mantém o aviso e apresenta o botão “Confirmar idade e ver fotos” ao lado de “Antes e depois”. Na abdominoplastia, a seção esclarece que as duas vistas são da mesma paciente e que houve cirurgia das mamas associada. O controle é uma declaração de idade. Não autentica o acesso direto aos arquivos.
+
+As 12 páginas passaram por 108 verificações de interface e 36 verificações de navegação até o aviso. O ensaio local usou imagens substitutas. Nenhuma foto foi solicitada antes de abrir o controle. Foram preservadas as imagens originais e as tarjas. Os 3.757 testes locais passaram. Permanecem as pendências clínicas e operacionais já registradas.
+
 ## Página inicial · 16/12/2026 · revisão local
 
 O início agora pergunta o que a pessoa gostaria de mudar e o que faz questão de preservar. A seção da consulta explica quem opera e acompanha a recuperação. A navegação segue a ordem dos assuntos e o “Antes e depois” fica recolhido depois das áreas de cirurgia. O link do menu abre a lista de procedimentos.

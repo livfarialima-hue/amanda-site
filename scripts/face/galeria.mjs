@@ -109,12 +109,28 @@ const questions = {
   avaliacao: "Que mudanças você percebe?",
 };
 
+const caseAccess = "<!-- acesso caso combinado -->";
+
 function combinedFold(content, id) {
-  const anchor = id ? ` id="${id}"` : "";
-  // Um alvo dentro do painel pode abrir o <details> nativamente. A âncora
-  // secundária também deve apontar para o aviso visível antes da confirmação.
-  const heading = id ? ' id="cg-heading"' : "";
-  return `<details class="cg-fold"${anchor} data-combined-case><summary${heading}>Ver antes e depois <span>Cirurgia combinada de mama e abdômen</span></summary>${content}</details>`;
+  const anchor = id ? ' id="' + id + '"' : "";
+  return `<details class="cg-fold"${anchor} data-combined-case>${caseAccess}${content}</details>`;
+}
+
+// O summary é o único controle. Uma âncora aponta para ele, nunca para a foto.
+function combinedSummary(heading, description) {
+  return `<summary${heading} class="cg-access">
+    <span class="cg-description"><strong>Antes e depois</strong><span>${description}</span></span>
+    <span class="cg-confirm">
+      <small class="cg-age">Acesso exclusivo a maiores de 18 anos.</small>
+      <span class="cg-action">
+        <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.6"/><path d="m4 18 5-5 3 3 4-5 5 6"/>
+        </svg>
+        <span>Confirmar idade e ver fotos</span>
+      </span>
+      <span class="cg-action cg-close">Fechar fotos <span aria-hidden="true">×</span></span>
+    </span>
+  </summary>`;
 }
 
 function gallery(key, { id = "antes-e-depois", target = "#consulta", compact = false, showRegions = true } = {}) {
@@ -216,17 +232,19 @@ function nextSteps(html) {
 // inclusive se o navegador chegar por uma âncora ou o JavaScript não carregar.
 function protectCombinedCase(html) {
   if (!html.includes("/resultados/antes-depois-mama-abdomen-")) return html;
-  const notice = '<small class="cg-age">Acesso exclusivo a maiores de 18 anos. <b>Tenho mais de 18 anos e quero ver as fotos</b></small>';
   const block = /<details\b[^>]*(?:data-combined-case|class="clinical-case")[^>]*>[\s\S]*?<\/details>/g;
   const images = /<img\b[^>]*src="[^"]*\/resultados\/antes-depois-mama-abdomen-[^"]+"[^>]*>/g;
   const cases = html.match(block) || [];
   const count = html.match(images)?.length;
-  if (!count || cases.length !== 1 || !/<summary\b[^>]*>[^<]*<span>[^<]+<\/span>/.test(cases[0]) ||
+  if (!count || cases.length !== 1 || cases[0].split(caseAccess).length !== 2 ||
       cases[0].match(images)?.length !== count)
     throw Error("Caso combinado sem proteção integral das fotos");
+  const heading = /^<details class="cg-fold" id=/.test(cases[0]) ? ' id="cg-heading"' : "";
+  const description = cases[0].includes('class="cg-association"')
+    ? "Abdominoplastia com cirurgia das mamas" : body[0].label;
   const panel = cases[0]
     .replace('class="clinical-case">', 'class="clinical-case" data-combined-case>')
-    .replace("</span>", notice + "</span>")
+    .replace(caseAccess, combinedSummary(heading, description))
     .replace("</summary>", "</summary><noscript>Ative o JavaScript para confirmar sua idade e ver as fotos.</noscript>")
     .replace(images, '<template data-case-photo>$&</template>');
   return html.replace(cases[0], () => panel);
@@ -288,9 +306,10 @@ export function staticCases(file, html) {
     return galleryAssets(html);
   } else {
     html = html.replace(existing, section => {
-      if (page === "abdominoplastia")
-        section = section.replace(/<div class="result-grid"[\s\S]*?<\/div>(?=<p class="disclaimer">)/,
-          grid => combinedFold(grid));
+      if (page === "abdominoplastia") {
+        return section.replace(/<p class="cg-association">[\s\S]*?<p class="disclaimer">[^<]+<\/p>/,
+          content => combinedFold(content + more));
+      }
       return section.replace("</section>", more + "</section>");
     });
   }

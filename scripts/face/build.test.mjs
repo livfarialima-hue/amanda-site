@@ -437,7 +437,11 @@ test("Apenas o caso combinado exige confirmação antes de carregar as fotos nas
     count++;
     const panel = html.match(/<details\b[^>]*data-combined-case[^>]*>[\s\S]*?<\/details>/)?.[0] || "";
     const [summary, content] = panel.split("</summary>");
-    assert.match(summary, /Acesso exclusivo a maiores de 18 anos.*Tenho mais de 18 anos e quero ver as fotos/, file);
+    assert.match(summary, /<summary[^>]*class="cg-access">[\s\S]*?<strong>Antes e depois<\/strong>/, file);
+    assert.match(summary, /Acesso exclusivo a maiores de 18 anos\.[\s\S]*?Confirmar idade e ver fotos/, file);
+    assert.equal(html.split("Acesso exclusivo a maiores de 18 anos.").length, 2, file);
+    assert.match(summary, /Fechar fotos/, file);
+    assert.doesNotMatch(summary, /<a |<button/, file);
     assert.doesNotMatch(summary, /<details[^>]*\bopen\b|<img/, file);
     assert.doesNotMatch(content, /\sid="cg-heading"/, file);
     const views = file === "abdominoplastia/index.html" ? ["frente", "perfil"] : ["frente", "obliqua", "perfil"];
@@ -478,6 +482,8 @@ test("O JavaScript da abdominoplastia preserva a nota de riscos e a possibilidad
   const html = builtPage("/abdominoplastia/");
   const text = html.match(/<p class="disclaimer">([^<]*Resultados insatisfatórios[^<]*)<\/p>/)[1];
   assert.match(text, /intercorrências e complicações.*necessidade de revisão/);
+  assert.match(html, /data-combined-case>[\s\S]*?Abdominoplastia com cirurgia das mamas[\s\S]*?a mesma paciente de frente e de perfil[\s\S]*?class="disclaimer">[^<]+<\/p>[\s\S]*?<\/details>/);
+  assert.doesNotMatch(html, /Este caso mostra mama e abdome operados juntos/);
   const note = { textContent: text };
   const results = { querySelector: selector => selector === ".disclaimer" ? note : null };
   const refine = read("campanhas/site-enhancements.js").match(/function refineResults\([\s\S]*?\n  \}/)[0];
@@ -564,7 +570,7 @@ test("As duas vistas de cada lifting ficam juntas e o assunto de cada anúncio �
 test("Páginas de mama só apresentam o caso combinado identificado, por ação da pessoa", () => {
   for (const page of ["mastopexia", "mastopexia-com-protese", "mamoplastia-redutora", "protese-de-mama"]) {
     const html = builtPage("/" + page + "/");
-    assert.match(html, /<details class="cg-fold" id="resultados" data-combined-case><summary id="cg-heading">Ver antes e depois <span>Cirurgia combinada de mama e abdômen/);
+    assert.match(html, /<details class="cg-fold" id="resultados" data-combined-case><summary id="cg-heading" class="cg-access">[\s\S]*?Cirurgia combinada de mama e abdômen/);
     assert.equal(photos(html).length, 3);
     assert.match(html, /site-enhancements\.js\?v=20261215-casos/);
     assert.ok(!html.includes('data-section="results" id="resultados"'));

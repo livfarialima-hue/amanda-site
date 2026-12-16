@@ -121,7 +121,7 @@ test("O caso aparece depois da escolha de área ou da explicação de custo", ()
     const after = page(path).split('aria-label="Caminhos por interesse"')[1].split("</nav>")[1];
     const combined = after.match(/<details\b[^>]*class="clinical-case"[\s\S]*?<\/details>/)?.[0];
     assert.equal(combined?.match(/<img\b/g)?.length, 3, path);
-    assert.match(after, /^\s*<aside class="nudge">[\s\S]*?class="clinical-case"[\s\S]*?cirurgia combinada/);
+    assert.match(after, /^\s*<aside class="nudge">[\s\S]*?class="clinical-case"[\s\S]*?Cirurgia combinada de mama e abdômen[\s\S]*?Confirmar idade e ver fotos/);
   }
   for (const name of ["blefaroplastia", "lifting-facial", "lifting-cervical", "cirurgia-plastica-corporal", "cirurgia-plastica-mama"]) {
     const path = "/conteudos/quanto-custa-" + name + "-sao-paulo/";

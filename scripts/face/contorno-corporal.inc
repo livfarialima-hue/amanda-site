@@ -98,9 +98,7 @@
     <aside class="nudge">
       <div class="wrap">
         <details id="caso-real" class="clinical-case">
-          <summary>
-            <span>Antes e depois de cirurgia combinada de mama e abdômen</span><!-- icone plus 20 -->
-          </summary>
+          <!-- acesso caso combinado -->
           <!-- caso caso-real -->
           <!-- outros resultados -->
         </details>

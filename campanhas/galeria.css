@@ -124,16 +124,6 @@ body:has(.cg-lightbox[open]) { overflow: hidden; }
 .cg-fold[open] > summary::after { content: "−"; }
 .cg-fold[open] > summary { border-bottom: 1px solid var(--cg-line); }
 .cg-fold[open] .cg { padding-block: 25px; }
-.cg-fold[data-combined-case] > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
-.cg-fold[data-combined-case] > summary span { grid-row: 2; }
-.cg-fold[data-combined-case] > summary span::before { content: none; }
-.cg-fold[data-combined-case] > summary::after { grid-row: 1 / span 2; grid-column: 2; }
-[data-combined-case] .cg-age { display: block; margin-top: 6px; font: 400 15px/1.45 var(--sans, Arial, sans-serif); color: inherit; }
-[data-combined-case] .cg-age b { display: block; text-decoration: underline; text-underline-offset: 3px; }
-[data-combined-case][open] .cg-age b { display: none; }
-#resultados.results .cg-fold { background: transparent; }
-#resultados.results .cg-fold > summary { width: 100%; color: inherit; }
-#resultados.results .cg-fold > summary span { color: inherit; }
 .cg-jump a { min-height: 48px; display: inline-flex; align-items: center; }
 /* A otoplastia adulta usa flex e ordena a abertura em 1. Manter o atalho depois dela. */
 main > .ota2-hero + .cg-jump { order: 1; }
@@ -257,4 +247,105 @@ main .am-links a:only-child{grid-column:1/-1}
  main .hero .hero-actions .buttons:has(a.line[href="#etapas"]){grid-template-columns:1fr 1.25fr}
  main .hero .hero-actions .buttons a.line[href="#etapas"] {text-align:center;white-space:normal}
  main .hero .hero-actions .buttons:has(a[href="#etapas"]) a.btn.primary{grid-column:1/-1}
+}
+
+/* Nos modelos com cabeçalho fixo, a primeira linha é o aviso de acesso.
+   No celular a folha de leitura já reserva a altura do cabeçalho. */
+@media (min-width: 768px) {
+  body:has(.cg-bio) main :is(#resultados,#antes-e-depois):is([data-combined-case],:has([data-combined-case])),
+  body:has(.cg-bio) main [data-combined-case] > #cg-heading {
+    scroll-margin-top: 80px !important;
+  }
+}
+
+/* Antes e depois de um caso combinado. O summary inteiro confirma o acesso. */
+details[data-combined-case] > summary.cg-access {
+  list-style: none; display: flex; align-items: center; justify-content: space-between;
+  gap: 18px 32px; padding-block: 24px; cursor: pointer; text-align: left;
+  border: 0; background: transparent; color: #173b35;
+  font: 400 16px/1.45 var(--sans, "DM Sans", Arial, sans-serif);
+}
+details[data-combined-case] > summary.cg-access::-webkit-details-marker { display: none; }
+details[data-combined-case] > summary.cg-access::after,
+details[data-combined-case] .cg-access span::before { content: none; }
+details[data-combined-case] > summary.cg-access:focus-visible { outline: 3px solid #925d3a; outline-offset: 3px; }
+details[data-combined-case] .cg-access .cg-description {
+  display: grid; gap: 5px; min-width: 0; color: #173b35;
+}
+details[data-combined-case] .cg-description strong {
+  font: 450 clamp(26px, 2.4vw, 34px)/1.14 var(--serif, Georgia, serif);
+  color: #173b35; letter-spacing: -.035em;
+}
+details[data-combined-case] .cg-description span {
+  color: #3c554d; font-size: 16px; line-height: 1.4; text-wrap: balance;
+}
+details[data-combined-case] .cg-access .cg-confirm {
+  display: grid; gap: 8px; justify-items: center; flex-shrink: 0; max-width: 100%;
+}
+details[data-combined-case] .cg-confirm .cg-age {
+  font: 400 14px/1.4 var(--sans, "DM Sans", Arial, sans-serif); margin: 0;
+  text-align: center; color: #3c554d; letter-spacing: normal; text-transform: none;
+}
+details[data-combined-case] .cg-confirm .cg-action {
+  display: inline-flex; gap: 9px; align-items: center; justify-content: center;
+  border-radius: 8px; padding: 11px 19px; min-height: 46px; box-sizing: border-box;
+  background: #145448; color: white; text-align: center;
+  font: 600 15px/1.35 var(--sans, "DM Sans", Arial, sans-serif);
+}
+details[data-combined-case] .cg-access .cg-action span { color: inherit; font: inherit; }
+details[data-combined-case] .cg-access .cg-action svg {
+  margin: 0; width: 19px; height: 19px; color: inherit; flex: none;
+}
+details[data-combined-case] .cg-access:is(:hover,:focus-visible) .cg-action { background: #0c3e35; }
+details[data-combined-case] .cg-confirm .cg-close,
+details[data-combined-case][open] .cg-confirm .cg-action:not(.cg-close),
+details[data-combined-case][open] .cg-confirm .cg-age { display: none; }
+details[data-combined-case][open] .cg-confirm .cg-close {
+  display: inline-flex; background: transparent; color: #145448; border: 1px solid #75968a;
+}
+details[data-combined-case][open] .cg-access .cg-close span { font: 400 22px/1 Arial, sans-serif; }
+details[data-combined-case][open] .cg-access { border-bottom: 1px solid #ccd6ce; }
+details[data-combined-case] .cg-lead :is(.cg-tag,h2),
+details[data-combined-case] .cg-bar { display: none; }
+details[data-combined-case] .cg-lead p { margin-bottom: 14px; }
+details[data-combined-case] .cv-heading h2 { font-size: clamp(25px, 2.5vw, 34px); }
+details[data-combined-case] .cv-eyebrow { display: none; }
+details.clinical-case[data-combined-case] > summary { padding-block: 0; }
+details.clinical-case[data-combined-case][open] > summary { padding-bottom: 18px; }
+@media (max-width: 740px) {
+  details[data-combined-case] > summary.cg-access { flex-direction: column; align-items: stretch; gap: 15px; }
+  details[data-combined-case] .cg-access .cg-confirm { justify-items: stretch; }
+  details[data-combined-case] .cg-description span { font-size: 15px; }
+  details[data-combined-case] .cg-confirm .cg-age { text-align: left; }
+  details[data-combined-case] .cg-confirm .cg-action { padding-inline: 12px; }
+  details[data-combined-case][open] .cg-confirm .cg-close { justify-self: start; padding: 7px 14px; }
+}
+
+/* A galeria de abdominoplastia tem duas vistas da mesma paciente. */
+html[data-procedure="abdominoplastia"] main #resultados.results[data-section="results"] {
+  background: #f7f4ed; color: #173b35; padding-block: clamp(26px, 3.2vw, 46px);
+  border-block: 1px solid #e1ded4;
+}
+#resultados.results details[data-combined-case] { background: transparent; max-width: 960px; margin-inline: auto; }
+#resultados.results details[data-combined-case] > summary { width: 100%; padding-block: 0; }
+#resultados.results details[data-combined-case][open] > summary { padding-bottom: 20px; }
+html[data-procedure="abdominoplastia"] main #resultados.results[data-section="results"] [data-combined-case] :is(.cg-association,.disclaimer,.cg-more) {
+  color: #344d47; line-height: 1.55; max-width: 83ch; text-align: left; background: transparent;
+  width: auto; padding: 0; margin: 18px 0 0;
+}
+html[data-procedure="abdominoplastia"] main #resultados.results[data-section="results"] [data-combined-case] .cg-association { font-size: 17px; margin-bottom: 18px; }
+html[data-procedure="abdominoplastia"] main #resultados.results[data-section="results"] [data-combined-case] .disclaimer { font-size: 15px; border: 0; }
+html[data-procedure="abdominoplastia"] main #resultados.results[data-section="results"] [data-combined-case] .cg-more { margin-top: 10px; }
+#resultados.results [data-combined-case] .result-card {
+  background: transparent; border: 0; box-shadow: none; color: #173b35;
+}
+#resultados.results [data-combined-case] .result-card img { object-fit: contain; height: auto; border-radius: 10px; }
+#resultados.results [data-combined-case] .result-card > div { padding: 10px 0 0; }
+#resultados.results [data-combined-case] .result-card h3 {
+  font: 550 16px/1.4 var(--sans, Arial, sans-serif); color: #173b35; margin: 0; letter-spacing: 0;
+}
+@media (min-width: 981px) {
+  #resultados.results [data-combined-case] .result-grid {
+    max-width: 100%; margin-inline: 0; justify-content: start; grid-template-columns: repeat(2,minmax(0,1fr));
+  }
 }
