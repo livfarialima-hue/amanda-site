@@ -4,9 +4,13 @@
 
 **Conferir prioritariamente a versão pública com a Dra. Amanda.** Na leitura das 12 rotas, encontrei elementos de imagem desse caso e nenhum aviso de 18 anos no HTML de sete páginas. São abdominoplastia, contorno corporal, mama, mamoplastia redutora, mastopexia, mastopexia com prótese e prótese de mama. Essa leitura não confirma todas as condições de exibição. Conferir proteção dos arquivos, consentimentos e necessidade de retirada do material. O site público não foi alterado.
 
-O [manual do CFM, art. 14 comentado](https://publicidademedica.cfm.org.br/manual/resolucao-comentada/capitulo-9) distingue o uso de tarjas do aviso de maioridade. A prévia mantém o aviso e apresenta o botão “Confirmar idade e ver fotos” ao lado de “Antes e depois”. Na abdominoplastia, a seção esclarece que as duas vistas são da mesma paciente e que houve cirurgia das mamas associada. O controle é uma declaração de idade. Não autentica o acesso direto aos arquivos.
+O [manual do CFM, art. 14 comentado](https://publicidademedica.cfm.org.br/manual/resolucao-comentada/capitulo-9) distingue o uso de tarjas do aviso de maioridade. A prévia mantém o aviso e apresenta o botão “Confirmar idade e ver fotos” ao lado de “Antes e depois”. Na abdominoplastia, a seção esclarece que as duas vistas são da mesma paciente e que houve cirurgia das mamas associada. A confirmação é autodeclarada e não verifica a identidade ou a idade real.
 
-As 12 páginas passaram por 108 verificações de interface e 36 verificações de navegação até o aviso. O ensaio local usou imagens substitutas. Nenhuma foto foi solicitada antes de abrir o controle. Foram preservadas as imagens originais e as tarjas. Os 3.757 testes locais passaram. Permanecem as pendências clínicas e operacionais já registradas.
+Os três arquivos do caso combinado saíram do pacote estático. Na prévia, os endereços antigos retornam 404. A função só entrega cada vista após a declaração na mesma origem. Fechar a galeria ou sair da página descarta o acesso concedido na tela. O controle não impede que alguém faça uma declaração falsa, salve ou redistribua uma imagem. Verificar com Amanda se o mecanismo é suficiente. Antes de liberar as comparações, concluir a revisão das 29 páginas descrita abaixo. Para as 19 sem comprovação de quatro pacientes por apresentação, obter casos autorizados ou decidir pela retirada da comparação.
+
+Na implantação autorizada, verificar o empacotamento da função na Netlify, a abertura das fotos após confirmação, a indisponibilidade dos links antigos e eventuais cópias em cache. Não houve publicação ou medição de conversão.
+
+As 12 páginas passaram por 108 verificações de interface com a função local e as fotos originais com tarjas. Nenhuma foto foi solicitada antes de abrir o controle. Também foram verificados falha de carregamento, nova tentativa e fechamento. Os 3.758 testes locais passaram. Permanecem as pendências clínicas e operacionais já registradas.
 
 ## Página inicial · 16/12/2026 · revisão local
 

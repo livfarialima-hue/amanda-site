@@ -349,3 +349,12 @@ html[data-procedure="abdominoplastia"] main #resultados.results[data-section="re
     max-width: 100%; margin-inline: 0; justify-content: start; grid-template-columns: repeat(2,minmax(0,1fr));
   }
 }
+
+details[data-combined-case][aria-busy] > :not(summary),
+details[data-combined-case] .cg-status:empty { display: none; }
+details[data-combined-case] .cg-confirm .cg-status {
+  max-width: 30ch;
+  color: #24483d;
+  font-size: 15px;
+  line-height: 1.45;
+}

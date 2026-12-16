@@ -1,3 +1,4 @@
+import casePhoto from "../../netlify/functions/case-photo.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -403,7 +404,7 @@ test("As fotos clínicas fora das galerias ficam no acervo local e sem links no 
   }
 });
 
-test("O cache e a indexação das 25 fotos clínicas não afetam as páginas", () => {
+test("O cache e a indexação das fotos clínicas públicas não afetam as páginas", () => {
   const rules = read("_headers").replace(/^#.*$/gm, "").trim().split(/\r?\n\s*\r?\n/).map(block => {
     const [pattern, ...headers] = block.trim().split(/\r?\n/);
     return { path: new RegExp("^" + pattern.replaceAll(".", "\\.").replaceAll("*", ".*") + "$"), headers };
@@ -412,7 +413,8 @@ test("O cache e a indexação das 25 fotos clínicas não afetam as páginas", (
   const files = planStaticArtifact({ root }).files;
   const images = files.filter(file =>
     /^campanhas\/assets\/(?:resultados\/|preenchimento-|botox-pescoco-|rejuvenescimento-orelha-)/.test(file));
-  assert.equal(images.length, 25);
+  assert.equal(images.length, 22);
+  assert.ok(!files.some(file => file.includes("antes-depois-mama-abdomen-")));
   for (const file of images) {
     const policy = headers("/" + file);
     assert.match(policy, /Cache-Control: private, no-store/, file);
@@ -453,29 +455,57 @@ test("Apenas o caso combinado exige confirmação antes de carregar as fotos nas
   assert.equal(count, 12);
 });
 
-test("Uma âncora não confirma a idade e a volta pelo histórico não mantém as fotos abertas", () => {
+test("Fotos do caso combinado exigem declaração na mesma origem e uma vista válida", async () => {
+  const origin = "https://example.test";
+  const headers = { origin, "X-Case-Access": "over-18", "X-Case-View": "frente" };
+  const call = (method, changes = {}) => casePhoto(new Request(origin + "/.netlify/functions/case-photo",
+    { method, headers: { ...headers, ...changes } }));
+  for (const method of ["GET", "HEAD", "OPTIONS"]) assert.equal((await call(method)).status, 405);
+  for (const change of [{ origin: "null" }, { "Sec-Fetch-Site": "cross-site" }, { "X-Case-Access": "" }])
+    assert.equal((await call("POST", change)).status, 403);
+  assert.equal((await call("POST", { "X-Case-View": "../" })).status, 400);
+  for (const view of ["frente", "obliqua", "perfil"]) {
+    const res = await call("POST", { "X-Case-View": view });
+    assert.equal(res.headers.get("Content-Type"), "image/webp");
+    assert.match(res.headers.get("Cache-Control"), /no-store/);
+    assert.match(res.headers.get("X-Robots-Tag"), /noindex/);
+    const file = "campanhas/assets/resultados/antes-depois-mama-abdomen-" + view + ".webp";
+    assert.ok(read("netlify.toml").includes(file));
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), readFileSync(path.join(root, file)));
+  }
+});
+
+test("Uma âncora não confirma a idade e a volta pelo histórico não mantém as fotos abertas", async () => {
   const handlers = {};
-  const image = {};
+  const image = { dataset: { caseView: "frente" }, removeAttribute() { delete this.src; } };
+  let calls = 0;
+  const status = { setAttribute() {} };
   const source = {
     content: { querySelector: () => image, append: () => { image.visible = false; } },
     after: () => { image.visible = true; },
   };
   const fold = {
-    id: "resultados", open: false,
+    id: "resultados", open: false, setAttribute() {}, removeAttribute() {},
     hasAttribute: name => name === "data-combined-case",
     querySelectorAll: () => [source],
-    querySelector: () => ({ addEventListener: (event, fn) => { handlers[event] = fn; } }),
+    querySelector: () => ({ querySelector: () => ({ append() {} }), addEventListener: (event, fn) => { handlers[event] = fn; } }),
   };
   runInNewContext(read("campanhas/galeria.js"), {
-    document: { querySelectorAll: selector => selector.includes("details") ? [fold] : [] },
+    AbortController, URL,
+    fetch: async () => ++calls === 1 ? new Response("test", { headers: { "Content-Type": "image/webp" } }) : new Response(null, { status: 503 }),
+    document: { createElement: () => status, querySelectorAll: selector => selector.includes("details") ? [fold] : [] },
     window: { addEventListener: (event, fn) => { handlers[event] = fn; } },
     location: { hash: "#resultados" },
   });
   assert.ok(!fold.open && !image.visible);
-  handlers.click({ preventDefault() {} });
-  assert.ok(fold.open && image.visible);
+  assert.equal(calls, 0);
+  await handlers.click({ preventDefault() {} });
+  assert.ok(fold.open && image.visible && image.src.startsWith("blob:"));
   handlers.pagehide();
-  assert.ok(!fold.open && !image.visible);
+  assert.ok(!fold.open && !image.visible && !image.src);
+  await handlers.click({ preventDefault() {} });
+  assert.ok(!fold.open && !image.visible && !image.src);
+  assert.match(status.textContent, /tentar novamente/);
 });
 
 test("O JavaScript da abdominoplastia preserva a nota de riscos e a possibilidade de revisão", () => {

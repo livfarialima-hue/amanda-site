@@ -15,3 +15,10 @@
 
 [[context.production.plugins]]
   package = "./netlify/plugins/indexnow"
+
+[functions."case-photo"]
+  included_files = [
+    "campanhas/assets/resultados/antes-depois-mama-abdomen-frente.webp",
+    "campanhas/assets/resultados/antes-depois-mama-abdomen-obliqua.webp",
+    "campanhas/assets/resultados/antes-depois-mama-abdomen-perfil.webp",
+  ]

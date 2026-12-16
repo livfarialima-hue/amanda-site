@@ -1,25 +1,65 @@
 // As comparações restritas só saem dos templates por ação no aviso.
-// A navegação é local. Não grava nem envia a escolha.
+// A navegação é local. A confirmação vale apenas para a abertura atual.
 (() => {
   "use strict";
   for (const fold of document.querySelectorAll("details.cg-fold, details.clinical-case, details#implante")) {
     if (fold.hasAttribute("data-combined-case")) {
       const photos = Array.from(fold.querySelectorAll("template[data-case-photo]"),
         source => [source, source.content.querySelector("img")]);
-      function display(open) {
+      const summary = fold.querySelector("summary");
+      const status = document.createElement("span");
+      status.className = "cg-status";
+      status.setAttribute("role", "status");
+      summary.querySelector(".cg-confirm").append(status);
+      let pending;
+      function close() {
+        pending?.abort();
+        pending = null;
+        fold.open = false;
+        fold.removeAttribute("aria-busy");
+        status.textContent = "";
         for (const [source, image] of photos) {
-          if (open) source.after(image);
-          else source.content.append(image);
+          if (image.src) URL.revokeObjectURL(image.src);
+          image.removeAttribute("src");
+          source.content.append(image);
         }
-        fold.open = open;
       }
-      fold.querySelector("summary").addEventListener("click", event => {
+      summary.addEventListener("click", async event => {
         if (event.defaultPrevented) return;
         event.preventDefault();
-        display(!fold.open);
+        if (fold.open || pending) return close();
+        const controller = new AbortController();
+        pending = controller;
+        fold.setAttribute("aria-busy", "true");
+        status.textContent = "Carregando fotos…";
+        fold.open = true;
+        try {
+          const blobs = await Promise.all(photos.map(async ([, image]) => {
+            const response = await fetch("/.netlify/functions/case-photo", {
+              method: "POST", mode: "same-origin", credentials: "omit", cache: "no-store",
+              redirect: "error", referrerPolicy: "strict-origin", signal: controller.signal,
+              headers: { "X-Case-Access": "over-18", "X-Case-View": image.dataset.caseView },
+            });
+            if (!response.ok || response.headers.get("Content-Type") !== "image/webp") throw new Error();
+            const blob = await response.blob();
+            if (!blob.size) throw new Error();
+            return blob;
+          }));
+          if (pending !== controller) return;
+          photos.forEach(([source, image], index) => {
+            image.src = URL.createObjectURL(blobs[index]);
+            source.after(image);
+          });
+          pending = null;
+          fold.removeAttribute("aria-busy");
+          status.textContent = "";
+        } catch {
+          if (pending !== controller) return;
+          close();
+          status.textContent = "As fotos não carregaram. Toque para tentar novamente.";
+        }
       });
-      // Ao voltar pelo histórico, pedir confirmação de novo.
-      window.addEventListener("pagehide", () => display(false));
+      window.addEventListener("pagehide", close);
       continue;
     }
     const targetsFold = hash => hash === "#" + fold.id ||

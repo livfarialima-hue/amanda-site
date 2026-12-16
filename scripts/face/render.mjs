@@ -163,7 +163,14 @@ export function writeSiteOutput(root, output, entries) {
         // Use the institutional portrait in shared links. Preserve every gallery image.
         .replaceAll("https://draamandaschroeder.com.br/campanhas/assets/resultados/lifting-cervical-caso-05.webp",
           "https://draamandaschroeder.com.br/campanhas/assets/amanda-profissional-hero.webp")
+        .replace(/(<template data-case-photo><img\b[^>]*?)\ssrc="[^"]*\/resultados\/antes-depois-mama-abdomen-(frente|perfil|obliqua)\.webp"/g,
+          '$1 data-case-view="$2"')
         .replace("</head>", reading + "</head>");
+      if (page.includes("antes-depois-mama-abdomen-") ||
+          (page.includes("data-combined-case") && (!page.includes("Confirmar idade e ver fotos") ||
+            (page.match(/data-case-view=/g) || []).length !== (file === "abdominoplastia/index.html" ? 2 : 3)))) {
+        throw new Error("Revisar acesso às fotos em " + file);
+      }
       writeFileSync(dest, versionStyles(page), "utf8");
     } else copyFileSync(path.join(root, entry.source), dest);
   }

@@ -308,7 +308,8 @@
         "_headers",
         "scripts/build-static-site.mjs",
         "scripts/check-site-technical.mjs",
-        "scripts/seo-identity.mjs"
+        "scripts/seo-identity.mjs",
+        "netlify/functions/case-photo.mjs"
       ],
       "consumerFiles": [
         "abdominoplastia/index.html",
@@ -459,7 +460,8 @@
         "campanhas/otoplasty-campaign.js",
         "campanhas/tracking-loader.js",
         "netlify.toml",
-        "ops/static-public-paths.json"
+        "ops/static-public-paths.json",
+        "netlify/functions/case-photo.mjs"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/site-contrast.test.mjs",
