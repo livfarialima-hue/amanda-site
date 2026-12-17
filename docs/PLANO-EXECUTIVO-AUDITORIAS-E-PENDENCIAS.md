@@ -8,7 +8,7 @@ Um pedido explícito de primeira consulta com horário e pergunta final sobre o 
 
 Reproduzidas duas falhas na versão anterior. O pedido também incluía informações sobre lifting e a resposta prevista cobria só três de quatro assuntos. O modelo recebia orientações incompatíveis sobre incluir ou omitir a faixa. O recibo anterior não permite recuperar o texto produzido naquele momento.
 
-Passaram 4.057 testes no conjunto local em revisão, inclusive a simulação integral de WhatsApp. Na versão 2026-12-17.integrada.14, revalidar com modelo real as 32 conversas, três áudios e dois casos de redação. Conferir especialmente a explicação do lifting, a natureza opcional das fotos, as queixas e a faixa global única. Manter o controle de acesso e o limite de US$ 5. Sem autorização de publicação.
+Passaram 4.057 testes no conjunto local em revisão, inclusive a simulação integral de WhatsApp. No ensaio sintético da versão 2026-12-17.integrada.14 (493b3a41), passaram 32 conversas com modelo real, incluindo os dois históricos completos, três áudios e dois casos de redação. O pedido de preço com oferta de fotos passou nos 13 critérios, incluindo explicação do lifting, fotos opcionais, queixas e faixa global única. As 39 chamadas retornaram HTTP 200. A redação posterior que convida a enviar fotos se a pessoa se sentir à vontade ainda requer novo ensaio real. Sem autorização de publicação.
 
 ## Pedidos de agendamento da Bruna · 17/12/2026
 

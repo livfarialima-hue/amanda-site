@@ -2286,5 +2286,15 @@
     "rollback": "Reverter apenas o commit de pedidos de agenda, mantendo registros e pendências.",
     "monitoring": "Verificar em 24h e 48h pedidos sem alerta ou com repetição e em 7 dias consultas por oportunidade.",
     "tests": "17/12 · 309 testes direcionados passaram, incluindo seis de agenda e valor. Em 18 simulações locais, nenhuma alteração de agenda. Nas três perguntas combinadas de valor de consulta e horário, uma resposta, um alerta e um compromisso por entrada. Sem chamadas pagas."
+  },
+  "resultadoFotoPreco1712": {
+    "baseCommit": "ded327c35d9f2c6862ca7dca4b904d9ce4311ddc",
+    "scope": [
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "ops/CHANGE-CANDIDATE.json"
+    ],
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "tests": "493b3a41 · 32/32 conversas sintéticas, incluindo 2 históricos e 13/13 critérios de preço com fotos. 3/3 áudios e 2/2 casos de redação. 39 respostas HTTP 200. Não valida alterações paralelas."
   }
 }
