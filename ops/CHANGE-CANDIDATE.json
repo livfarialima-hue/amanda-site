@@ -959,7 +959,7 @@
     "16/12. Não liberar sem aval médico das galerias, termos, respostas e cobertura dos alertas. Reconciliar a Central, preservar cadastro desligado e conferir cota, versões e autorização do commit. A validação de modelo, histórico, áudio e redação na Netlify não ocorreu. O plano de medição por origem começa no instante de implantação.",
     "Versão integrada.5. Aguardar chave exclusiva de teste para a API, revisão médica dos 57 itens e dos casos, decisões sobre as 19 páginas, termos e restrições de acesso, responsáveis por turno e teste interno autorizado. Reconfirmar cota, Central, fila, destinos e versão antes de pedir autorização de publicação a Daniel. Neste momento, não atualizar o manual ativo, publicar, ativar cadastro, testar com pacientes ou modificar campanhas.",
     "16/12. Conferir com a médica a exposição em sete rotas públicas com elementos de imagem do caso combinado e sem aviso detectado no HTML. Validar acesso direto e versões em cache antes da liberação do candidato. Nenhuma mudança de produção autorizada.",
-    "YCloud · pagamento por Daniel, conferir o crédito e a próxima entrega legítima, alerta da equipe e consumo em 24 e 48 horas. Não reenviar respostas recusadas. Aprovação do pagamento não libera publicação."
+    "YCloud · crédito confirmado, conferir a próxima entrega legítima, alerta da equipe e consumo em 24 e 48 horas. Não reenviar respostas recusadas. Aprovação do pagamento não libera publicação."
   ],
   "integratedSources": [
     "94036692dac4db1b2fcdcff46d1a6a8e1c83efdc",
@@ -1675,5 +1675,17 @@
       "ninfoplastia/index.html"
     ],
     "implementation": "Os guias e as páginas de procedimentos saem da montagem estática da pasta principal. Os testes verificam o HTML resultante, a mensagem com e sem o script e a interpretação pela Bruna. Nenhuma fonte histórica foi reescrita para alterar hashes."
+  },
+  "credito1712": {
+    "baseCommit": "647fe859ac7271f040b8a1689607750a9b3912ee",
+    "scope": [
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/whatsapp-clinica-liv-operacao.md",
+      "ops/CHANGE-CANDIDATE.json"
+    ],
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "observed": "Recarga avulsa de US$ 10 confirmada em 17/12 às 9h09 de Brasília. A carteira indicava US$ 10,001. Última saída às 8h21, anterior à recarga. Conferência de entrega pendente.",
+    "rollback": "Reverter apenas o registro documental em caso de divergência, sem movimentar a carteira."
   }
 }

@@ -2,7 +2,7 @@
 
 ## Entrega e custo da YCloud · revisão de 17/12/2026
 
-**Conta em uso.** Plano gratuito. Alerta por e-mail ativado abaixo de US$ 2. Recarga automática desligada. A recarga mínima avulsa é US$ 10 e depende de Daniel. Verificar na carteira se houve crédito antes de qualquer nova tentativa de pagamento.
+**Conta em uso.** Plano gratuito. Alerta por e-mail ativado abaixo de US$ 2. Recarga automática desligada. Recarga avulsa de US$ 10 confirmada em 17/12 às 9h09 de Brasília. A carteira indicava US$ 10,001. Não repetir o pagamento.
 
 **Versão local da Bruna e da Central.** Os alertas de rotina usam o e-mail com confirmação de envio ou duplicidade já registrada. Se faltar recibo, a via de contingência é o WhatsApp da equipe, com os controles de frequência e de atendimento humano. Para urgências, manter as duas vias. Um recibo de envio de e-mail não comprova que a equipe leu. Conferir a Central.
 

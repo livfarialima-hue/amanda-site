@@ -2,7 +2,7 @@
 
 ## Correções de 17/12/2026 · versão local, sem publicação
 
-Daniel liberou a execução dos cinco blocos da auditoria abaixo. A YCloud continua no plano gratuito, com aviso por e-mail ativo abaixo de US$ 2 e recarga automática desligada. A recarga avulsa mínima de US$ 10 depende do pagamento por Daniel. Não há confirmação de crédito nem de retomada da entrega. Manter a supervisão humana, sem reenviar as seis respostas que já tiveram acompanhamento da equipe.
+Daniel liberou a execução dos cinco blocos da auditoria abaixo. A YCloud continua no plano gratuito, com aviso por e-mail ativo abaixo de US$ 2 e recarga automática desligada. Recarga avulsa de US$ 10 confirmada em 17/12 às 9h09 de Brasília. A carteira indicava US$ 10,001. A última saída era das 8h21, antes da recarga. A entrega automática após o pagamento ainda precisa ser confirmada. Manter a supervisão humana, sem reenviar as seis respostas que já tiveram acompanhamento da equipe.
 
 A candidata da Bruna é a versão 2026-12-17.integrada.7. O site, a Bruna e o ajuste de recibos da Central devem ser conferidos juntos. A configuração de aviso de saldo já está na conta. As mudanças de atendimento, alertas internos e páginas permanecem locais.
 
@@ -14,7 +14,7 @@ A candidata da Bruna é a versão 2026-12-17.integrada.7. O site, a Bruna e o aj
 - A mensagem no WhatsApp preserva a pergunta de oito guias e o pedido de horários de seis páginas. Foram testadas as mensagens da versão estática e as montadas no navegador. As escolhas permanecem com a pessoa.
 - Passaram 3.843 testes locais e a verificação técnica do site. O recorte de 123 testes do site tem sobreposição com a suíte. Chrome local abriu 54 páginas a 320, 390 e 1.280 pixels, sem rolagem horizontal, e as 54 páginas a 390 pixels com JavaScript desligado. Os oito destinos de galeria abriram na seção esperada. Os testes de conversa, áudio e transporte usaram simulação.
 
-**Próximas conferências.** Daniel conclui a recarga se concordar com o valor e verifica o crédito. A equipe confere a próxima resposta legítima, a entrega, os alertas e o consumo. Manter revisão em 24 e 48 horas e conferir a fila de alta prioridade. A Dra. Amanda revisa as respostas clínicas e as galerias. O ensaio com modelo real, áudio e histórico continua preparado para outra ocasião. Antes da publicação, revisar também o saldo Netlify e a compatibilidade com a Central. Autorizar a recarga não autoriza publicar.
+**Próximas conferências.** A equipe confere a próxima resposta legítima, a entrega, os alertas e o consumo. Manter revisão em 24 e 48 horas e conferir a fila de alta prioridade. A Dra. Amanda revisa as respostas clínicas e as galerias. O ensaio com modelo real, áudio e histórico continua preparado para outra ocasião. Antes da publicação, revisar também o saldo Netlify e a compatibilidade com a Central. Autorizar a recarga não autoriza publicar.
 
 ## Auditoria do site, Bruna e YCloud · 17/12/2026
 
