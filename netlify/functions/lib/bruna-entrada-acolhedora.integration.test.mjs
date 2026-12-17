@@ -1645,3 +1645,47 @@ test("contexto1712 · sem pergunta de preço, a falha do modelo mantém a queixa
   assert.match(r.alerts[0].alert.messageText,/Bom dia.*Papada flácida/is);
   assert.doesNotMatch(r.alerts[0].alert.messageText,/26 mil|42 mil/);
 });
+
+for(const offer of ["Caso.precise de uma foto, disponibilizo","Se precisar posso enviar uma foto","Se.precisar de foto posso disponibilizar"]) test("cervical1712 · "+offer, async t => {
+  const r = await fragmentedOpening(t, cervical, "Olá, boa tarde", "Assisti ao vídeo sobre cervicoplastia",
+    "Poderiam informar o valor aproximado desse procedimento?", "Tenho 49 anos", offer);
+  assert.equal(r.patientMessages.length,1);
+  assert.match(r.patientMessages[0],/cervicoplastia.*18 mil.*26 mil/is);
+  assert.match(r.patientMessages[0],/não precisa enviar foto/i);
+  assert.match(r.patientMessages[0],/valor global.*hospital.*anestesia.*materiais/is);
+  assert.deepEqual(r.alerts,[]);
+  assert.deepEqual(r.appointmentChanges,[]);
+});
+
+function syntheticCervicalHistory() {
+  return [cervical,"Boa tarde", "Vi o vídeo da cervicoplastia", "Qual o preço aproximado da cirurgia?", "Estou com 48 anos"].map((text,i)=>({
+    role:"user",source:"patient",text,eventId:"synthetic-offer-"+i,
+    at:new Date(Date.parse("2026-10-04T16:05:00Z") - (5-i)*17000).toISOString(),
+  }));
+}
+
+test("cervical1712 · modelo reformula a estimativa com oferta opcional", async t => {
+  const r=await fromAd(t,"Se precisar de foto eu envio",{history:syntheticCervicalHistory(),draft:input=>({
+    suggestedReply:input.policyHints.deterministicReplyPreview+"\n\nNão é necessário enviar sua foto para ter uma ideia de valor."
+  })});
+  assert.equal(r.patientMessages.length,1);
+  assert.match(r.patientMessages[0],/valor global.*hospital.*anestesia.*materiais/is);
+  assert.match(r.patientMessages[0],/não precisa enviar foto/i);
+  assert.equal(r.patientMessages[0].match(/sou a Bruna/ig)?.length,1, r.patientMessages[0]);
+  assert.deepEqual(r.alerts,[]);
+});
+
+test("cervical1712 · oferta de foto não libera valor alterado pelo modelo", async t => {
+  const r = await fromAd(t,"Se precisar de foto eu envio",{
+    history:syntheticCervicalHistory(),
+    draft:input=>({suggestedReply:input.policyHints.deterministicReplyPreview.replace("18 mil","17 mil")})
+  });
+  assert.doesNotMatch(r.patientMessages.join(" "),/17 mil/i);
+  assert.deepEqual(r.appointmentChanges,[]);
+});
+
+for (const detail of ["Tenho 16 anos", "Não me mandem mais mensagens"]) test("cervical1712 · preserva proteção para "+detail, async t => {
+  const r = await fragmentedOpening(t, cervical, "Quanto custa a cervicoplastia?", detail, "Se precisar de uma foto, envio");
+  assert.doesNotMatch(r.patientMessages.join(" "),/R\$|18 mil|26 mil/i);
+  assert.deepEqual(r.appointmentChanges,[]);
+});

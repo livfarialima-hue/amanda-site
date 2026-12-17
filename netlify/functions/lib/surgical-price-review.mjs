@@ -1,6 +1,6 @@
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { resolveContactIdentity, usableProfileFirstName } from "./profile-name.mjs";
-import { liftingOpeningDetails, asksPapadaStartingPrice, resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern, wantsInformationOnly, expressedConcern } from "./patient-turn-context.mjs";
+import { liftingOpeningDetails, asksPapadaStartingPrice, resolveOfferedInformationChoice, consultationQuestionTopics, offersOptionalPhoto, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern, wantsInformationOnly, expressedConcern } from "./patient-turn-context.mjs";
 import { approvedProcedureInformationFacts } from "./lifting-information.mjs";
 import { hasApprovedGlobalSurgicalPriceDisclosure, isAutomaticSurgicalPriceProcedure, hasIsolatedLipoPapadaScope, hasBlefaroplastiaRangeScope, BLEFAROPLASTIA_PRICE_LINE, facialPriceLines, earPriceScope, SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
 import { asksForResults, isDirectSiteRequest, getRecommendedSiteResource } from "./site-content.mjs";
@@ -735,23 +735,26 @@ export function buildAcceptedProcedurePriceReply({plan, currentText, recentConve
   const facts = approved?.facts.filter(fact => ['procedure_explanation','neck_procedure_explanation','recovery'].includes(fact.topic)) || [];
   const combined = cervical && /\b(?:lipo(?:aspira[çc][aã]o)?|associa\w*|associa[çc][aã]o|combinad[ao]s?|junto[as]?)\b/iu.test(choice?.requestText || currentText);
   if (!facts.length && !cervical) return null;
+  const optionalPhoto = cervical && !combined && offersOptionalPhoto(currentText);
   const coveredIntents = new Set(['price_surgery']);
+  if (optionalPhoto) coveredIntents.add('photo_assessment_request');
   for (const fact of facts) {
     if (['procedure_explanation','neck_procedure_explanation'].includes(fact.topic)) coveredIntents.add('procedure_information');
     if (fact.topic === 'recovery') coveredIntents.add('recovery');
     if (plan.procedure === 'lifting_facial') coveredIntents.add(`lifting_${fact.topic}`);
   }
   const price = buildSurgicalPriceSuggestedReply({procedure:plan.procedure,currentText:choice?.requestText || currentText,
-    recentConversation,directToPatient:true,introduceBruna:false,includeGreeting:false,offerNextStep:!combined});
+    recentConversation,directToPatient:true,introduceBruna:optionalPhoto,includeGreeting:optionalPhoto,offerNextStep:!combined && !optionalPhoto});
   return {
-    status:'completed', model:'deterministic-approved-procedure-price',
+    status:'completed', model:optionalPhoto ? 'deterministic-photo-price' : 'deterministic-approved-procedure-price',
     // Internal coverage, not model output. Extra requests still veto selection.
     coveredIntents:[...coveredIntents],
     pendingDetails:combined ? ['o orçamento da associação com a cervicoplastia'] : [],
     decision:{route:'standard_reply',confidence:'high',automaticAllowed:true,urgent:false,
       professional:'amanda',procedure:plan.procedure,replyCode:plan.replyCode,reviewReason:'',
       ...(cervical ? {replyWording:'approved_exact'} : {}),
-      suggestedReply:[choice ? 'Claro, te explico os dois.' : '',...facts.map(fact=>fact.statement),cervical ? 'Referência para a cervicoplastia isolada:\n' + price : price,
+      suggestedReply:[choice ? 'Claro, te explico os dois.' : '',...facts.map(fact=>fact.statement),cervical && !optionalPhoto ? 'Referência para a cervicoplastia isolada:\n' + price : price,
+        optionalPhoto ? 'Para essa estimativa, não precisa enviar foto. A foto pode ajudar a mostrar o que te incomoda, mas a indicação e o orçamento individual dependem da consulta com a Dra. Amanda.' : '',
         combined ? 'Essa faixa vale apenas para a cervicoplastia isolada. O orçamento dos procedimentos associados precisa ser confirmado pela equipe.' : ''].filter(Boolean).join('\n\n')},
   };
 }

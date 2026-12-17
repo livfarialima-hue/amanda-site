@@ -3,7 +3,7 @@ import { liftingFacialInformationTopics } from "./lifting-information.mjs";
 import { isDirectSiteRequest } from "./site-content.mjs";
 import { buildReplyContinuityContext } from "./reply-continuity.mjs";
 import {
-  latestConsultationModality, isClearInformationAcceptance, isPersonalAppearanceConcern, isPatientPhotoAssessmentRequest,
+  latestConsultationModality, isClearInformationAcceptance, isPersonalAppearanceConcern, isPatientPhotoAssessmentRequest, offersOptionalPhoto, cervicalPhotoPriceQuestions,
   isPriceAmountInquiry, isConsultationCostInquiry, isProcedureExplanationInquiry, resolveOfferedInformationChoice,
   withoutNegatedSchedulingMentions, wantsInformationOnly, expressedConcern, asksCostToBook, declinesPriceWithoutNewRequest, hasDeclinedPrice,
 } from "./patient-turn-context.mjs";
@@ -417,7 +417,9 @@ function inferUnresolvedIntents({
   schedulingRequest,
   plan,
 }) {
-  const value = normalized(text);
+  const optionalPhoto = messageType === "text" && plan?.procedure === "lifting_cervical" &&
+    plan.reason === "lifting_price_range_direct" && offersOptionalPhoto(text);
+  const value = normalized(optionalPhoto ? cervicalPhotoPriceQuestions(text) : text);
   const valueWithoutSocialGreeting = value.replace(
     /^(?:(?:oi|ol[áa]|bom\s+dia|boa\s+tarde|boa\s+noite)[,!\s]*)+/i,
     "",
@@ -434,7 +436,7 @@ function inferUnresolvedIntents({
   const paymentReport = plan?.reason === "existing_patient_administrative_followup" && plan.paymentReview === true;
 
   if (String(messageType || "").toLowerCase() === "image") add("photo");
-  else if (isPatientPhotoAssessmentRequest(value)) {
+  else if (optionalPhoto || isPatientPhotoAssessmentRequest(value)) {
     add("photo_assessment_request");
     if (isPersonalAppearanceConcern(value)) add("appearance_concerns");
   }

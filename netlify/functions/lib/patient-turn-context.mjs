@@ -475,6 +475,26 @@ export function isPriceAmountInquiry(text) {
     /\b(?:(?:a\s*partir\s+de|sai por|custa|gira em torno de|comeca em)\s+(?:quanto|qto|qnt)|quanto ta|(?:qto|qnt)\s+(?:custa|fica|sai))\b(?!\s+(?:tempo|dias?|meses?|anos?|horas?|semanas?|prazo|internad|afastad))/i.test(value);
 }
 
+// A conditional offer of a photo is not a request for an individual quote.
+export function offersOptionalPhoto(text) {
+  const line = foldMarketingText(String(text || "").trim().split(/\n/).at(-1))
+    .replace(/[.,!?]+/g, " ").replace(/\s+/g, " ").trim();
+  const offer = /^(?:caso|se) (?:precise|precisar|for necessario) (?:de )?(.+)$/.exec(line)?.[1];
+  if (!offer) return false;
+  return /^(?:uma |a |minha )?fotos? (?:eu )?(?:disponibilizo|posso disponibilizar|posso enviar|posso mandar|envio|mando)$/.test(offer) ||
+    /^(?:eu )?(?:posso enviar|posso mandar|posso disponibilizar|envio|mando) (?:uma |a |minha )?fotos?$/.test(offer);
+}
+
+// Ignore only the standalone ad line and standalone greetings when checking
+// for additional questions. Keep the original block for routing and safety.
+export function cervicalPhotoPriceQuestions(text) {
+  const lines = String(text).split(/\n+/);
+  const origin = liftingOrigin(lines[0]);
+  if (origin?.ad && origin.procedure === "lifting_cervical" && !origin.addition &&
+      lines.slice(1).some(isPriceAmountInquiry)) lines.shift();
+  return lines.filter(line => !/^(?:(?:oi|ola|bom dia|boa tarde|boa noite)[!,?.\s]*)+$/.test(foldMarketingText(line))).join("\n");
+}
+
 // Text about personal photos is not proof that an image was received/reviewed.
 // Independent intent only: never authorizes diagnosis, a quote, or a handoff.
 export function isPatientPhotoAssessmentRequest(text) {

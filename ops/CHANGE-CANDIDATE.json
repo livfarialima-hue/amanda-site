@@ -1854,5 +1854,26 @@
     "rollback": "Reverter este commit e revalidar. Se implantado, restaurar os destinos previamente verificados sem replay nem supressão de registros manuais.",
     "monitoring": "Conferir na primeira execução e em 24/48 h os cancelamentos, filas, registros financeiros, IDs técnicos de reparo e lembretes.",
     "observed": "17/12 BRT. Produção 2026-12-07.1, Apps Script v193. Em leitura foram observados dois planos após resposta da equipe, oito sugestões antigas, divergência de cardiologia, seis reparos recorrentes, uma resposta bloqueada depois coberta pela equipe e uma consulta sem canal e consentimento. Alvos conferidos."
+  },
+  "cervical1712": {
+    "baseCommit": "65186f7a8c98865d7b7cf720efeb766fe0d15162",
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "scope": [
+      "netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
+      "netlify/functions/lib/conversation-action-controller.mjs",
+      "netlify/functions/lib/patient-turn-context.mjs",
+      "netlify/functions/lib/surgical-price-review.mjs",
+      "ops/CHANGE-CANDIDATE.json"
+    ],
+    "contracts": "Referência cervical aprovada em texto com oferta opcional de foto, sem avaliação por imagem.",
+    "consumers": "Webhook e retomada assistida da Bruna.",
+    "invariants": "Preservar preço, indicação, trava financeira, recusa, controle humano e agenda.",
+    "preflight": "17/12 · LEADS, WhatsApp e Netlify confirmaram bloqueio interno anterior ao transporte. Recibo único manual e pausa. Texto original do modelo indisponível.",
+    "observed": "Em simulação, saudação e origem do anúncio eram interpretadas como perguntas adicionais e impediam o uso do texto aprovado quando o modelo reformulava a resposta.",
+    "rollback": "Reverter apenas o commit CERV-1712 e repetir os testes de abertura.",
+    "monitoring": "Após eventual autorização e implantação verificar bloqueios de preço e recibos de saída para ofertas de foto em texto.",
+    "tests": "3.909/3.909 testes locais sobre a versão integrada.10, incluindo 7 casos cervical1712 com serviços simulados. change:check e architecture:check passaram.",
+    "sourceCommit": "253147b2a12abd191f61e3f27d4813b9a74c7086"
   }
 }
