@@ -46,12 +46,22 @@
       "AGENTS.md",
       "_headers",
       "abdominoplastia/index.html",
+      "apps-script/clinica-liv-leads/BusinessMilestones.gs",
+      "apps-script/clinica-liv-leads/CentralAtendimento.gs",
       "apps-script/clinica-liv-leads/Code.gs",
+      "apps-script/clinica-liv-leads/FunnelDashboards.gs",
+      "apps-script/clinica-liv-leads/FunnelReconciliation.gs",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.test.mjs",
+      "apps-script/clinica-liv-leads/IntegridadeJornada1712.test.mjs",
+      "apps-script/clinica-liv-leads/LeadClassification.gs",
+      "apps-script/clinica-liv-leads/LembretesConsultas.gs",
       "apps-script/clinica-liv-leads/OpportunityStore.gs",
       "apps-script/clinica-liv-leads/OpportunityStore.test.mjs",
       "apps-script/clinica-liv-leads/Orcamentos.test.mjs",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/Retomadas.gs",
+      "apps-script/clinica-liv-leads/Retomadas.test.mjs",
       "apps-script/clinica-liv-leads/WhatsAppCosts.gs",
       "apps-script/clinica-liv-leads/site-contrast.test.mjs",
       "avaliacao-facial/index.html",
@@ -115,6 +125,7 @@
       "conteudos/recuperacao-lifting-facial/index.html",
       "conteudos/seguranca-cirurgia-plastica/index.html",
       "contorno-corporal/index.html",
+      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
       "docs/BRUNA-CUSTO-API.md",
       "docs/CONTRATO-DE-ALTERACAO-SEGURA.md",
       "docs/GOVERNANCA-OPERACIONAL-LOCAL-E-DRIVE.md",
@@ -212,6 +223,7 @@
       "netlify/functions/lib/profile-name.mjs",
       "netlify/functions/lib/scheduled-followup-context-review.mjs",
       "netlify/functions/lib/scheduled-followup-context-review.test.mjs",
+      "netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
       "netlify/functions/lib/semantic-reply-policy.mjs",
       "netlify/functions/lib/semantic-reply-policy.test.mjs",
       "netlify/functions/lib/semantic-route-recovery-webhook.test.mjs",
@@ -234,6 +246,7 @@
       "netlify/functions/lib/ycloud-recovery.test.mjs",
       "netlify/functions/lib/ycloud-review-alert.mjs",
       "netlify/functions/lib/ycloud-review-alert.test.mjs",
+      "netlify/functions/scheduled-followup.mjs",
       "netlify/functions/ycloud-recovery.mjs",
       "netlify/functions/ycloud-webhook.mjs",
       "netlify/plugins/bruna-checks/index.js",
@@ -338,12 +351,18 @@
       "_headers",
       "abdominoplastia/index.html",
       "apps-script/clinica-liv-leads/AgendaCuidados.gs",
+      "apps-script/clinica-liv-leads/BusinessMilestones.gs",
       "apps-script/clinica-liv-leads/CentralAtendimento.gs",
       "apps-script/clinica-liv-leads/Code.gs",
       "apps-script/clinica-liv-leads/ConsultasSync.gs",
       "apps-script/clinica-liv-leads/ContactPreferences.gs",
       "apps-script/clinica-liv-leads/CuidadosProgramados.gs",
+      "apps-script/clinica-liv-leads/FunnelDashboards.gs",
+      "apps-script/clinica-liv-leads/FunnelDashboards.test.mjs",
+      "apps-script/clinica-liv-leads/FunnelReconciliation.gs",
+      "apps-script/clinica-liv-leads/FunnelReconciliation.test.mjs",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
+      "apps-script/clinica-liv-leads/IntegridadeJornada1712.test.mjs",
       "apps-script/clinica-liv-leads/KnowledgeBase.gs",
       "apps-script/clinica-liv-leads/LeadClassification.gs",
       "apps-script/clinica-liv-leads/LembretesConsultas.gs",
@@ -360,6 +379,7 @@
       "apps-script/clinica-liv-leads/README.md",
       "apps-script/clinica-liv-leads/ReferenciasBruna.gs",
       "apps-script/clinica-liv-leads/Retomadas.gs",
+      "apps-script/clinica-liv-leads/Retomadas.test.mjs",
       "apps-script/clinica-liv-leads/WhatsAppCosts.gs",
       "avaliacao-facial/index.html",
       "blefaroplastia/index.html",
@@ -496,6 +516,7 @@
       "netlify/functions/lib/knowledge-learning.mjs",
       "netlify/functions/lib/knowledge-wording.mjs",
       "netlify/functions/lib/lead-classifier.mjs",
+      "netlify/functions/lib/lead-classifier.test.mjs",
       "netlify/functions/lib/lifting-information.mjs",
       "netlify/functions/lib/marketing-prefill.mjs",
       "netlify/functions/lib/netlify-blobs-contract.test.mjs",
@@ -520,6 +541,7 @@
       "netlify/functions/lib/scheduled-care.mjs",
       "netlify/functions/lib/scheduled-followup-context-review.mjs",
       "netlify/functions/lib/scheduled-followup-context-review.test.mjs",
+      "netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
       "netlify/functions/lib/semantic-reply-policy.mjs",
       "netlify/functions/lib/site-content.mjs",
       "netlify/functions/lib/site-content.test.mjs",
@@ -873,7 +895,8 @@
       "node --test netlify/functions/lib/site-content.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
       "node --test campanhas/site-communication.test.mjs scripts/face/entradas.test.mjs scripts/face/build.test.mjs campanhas/conversion-tracking.test.mjs campanhas/site-whatsapp-attribution.test.mjs",
       "node --test netlify/functions/lib/conversation-archive-outbox.test.mjs netlify/functions/lib/post-consult-followup-endpoint.test.mjs netlify/functions/lib/ycloud-recovery.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs",
-      "node --test --test-reporter=spec --test-name-pattern='contexto1712|papada1712' netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs"
+      "node --test --test-reporter=spec --test-name-pattern='contexto1712|papada1712' netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
+      "node --test apps-script/clinica-liv-leads/FunnelDashboards.test.mjs apps-script/clinica-liv-leads/FunnelReconciliation.test.mjs apps-script/clinica-liv-leads/IntegridadeJornada1712.test.mjs"
     ],
     "results": [
       "Validação anterior, no commit 12b90bfd, antes da revisão dos textos.",
@@ -919,7 +942,8 @@
       "17/12/2026. Auditoria documental do conjunto 5bfe0efb. Consulta de produção, análise das mensagens e do arquivo de 16 e 17/12 e testes sintéticos. Bloqueios e etapas programadas no plano executivo. A publicação segue suspensa.",
       "17/12/2026 · Bruna 2026-12-17.integrada.7, site e Central locais. 3.843 testes da suíte e 123 do recorte do site passaram, com sobreposição. Build local e verificação técnica sem erros. 54 páginas em 320, 390 e 1.280 px. 14 caminhos dos botões para a Bruna exercitados com respostas simuladas. Alertas, falhas de recibo e repetição simulados sem transporte externo. Modelo real e entrega real pendentes.",
       "17/12 · referência do anúncio e flacidez na papada. 3.850 testes locais passaram, incluindo sete casos simulados do fluxo. Conferência da Central em leitura. Sem contato, modelo real ou publicação.",
-      "17/12 · Abertura em partes, queixa, correção, consulta, recusa e revisão por falha. 3.889 testes locais passaram, incluindo 46 casos dirigidos. Modelo, transporte e alerta simulados. Sem publicação ou contato com pacientes."
+      "17/12 · Abertura em partes, queixa, correção, consulta, recusa e revisão por falha. 3.889 testes locais passaram, incluindo 46 casos dirigidos. Modelo, transporte e alerta simulados. Sem publicação ou contato com pacientes.",
+      "17/12 · Integridade da jornada. Passaram os 3.902 testes locais, incluindo 27 de funil e jornada. Os casos das 10h30 e 10h45 foram bloqueados na simulação, com e sem evento separado de intervenção humana. Em leitura, as 627 projeções da Amanda conferiram após normalizar datas em B e I. Sem escrita operacional, envio ou publicação."
     ]
   },
   "rollback": {
@@ -962,7 +986,8 @@
     "16/12. Não liberar sem aval médico das galerias, termos, respostas e cobertura dos alertas. Reconciliar a Central, preservar cadastro desligado e conferir cota, versões e autorização do commit. A validação de modelo, histórico, áudio e redação na Netlify não ocorreu. O plano de medição por origem começa no instante de implantação.",
     "Versão integrada.5. Aguardar chave exclusiva de teste para a API, revisão médica dos 57 itens e dos casos, decisões sobre as 19 páginas, termos e restrições de acesso, responsáveis por turno e teste interno autorizado. Reconfirmar cota, Central, fila, destinos e versão antes de pedir autorização de publicação a Daniel. Neste momento, não atualizar o manual ativo, publicar, ativar cadastro, testar com pacientes ou modificar campanhas.",
     "16/12. Conferir com a médica a exposição em sete rotas públicas com elementos de imagem do caso combinado e sem aviso detectado no HTML. Validar acesso direto e versões em cache antes da liberação do candidato. Nenhuma mudança de produção autorizada.",
-    "YCloud · crédito confirmado, conferir a próxima entrega legítima, alerta da equipe e consumo em 24 e 48 horas. Não reenviar respostas recusadas. Aprovação do pagamento não libera publicação."
+    "YCloud · crédito confirmado, conferir a próxima entrega legítima, alerta da equipe e consumo em 24 e 48 horas. Não reenviar respostas recusadas. Aprovação do pagamento não libera publicação.",
+    "17/12 · Validar a candidata integrada.10 com modelo real, áudio, histórico completo e revisão clínica. Conferir a fila real e o consentimento, o aceite do procedimento, a resposta sobre Pix e a revisão de documentos. Examinar duplicidades e fórmulas da linha de cardiologia antes de qualquer saneamento autorizado. Conferir a entrega pelo YCloud e os recibos do funil."
   ],
   "integratedSources": [
     "94036692dac4db1b2fcdcff46d1a6a8e1c83efdc",
@@ -1780,5 +1805,54 @@
         "Autorização para publicar e conferência da entrega após implantação"
       ]
     }
+  },
+  "integridade1712": {
+    "scope": [
+      "apps-script/clinica-liv-leads/BusinessMilestones.gs",
+      "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+      "apps-script/clinica-liv-leads/FunnelDashboards.gs",
+      "apps-script/clinica-liv-leads/FunnelReconciliation.gs",
+      "apps-script/clinica-liv-leads/IntegridadeJornada1712.test.mjs",
+      "apps-script/clinica-liv-leads/LeadClassification.gs",
+      "apps-script/clinica-liv-leads/LembretesConsultas.gs",
+      "apps-script/clinica-liv-leads/README.md",
+      "apps-script/clinica-liv-leads/Retomadas.gs",
+      "apps-script/clinica-liv-leads/Retomadas.test.mjs",
+      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/estrategia-abordagem-bruna.md",
+      "netlify/functions/lib/bruna-policy/CHANGELOG.md",
+      "netlify/functions/lib/bruna-policy/manifest.json",
+      "netlify/functions/lib/lead-classifier.mjs",
+      "netlify/functions/lib/lead-classifier.test.mjs",
+      "netlify/functions/lib/scheduled-followup-context-review.mjs",
+      "netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
+      "netlify/functions/scheduled-followup.mjs",
+      "ops/CHANGE-CANDIDATE.json",
+      "ops/IMPACT-REGISTRY.json"
+    ],
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "baseCommit": "843ecfd2c89bd8497b00e06e2a8492a302624714",
+    "contracts": [
+      "Projeção e autorização de retomadas no planejamento e na saída",
+      "Evidência e idempotência dos marcos comerciais",
+      "CRM e Central com mensagem bloqueada, compromisso e agenda",
+      "Funil exclusivo da Amanda e recibo de reparos sem identificadores diretos"
+    ],
+    "consumers": [
+      "Bruna, Netlify e Google Apps Script",
+      "Retomadas diárias, agendadas e manuais, Central, consulta, alertas",
+      "CRM, funil, reconciliação, Google e Meta"
+    ],
+    "invariants": [
+      "Atendimento humano, recusa, duplicidade e paciente aguardado não liberam retomada automática",
+      "Preservar agenda e consentimento, valores, dados manuais, recibos e histórico",
+      "Nenhuma implantação ou escrita em produção. Não transformar guia, documento ou exame em orçamento ou aceite."
+    ],
+    "risk": "Recontato, falso fechamento, perda de pendência e reparo destrutivo.",
+    "rollback": "Reverter este commit e revalidar. Se implantado, restaurar os destinos previamente verificados sem replay nem supressão de registros manuais.",
+    "monitoring": "Conferir na primeira execução e em 24/48 h os cancelamentos, filas, registros financeiros, IDs técnicos de reparo e lembretes.",
+    "observed": "17/12 BRT. Produção 2026-12-07.1, Apps Script v193. Em leitura foram observados dois planos após resposta da equipe, oito sugestões antigas, divergência de cardiologia, seis reparos recorrentes, uma resposta bloqueada depois coberta pela equipe e uma consulta sem canal e consentimento. Alvos conferidos."
   }
 }

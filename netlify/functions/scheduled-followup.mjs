@@ -8,7 +8,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { getBusinessNumber } from "./lib/business-number-registry.mjs";
 import { appendConversationTurn } from "./lib/conversation-memory.mjs";
 import {
-  reviewScheduledFollowupContext,
+  reviewScheduledFollowupContext, repeatsSentFollowup,
 } from "./lib/scheduled-followup-context-review.mjs";
 import {
   allowsPatientSideEffects,
@@ -565,6 +565,9 @@ export async function handleScheduledFollowup(
     return json({ ok: false, sent: false, error: "receipt_unavailable" }, 503);
   }
 
+  if (repeatsSentFollowup(payload.body, payload.recentConversation)) {
+    return json({ok:false,sent:false,error:"semantic_context_review_required",semanticReason:"repeat_outbound"},409);
+  }
   const customerServiceWindowOpen = hasOpenCustomerServiceWindow(
     payload,
     now,

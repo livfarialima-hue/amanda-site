@@ -2147,6 +2147,8 @@ function collectLeadMessagesForOpportunity_(
     const direction = String(row[1] || "IN");
     return {
       direction: direction,
+      opportunityId: String(row[7] || ""),
+      professional: String(row[8] || ""),
       at: row[2] instanceof Date ? row[2].toISOString() : String(row[2] || ""),
       messageId: String(row[3] || ""),
       eventId: String(row[4] || ""),
@@ -2504,6 +2506,33 @@ function relationshipFromCanonicalLeadStatus_(status) {
     found: Boolean(states[String(status || "")]),
     relationshipState: states[String(status || "")] || "unknown",
   };
+}
+
+// Shared with the other runtime. Only a new, attributable text can support a
+// classifier milestone. A prior decision, generated summary or file is not proof.
+function commercialMessageProvesMilestone(message, kind) {
+  if (!message || message.contentUnavailable || message.marketingPrefill || message.templateId ||
+      (message.messageType && !["text","unknown"].includes(message.messageType))) return false;
+  const text = String(message.text || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .toLowerCase().replace(/\s+/g," ").trim();
+  if (!text || /\?|https?:\/\/|www\.|…|\b(?:nao|nunca|se|talvez|ainda|possivel|poderia|pretendo|pretendia|pensando|aguardando|guia|referencia|estimativa|exames?|documentos?|anexos?|laudos?|consulta|avaliacao|simulacao|cancel\w*|desist\w*)\b/.test(text)) return false;
+  if (kind === "quote_sent") {
+    return message.direction === "OUT" && ["human","equipe_humana"].includes(message.source) &&
+      /\b(?:enviei|enviamos|encaminhei|encaminhamos|mandei|mandamos|segue)\s+(?:(?:para voce|por e-?mail|o|seu|nosso|a|sua|nossa)\s+){0,4}(?:orcamento|proposta)\s+(?:(?:individual|personalizad[ao])\s+)?(?:cirurgic[oa]|d[ao] (?:cirurgia|procedimento|lifting|otoplastia|blefaroplastia|abdominoplastia))\b/.test(text);
+  }
+  if (kind !== "accepted" || message.direction !== "IN" || ["bruna","human","equipe_humana"].includes(message.source)) return false;
+  return /^(?:(?:oi|ola|bom dia|boa tarde|boa noite|sim|eu|confirmado)[,!.\s]+)*(?:aceito|confirmo|decidi fazer|vamos fechar|fechei) (?:o |a )?(?:cirurgia|procedimento|lifting (?:facial|cervical)|otoplastia|blefaroplastia|abdominoplastia|(?:orcamento|proposta) (?:cirurgic[oa]|da cirurgia))(?: com a dra\.? amanda)?(?:[,.! ]+(?:obrigad[oa]|por favor))?[.! ]*$/.test(text);
+}
+
+function validarMarcoClassificado_(classification, messages, throughMessageId, currentStatus) {
+  const kind = classification.procedureMilestone;
+  if (!["accepted","quote_sent"].includes(kind)) return classification;
+  const last = messages[messages.length-1];
+  if (throughMessageId && last && String(last.messageId) === String(throughMessageId) &&
+      commercialMessageProvesMilestone(last,kind)) return classification;
+  return Object.assign({},classification,{procedureMilestone:"none",confidence:"low",
+    recommendedStatus:currentStatus,expectedParty:"clinic",
+    nextAction:"Conferir a última mensagem antes de registrar orçamento ou aceite."});
 }
 
 function classificationAdministrativeSignal_(classification) {
@@ -3387,6 +3416,13 @@ function completeLeadClassification_(job, classification) {
     queueSheet.getRange(queueRow, 16).setValue("");
     return { status: "ignored", error: "stale_conversation_revision" };
   }
+  const identified = String(classification.professional || "unknown").toLowerCase();
+  if ((identified === professional || !["amanda","daniel","external","nonpatient"].includes(identified)) &&
+      ["accepted","quote_sent"].includes(classification.procedureMilestone)) {
+    const evidence = collectLeadMessagesForOpportunity_(spreadsheet.getSheetByName(CONFIG.messageSheetName),
+      opportunityId, phone, professional, 24, false, true, true);
+    classification = validarMarcoClassificado_(classification,evidence,job.throughMessageId,currentStatus);
+  }
   const rawProposedStatus = String(
     classification.recommendedStatus || currentStatus,
   );
@@ -3567,6 +3603,21 @@ function completeLeadClassification_(job, classification) {
       currentValues[(columns["Responsável atual"] || 0) - 1]),
     "Aguardando ação de": safeAdministrative || confidence === "low" ? "clinic" : expectedPartyFromClassification_(classification, completionContext),
   };
+  if (typeof pendenciaInternaCentral_ === "function" && canonicalOpportunityId &&
+      currentValues[(columns["Status operacional"] || 0)-1] === "open") {
+    const messages = completionContext.messages;
+    const last = messages[messages.length-1];
+    const block = last && last.direction === "IN"
+      ? bloqueiosDeRespostaCentral_(spreadsheet).get(canonicalOpportunityId) : null;
+    const pending = pendenciaInternaCentral_(messages, {opportunityId:canonicalOpportunityId,
+      professional, relationship:relationshipToKeep, state:"open", stage:statusToKeep,
+      nextAction:automaticValues["Próxima ação automática"]}, block);
+    if (pending) {
+      automaticValues["Responsável atual"] = "human_team";
+      automaticValues["Aguardando ação de"] = "clinic";
+      automaticValues["Próxima ação automática"] = pending.action;
+    }
+  }
   const phaseSync = typeof sincronizarFaseOportunidadeELead_ === "function"
     ? sincronizarFaseOportunidadeELead_(spreadsheet, {
         opportunityId: canonicalOpportunityId,

@@ -142,6 +142,14 @@ function normalizeDecision(value) {
   };
 }
 
+// Apply before the fast paths too. A different plan ID is not new content.
+export function repeatsSentFollowup(body, conversation) {
+  const comparable = value => String(value || "").normalize("NFD").replace(/\p{M}/gu,"")
+    .toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const text = comparable(body);
+  return Boolean(text && (conversation || []).some(m => m.direction === "OUT" && comparable(m.text) === text));
+}
+
 export async function reviewScheduledFollowupContext(
   {
     patientPhone,
@@ -158,6 +166,9 @@ export async function reviewScheduledFollowupContext(
     return {status:"completed",allowed:false,decision:"cancel_for_review",reasonCode:"contact_refused",confidence:"high"};
   }
 
+  if (repeatsSentFollowup(body, recentConversation)) {
+    return {status:"completed",allowed:false,decision:"cancel_for_review",reasonCode:"repeat_outbound",confidence:"high"};
+  }
   const lastPatient = conversation.findLast(turn => turn.direction === "IN");
   if (lastPatient && openingContext(lastPatient.text).paused) {
     return {status:"completed",allowed:false,decision:"cancel_for_review",reasonCode:"patient_paused",confidence:"high"};

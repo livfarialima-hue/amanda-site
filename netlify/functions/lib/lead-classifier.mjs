@@ -405,6 +405,22 @@ function explicitTreatmentIntent(messages) {
 
 // Narrow evidence gates around common classifier overreach. These gates never
 // infer a booking, payment or identity; uncertain administrative milestones stay human.
+// Shared with the other runtime. Only a new, attributable text can support a
+// classifier milestone. A prior decision, generated summary or file is not proof.
+function commercialMessageProvesMilestone(message, kind) {
+  if (!message || message.contentUnavailable || message.marketingPrefill || message.templateId ||
+      (message.messageType && !["text","unknown"].includes(message.messageType))) return false;
+  const text = String(message.text || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .toLowerCase().replace(/\s+/g," ").trim();
+  if (!text || /\?|https?:\/\/|www\.|…|\b(?:nao|nunca|se|talvez|ainda|possivel|poderia|pretendo|pretendia|pensando|aguardando|guia|referencia|estimativa|exames?|documentos?|anexos?|laudos?|consulta|avaliacao|simulacao|cancel\w*|desist\w*)\b/.test(text)) return false;
+  if (kind === "quote_sent") {
+    return message.direction === "OUT" && ["human","equipe_humana"].includes(message.source) &&
+      /\b(?:enviei|enviamos|encaminhei|encaminhamos|mandei|mandamos|segue)\s+(?:(?:para voce|por e-?mail|o|seu|nosso|a|sua|nossa)\s+){0,4}(?:orcamento|proposta)\s+(?:(?:individual|personalizad[ao])\s+)?(?:cirurgic[oa]|d[ao] (?:cirurgia|procedimento|lifting|otoplastia|blefaroplastia|abdominoplastia))\b/.test(text);
+  }
+  if (kind !== "accepted" || message.direction !== "IN" || ["bruna","human","equipe_humana"].includes(message.source)) return false;
+  return /^(?:(?:oi|ola|bom dia|boa tarde|boa noite|sim|eu|confirmado)[,!.\s]+)*(?:aceito|confirmo|decidi fazer|vamos fechar|fechei) (?:o |a )?(?:cirurgia|procedimento|lifting (?:facial|cervical)|otoplastia|blefaroplastia|abdominoplastia|(?:orcamento|proposta) (?:cirurgic[oa]|da cirurgia))(?: com a dra\.? amanda)?(?:[,.! ]+(?:obrigad[oa]|por favor))?[.! ]*$/.test(text);
+}
+
 export function enforceCommercialEvidenceGuard({ currentStatus = "Novo", messages = [], classification }) {
   if (!classification) return classification;
   const result = { ...classification };
@@ -547,6 +563,14 @@ export function enforceCommercialEvidenceGuard({ currentStatus = "Novo", message
     result.appointmentOutcome = "none";
     result.procedureMilestone = "none";
     result.recommendedStatus = currentStatus;
+  }
+  if (["accepted","quote_sent"].includes(result.procedureMilestone) &&
+      !commercialMessageProvesMilestone(messages.at(-1),result.procedureMilestone)) {
+    result.procedureMilestone = "none";
+    result.confidence = "low";
+    result.recommendedStatus = currentStatus;
+    result.expectedParty = "clinic";
+    result.nextAction = "Conferir a última mensagem antes de registrar orçamento ou aceite. Não há comprovação suficiente.";
   }
   return result;
 }

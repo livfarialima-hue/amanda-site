@@ -79,11 +79,21 @@ function indexarLinhasReconciliacaoFunil_(rows, width) {
   };
 }
 
+// Keep times and calendar days distinct. Normalize padding only in the two
+// date columns of the commercial projection, never in IDs or attribution.
+function valorComercialComparavel_(value,index) {
+  const text = normalizarValorReconciliacaoFunil_(value);
+  return index === 1 || index === 8
+    ? text.replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?=\s|$)/,
+        (_,d,m,y) => d.padStart(2,"0")+"/"+m.padStart(2,"0")+"/"+y)
+    : text;
+}
+
 function linhasIguaisReconciliacaoFunil_(left, right, width) {
   for (let index = 0; index < width; index += 1) {
     if (
-      normalizarValorReconciliacaoFunil_((left || [])[index]) !==
-      normalizarValorReconciliacaoFunil_((right || [])[index])
+      valorComercialComparavel_((left || [])[index],index) !==
+      valorComercialComparavel_((right || [])[index],index)
     ) {
       return false;
     }
@@ -132,12 +142,14 @@ function auditarProjecoesFunilComDados_(expectedRows, canonicalRows, funnelRows)
   const canonical = indexarLinhasReconciliacaoFunil_(canonicalRows, 14);
   const commercial = indexarLinhasReconciliacaoFunil_(funnelRows, 20);
   const issueCounts = {};
+  const fieldsById = {};
   const repairCandidates = {};
   const blockedIds = {};
 
   function register(reason, opportunityId, repairable) {
     incrementarMotivoReconciliacaoFunil_(issueCounts, reason, 1);
     if (repairable && opportunityId) repairCandidates[opportunityId] = true;
+    if (opportunityId) (fieldsById[opportunityId] || (fieldsById[opportunityId]=[])).push(reason);
   }
 
   if (expected.blankRowsWithContent) {
@@ -203,10 +215,17 @@ function auditarProjecoesFunilComDados_(expectedRows, canonicalRows, funnelRows)
         )
       ) {
         register("commercial_projection_mismatch", opportunityId, true);
+        const reference = linhaAutomaticaFunilComercialEsperada_(expectedRow);
+        reference.forEach(function(v,i) {
+          if (valorComercialComparavel_(v,i) !== valorComercialComparavel_(commercialMatches[0][i],i))
+            fieldsById[opportunityId].push("col_"+String.fromCharCode(65+i));
+        });
       }
     } else if (commercialMatches.length) {
-      blockedIds[opportunityId] = true;
-      register("non_amanda_in_commercial_projection", opportunityId, false);
+      const isolated = professional === "daniel" && commercialMatches.length === 1 &&
+        commercialMatches[0].slice(9).every(v => v === "" || v === null || v === undefined);
+      if (!isolated) blockedIds[opportunityId] = true;
+      register("non_amanda_in_commercial_projection", opportunityId, isolated);
     }
   });
 
@@ -221,10 +240,8 @@ function auditarProjecoesFunilComDados_(expectedRows, canonicalRows, funnelRows)
       return normalizarValorReconciliacaoFunil_(row[1]).toLowerCase() === "amanda";
     });
     if (expectedAmanda) return;
-    if (expectedRowsForId.length) {
-      blockedIds[opportunityId] = true;
-      return;
-    }
+    // Already classified above, including manual data and ambiguous IDs.
+    if (expectedRowsForId.length) return;
     register("unexpected_commercial_projection", opportunityId, true);
   });
 
@@ -245,6 +262,7 @@ function auditarProjecoesFunilComDados_(expectedRows, canonicalRows, funnelRows)
     issueCounts,
     totalIssues,
     repairCandidateIds,
+    fieldsById,
     repairable: repairCandidateIds.length,
     blocked: Object.keys(blockedIds).length,
   };
@@ -421,6 +439,7 @@ function corpoAlertaReconciliacaoFunil_(report) {
     "Falhas de reparo: " + Number(report && report.failedRepairs || 0),
     "Pendentes por limite: " + Number(report && report.deferredRepairs || 0),
     "Motivos: " + JSON.stringify(summary.issueCounts || {}),
+    "Conferência por registro e campo " + JSON.stringify(report && report.repairReceipts || []),
     "",
     "Revisar o trigger, os vínculos por Opportunity ID e os logs técnicos antes de qualquer reconstrução ampla.",
   ].join("\n");
@@ -437,6 +456,7 @@ function registrarEAlertarSaudeReconciliacaoFunil_(report, properties, now) {
     repaired: Number(report && report.repaired || 0),
     failedRepairs: Number(report && report.failedRepairs || 0),
     deferredRepairs: Number(report && report.deferredRepairs || 0),
+    repairReceipts: report && report.repairReceipts || [],
     summary,
   }));
 
@@ -548,6 +568,14 @@ function executarReconciliacaoProjecoesFunil_(spreadsheet, options) {
   }
   const postflightAudit = auditarProjecoesFunil_(spreadsheet);
   report.postflight = resumirAuditoriaProjecoesFunil_(postflightAudit);
+  const attemptedIds = preflightAudit.repairCandidateIds.slice(0,report.attempted);
+  report.repairReceipts = attemptedIds.map(id => ({
+    ref:stableLeadHash_("funil-v1|"+id).slice(0,16),
+    fields:preflightAudit.fieldsById[id] || [],
+    verified:Boolean(postflightAudit.sourceOk && postflightAudit.fieldsById && !postflightAudit.fieldsById[id]),
+  }));
+  report.repaired = report.repairReceipts.filter(r => r.verified).length;
+  report.failedRepairs = report.attempted-report.repaired;
   report.ok = report.postflight.ok;
   return report;
 }

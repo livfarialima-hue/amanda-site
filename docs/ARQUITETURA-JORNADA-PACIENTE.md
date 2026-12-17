@@ -1,5 +1,13 @@
 # Arquitetura da jornada da paciente
 
+## Integridade da jornada · revisão local de 17/12/2026
+
+O classificador e a gravação no Apps Script aplicam a mesma regra de evidência comercial. O teste de paridade cobre os dois ambientes. A gravação relê a última mensagem pelo vínculo e pelo identificador. BusinessMilestones impede que uma reclassificação crie outro marco já registrado. Revisões explícitas de proposta continuam no fluxo de orçamentos.
+
+A Central e a conclusão da classificação usam a mesma função para pendências da equipe. O evento de bloqueio por valor exige mensagem de entrada na mesma oportunidade e profissional. A Central consulta até mil eventos recentes. Uma saída posterior encerra esse sinal específico. As obrigações de cuidado e as confirmações prometidas têm identidade própria.
+
+Retomadas confere a intervenção humana, o estado da oportunidade e a mensagem tanto no cálculo como antes do envio. A autorização final relê o CRM. O piloto antigo destinado a quem está com a vez de responder fica bloqueado. A liberação individual da equipe mantém seus controles próprios. A rotina de agenda só acrescenta avisos internos. A conciliação do funil preserva dados manuais e confirma reparos por nova leitura.
+
 ## Propostas cirúrgicas · Google v192 · 14/12/2026
 
 O preço para a equipe pertence a `OrcamentoCalculo.gs`. A mesma função alimenta a interface e a conferência no servidor. `Orcamentos.gs` valida a consulta e a oportunidade, controla a emissão manual, o link individual, decisões e versões, separando os dados privados da data na LEADS. `ReferenciasBruna.gs` só prepara rascunhos para a equipe. `AgendaCuidados.gs` e `CuidadosProgramados.gs` preservam o planejamento das revisões internas e os bloqueios. Sem programação adicional e sem conversão pelo aceite.

@@ -83,12 +83,12 @@ function formulasPainelEconomicoCanonico_() {
   function stageCount(platformCell, acceptedStages) {
     return acceptedStages.map(function formulaForStage(stage) {
       return platformCell
-        ? `COUNTIFS('Funil Comercial'!$C$2:$C$500;${platformCell};'Funil Comercial'!$H$2:$H$500;"${stage}")`
-        : `COUNTIF('Funil Comercial'!$H$2:$H$500;"${stage}")`;
+        ? `COUNTIFS('Funil Comercial'!$C$2:$C;${platformCell};'Funil Comercial'!$H$2:$H;"${stage}")`
+        : `COUNTIF('Funil Comercial'!$H$2:$H;"${stage}")`;
     }).join("+");
   }
   return Object.freeze({
-    total: "=COUNTUNIQUE(FILTER('Funil Comercial'!$A$2:$A$500;'Funil Comercial'!$A$2:$A$500<>\"\"))",
+    total: "=COUNTUNIQUE(FILTER('Funil Comercial'!$A$2:$A;'Funil Comercial'!$A$2:$A<>\"\"))",
     qualified: "=" + stageCount("", stages.qualified),
     scheduled: "=" + stageCount("", stages.scheduled),
     realized: "=" + stageCount("", stages.realized),
@@ -233,7 +233,7 @@ function atualizarPainelEconomicoCanonico_(economicSheet) {
     [formulas.responseMedian],
     [formulas.responseP95],
     [formulas.handoffs],
-    ["=COUNTIF('Funil Comercial'!$Q$2:$Q$500;\"Sim\")"],
+    ["=COUNTIF('Funil Comercial'!$Q$2:$Q;\"Sim\")"],
   ]);
   economicSheet.getRange("K5").setNumberFormat("0.0%");
   economicSheet.getRange("K6:K9").setNumberFormat("0.0");
@@ -283,7 +283,7 @@ function atualizarPainelEconomicoCanonico_(economicSheet) {
     const row = index + 19;
     return [
       platform,
-      `=COUNTIF('Funil Comercial'!$C$2:$C$500;$A${row})`,
+      `=COUNTIF('Funil Comercial'!$C$2:$C;$A${row})`,
       formulas.platformQualified(`$A${row}`),
       formulas.platformScheduled(`$A${row}`),
       formulas.platformRealized(`$A${row}`),
@@ -373,6 +373,11 @@ function construirLinhaFunilCanonicoPorOportunidade_(spreadsheet, opportunityId)
     const column = columns[header] || fallback || 0;
     return column ? row[column - 1] || "" : "";
   }
+  if (String(found.values[0]) !== String(opportunityId) ||
+      (columns["Opportunity ID"] && String(value("Opportunity ID")) !== String(opportunityId)) ||
+      (professional === "daniel" && !columns["Opportunity ID"])) {
+    return { ok:false, reason:"visible_pointer_mismatch" };
+  }
   return {
     ok: true,
     active: true,
@@ -409,11 +414,29 @@ function localizarLinhaPorOpportunityIdFunil_(sheet, opportunityId) {
 function primeiraLinhaVaziaFunil_(sheet) {
   const lastRow = Math.max(sheet.getLastRow(), 1);
   if (lastRow < 2) return 2;
-  const ids = sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
-  for (let index = 0; index < ids.length; index += 1) {
-    if (!String(ids[index][0] || "").trim()) return index + 2;
+  const width = sheet.getName() === FUNNEL_DASHBOARD_CONFIG.funnelSheetName ? 20 : 14;
+  const range = sheet.getRange(2,1,lastRow-1,width);
+  const values = range.getValues(), formulas = range.getFormulas();
+  for (let index = 0; index < values.length; index += 1) {
+    if (values[index].every(v => v === "" || v === null) && !formulas[index].some(Boolean)) return index + 2;
   }
   return lastRow + 1;
+}
+
+// Recheck the actual row: a blank display can hide formulas or manual data.
+function retirarProjecaoComercialExclusiva_(sheet, row, id) {
+  const range = sheet.getRange(row,1,1,20);
+  const values = range.getValues()[0], formulas = range.getFormulas()[0];
+  if (values[0] !== id || formulas.slice(0,9).some(Boolean)) return false;
+  const generated = linhaFunilComercialCanonica_([],[],row)[15];
+  if (values.slice(9).some((v,i) =>
+    !(i === 6 && formulas[15] && formulas[15].replace(/,/g,";") === generated) &&
+      (Boolean(formulas[i+9]) || (v !== "" && v !== null)))) return false;
+  const matches = sheet.getRange(2,1,sheet.getLastRow()-1,1).createTextFinder(String(id)).matchEntireCell(true).findAll();
+  if (matches.length !== 1 || matches[0].getRow() !== row || sheet.getRange(row,1).getValue() !== id) return false;
+  if (formulas[15]) sheet.getRange(row,16).clearContent();
+  sheet.getRange(row,1,1,9).clearContent();
+  return true;
 }
 
 function atualizarLinhaFunilCanonicoPorOportunidade_(spreadsheet, opportunityId) {
@@ -447,18 +470,19 @@ function atualizarLinhaFunilCanonicoPorOportunidade_(spreadsheet, opportunityId)
     opportunityId,
   );
   if (!current.active) {
+    if (funnelRow && !retirarProjecaoComercialExclusiva_(funnelSheet,funnelRow,opportunityId))
+      return {ok:false,skipped:true,reason:"manual_or_ambiguous_projection"};
     if (canonicalRow) canonicalSheet.getRange(canonicalRow, 1, 1, 14).clearContent();
-    if (funnelRow) {
-      funnelSheet.getRange(funnelRow, 1, 1, 9).clearContent();
-      funnelSheet.getRange(funnelRow, 16).clearContent();
-    }
     return { ok: true, active: false, removed: Boolean(canonicalRow || funnelRow) };
   }
 
   const targetCanonicalRow = canonicalRow || primeiraLinhaVaziaFunil_(canonicalSheet);
   canonicalSheet.getRange(targetCanonicalRow, 1, 1, 14).setValues([current.row]);
   if (current.professional !== FUNNEL_DASHBOARD_CONFIG.professional) {
-    return { ok: true, active: true, professional: current.professional };
+    if (funnelRow && (current.professional !== "daniel" ||
+        !retirarProjecaoComercialExclusiva_(funnelSheet,funnelRow,opportunityId)))
+      return {ok:false,skipped:true,reason:"manual_or_ambiguous_projection"};
+    return { ok: true, active: true, professional: current.professional, removed: Boolean(funnelRow) };
   }
   const targetFunnelRow = funnelRow || primeiraLinhaVaziaFunil_(funnelSheet);
   const manual = funnelRow
@@ -469,7 +493,15 @@ function atualizarLinhaFunilCanonicoPorOportunidade_(spreadsheet, opportunityId)
     manual,
     targetFunnelRow,
   );
-  funnelSheet.getRange(targetFunnelRow, 1, 1, 20).setValues([commercialRow]);
+  if (funnelRow) {
+    // Do not replace formulas, manual cells or another opportunity's row.
+    const automated = funnelSheet.getRange(funnelRow,1,1,9);
+    if (automated.getFormulas()[0].some(Boolean) ||
+        funnelSheet.getRange(funnelRow,1).getValue() !== opportunityId) return {ok:false,reason:"projection_changed"};
+    automated.setValues([commercialRow.slice(0,9)]);
+  } else {
+    funnelSheet.getRange(targetFunnelRow,1,1,20).setValues([commercialRow]);
+  }
   return {
     ok: true,
     active: true,

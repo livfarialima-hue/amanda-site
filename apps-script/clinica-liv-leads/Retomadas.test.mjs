@@ -3660,6 +3660,7 @@ test("automatic follow-up refreshes the Central once after all durable writes", 
       texto: "Posso explicar como funciona a avaliação.",
     }],
   });
+  context.carregarDecisoesCanonicasCentral_ = () => ({});
   context.validarRetomadaAutomatica_ = () => ({
     ok: true,
     sugestao: "Mensagem segura de retomada.",
@@ -4269,6 +4270,7 @@ test("shadow source failure happens after cancellation and unlock, never retries
     estaNoHorarioRetomadasAutomaticas_:()=>true,
     obterPlanilhaControleRetomadas_:()=>sheet,
     carregarLeadsRetomadas_:()=>({[phone]:{status:"Novo"}}),
+    carregarDecisoesCanonicasCentral_:()=>({}),
     carregarConversasRetomadas_:()=>({}),carregarAtendimentosHumanosRetomadas_:()=>({}),
     obterConfiguracaoRetomadasAutomaticasPorModelo_:()=>({active:false}),
     validarRetomadaAutomatica_:()=>({ok:false,reason:"human_review_required"}),
@@ -4396,6 +4398,11 @@ test("automatic send is bound to the fresh LEADS, CRM, Calendar and exact review
     });
     vm.runInContext(contactPreferencesSource,scope);
     vm.runInContext(source,scope);
+    // Assert the new upstream veto first. The matrix below isolates the
+    // historical pilot's downstream guards, quotas and race conditions.
+    assert.equal(scope.impedimentoAutomacaoRetomada_({owner:crm[9],expectedParty:crm[10]},plan[17]),"waiting_for_patient");
+    scope.carregarDecisoesCanonicasCentral_=()=>({[phone]:{owner:"bruna",state:"open",professional:"amanda"}});
+    if (!kind.startsWith("pilot")) scope.impedimentoAutomacaoRetomada_=()=>"";
     let checked=0,sends=0,state="",reason="";
     const pilot=kind.startsWith("pilot");
     let reviews=0;
@@ -4425,6 +4432,8 @@ test("automatic send is bound to the fresh LEADS, CRM, Calendar and exact review
       const propose=()=>scope.conferirFontesRetomada_({planId:plan[0]},prep);
       plan[10]="Cancelada";assert.equal(propose().ok,false);
       plan[10]="Programada";
+      assert.equal(propose().error,"waiting_for_patient");
+      scope.impedimentoAutomacaoRetomada_=()=>"";
       const proposed=propose();
       assert.ok(proposed.ok,kind+" "+proposed.error);
       assert.equal(JSON.parse(x.props.RETOMADAS_RECIBOS_PILOTO_V1).casos.length,0);

@@ -1659,3 +1659,51 @@ function conferirVinculosLembretes_(book, sheet, now, write) {
   }
   return report;
 }
+
+// Daily internal checks. These do not create appointments, set consent, change
+// Calendar, infer acceptance, or authorize an outbound message.
+function avisosAgendaProxima_(sheet, now) {
+  const data = sheet.getDataRange().getValues();
+  const c = mapearColunasLembretesConsultas_(data[0]);
+  const channel = data[0].indexOf("Canal preferido");
+  const end = new Date(now.getTime() + 48*3600000);
+  const notices = new Set();
+  const rows = data.slice(1);
+  const label = date => formatarDataLembretesConsultas_(date,"dd/MM HH:mm");
+  const slot = row => combinarDataHorarioLembretesConsultas_(row[c.date],row[c.time]);
+  for (const row of rows) {
+    if (!row[c.id] || !statusPermiteLembreteConsulta_(row[c.status]) ||
+        row[c.reminder48h] || row[c.reminderSameDay] || row[c.lastAttempt] ||
+        row[c.reminderCancelledAt] || row[c.suppressionReason] || row[c.patientConfirmedAt] ||
+        statusIndicaConfirmacaoDaPaciente_(row[c.status])) continue;
+    const at = slot(row);
+    if (!at || at <= now || at > end) continue;
+    const consent = String(row[c.consent] ?? "").trim();
+    const preference = normalizarTextoLembretesConsultas_(row[channel]);
+    if ((consent && !consentimentoPermiteLembreteConsulta_(consent)) ||
+        (preference && preference !== "whatsapp")) continue;
+    if (!consent || !preference) notices.add("Consulta em " + label(at) +
+      " sem lembrete automático. Conferir no registro se há " +
+      [!preference && "canal preferido", !consent && "consentimento"].filter(Boolean).join(" e ") +
+      ". Na dúvida, manter o bloqueio.");
+  }
+  try {
+    const id = CONSULTAS_SYNC_CONFIG.roomCalendars["Sala 1"];
+    const events = CalendarApp.getCalendarById(id).getEvents(now,end);
+    for (const event of events) {
+      const at = event.getStartTime();
+      if (at <= now || at > end || event.isAllDayEvent() ||
+          !/\b(?:procedimentos?|cirurgia|cirurgico)\b/.test(normalizarTextoLembretesConsultas_(event.getTitle()))) continue;
+      const key = normalizarIdEventoConsulta_(event.getId());
+      const matches = rows.filter(row => key && row[c.calendarId] === id &&
+        normalizarIdEventoConsulta_(row[c.calendarEventId]) === key && +slot(row) === +at);
+      if (matches.length === 1 && (matches[0][c.patientConfirmedAt] ||
+          statusIndicaConfirmacaoDaPaciente_(matches[0][c.status]))) continue;
+      notices.add("Procedimento em " + label(at) +
+        " na Sala 1. Conferir internamente o aceite e a reserva antes de qualquer contato. Preservar o horário.");
+    }
+  } catch (_) {
+    notices.add("Não foi possível conferir os procedimentos da Sala 1 nas próximas 48 horas. Revisar a agenda internamente.");
+  }
+  return Array.from(notices);
+}

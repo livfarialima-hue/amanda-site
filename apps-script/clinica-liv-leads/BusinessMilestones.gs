@@ -69,6 +69,13 @@ function registrarMarcoOportunidade_(spreadsheet, input) {
     if (duplicate) {
       return { ok: true, created: false, duplicate: true };
     }
+    // A new classifier job is not a new sale. A later proposal/version must
+    // be recorded through the explicit quote workflow, not inferred again.
+    if (milestone.source === "whatsapp_classifier" && ["accepted","quote_sent"].includes(milestone.milestone)) {
+      const recorded = sheet.getRange(2,2,sheet.getLastRow()-1,6).getValues().some(row =>
+        row[0] === milestone.opportunityId && row[1] === milestone.milestone && row[5] === "recorded");
+      if (recorded) return {ok:true,created:false,duplicate:true,reason:"already_recorded_for_opportunity"};
+    }
   }
   sheet.appendRow([
     milestone.eventId,
@@ -139,4 +146,32 @@ function invalidarMarcoOportunidadeAuditado_(spreadsheet, item) {
   }
   registrarReciboReconciliacaoAdministrativa_(spreadsheet, item, "milestone_voided", plan);
   return { ok: true, changed: true };
+}
+
+// Review only. Never infer which event is true from order or frequency.
+// Preserve explicit quote revisions and all original evidence for adjudication.
+function revisarMarcosComerciaisRepetidos_(book, from, until) {
+  const sheet = book.getSheetByName(BUSINESS_MILESTONE_SHEET);
+  if (!sheet || !from || !until || !(+until > +from)) throw Error("invalid_milestone_review_window");
+  const rows = sheet.getDataRange().getValues();
+  const headers = rows.shift();
+  if (BUSINESS_MILESTONE_HEADERS.some((h,i)=>headers[i] !== h)) throw Error("invalid_milestone_schema");
+  const groups = new Map();
+  const summary = {accepted:{events:0,opportunities:0},quote_sent:{events:0,opportunities:0},review:[]};
+  for (const row of rows) {
+    const [event,id,kind,at,source,,state] = row;
+    if (!event || !id || !["accepted","quote_sent"].includes(kind) || state !== "recorded" ||
+        !(+new Date(at) >= +from && +new Date(at) < +until)) continue;
+    const key = kind + "|" + id;
+    if (!groups.has(key)) {
+      groups.set(key,{kind,ref:stableLeadHash_("marco-v1|"+id).slice(0,16),events:0,classifier:0});
+      summary[kind].opportunities++;
+    }
+    summary[kind].events++;
+    const group = groups.get(key);
+    group.events++;
+    if (source === "whatsapp_classifier") group.classifier++;
+  }
+  summary.review = Array.from(groups.values()).filter(group=>group.events > 1 && group.classifier);
+  return summary;
 }

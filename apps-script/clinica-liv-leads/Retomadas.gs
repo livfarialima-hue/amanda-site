@@ -446,6 +446,13 @@ function aprovarPlanoRetomadaParaBot_(arquivo, token, agora, options) {
     return { ok: false, reason: "missing_context" };
   }
 
+  if (!reaprovacaoAposFalha) {
+    const criada = dataRetomadaValida_(linha[1]);
+    const dia = criada ? formatarDataRetomadas_(criada,"yyyy-MM-dd") : String(linha[0]).split("|")[0];
+    if (dia !== formatarDataRetomadas_(agora,"yyyy-MM-dd")) {
+      return {ok:false, reason:"daily_suggestion_expired"};
+    }
+  }
   const hasSuggestionOverride = Object.prototype.hasOwnProperty.call(
     approvalOptions,
     "suggestion",
@@ -589,6 +596,8 @@ function renderAprovacaoRetomadaBot_(parameters) {
           "A automação de retomadas está desligada. A mensagem continua como ação humana e não será enviada pelo bot.",
         outside_send_window:
           "Já passou do horário permitido para retomadas automáticas. A mensagem continua como ação humana.",
+        daily_suggestion_expired:
+          "A sugestão era válida apenas naquele dia. Confira a conversa na Central antes de decidir se cabe um novo contato.",
         plan_not_eligible:
           "Esta retomada já mudou de estado ou não está mais disponível para envio automático.",
         missing_context:
@@ -1838,6 +1847,10 @@ function enviarEmailDiarioRetomadasInterno_(agora) {
     garantirEstruturaPreferenciasContato_(planilhaLeads);
   }
 
+  if (planilhaConsultas && typeof avisosAgendaProxima_ === "function") {
+    try { avisosIntegridade.push(...avisosAgendaProxima_(planilhaConsultas, agora)); }
+    catch (_) { avisosIntegridade.push("Não foi possível conferir canal e consentimento das próximas consultas. Revisar os registros internamente."); }
+  }
   const agendaCuidadosConsultas = planilhaConsultas
     ? criarAgendaCuidadosConsultas_(planilhaConsultas, agora)
     : [];
@@ -1868,10 +1881,12 @@ function enviarEmailDiarioRetomadasInterno_(agora) {
     obterIdentidadesRetomadasRegistradas_(planilhaControle);
   const leadsPorTelefone = carregarLeadsRetomadas_(planilhaLeads);
   const conversasPorTelefone = carregarConversasRetomadas_(
-    planilhaMensagens,
+    planilhaMensagens, {includeAuthorship:true},
   );
+  const decisoesRetomada = carregarDecisoesCanonicasCentral_(arquivo, conversasPorTelefone, agora);
   const configuracaoModeloAutomatico =
     obterConfiguracaoRetomadasAutomaticasPorModelo_();
+  const ultimosHumanos = carregarAtendimentosHumanosRetomadas_(arquivo);
   const candidatos = [];
 
   Object.keys(conversasPorTelefone).forEach(function (telefone) {
@@ -1887,6 +1902,8 @@ function enviarEmailDiarioRetomadasInterno_(agora) {
     }
 
     const conversa = conversasPorTelefone[telefone];
+    if (bloqueioRetomadaComercial_(conversa, decisoesRetomada[telefone] || {ambiguous:true},
+        ultimosHumanos[telefone])) return;
     const candidato = criarCandidatoRetomada_(
       telefone,
       lead,
@@ -1933,6 +1950,7 @@ function enviarEmailDiarioRetomadasInterno_(agora) {
   selecionados.forEach(function (candidato) {
     candidato.responsavel = responsavelRetomada_(candidato);
     candidato.automatico =
+      candidato.automaticoPorModelo === true &&
       candidato.responsavel === "bruna" &&
       Boolean(candidato.horario) &&
       !candidato.lead.neverBotReply &&
@@ -1947,6 +1965,19 @@ function enviarEmailDiarioRetomadasInterno_(agora) {
         ? "Automático"
         : "Manual";
     candidato.sugestao = sugestaoManualAposOfertaRetomada_(candidato);
+  });
+  // Check the final wording, after personalisation, before writing the queue.
+  for (let i=selecionados.length-1;i>=0;i--) {
+    const c=selecionados[i];
+    if (bloqueioRetomadaComercial_(conversasPorTelefone[c.telefone],decisoesRetomada[c.telefone],
+      ultimosHumanos[c.telefone],c.sugestao)) selecionados.splice(i,1);
+  }
+  selecionados.forEach(function(candidato) {
+    if (candidato.automatico && impedimentoAutomacaoRetomada_(decisoesRetomada[candidato.telefone],
+      candidato.automaticoPorModelo === true)) {
+      candidato.automatico=false; candidato.modo="Manual"; candidato.responsavel="equipe";
+      candidato.automaticoPorModelo=false;
+    }
   });
 
   const sugeridosParaEquipe = selecionados.filter(function (candidato) {
@@ -2132,6 +2163,10 @@ function carregarLeadsRetomadas_(planilha) {
     resultado[telefone] = {
       linha: indice + 2,
       revisaoRetomada: [40,42,43].map(i => String(linha[i] || "").trim()),
+      opportunityId: String(linha[headers.indexOf("Opportunity ID")] || ""),
+      owner: String(linha[headers.indexOf("Responsável atual")] || ""),
+      expectedParty: String(linha[headers.indexOf("Aguardando ação de")] || ""),
+      state: String(linha[headers.indexOf("Status operacional")] || ""),
       nome:
         nameColumn >= 0
           ? String(linha[nameColumn] || "").trim()
@@ -2179,7 +2214,7 @@ function carregarConversasRetomadas_(planilha, options) {
   }
 
   const valores = planilha
-    .getRange(2, 1, ultimaLinha - 1, options && options.includeAuthorship ? 12 : 7)
+    .getRange(2, 1, ultimaLinha - 1, options && options.includeAuthorship ? 13 : 7)
     .getValues();
 
   valores.forEach(function (linha) {
@@ -2204,7 +2239,8 @@ function carregarConversasRetomadas_(planilha, options) {
       dataHora: dataHora,
       messageId: messageId,
       texto: texto,
-      ...(options && options.includeAuthorship ? { source: ["bruna", "human", "patient"].includes(String(linha[10] || "")) ? String(linha[10]) : "unknown", opportunityId: String(linha[7] || ""), professional: String(linha[8] || ""), eventId: String(linha[4] || "") } : {}),
+      ...(options && options.includeAuthorship ? { source: ["human", "humano", "equipe_humana", "equipe humana"].includes(String(linha[10] || "").trim().toLowerCase()) ? "human" :
+        ["bruna", "patient"].includes(String(linha[10] || "")) ? String(linha[10]) : "unknown", opportunityId: String(linha[7] || ""), professional: String(linha[8] || ""), messageType: String(linha[12] || ""), eventId: String(linha[4] || "") } : {}),
     });
   });
 
@@ -2244,6 +2280,46 @@ function carregarAtendimentosHumanosRetomadas_(arquivo) {
   return resultado;
 }
 
+// A sugestão comercial nunca assume uma obrigação assistencial ou uma decisão
+// da equipe. O mesmo veto vale no resumo diário, na Central e no disparador.
+function textoComparavelRetomada_(texto) {
+  return normalizarTextoRetomadas_(texto).replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function impedimentoAutomacaoRetomada_(decisao, seguro) {
+  if (!decisao || decisao.ambiguous) return "unverified_opportunity";
+  if (decisao.owner === "human_team") return "human_takeover_active";
+  if (decisao.expectedParty === "patient") return "waiting_for_patient";
+  if (decisao.owner !== "bruna" || decisao.expectedParty !== "clinic") return "unverified_opportunity";
+  if (seguro !== true) return "automatic_template_not_eligible";
+  return "";
+}
+
+function bloqueioRetomadaComercial_(conversa, decisao, atendimento, sugestao) {
+  const mensagens = conversa || [];
+  const entrada = mensagens.slice().reverse().find(m => m.direcao === "IN");
+  const ultima = mensagens[mensagens.length - 1];
+  const humana = dataRetomadaValida_(atendimento);
+  if (entrada && ((humana && humana >= entrada.dataHora) ||
+      mensagens.slice(mensagens.lastIndexOf(entrada)+1).some(m =>
+        m.direcao === "OUT" && ["human","humano","equipe_humana","equipe humana"].includes(m.source || m.origem)))) {
+    return "human_takeover_active";
+  }
+  if (decisao) {
+    if (decisao.owner === "human_team" || decisao.responsavelAtual === "human_team") return "human_takeover_active";
+    if (decisao.expectedParty === "patient" || decisao.waitingFor === "patient" ||
+        decisao.aguardandoAcaoDe === "patient") return "waiting_for_patient";
+    if (decisao.ambiguous || (decisao.state && decisao.state !== "open") ||
+        (decisao.professional && decisao.professional !== "amanda") ||
+        (ultima && ultima.opportunityId && decisao.opportunityId && ultima.opportunityId !== decisao.opportunityId) ||
+        (decisao.updatedAt && ultima && ultima.dataHora > decisao.updatedAt)) return "unverified_opportunity";
+  }
+  const proposto = textoComparavelRetomada_(sugestao);
+  if (proposto && mensagens.some(m => m.direcao === "OUT" &&
+      textoComparavelRetomada_(m.texto) === proposto)) return "repeat_outbound";
+  return "";
+}
+
 function criarCandidatoRetomada_(
   telefone,
   lead,
@@ -2256,6 +2332,7 @@ function criarCandidatoRetomada_(
     return null;
   }
 
+  if (bloqueioRetomadaComercial_(conversa, lead, lead.ultimoAtendimentoHumano)) return null;
   const ultimaMensagem = conversa[conversa.length - 1];
 
   if (
@@ -2461,6 +2538,7 @@ function criarCandidatoRetomada_(
       )
     : null;
 
+  if (bloqueioRetomadaComercial_(conversa, lead, null, candidato.sugestao)) return null;
   return candidato;
 }
 
@@ -4539,6 +4617,8 @@ function conferirFontesRetomada_(pedido, preparar) {
         Number(r[5]) !== numero || r[6] !== l[44] || r[7] !== l[4] || r[8] !== l[48] ||
         r[9] !== l[49] || r[10] !== l[50] || r[21] !== l[43] || Number(r[22]) !== Number(l[42]) ||
         r[25]) return bloqueio("crm_changed");
+    const impedimento = impedimentoAutomacaoRetomada_({owner:r[9],expectedParty:r[10]},p[17] === true);
+    if (impedimento) return bloqueio(impedimento);
     const mensagens = ler(config.planilhaMensagens,{0:"Telefone",1:"Direção",2:"Data e hora",3:"Message ID",
       4:"Event ID",5:"Texto",7:"Opportunity ID",8:"Profissional",10:"Origem",12:"Tipo de mensagem"})
       .filter(m => mesmo(m[0]) || m[7] === id).sort((a,b)=>a[2]-b[2]);
@@ -4689,8 +4769,9 @@ function processarRetomadasAutomaticasInterno_(
     .getValues();
   const leadsPorTelefone = carregarLeadsRetomadas_(planilhaLeads);
   const conversasPorTelefone = carregarConversasRetomadas_(
-    planilhaMensagens,
+    planilhaMensagens, {includeAuthorship:true},
   );
+  const decisoesRetomada = carregarDecisoesCanonicasCentral_(arquivo, conversasPorTelefone, agora);
   const atendimentosHumanosPorTelefone =
     carregarAtendimentosHumanosRetomadas_(arquivo);
   const configuracaoModeloAutomatico =
@@ -4768,6 +4849,8 @@ function processarRetomadasAutomaticasInterno_(
         aprovadoPelaEquipe: aprovadoPelaEquipe,
         templateAutomaticoAutorizado:
           templateAutomaticoAutorizado,
+        decisao: decisoesRetomada[telefone] || {ambiguous:true},
+        modoAutomatico: modo === "Automático",
         ultimoAtendimentoHumano:
           atendimentosHumanosPorTelefone[telefone] || null,
       },
@@ -4963,6 +5046,7 @@ function falhaRetomadaTerminal_(erro) {
 
   return [
     "conversation_changed",
+    "repeat_outbound",
     "patient_paused",
     "patient_closed",
     "human_commitment_pending",
@@ -5078,6 +5162,14 @@ function validarRetomadaAutomatica_(plano, lead, conversa, agora) {
       ultimaEntrada.dataHora.getTime()
   ) {
     return { ok: false, reason: "human_takeover_active" };
+  }
+
+  const veto = bloqueioRetomadaComercial_(conversa, plano.aprovadoPelaEquipe ? null : plano.decisao || lead,
+    ultimoAtendimentoHumano, plano.sugestao);
+  if (veto) return {ok:false, reason:veto};
+  if (plano.modoAutomatico) {
+    const trava = impedimentoAutomacaoRetomada_(plano.decisao, plano.templateAutomaticoAutorizado === true);
+    if (trava) return {ok:false, reason:trava};
   }
 
   const minutosDesdeEntrada = Math.floor(

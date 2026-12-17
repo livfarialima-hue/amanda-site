@@ -846,7 +846,9 @@
         "netlify/functions/lib/scheduled-followup-context-review.mjs",
         "netlify/functions/lib/whatsapp-automation.mjs",
         "apps-script/clinica-liv-leads/ConsultasSync.gs",
-        "apps-script/clinica-liv-leads/OpportunityStore.gs"
+        "apps-script/clinica-liv-leads/OpportunityStore.gs",
+        "apps-script/clinica-liv-leads/FunnelDashboards.gs",
+        "apps-script/clinica-liv-leads/FunnelReconciliation.gs"
       ],
       "consumerFiles": [
         "apps-script/clinica-liv-leads/CentralAtendimento.gs",
@@ -934,7 +936,12 @@
         "netlify/functions/lib/whatsapp-automation.test.mjs",
         "netlify/functions/scheduled-followup.mjs",
         "netlify/functions/ycloud-webhook.mjs",
-        "scripts/anibal-calendar.mjs"
+        "scripts/anibal-calendar.mjs",
+        "apps-script/clinica-liv-leads/FunnelDashboards.gs",
+        "apps-script/clinica-liv-leads/FunnelReconciliation.gs",
+        "apps-script/clinica-liv-leads/FunnelDashboards.test.mjs",
+        "apps-script/clinica-liv-leads/FunnelReconciliation.test.mjs",
+        "apps-script/clinica-liv-leads/IntegridadeJornada1712.test.mjs"
       ],
       "requiredTestFiles": [
         "apps-script/clinica-liv-leads/BusinessMilestones.test.mjs",
@@ -964,7 +971,10 @@
         "netlify/functions/lib/scheduled-followup-context-review.test.mjs",
         "netlify/functions/lib/scheduled-followup-endpoint.test.mjs",
         "netlify/functions/lib/webhook-intake-observability.test.mjs",
-        "netlify/functions/lib/whatsapp-automation.test.mjs"
+        "netlify/functions/lib/whatsapp-automation.test.mjs",
+        "apps-script/clinica-liv-leads/FunnelDashboards.test.mjs",
+        "apps-script/clinica-liv-leads/FunnelReconciliation.test.mjs",
+        "apps-script/clinica-liv-leads/IntegridadeJornada1712.test.mjs"
       ],
       "requiredCommands": [
         "git diff --check",
@@ -983,7 +993,8 @@
         "npm.cmd run ops:check",
         "npm.cmd run site:build",
         "npm.cmd run site:check",
-        "npm.cmd test"
+        "npm.cmd test",
+        "node --test apps-script/clinica-liv-leads/FunnelDashboards.test.mjs apps-script/clinica-liv-leads/FunnelReconciliation.test.mjs apps-script/clinica-liv-leads/IntegridadeJornada1712.test.mjs"
       ],
       "liveSystems": [
         "Apps Script",

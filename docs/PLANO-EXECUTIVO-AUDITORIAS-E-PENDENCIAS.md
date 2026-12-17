@@ -1,5 +1,15 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Atendimento, agenda e marcos comerciais · 17/12/2026
+
+**Candidata local 2026-12-17.integrada.10.** Passaram os 3.902 testes locais, incluindo 27 de funil e jornada. Mantida a produção. Não houve envio, alteração de consentimento, edição de agenda, limpeza da fila real ou exclusão do histórico.
+
+- **Retomadas e Central.** Os dois casos da manhã com resposta anterior da equipe serviram de teste. Impedir nova abordagem ao aguardar a pessoa ou após intervenção humana. O piloto antigo fica bloqueado nessas condições. As oito sugestões manuais antigas motivaram o controle por dia e mensagem. Preservar compromissos e cuidados. A resposta de preço bloqueada às 9h37 teve retorno da equipe às 9h46. Não reabrir por causa daquele bloqueio.
+- **Orçamentos.** Na amostra de dezembro havia 34 registros de aceite para seis oportunidades e 22 de orçamento para cinco. Houve repetições em cinco das seis oportunidades com aceite e em quatro das cinco com orçamento. Conferir o histórico com as mensagens antes de corrigir indicadores. Os totais de registros não medem cirurgias fechadas. A nova regra exige evidência e impede recontagem pela classificação.
+- **Funil.** Nas 627 oportunidades abertas da Amanda comparadas, seis diferenças desapareceram ao uniformizar o preenchimento de dia e mês. A projeção de cardiologia requer conferência dos campos manuais e fórmulas antes de retirar a linha do painel comercial da Amanda. Preservar o dado original do Daniel. Conferir recibos após nova leitura.
+- **Equipe.** Conferir internamente o procedimento de 17/12 às 16h na Sala 1. Para a consulta de 18/12 às 16h, verificar se há registro de canal e autorização. Sem comprovação, manter o bloqueio do lembrete. A médica revisa os três documentos pré-operatórios. O financeiro decide sobre desconto e duas datas de Pix.
+- **Antes de publicar.** Validar a candidata com modelo real, áudio e histórico, revisão clínica e autorização específica. Confirmar entrega real pelo YCloud com recibo, sem reenviar mensagens antigas. Conferir fila, alertas, funil e consentimento na primeira execução autorizada e em 24 e 48 horas. Medir conversão apenas com dados posteriores à implantação.
+
 ## Mensagens em sequência e resposta útil · 17/12/2026
 
 Candidata local da Bruna 2026-12-17.integrada.9. Esta revisão amplia a correção anterior. A publicação permanece bloqueada até autorização específica.

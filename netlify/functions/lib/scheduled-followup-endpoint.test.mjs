@@ -1067,3 +1067,17 @@ test("pilot requires an explicit reservation and returns only hashed receipt ids
     }else assert.equal(result.pilotReceipt,undefined);
   }
 });
+
+test("a different plan or human approval cannot repeat sent copy, even on fast paths",async()=>{
+  for (const humanApproved of [false,true]) {
+    let calls = 0;
+    const payload = {...PAYLOAD,humanApproved,body:"Ola, ficou com alguma duvida?",
+      recentConversation:[PAYLOAD.recentConversation[0],{...PAYLOAD.recentConversation[1],text:"Olá! Ficou com alguma dúvida?"}]};
+    const res = await endpoint(request(payload),scenario({
+      reviewScheduledFollowupContextImpl:async()=>{calls++;return {allowed:true}},
+      sendImpl:async()=>{calls++;return {status:"completed"}},
+    }));
+    assert.equal((await res.json()).semanticReason,"repeat_outbound");
+    assert.equal(calls,0);
+  }
+});

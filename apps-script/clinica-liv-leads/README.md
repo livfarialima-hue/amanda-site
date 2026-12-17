@@ -1,5 +1,13 @@
 # Apps Script da Clínica LIV
 
+## Conferência de 17/12/2026 · candidata local
+
+Sem mudança no deployment ou nos gatilhos. Teste integrado em IntegridadeJornada1712.test.mjs. Para conferir os marcos use revisarMarcosComerciaisRepetidos_ com a planilha canônica e as datas inicial inclusiva e final exclusiva. O resultado soma registros e oportunidades separadamente. Verifique a mensagem original antes de invalidar um marco pelo procedimento auditado. A análise não altera o histórico.
+
+Na primeira execução autorizada, confira a Central e as retomadas antes de liberar qualquer contato. A intervenção humana, a espera pelo paciente e a falta de modelo autorizado impedem a retomada automática. O antigo piloto fica inelegível nessas condições. O link de uma sugestão manual vale apenas no dia da sugestão. Uma aprovação já registrada mantém a data escolhida. Preserve as decisões de cuidados e os retornos combinados. A revisão de 48 horas sinaliza canal e consentimento ausentes e procedimentos da Sala 1 sem confirmação localizada. A equipe verifica as fontes antes de agir.
+
+Use a simulação de conciliação antes de aplicar reparos. Quando a única projeção comercial de uma oportunidade válida do Daniel estiver sem campos manuais nem fórmulas estranhas, apenas as células geradas podem ser retiradas. Preserve o registro original. Os recibos informam referência técnica, campos e resultado da releitura. As fórmulas do painel sem limite na linha 500 só entram na próxima atualização autorizada do painel.
+
 ## Central LIV · agenda, filas e confirmação de contato · 14/12/2026
 
 A versão 193 entrou no ar às 21h33 de Brasília, com o commit 2745717c. A Central mantém o protocolo atual da Bruna (8c302dac). A agenda v2 e a conciliação opcional permanecem desativadas. O módulo de orçamentos da Amanda foi preservado. Não houve publicação no Netlify nesta etapa.

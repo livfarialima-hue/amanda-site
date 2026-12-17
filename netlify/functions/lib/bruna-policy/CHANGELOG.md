@@ -1,5 +1,7 @@
 # Fase 1 — candidato local de 1 de dezembro de 2026
 
+2026-12-17.integrada.10 · Revisão local. Conferir a autoria e o conteúdo antes de registrar marcos comerciais. Respeitar a vez do paciente e a atuação da equipe. Impedir mensagens repetidas e encaminhar pendências à Central. Exige a revisão correspondente do Apps Script. Sem liberação de envio ou alteração de valores.
+
 2026-12-17.integrada.9 · Candidata local. Ler o pedido de preço e a queixa juntos mesmo após uma saudação. Se o assunto mudar ou a pessoa restringir a região, interromper a faixa do anúncio e encaminhar o bloco completo para revisão. A recusa de mensagens no singular também interrompe o contato. Mantidas as faixas e as ressalvas financeiras. Pendente de revisão clínica, modelo real e autorização.
 
 2026-12-17.integrada.8 · Revisão local. Preço de lifting facial e queixa de flacidez na papada no mesmo bloco de mensagens. Informar a referência autorizada do anúncio, distinguir o custo da queixa e deixar a indicação para a médica. Sem novo preço ou envio retroativo.

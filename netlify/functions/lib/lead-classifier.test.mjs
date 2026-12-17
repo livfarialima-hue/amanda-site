@@ -604,3 +604,27 @@ test("a personal contact refusal following an attributed template overrides comm
   assert.match(result.classification.nextAction,/pausa solicitada/);
   assert.equal(result.classification.recommendedStatus,"Novo");
 });
+
+test("commercial milestones require a fresh explicit message from the right party",()=>{
+  for(const [kind,direction,text,valid] of [
+    ["accepted","IN","Confirmo a cirurgia.",true],
+    ["accepted","IN","Não confirmo a cirurgia.",false],
+    ["accepted","IN","Quero realizar a cirurgia.",false],
+    ["accepted","IN","Vou fazer a cirurgia se conseguir parcelar",false],
+    ["accepted","IN","Seguem os exames do pré-operatório",false],
+    ["accepted","OUT","Aceito a cirurgia",false],
+    ["quote_sent","OUT","Enviei o orçamento da cirurgia por e-mail.",true],
+    ["quote_sent","OUT","Segue o guia de valores",false],
+    ["quote_sent","IN","Enviei o orçamento da cirurgia",false],
+    ["quote_sent","OUT","Enviei o orçamento da consulta.",false],
+  ]) {
+    const messages=[{direction,text,source:direction==="OUT"?"equipe_humana":"paciente"}];
+    const classification=validClassification({procedureMilestone:kind,confidence:"high",recommendedStatus:"Paciente convertido"});
+    const check=()=>enforceCommercialEvidenceGuard({messages,classification,currentStatus:"Consulta realizada"});
+    const r=check();
+    assert.equal(r.procedureMilestone,valid?kind:"none",text);
+    if(!valid) assert.equal(r.recommendedStatus,"Consulta realizada");
+    messages.push({direction:"IN",text:"Documento",messageType:"document"});
+    assert.equal(check().procedureMilestone,"none");
+  }
+});

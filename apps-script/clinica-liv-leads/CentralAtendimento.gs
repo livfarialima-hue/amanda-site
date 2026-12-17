@@ -277,7 +277,7 @@ function atualizarCentralAtendimentoInterno_(
     adicionarItemCentral_(itemsByPatient, item);
   });
 
-  const decisions = carregarDecisoesCanonicasCentral_(spreadsheet, conversations);
+  const decisions = carregarDecisoesCanonicasCentral_(spreadsheet, conversations, now);
   const canonicalProjection = projetarDecisoesCanonicasCentral_(
     itemsByPatient, decisions,
     conversations, leads, profiles, now,
@@ -329,7 +329,7 @@ function atualizarCentralAtendimentoInterno_(
 }
 
 // Read the canonical opportunity; never create sheets, reclassify or send here.
-function carregarDecisoesCanonicasCentral_(spreadsheet, conversations) {
+function carregarDecisoesCanonicasCentral_(spreadsheet, conversations, now) {
   function unavailable() {
     const result = {};
     Object.keys(conversations || {}).forEach(function (phone) {
@@ -364,6 +364,7 @@ function carregarDecisoesCanonicasCentral_(spreadsheet, conversations) {
       version: Number(get("Versão") || 0), updatedAt: dataCentralValida_(get("Atualizado em")) });
   });
   const result = {};
+  const blocks = bloqueiosDeRespostaCentral_(spreadsheet);
   Object.keys(grouped).forEach(function (phone) {
     const candidates = grouped[phone].sort(function (a, b) {
       return (b.updatedAt ? b.updatedAt.getTime() : 0) - (a.updatedAt ? a.updatedAt.getTime() : 0);
@@ -380,6 +381,16 @@ function carregarDecisoesCanonicasCentral_(spreadsheet, conversations) {
       ambiguous: Boolean(last.opportunityId && (!exact || exact.length !== 1)) ||
         !(exact && exact.length === 1) && open.length > 1,
     });
+    const decision = result[phone];
+    if (decision.ambiguous || idCounts.get(selected.opportunityId) !== 1 || !last.opportunityId) return;
+    // Never recreate an old task from a historical attachment or conversation.
+    // Recorded obligations remain independent of this recent-turn check.
+    const lastAt = dataCentralValida_(last.dataHora);
+    const asOf = now || new Date();
+    if (!lastAt || (asOf && asOf - lastAt > CENTRAL_ATENDIMENTO_CONFIG.activeConversationDays*86400000)) return;
+    const pending = pendenciaInternaCentral_(messages, decision, blocks.get(selected.opportunityId));
+    if (pending) Object.assign(decision, {owner:"human_team", expectedParty:"clinic",
+      nextAction:pending.action, updatedAt:new Date(Math.max(+decision.updatedAt || 0, pending.at))});
   });
   return result;
 }
@@ -407,12 +418,23 @@ function projetarDecisoesCanonicasCentral_(items, decisions, conversations, lead
     const protectedItem = current && (/^(?:care:|appointment:|consultation:|commitment:)/.test(current.sourceKey) ||
       current.source === "Jornada de cuidado");
     if (protectedItem && !clinic) return;
-    if (current && /^commitment:/.test(current.sourceKey) && !uncertain &&
+    if (current && /^commitment:/.test(current.sourceKey) && !uncertain && !closed &&
+        (!current.dueAt || current.dueAt <= now) && current.opportunityId && current.opportunityId === decision.opportunityId &&
+        (!current.professional || current.professional === decision.professional) &&
+        current.queue !== "Revisar exclusão comercial" && clinic) {
+      // Keep the commitment's identity, controls and original deadline.
+      const details = [current.context, decision.nextAction].filter(Boolean);
+      current.context = textoCentral_(Array.from(new Set(details)).join(" "), 900);
+      current.canonicalExpectedParty = "clinic";
+      return;
+    }
+    if (current && /^commitment:/.test(current.sourceKey) && !uncertain && !current.opportunityId &&
       /(?:retorn|retomar|contato combinado)/i.test(decision.nextAction)) return;
     // Preserve legitimately approved follow-ups and care. A canonical pending
     // response gets its own item when a care item is already on this phone.
     if (!uncertain && !clinic && !closed && !pause && current &&
-      normalizarTextoCentral_(current.source) === "retomada de marketing") return;
+      normalizarTextoCentral_(current.source) === "retomada de marketing" &&
+      current.approvedFollowup && current.cancelFollowUpEligible) return;
     if (!current && !clinic) return;
     const waiting = !uncertain && (closed || !clinic);
     const nextAction = uncertain
@@ -487,7 +509,7 @@ function carregarCompromissosCentral_(
   if (!sheet || sheet.getLastRow() < 2) return [];
 
   return sheet
-    .getRange(2, 1, sheet.getLastRow() - 1, 10)
+    .getRange(2, 1, sheet.getLastRow() - 1, 13)
     .getValues()
     .reduce(function (items, row) {
       if (normalizarTextoCentral_(row[7]) !== "pendente") {
@@ -545,6 +567,7 @@ function carregarCompromissosCentral_(
           ? "Oferta comercial detectada. Não responder. Confirme o encerramento para arquivar o contato e cancelar qualquer retomada pendente."
           : summary,
         status: "Aberto",
+        opportunityId: row[11], professional: row[12],
         source: "Compromisso humano",
         sourceKey: "commitment:" + eventId,
       }));
@@ -832,6 +855,9 @@ function carregarRetomadasCentral_(
 
   const localDate = formatarDataCentral_(now, "yyyy-MM-dd");
   const candidates = [];
+  const history = spreadsheet.getSheetByName(CENTRAL_ATENDIMENTO_CONFIG.followUpsSheetName);
+  const registered = history && typeof obterIdentidadesRetomadasRegistradas_ === "function"
+    ? obterIdentidadesRetomadasRegistradas_(history) : null;
   const activeLoggedPhones = new Set(
     logged
       .filter(function (item) {
@@ -869,7 +895,10 @@ function carregarRetomadasCentral_(
       localDate,
     );
 
-    if (candidate) candidates.push(candidate);
+    if (!candidate) return;
+    if (registered && registered.has(chaveIdentidadeRetomada_(candidate.telefone,
+        candidate.ultimaMensagem.messageId, candidate.etapa.numero))) return;
+    candidates.push(candidate);
   });
 
   candidates.sort(function (left, right) {
@@ -1074,6 +1103,11 @@ function carregarRetomadasRegistradasCentral_(
         return items;
       }
 
+      // "Ação manual" is a daily suggestion, not a promise to the patient.
+      // Keep explicit approvals, appointments, care, failures and commitments.
+      if (normalizedMode === "manual" && normalizedStatus === "acao manual" && !row[15] &&
+          row[3] && (recordDay !== today || (lastConversationMessage &&
+            lastConversationMessage.messageId && String(lastConversationMessage.messageId) !== String(row[3])))) return items;
       const rawSuggestion = textoCentral_(row[8], 900);
       const suggestion = rawSuggestion || "SEM SUGESTÃO PRONTA";
       const baseApprovalEligible =
@@ -1162,6 +1196,7 @@ function carregarRetomadasRegistradasCentral_(
               ? "Falha — revisar"
               : "Programado",
         approvalBrunaEligible: approvalEligible,
+        approvedFollowup: normalizedMode === "automatico aprovado" && Boolean(row[15]),
         cancelFollowUpEligible: cancellationEligible,
         brunaEligibilityReason: motivoElegibilidadeBrunaCentral_({
           automatic: automatic,
@@ -1265,6 +1300,7 @@ function falhaSemanticaTerminalCentral_(error) {
 
   return [
     "conversation_changed",
+    "repeat_outbound",
     "patient_paused",
     "patient_closed",
     "human_commitment_pending",
@@ -1291,6 +1327,7 @@ function falhaSemanticaReaprovavelCentral_(error) {
 function rotuloFalhaRetomadaCentral_(error) {
   const labels = {
     conversation_changed: "a conversa mudou",
+    repeat_outbound: "essa mensagem já foi enviada",
     patient_paused: "a paciente pediu para aguardar",
     patient_closed: "a paciente encerrou a conversa",
     procedure_mismatch: "o texto não confere com o procedimento ou assunto",
@@ -1592,6 +1629,9 @@ function criarItemCentral_(input) {
   return {
     queue: queue,
     priority: prioridadeCentralPorFila_(queue),
+    opportunityId: textoCentral_(input.opportunityId, 120),
+    professional: textoCentral_(input.professional, 32),
+    approvedFollowup: input.approvedFollowup === true,
     dueAt: dataCentralValida_(input.dueAt),
     name: textoCentral_(input.name, 140),
     phone: normalizarTelefoneCentral_(input.phone),
@@ -5132,4 +5172,68 @@ function conciliarFilaAmanda_(items, decisions, conversations, now, read) {
   }
   changes.forEach(([k,v])=>{items[k]=v;});
   return "checked";
+}
+
+// Read-only. The outbound safety gate records an attempted reply, never proof
+// of delivery. A newer turn or a different opportunity invalidates this signal.
+function bloqueiosDeRespostaCentral_(book) {
+  const blocks = new Map();
+  const sheet = book.getSheetByName("_WHATSAPP_OPERACAO_EVENTOS");
+  if (!sheet || sheet.getLastRow() < 2) return blocks;
+  const h = sheet.getRange(1,1,1,18).getValues()[0];
+  if (!h || h[2] !== "Opportunity ID" || h[3] !== "Tipo" || h[5] !== "Data e hora" ||
+      h[9] !== "Profissional" || h[17] !== "Motivo do gate") return blocks;
+  const end = sheet.getLastRow(), first = Math.max(2, end - 999);
+  sheet.getRange(first,1,end-first+1,18).getValues().forEach(function (r) {
+    if (!r[2] || r[3] !== "outbound_reply_blocked" || !["amanda","daniel"].includes(r[9]) ||
+        !/^unapproved_entity:money\b/.test(String(r[17]))) return;
+    const at = +new Date(r[5]);
+    if (at && (!blocks.has(r[2]) || blocks.get(r[2]).at < at))
+      blocks.set(r[2], {at, professional:r[9], opportunityId:r[2], parent:r[1]});
+  });
+  return blocks;
+}
+
+function pendenciaInternaCentral_(messages, decision, block) {
+  if (!decision || !decision.opportunityId || decision.ambiguous || decision.state !== "open" ||
+      decision.stage === "Não qualificado" || !["amanda","daniel"].includes(decision.professional) ||
+      /(?:sem nova a[cç][aã]o comercial|n[aã]o contatar|contato recusado|opt.out)/i.test(decision.nextAction)) return null;
+  const turns = [];
+  for (const m of messages.slice(-24)) {
+    if (m.opportunityId !== decision.opportunityId || (m.professional && m.professional !== decision.professional)) {
+      turns.length = 0;
+      continue;
+    }
+    turns.push({at:+new Date(m.dataHora || m.at), direction:m.direcao || m.direction,
+      text:normalizarTextoCentral_(m.texto || m.text), eventId:m.eventId, source:m.source,
+      type:m.messageType});
+  }
+  const last = turns[turns.length-1];
+  if (!last || !last.at) return null;
+  const index = turns.map(t=>t.direction).lastIndexOf("IN");
+  if (index < 0 || last.at - turns[index].at > 86400000) return null;
+  let start = index;
+  while (start && turns[start-1].direction === "IN" && turns[index].at-turns[start-1].at < 1800000) start--;
+  const inbound = turns.slice(start,index+1);
+  const request = inbound.map(t=>t.text).join(" ");
+  if (/nao (?:quero (?:mais )?(?:mensagem|contato)|me (?:chame|mande|envie|contate))|pare de (?:mandar|enviar)/.test(request)) return null;
+  const outgoing = turns.slice(index+1);
+  if (!outgoing.length && block && block.opportunityId === decision.opportunityId &&
+      block.professional === decision.professional && block.at >= last.at &&
+      (block.parent && inbound.some(t=>t.eventId === block.parent) || block.at-last.at <= 3600000)) {
+    return {at:block.at, action:"Equipe: a resposta sobre valores foi bloqueada. Confira se houve retorno por outro canal antes de responder."};
+  }
+  if (!["surgical_planning","active_postop","known_patient","consultation_completed","appointment_scheduled"].includes(decision.relationship)) return null;
+  const reply = outgoing.map(t=>t.text).join(" ");
+  const split = /\b(?:dois|2)\s*pix\b|pix.{0,60}(?:outro|restante|saldo|duas vezes|2x)|(?:dividir|parcelar).{0,40}pix/;
+  if (split.test(request) && /(?:desconto|a vista|reembolso|outr[oa]|parte|restante)/.test(request) &&
+      (!reply || (/pix|pagamento/.test(reply) && !/desconto|a vista|dois pix|2 pix|nao (?:e possivel|podemos)|aprovad|autorizad/.test(reply)))) {
+    return {at:last.at, action:"Equipe: conferir as datas dos dois Pix e se o desconto se aplica. Aguardar a aprovação do financeiro antes de confirmar condições."};
+  }
+  if (decision.relationship === "surgical_planning" &&
+      (inbound.some(t=>t.type === "document") || /\b(?:exames?|laudos?|documentos?|pdf|risco cirurgico)\b/.test(request)) &&
+      (!outgoing.length || /^(?:ok|recebi|recebemos|obrigad[ao]|vou encaminhar)[!., ]*$/.test(reply))) {
+    return {at:last.at, action:"Equipe: conferir os documentos pré-operatórios e encaminhar à médica para revisão. Aguardar orientação médica."};
+  }
+  return null;
 }
