@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Recusa de novos lembretes comerciais · 17/12/2026
+
+O ensaio de adf384d1 parou em 12 segundos na revisão de uma recusa. Nenhuma autorização de envio foi gerada. A revisão acrescenta um veto antes da IA para quem prefere não receber novos lembretes. O ensaio conserva a frase original, exige zero chamadas para ela e verifica com o modelo uma segunda recusa indireta. Permanecem os limites de tempo, a necessidade de aprovação dos 32 casos e a verificação de áudio. O lembrete administrativo de consulta segue suas regras próprias.
+
 ## Central LIV v194 · 17/12/2026
 
 Publicada às 13h10 de Brasília a partir de 19eada45. O editor e a implantação conferem com os 37 arquivos. Serviço e página de orçamento responderam HTTP 200. A Central aceita as duas formas de registrar o pedido de horário. Mantidos o endereço, as permissões e as configurações de agenda. Conferir a conversa antes de agir sobre uma retomada ou um pedido em aberto. Para reverter, restaurar a v193 no editor e na mesma implantação, preservando os registros e sem repetir envios.

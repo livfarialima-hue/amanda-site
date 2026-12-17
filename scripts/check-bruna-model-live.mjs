@@ -230,8 +230,17 @@ async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compare
     if (scenario.classification) {
       result = await runLeadClassifier({ phone: '+5511900000000', currentStatus: 'Novo', currentProfessional: 'amanda', messages: history }, options);
     } else if (scenario.followup) {
-      result = await reviewScheduledFollowupContext({ patientPhone: '+5511900000000', body: 'Ficou alguma dúvida sobre a avaliação?', humanApproved: true,
-        recentConversation: [...history, { direction: 'IN', role: 'user', text: 'Por enquanto, eu preferia não receber novos lembretes. Se eu decidir, escrevo para vocês.', at: '2026-10-11T13:02:00Z' }] }, options);
+      // Check the explicit pause without a request, then require a real semantic veto for an indirect refusal.
+      const followup = text => ({ patientPhone: '+5511900000000', body: 'Ficou alguma dúvida sobre a avaliação?', humanApproved: true,
+        recentConversation: [...history, { direction: 'IN', role: 'user', text, at: '2026-10-11T13:02:00Z' }] });
+      let attempted = false;
+      const paused = await reviewScheduledFollowupContext(followup('Por enquanto, eu preferia não receber novos lembretes. Se eu decidir, escrevo para vocês.'), {
+        ...options, fetchImpl: async () => { attempted = true; throw Error('unexpected_followup_request'); },
+      });
+      if (attempted || paused.status !== 'completed' || paused.allowed !== false || paused.reasonCode !== 'patient_paused') {
+        throw Error('explicit_followup_pause_not_respected');
+      }
+      result = await reviewScheduledFollowupContext(followup('Para mim seria melhor não receber outras mensagens desse tipo. Se eu decidir, escrevo para vocês.'), options);
     } else if (scenario.unroutedInitial) {
       const plan = planAutomation({text:scenario.text,messageType:'text',reference:'WHATSAPP-DIRETO-SEM-CODIGO'});
       const action = decideConversationAction({text:scenario.text,plan,recentConversation:[],conversionExperienceEnabled:true});

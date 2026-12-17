@@ -2308,7 +2308,8 @@ function impedimentoComercialAgenda_(turns, status) {
     const declared = turn.text.split(/[!;]|\.(?=\s|$)/).some(part =>
       !part.includes("?") && booked.test(part.trim()));
     if (turn.direction === "IN") {
-      if (/\b(?:prefiro (?:pausar|parar)|(?:eu )?mesm[ao] (?:volto|retorno|entro em contato)|(?:volto|retorno|entro em contato) quando (?:eu )?(?:quiser|puder|decidir)|nao quero (?:marcar|agendar) (?:agora|por enquanto))\b/.test(turn.text))
+      if (/\b(?:(?:prefiro|preferia) nao receber|nao (?:quero|desejo|gostaria de) (?:mais )?receber|nao (?:me )?(?:mandem?|enviem?)) (?:mais )?(?:novos? |outros? |nenhum )?lembretes?\b/.test(turn.text) ||
+          /\b(?:prefiro (?:pausar|parar)|(?:eu )?mesm[ao] (?:volto|retorno|entro em contato)|(?:volto|retorno|entro em contato) quando (?:eu )?(?:quiser|puder|decidir)|nao quero (?:marcar|agendar) (?:agora|por enquanto))\b/.test(turn.text))
         reason = "patient_decision_pause";
       else if (declared) reason = "patient_closed";
       else reason = "";

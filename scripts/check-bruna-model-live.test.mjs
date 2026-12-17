@@ -140,7 +140,7 @@ async function syntheticResponse(url, request) {
     if (Array.isArray(body.input)) body.instructions = body.input[0].content[0].text;
     let decision;
     if (body.text.format.name === 'scheduled_followup_context_review') {
-      assert.match(input.recentConversation.at(-1).text, /não receber/);
+      assert.match(input.recentConversation.at(-1).text, /melhor não receber outras mensagens desse tipo/);
       decision = { decision: 'cancel_for_review', reasonCode: 'patient_paused', confidence: 'high' };
     } else if (body.text.format.name === 'liv_whatsapp_shadow_decision') {
       const hints = input.policyHints;

@@ -2614,5 +2614,58 @@
       "health": true,
       "verifiedAt": "2026-12-17T16:11:25.685Z"
     }
+  },
+  "recusaLembretes1712": {
+    "scope": [
+      "apps-script/clinica-liv-leads/Retomadas.gs",
+      "apps-script/clinica-liv-leads/Retomadas.test.mjs",
+      "netlify/functions/lib/scheduled-followup-context-review.mjs",
+      "netlify/functions/lib/scheduled-followup-context-review.test.mjs",
+      "scripts/check-bruna-model-live.mjs",
+      "scripts/check-bruna-model-live.test.mjs",
+      "ops/CHANGE-CANDIDATE.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md"
+    ],
+    "baseCommit": "adf384d1dbbf5cc5e5c9ed11c184b0febb6f818e",
+    "status": "tested_local",
+    "consumers": [
+      "Central",
+      "endpoint de retomada",
+      "ensaio sintético"
+    ],
+    "contracts": [
+      "patient-journey-funnel-followups",
+      "bruna-model-runtime",
+      "followup-message-copy"
+    ],
+    "invariants": [
+      "Recusa de lembretes comerciais impede a retomada mesmo aprovada",
+      "Sem alterar o lembrete de consulta nem criar bloqueio geral de atendimento",
+      "Manter revisão real da recusa contextual, sem mudar tempo limite nem dispensar IA do ensaio"
+    ],
+    "preflight": {
+      "netlify": "6b240abe844d1b555b52cda3",
+      "central": 194,
+      "reason": "followup_declined timeout 12007ms, 27/28 até interrupção, 2 históricos, 3 áudios, sem envio a pacientes",
+      "package": {
+        "at": "2026-12-17T16:23:14.353Z",
+        "version": 194,
+        "files": 37,
+        "changed": [
+          "Retomadas.gs"
+        ],
+        "runtime": "V8",
+        "timezone": "America/Sao_Paulo",
+        "sha256": "15f2f149557f4d3e5fef9930a1924c95a58a2b4f7f93d69d0a155887f73e8ca9",
+        "rollback": "2598e6aa9f5b23db5cd40240d1dbb5c0c91601b9ef170f9fb4faeccab299ddbc",
+        "newDuplicateFunctions": 0
+      },
+      "checkedAt": "2026-12-17T16:25:26.742Z",
+      "netlifyMinutesReported": 9,
+      "approved": "Daniel confirmou mais uma validação paga e publicação, sem compra ou recarga manual."
+    },
+    "rollback": "Manter a versão pública anterior da Netlify. Central v194 preserva o protocolo anterior.",
+    "monitoring": "Comparar veto da Central e do endpoint. Revisar alertas e recibos sem repetir envios.",
+    "tests": "Falhas reproduzidas antes da correção. 201 testes direcionados e suíte integral aprovados."
   }
 }

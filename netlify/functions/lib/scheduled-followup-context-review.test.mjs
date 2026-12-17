@@ -197,3 +197,14 @@ test("retomadas · verificar toda a entrada local antes da revisão semântica",
   }
   assert.equal(calls,0);
 });
+
+test("retomadas · recusa de novos lembretes mesmo após aprovação não consulta IA", async () => {
+  let calls = 0;
+  const result = await reviewScheduledFollowupContext({ ...input, recentConversation: [
+    ...input.recentConversation, { direction: "IN", text: "Por enquanto, eu preferia não receber novos lembretes. Se eu decidir, escrevo para vocês." },
+    { direction: "IN", text: "Obrigada!" },
+  ] }, { env: { OPENAI_API_KEY: "synthetic" }, fetchImpl: async () => { calls++; throw Error("offline"); } });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reasonCode, "patient_paused");
+  assert.equal(calls, 0);
+});
