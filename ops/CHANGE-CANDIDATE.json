@@ -2199,5 +2199,21 @@
     "rollback": "Reverter este commit sem alterar histórico ou campanhas.",
     "monitoring": "Rever pedidos encaminhados, repetições e consultas realizadas por oportunidade em 24h e 30 dias.",
     "tests": "4.020 testes locais passaram. Chrome em 54 páginas e duas larguras, 456 posições simuladas, 438 respostas preparadas e 18 encaminhamentos de crianças e retornos. Sem falha de cobertura para os textos literais testados. Verificação estática da inicial e redução de mama em quatro larguras, build de 193 arquivos e 54 URLs."
+  },
+  "relatorio1216": {
+    "scope": [
+      "ops/CHANGE-CANDIDATE.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md"
+    ],
+    "baseCommit": "d2d4dd880605accc67f0f2ffc56be30956cd7115",
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Apenas recibo do teste local 1797520574933, revisão 807890f7.",
+    "consumers": "Painel executivo e decisão de publicação.",
+    "invariants": "Não publicar, não enviar, não repetir chamadas.",
+    "preflight": "39 chamadas HTTP 200, 31/32 conversas, 2/2 históricos, 3/3 áudios e 2/2 redação. Reprovação em approved_price_with_photo_request.",
+    "rollback": "Reverter apenas o registro preservando a evidência local.",
+    "monitoring": "Antes da publicação conferir composição de preço com oferta de fotos na revisão que for liberada.",
+    "liveTest": "failed_behavior"
   }
 }

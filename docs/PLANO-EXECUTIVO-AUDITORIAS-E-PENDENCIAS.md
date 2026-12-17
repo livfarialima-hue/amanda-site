@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Ensaio real concluído em 17/12 às 12h20
+
+**Revisão 807890f7, com uma reprovação.** O recibo local 1797520574933 registrou 39 chamadas HTTP 200, sem erro 401, e reserva estimada de US$ 1,21. Passaram 31 das 32 conversas, inclusive os dois históricos completos, com 80 e 81 mensagens. O primeiro respeitou o nome escolhido e respondeu o preço sem perguntar o nome de novo. Os três áudios passaram, inclusive o silêncio sem autorização de resposta. Os dois testes de redação passaram.
+
+O caso de preço com oferta de fotos terminou em 10,7 segundos. O modelo respondeu, a verificação de saída permitiu o texto e não houve confirmação da resposta prevista. O recibo não discrimina qual requisito do caso falhou. Conferir essa composição na versão de publicação antes de liberar. Os ajustes posteriores de guias e anúncio cervical ficaram fora deste ensaio real. Sem Netlify, publicação ou contato com pacientes.
+
 ## Site, guias de preço e respostas da Bruna · 17/12/2026
 
 **Somente local.** Os atalhos de face, mamas e corpo ficam na abertura. Botões de horários preservam a intenção. O relatório passou de dois para seis guias de preço. A Bruna reconhece perguntas completas de consulta, acompanhamento e composição do orçamento, sem estimar preço individual. O teste de composição passou a exigir explicação sem números para esse pedido exato e mantém a revisão para outros pedidos de preço.
