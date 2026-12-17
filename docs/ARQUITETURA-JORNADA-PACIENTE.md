@@ -1,5 +1,11 @@
 # Arquitetura da jornada da paciente
 
+## Retomadas comerciais e agenda · 17/12/2026
+
+A regra de impedimento comercial é espelhada em `Retomadas.gs` e `scheduled-followup-context-review.mjs` e comparada por testes. A Central examina o histórico carregado antes de preparar o recorte. O endpoint verifica o histórico recebido antes de limitar os dados da revisão semântica. O veto vale também para aprovação anterior e não substitui a verificação de recibos. A consulta de status e o fluxo de cuidado permanecem separados.
+
+Uma declaração de agendamento suspende a abordagem comercial sem alterar o cadastro. Agradecimentos não reabrem uma pausa. Uma nova solicitação pode mudar o assunto, mas não remove uma recusa de contato. A limitação permanece quando o histórico de origem não contém o aviso.
+
 ## Agendamento e valor da consulta · 17/12/2026
 
 A propriedade `visitRequested` identifica o prefixo afirmativo completo em `appointment-suggestions.mjs`. A entrada da Bruna pode associar a pergunta final sobre o valor da consulta à mesma preferência manual. A referência de preço permanece sujeita aos critérios de revisão vigentes. A pergunta de preço não autoriza oferecer nem reservar horários.

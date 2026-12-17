@@ -1,4 +1,4 @@
-import { openingContext } from "./marketing-prefill.mjs";
+import { openingContext, foldMarketingText } from "./marketing-prefill.mjs";
 import { createHash } from "node:crypto";
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
@@ -142,12 +142,49 @@ function normalizeDecision(value) {
   };
 }
 
+// Same bounded commercial veto in Retomadas.gs and the scheduled endpoint.
+// A courtesy is not a new request. Never treat this signal as proof of booking.
+function impedimentoComercialAgenda_(turns, status) {
+  if (/^(?:consulta (?:agendada|marcada|confirmada|realizada)|appointment_scheduled|consultation_completed|paciente convertido)$/.test(status))
+    return "patient_closed";
+  const courtesy = /^(?:muito |super )?(?:obrigad[ao]|obg|ok|certo|entendi|ta bom|tudo bem|combinado|perfeito|valeu)(?:[,!.\s]+(?:obrigad[ao]|obg|ok))*[!.\s👍🙏❤️]*$/u;
+  const booked = /(?:^|[.!;,]\s*)(?:(?:eu )?ja (?:(?:marquei|agendei)(?: (?:a |uma |minha )?(?:consulta|avaliacao))?|tenho (?:a )?consulta (?:agendada|marcada))|(?:a |minha |sua )?consulta (?:ja )?(?:(?:esta|foi|ficou) )?(?:agendada|marcada|confirmada))(?:$|[.!;,]| (?:com |para |pra |na |no |pelo |as |dia ))/;
+  let reason = "";
+  for (const turn of turns) {
+    if (!turn.text || courtesy.test(turn.text) || /^(?:👍|🙏|❤️)+$/u.test(turn.text)) continue;
+    const declared = turn.text.split(/[!;]|\.(?=\s|$)/).some(part =>
+      !part.includes("?") && booked.test(part.trim()));
+    if (turn.direction === "IN") {
+      if (/\b(?:prefiro (?:pausar|parar)|(?:eu )?mesm[ao] (?:volto|retorno|entro em contato)|(?:volto|retorno|entro em contato) quando (?:eu )?(?:quiser|puder|decidir)|nao quero (?:marcar|agendar) (?:agora|por enquanto))\b/.test(turn.text))
+        reason = "patient_decision_pause";
+      else if (declared) reason = "patient_closed";
+      else reason = "";
+    } else if (turn.direction === "OUT") {
+      if (declared) reason = "patient_closed";
+      else if (/\b(?:pedi a equipe(?: da dra\.? amanda)? que confira|a equipe vai conferir a agenda|encaminhei (?:sua preferencia de horario|seu pedido de agendamento)|vou conferir (?:a agenda|os horarios))\b/.test(turn.text))
+        reason = "human_commitment_pending";
+      else if (reason === "human_commitment_pending" && /\b(?:conferi a agenda|tenho estes horarios|horarios disponiveis|nao encontrei horario)\b/.test(turn.text))
+        reason = "";
+    }
+  }
+  return reason;
+}
+
+export function commercialFollowupVeto(history, status) {
+  const turns = (Array.isArray(history) ? history : []).map(turn => ({
+    direction:String(turn?.direction || "").toUpperCase() === "OUT" ? "OUT" : "IN",
+    text:foldMarketingText(turn?.text),
+  }));
+  if (turns.some(turn => turn.direction === "IN" && openingContext(turn.text).stop)) return "contact_refused";
+  return impedimentoComercialAgenda_(turns, foldMarketingText(status));
+}
+
 // Apply before the fast paths too. A different plan ID is not new content.
 export function repeatsSentFollowup(body, conversation) {
   const comparable = value => String(value || "").normalize("NFD").replace(/\p{M}/gu,"")
     .toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const text = comparable(body);
-  return Boolean(text && (conversation || []).some(m => m.direction === "OUT" && comparable(m.text) === text));
+  return Boolean(text && (conversation || []).some(m => String(m?.direction || "").toUpperCase() === "OUT" && comparable(m.text) === text));
 }
 
 export async function reviewScheduledFollowupContext(
@@ -162,8 +199,9 @@ export async function reviewScheduledFollowupContext(
 ) {
   const conversation = normalizeRecentConversation(recentConversation);
   const proposedMessage = safeText(body, 1_500);
-  if (conversation.some(turn => turn.direction === "IN" && openingContext(turn.text).stop)) {
-    return {status:"completed",allowed:false,decision:"cancel_for_review",reasonCode:"contact_refused",confidence:"high"};
+  const veto = commercialFollowupVeto(recentConversation, leadContext?.status);
+  if (veto) {
+    return {status:"completed",allowed:false,decision:"cancel_for_review",reasonCode:veto === "patient_decision_pause" ? "patient_paused" : veto,confidence:"high"};
   }
 
   if (repeatsSentFollowup(body, recentConversation)) {

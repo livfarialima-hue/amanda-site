@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Retomadas comerciais antes da consulta · 17/12/2026
+
+**Somente local.** A Central e a Bruna verificam sinais de consulta já marcada, pausa e conferência de horário pendente antes da retomada comercial. Uma aprovação antiga não elimina esses impedimentos. A revisão local também procura recusa e texto repetido antes do recorte de contexto. Nenhuma alteração na frequência, nos lembretes ou na agenda.
+
+Passaram 1.129 testes locais, incluindo 209 direcionados. Antes de publicar, verificar os dois destinos e comparar os bloqueios com o histórico disponível, as pendências e as consultas reais. O relato da pessoa é motivo para suspender uma abordagem, sem registrar conversão. Sem disparos nem uso de modelo real nesta revisão.
+
 ## Agendamento e valor da consulta · 17/12/2026
 
 Um pedido explícito de primeira consulta com horário e pergunta final sobre o valor da consulta gera uma única pendência com os dois assuntos. Sem confirmação do registro e da entrega do alerta, a Bruna não afirma que encaminhou. A pergunta de preço isolada não autoriza iniciar a agenda. Verificado localmente, sem publicação.

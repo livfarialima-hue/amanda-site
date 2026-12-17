@@ -4584,3 +4584,42 @@ function careSheet(sheet) {
     [...header,...cols], ...rows.map((r,i)=>[...r,...cols.map(c=>c==="ID da consulta"?"id-"+i:c==="Canal preferido"?"WhatsApp":"Sim")])
   ]})};
 }
+
+import { commercialFollowupVeto } from "../../netlify/functions/lib/scheduled-followup-context-review.mjs";
+
+test("retomadas · Central e endpoint respeitam o mesmo impedimento comercial",()=>{
+  for (const [direction,text,expected] of [
+    ["IN","Já agendei a consulta com a Dra. Amanda.","patient_closed"],
+    ["IN","Já marquei pelo site.","patient_closed"],
+    ["IN","Oi! Já agendei. Qual o endereço?","patient_closed"],
+    ["OUT","Sua consulta está confirmada para segunda às 10h.","patient_closed"],
+    ["IN","Prefiro pausar. Eu mesma volto quando quiser.","patient_decision_pause"],
+    ["IN","Não quero marcar agora.","patient_decision_pause"],
+    ["OUT","Olá! Pedi à equipe da Dra. Amanda que confira a agenda para segunda às 10h.","human_commitment_pending"],
+    ["OUT","Pedi à equipe que confira a disponibilidade para sexta.","human_commitment_pending"],
+    ["IN","Ainda não marquei a consulta.",""],
+    ["IN","Já marquei a viagem para São Paulo.",""],
+    ["IN","A consulta está marcada?",""],
+    ["IN","Como faço para marcar uma consulta?",""],
+    ["OUT","Se quiser, posso conferir a agenda.",""],
+  ]) {
+    const turns=[{direction,text},{direction:"IN",text:"Ok, obrigada! 🙏"}];
+    const messages=turns.map(m=>({direcao:m.direction,texto:m.text}));
+    assert.equal(context.bloqueioRetomadaComercial_(messages,null,null,""),expected,text);
+    assert.equal(commercialFollowupVeto(turns),expected,text);
+  }
+  for (const status of ["Consulta agendada","Consulta confirmada","Consulta marcada","appointment_scheduled","Consulta realizada"]) {
+    assert.ok(context.statusRetomadaEncerrado_(status));
+    assert.equal(commercialFollowupVeto([],status),"patient_closed");
+  }
+  assert.equal(context.falhaRetomadaTerminal_("semantic_context_review_required:contact_refused"),true);
+});
+
+test("retomadas · pausa pode terminar com novo pedido, recusa de contato não",()=>{
+  const request={direcao:"IN",texto:"Agora quero agendar para segunda."};
+  for(const [texto,expected] of [["Prefiro pausar.",""],["Não me mandem mais mensagens.","contact_refused"]]){
+    const messages=[{direcao:"IN",texto},request];
+    assert.equal(context.bloqueioRetomadaComercial_(messages,null,null,""),expected);
+    assert.equal(commercialFollowupVeto(messages.map(m=>({direction:m.direcao,text:m.texto}))),expected);
+  }
+});

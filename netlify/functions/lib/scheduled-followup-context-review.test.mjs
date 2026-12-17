@@ -180,3 +180,20 @@ test("1712 · recusa explícita cancela a retomada antes de consultar o modelo",
   }
   assert.equal(calls,0);
 });
+
+test("retomadas · verificar toda a entrada local antes da revisão semântica", async()=>{
+  let calls=0;
+  for (const [turn,reason] of [
+    [{direction:"IN",text:"Prefiro pausar."},"patient_paused"],
+    [{direction:"OUT",text:"Sua consulta está marcada."},"patient_closed"],
+    [{direction:"IN",text:"Prefiro não receber mais mensagens."},"contact_refused"],
+    [{direction:"OUT",text:"Vou conferir a agenda."},"human_commitment_pending"],
+  ]){
+    const result=await reviewScheduledFollowupContext({body:"Ficou alguma dúvida?",recentConversation:[
+      turn,...Array.from({length:24},()=>({direction:"IN",text:"Ok!"}))]},
+      {env:{OPENAI_API_KEY:"synthetic"},fetchImpl:async()=>{calls++;throw Error("offline")}});
+    assert.equal(result.allowed,false);
+    assert.equal(result.reasonCode,reason);
+  }
+  assert.equal(calls,0);
+});

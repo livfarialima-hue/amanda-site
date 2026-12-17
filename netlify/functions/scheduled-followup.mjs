@@ -3,13 +3,12 @@ import { getStore } from "@netlify/blobs";
 import { getLatestInboundReplyMarker } from "./lib/reply-debounce.mjs";
 import { confirmNoHumanControl } from "./lib/human-resume-queue.mjs";
 import { handleScheduledCare } from "./lib/scheduled-care.mjs";
-import { openingContext } from "./lib/marketing-prefill.mjs";
 import { isPatientDecisionPause } from "./lib/conversation-action-controller.mjs";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { getBusinessNumber } from "./lib/business-number-registry.mjs";
 import { appendConversationTurn } from "./lib/conversation-memory.mjs";
 import {
-  reviewScheduledFollowupContext, repeatsSentFollowup,
+  reviewScheduledFollowupContext, repeatsSentFollowup, commercialFollowupVeto,
 } from "./lib/scheduled-followup-context-review.mjs";
 import {
   allowsPatientSideEffects,
@@ -499,11 +498,12 @@ export async function handleScheduledFollowup(
     );
   }
 
-  let payload, sourceRevision;
+  let payload, sourceRevision, suppliedHistory;
 
   try {
     const raw = await request.json();
     payload = normalizePayload(raw);
+    suppliedHistory = Array.isArray(raw?.recentConversation) ? raw.recentConversation : [];
     sourceRevision = raw?.sourceRevision;
     if ("statusOnly" in (raw || {}) && typeof raw.statusOnly !== "boolean")
       return json({ ok: false, sent: false, error: "invalid_status_flag" }, 400);
@@ -523,11 +523,12 @@ export async function handleScheduledFollowup(
     return json({ ok:false, sent:false, error:"invalid_pilot_plan" },409);
   }
 
-  if (!payload.statusOnly && payload.recentConversation.some(turn =>
-      turn.direction === "IN" && openingContext(turn.text).stop)) {
-    return json({ok:false,sent:false,error:"semantic_context_review_required",semanticReason:"contact_refused"},409);
+  // Check the supplied history before limiting the model input to 20 turns.
+  const veto = !payload.statusOnly && commercialFollowupVeto(suppliedHistory, payload.leadContext.status);
+  if (veto && veto !== "patient_decision_pause") {
+    return json({ok:false,sent:false,error:"semantic_context_review_required",semanticReason:veto},409);
   }
-  if (!payload.statusOnly && isPatientDecisionPause("", payload.recentConversation)) {
+  if (!payload.statusOnly && (veto === "patient_decision_pause" || isPatientDecisionPause("", payload.recentConversation))) {
     return json({ ok: false, sent: false, error: "semantic_context_review_required",
       semanticReason: "conversation_changed", ignoreReason: "patient_decision_pause" }, 409);
   }
@@ -570,7 +571,7 @@ export async function handleScheduledFollowup(
     return json({ ok: false, sent: false, error: "receipt_unavailable" }, 503);
   }
 
-  if (repeatsSentFollowup(payload.body, payload.recentConversation)) {
+  if (repeatsSentFollowup(payload.body, suppliedHistory)) {
     return json({ok:false,sent:false,error:"semantic_context_review_required",semanticReason:"repeat_outbound"},409);
   }
   const customerServiceWindowOpen = hasOpenCustomerServiceWindow(

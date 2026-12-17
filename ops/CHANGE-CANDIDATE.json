@@ -971,7 +971,8 @@
       "17/12 · 4.004 testes locais aprovados, inclusive 80 mensagens com preferência anterior às 32 recentes, troca de nome, histórico parcial, revisão humana, resposta literal e redação contextual. Teste real ainda separado.",
       "4.020 testes locais passaram. Chrome em 54 páginas e duas larguras, 456 posições simuladas, 438 respostas preparadas e 18 encaminhamentos de crianças e retornos. Sem falha de cobertura para os textos literais testados. Verificação estática da inicial e redução de mama em quatro larguras, build de 193 arquivos e 54 URLs.",
       "17/12 · Pedidos de consulta. 4.056 testes passaram na pasta principal, inclusive 25 de agenda livre. Em separado, 63/63 pedidos simulados com um alerta e resposta contendo a preferência. Atribuição preservada nas 42 entradas do site. Build local com 193 arquivos e 54 URLs. Sem integração paga ou publicação.",
-      "17/12 · 309 testes direcionados passaram, incluindo seis de agenda e valor. Em 18 simulações locais, nenhuma alteração de agenda. Nas três perguntas combinadas de valor de consulta e horário, uma resposta, um alerta e um compromisso por entrada. Sem chamadas pagas."
+      "17/12 · 309 testes direcionados passaram, incluindo seis de agenda e valor. Em 18 simulações locais, nenhuma alteração de agenda. Nas três perguntas combinadas de valor de consulta e horário, uma resposta, um alerta e um compromisso por entrada. Sem chamadas pagas.",
+      "17/12 · Retomadas comerciais. 1.129 testes locais aprovados, incluindo 209 direcionados. Sem acesso a dados reais, modelo pago, comunicação externa ou publicação nesta revisão."
     ]
   },
   "rollback": {
@@ -2296,5 +2297,28 @@
     "status": "tested_local",
     "publicationAuthorized": false,
     "tests": "493b3a41 · 32/32 conversas sintéticas, incluindo 2 históricos e 13/13 critérios de preço com fotos. 3/3 áudios e 2/2 casos de redação. 39 respostas HTTP 200. Não valida alterações paralelas."
+  },
+  "retomadasSemAgenda": {
+    "scope": [
+      "ops/CHANGE-CANDIDATE.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
+      "apps-script/clinica-liv-leads/Retomadas.gs",
+      "apps-script/clinica-liv-leads/Retomadas.test.mjs",
+      "netlify/functions/scheduled-followup.mjs",
+      "netlify/functions/lib/scheduled-followup-context-review.mjs",
+      "netlify/functions/lib/scheduled-followup-context-review.test.mjs",
+      "netlify/functions/lib/scheduled-followup-endpoint.test.mjs"
+    ],
+    "baseCommit": "535a839ee1902a363d9ff47b7897a884c40fe4aa",
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Revisar retomada comercial antes da proposta e do envio. Respeitar recusa, pausa, consulta já marcada e pendência da equipe.",
+    "consumers": "Central, Apps Script, retomada programada e revisão de contexto.",
+    "invariants": "Sem ampliar contatos, alterar prazos, liberar cuidado clínico ou gravar consultas. Preservar recibos e histórico.",
+    "preflight": "Simulações locais, revalidar fontes, consentimento e versão dos dois destinos antes de publicação.",
+    "rollback": "Reverter este commit preservando registros e pausas.",
+    "monitoring": "Revisar bloqueios indevidos e contatos repetidos em 24h, 48h e 7 dias.",
+    "tests": "17/12 · Retomadas comerciais. 1.129 testes locais aprovados, incluindo 209 direcionados. Sem acesso a dados reais, modelo pago, comunicação externa ou publicação nesta revisão."
   }
 }

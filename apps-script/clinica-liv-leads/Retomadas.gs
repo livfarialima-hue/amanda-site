@@ -2295,10 +2295,40 @@ function impedimentoAutomacaoRetomada_(decisao, seguro) {
   return "";
 }
 
+// Same bounded commercial veto in Retomadas.gs and the scheduled endpoint.
+// A courtesy is not a new request. Never treat this signal as proof of booking.
+function impedimentoComercialAgenda_(turns, status) {
+  if (/^(?:consulta (?:agendada|marcada|confirmada|realizada)|appointment_scheduled|consultation_completed|paciente convertido)$/.test(status))
+    return "patient_closed";
+  const courtesy = /^(?:muito |super )?(?:obrigad[ao]|obg|ok|certo|entendi|ta bom|tudo bem|combinado|perfeito|valeu)(?:[,!.\s]+(?:obrigad[ao]|obg|ok))*[!.\s👍🙏❤️]*$/u;
+  const booked = /(?:^|[.!;,]\s*)(?:(?:eu )?ja (?:(?:marquei|agendei)(?: (?:a |uma |minha )?(?:consulta|avaliacao))?|tenho (?:a )?consulta (?:agendada|marcada))|(?:a |minha |sua )?consulta (?:ja )?(?:(?:esta|foi|ficou) )?(?:agendada|marcada|confirmada))(?:$|[.!;,]| (?:com |para |pra |na |no |pelo |as |dia ))/;
+  let reason = "";
+  for (const turn of turns) {
+    if (!turn.text || courtesy.test(turn.text) || /^(?:👍|🙏|❤️)+$/u.test(turn.text)) continue;
+    const declared = turn.text.split(/[!;]|\.(?=\s|$)/).some(part =>
+      !part.includes("?") && booked.test(part.trim()));
+    if (turn.direction === "IN") {
+      if (/\b(?:prefiro (?:pausar|parar)|(?:eu )?mesm[ao] (?:volto|retorno|entro em contato)|(?:volto|retorno|entro em contato) quando (?:eu )?(?:quiser|puder|decidir)|nao quero (?:marcar|agendar) (?:agora|por enquanto))\b/.test(turn.text))
+        reason = "patient_decision_pause";
+      else if (declared) reason = "patient_closed";
+      else reason = "";
+    } else if (turn.direction === "OUT") {
+      if (declared) reason = "patient_closed";
+      else if (/\b(?:pedi a equipe(?: da dra\.? amanda)? que confira|a equipe vai conferir a agenda|encaminhei (?:sua preferencia de horario|seu pedido de agendamento)|vou conferir (?:a agenda|os horarios))\b/.test(turn.text))
+        reason = "human_commitment_pending";
+      else if (reason === "human_commitment_pending" && /\b(?:conferi a agenda|tenho estes horarios|horarios disponiveis|nao encontrei horario)\b/.test(turn.text))
+        reason = "";
+    }
+  }
+  return reason;
+}
+
 function bloqueioRetomadaComercial_(conversa, decisao, atendimento, sugestao) {
   const mensagens = conversa || [];
   if (mensagens.some(m => m.direcao === "IN" &&
       contatoRecusadoPelaPessoa_(normalizarTextoRetomadas_(m.texto)))) return "contact_refused";
+  const agenda = impedimentoComercialAgenda_(mensagens.map(m => ({direction:m.direcao, text:normalizarTextoRetomadas_(m.texto)})), normalizarTextoRetomadas_(decisao?.status));
+  if (agenda) return agenda;
   const pedido = ultimaEntradaRelevanteRetomada_(mensagens);
   if (pedido && interesseEncerradoPelaPessoa_(normalizarTextoRetomadas_(pedido.texto))) return "patient_decision_pause";
   const entrada = mensagens.slice().reverse().find(m => m.direcao === "IN");
@@ -3872,7 +3902,7 @@ function classificarEngajamentoRetomada_(conversa) {
 function statusRetomadaEncerrado_(status) {
   const normalizado = normalizarTextoRetomadas_(status);
 
-  return RETOMADAS_STATUS_ENCERRADOS.indexOf(normalizado) >= 0;
+  return RETOMADAS_STATUS_ENCERRADOS.indexOf(normalizado) >= 0 || impedimentoComercialAgenda_([], normalizado) === "patient_closed";
 }
 
 function obterPlanilhaControleRetomadas_(arquivo) {
@@ -5066,6 +5096,7 @@ function falhaRetomadaTerminal_(erro) {
   return [
     "conversation_changed",
     "repeat_outbound",
+    "contact_refused",
     "patient_paused",
     "patient_closed",
     "human_commitment_pending",

@@ -1111,3 +1111,25 @@ test("final1712 · desistência mantém a retomada em pausa, inclusive com aprov
     assert.equal(calls,0);
   }
 });
+
+test("retomadas · bloqueios anteriores ao recorte da IA também valem para aprovação manual",async()=>{
+  for(const [direction,text,reason] of [
+    ["IN","Não me mandem mais mensagens.","contact_refused"],
+    ["IN","Texto inicial. ".repeat(100)+"Não me mandem mais mensagens.","contact_refused"],
+    ["out",PAYLOAD.body,"repeat_outbound"],
+    ["IN","Já agendei minha consulta.","patient_closed"],
+    ["OUT","Pedi à equipe que confira a disponibilidade para segunda.","human_commitment_pending"],
+    ["IN","Prefiro pausar.","conversation_changed"],
+  ]) for(const humanApproved of [true,false]) {
+    let calls=0;
+    const recentConversation=[PAYLOAD.recentConversation[0],{direction,text},
+      ...Array.from({length:21},()=>({...PAYLOAD.recentConversation[0],text:"Obrigada!"})),
+      PAYLOAD.recentConversation[1]];
+    const res=await endpoint(request({...PAYLOAD,humanApproved,recentConversation}),scenario({
+      reviewScheduledFollowupContextImpl:async()=>{calls++;return {status:"completed",allowed:true}},
+      sendImpl:async()=>{calls++;return {status:"completed"}},
+    }));
+    assert.equal((await res.json()).semanticReason,reason);
+    assert.equal(calls,0);
+  }
+});
