@@ -5,7 +5,8 @@ import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { mkdirSync, writeFileSync, readFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { checkRelease } from "./check-bruna-release.mjs";
-import { proofFile, onPreBuild, onPostBuild } from "../netlify/plugins/bruna-checks/index.js";
+import { proofFile } from "../netlify/plugins/bruna-checks/proof.mjs";
+import { onPreBuild, onPostBuild } from "../netlify/plugins/bruna-checks/index.js";
 
 function fixture(t) {
   const root=mkdtempSync(join(tmpdir(),"bruna-checks-"));
@@ -104,4 +105,9 @@ test("production keeps static checks after validation. Only the small proof is e
   assert.match(config,/package = "\.\/netlify\/plugins\/bruna-checks"/);
   assert.equal(typeof onPreBuild,"function");assert.equal(typeof onPostBuild,"function");
   assert.match(proofFile,/^tmp\/bruna-checks\//);
+});
+
+test("Netlify recebe somente eventos suportados no módulo de entrada do plugin", async () => {
+  const plugin = await import("../netlify/plugins/bruna-checks/index.js");
+  assert.deepEqual(Object.keys(plugin).sort(), ["onPostBuild", "onPreBuild"]);
 });

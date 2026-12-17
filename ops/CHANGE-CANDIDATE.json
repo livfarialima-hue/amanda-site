@@ -38,7 +38,7 @@
   "risk": {
     "level": "critical",
     "patientEffects": true,
-    "externalWritesPerformed": false
+    "externalWritesPerformed": true
   },
   "scope": {
     "files": [
@@ -46,9 +46,13 @@
       "AGENTS.md",
       "_headers",
       "abdominoplastia/index.html",
+      "apps-script/clinica-liv-leads/ArchiveReconciliation.gs",
+      "apps-script/clinica-liv-leads/ArchiveReconciliation.test.mjs",
       "apps-script/clinica-liv-leads/BusinessMilestones.gs",
       "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+      "apps-script/clinica-liv-leads/CentralAtendimento.test.mjs",
       "apps-script/clinica-liv-leads/Code.gs",
+      "apps-script/clinica-liv-leads/ConversationArchive.gs",
       "apps-script/clinica-liv-leads/FunnelDashboards.gs",
       "apps-script/clinica-liv-leads/FunnelReconciliation.gs",
       "apps-script/clinica-liv-leads/GoogleAdsFunnelReview.gs",
@@ -63,6 +67,7 @@
       "apps-script/clinica-liv-leads/Retomadas.gs",
       "apps-script/clinica-liv-leads/Retomadas.test.mjs",
       "apps-script/clinica-liv-leads/WhatsAppCosts.gs",
+      "apps-script/clinica-liv-leads/production-target.json",
       "apps-script/clinica-liv-leads/site-contrast.test.mjs",
       "avaliacao-facial/index.html",
       "blefaroplastia/index.html",
@@ -92,6 +97,7 @@
       "campanhas/otoplasty-campaign.js",
       "campanhas/otoplasty-pages.test.mjs",
       "campanhas/procedure-marketing.js",
+      "campanhas/procedure-terra-fixes.js",
       "campanhas/secondary-conversion.js",
       "campanhas/seo-discovery.test.mjs",
       "campanhas/site-communication.test.mjs",
@@ -254,6 +260,7 @@
       "netlify/functions/ycloud-webhook.mjs",
       "netlify/plugins/bruna-checks/index.js",
       "netlify/plugins/bruna-checks/manifest.yml",
+      "netlify/plugins/bruna-checks/proof.mjs",
       "ninfoplastia/index.html",
       "ops/CHANGE-CANDIDATE.json",
       "ops/IMPACT-REGISTRY.json",
@@ -283,6 +290,8 @@
       "scripts/face/acompanhamento.inc",
       "scripts/face/amanda.inc",
       "scripts/face/areas.js",
+      "scripts/face/assets/newsreader-latin-standard-italic.woff2",
+      "scripts/face/assets/newsreader-latin-standard-normal.woff2",
       "scripts/face/avaliacao.inc",
       "scripts/face/avaliacoes.inc",
       "scripts/face/blefaroplastia.inc",
@@ -317,14 +326,7 @@
       "scripts/face/rodape.inc",
       "scripts/jornada-amanda.mjs",
       "scripts/jornada-amanda.test.mjs",
-      "scripts/run-tests.mjs",
-      "apps-script/clinica-liv-leads/ConversationArchive.gs",
-      "apps-script/clinica-liv-leads/ArchiveReconciliation.gs",
-      "apps-script/clinica-liv-leads/ArchiveReconciliation.test.mjs",
-      "scripts/face/assets/newsreader-latin-standard-normal.woff2",
-      "scripts/face/assets/newsreader-latin-standard-italic.woff2",
-      "campanhas/procedure-terra-fixes.js",
-      "apps-script/clinica-liv-leads/CentralAtendimento.test.mjs"
+      "scripts/run-tests.mjs"
     ],
     "contracts": [
       "appointment-registration",
@@ -2545,6 +2547,72 @@
       "hosted": "O próprio build de produção exige validação real para liberar site e funções."
     },
     "rollback": "Voltar à implantação anterior na Netlify e restaurar Central v193 e editor se necessário, preservando recibos e sem reenvio.",
-    "monitoring": "Verificar versões, rotas, acesso a imagens, encaminhamento e entregas naturais. Conferir 24h, 48h e 7 dias."
+    "monitoring": "Verificar versões, rotas, acesso a imagens, encaminhamento e entregas naturais. Conferir 24h, 48h e 7 dias.",
+    "correcaoPlugin": {
+      "baseCommit": "19eada45af5b0d4ce8172957c2887124f69b1ebd",
+      "scope": [
+        "netlify/plugins/bruna-checks/index.js",
+        "netlify/plugins/bruna-checks/proof.mjs",
+        "scripts/check-bruna-release.mjs",
+        "scripts/check-bruna-release.test.mjs",
+        "ops/IMPACT-REGISTRY.json",
+        "ops/CHANGE-CANDIDATE.json",
+        "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+        "docs/whatsapp-clinica-liv-operacao.md",
+        "apps-script/clinica-liv-leads/production-target.json",
+        "apps-script/clinica-liv-leads/README.md"
+      ],
+      "contracts": [
+        "bruna-model-runtime",
+        "bruna-regression-governance",
+        "central-agenda-compatibilidade"
+      ],
+      "consumers": [
+        "Netlify build",
+        "comprovante da validação",
+        "Central LIV"
+      ],
+      "invariants": [
+        "Somente os dois eventos do plugin são exportados",
+        "Manter a validação integral de áudio, redação, histórico e modelo"
+      ],
+      "preflight": "Netlify 6b2409d77637d89ac685db31 recusou a exportação proofFile antes de executar o comando. Produção anterior preservada. Central 194 conferida no mesmo deployment.",
+      "rollback": "Preservar implantação anterior da Netlify e o protocolo compatível da Central.",
+      "monitoring": "Conferir o comando no log, versão e todas as rotas.",
+      "tests": "O teste novo reproduziu a rejeição de proofFile. Depois da correção passaram 5 testes do plugin e 40 testes relacionados, site:build, site:check, change:check e architecture:check.",
+      "checkedAt": "2026-12-17T16:15:18.956Z"
+    },
+    "centralPublicada": {
+      "approvedCommit": "19eada45af5b0d4ce8172957c2887124f69b1ebd",
+      "previousVersion": 193,
+      "sha256": "2598e6aa9f5b23db5cd40240d1dbb5c0c91601b9ef170f9fb4faeccab299ddbc",
+      "rollback": "f966ce8a4826a30f365cb89ed980935c8828503ed9715f35f9c09ae3697c50e4",
+      "changed": [
+        "BusinessMilestones.gs",
+        "CentralAtendimento.gs",
+        "Code.gs",
+        "ConversationArchive.gs",
+        "FunnelDashboards.gs",
+        "FunnelReconciliation.gs",
+        "GoogleAdsFunnelReview.gs",
+        "LeadClassification.gs",
+        "LembretesConsultas.gs",
+        "OpportunityStore.gs",
+        "Retomadas.gs",
+        "WhatsAppCosts.gs",
+        "ArchiveReconciliation.gs"
+      ],
+      "preflightAt": "2026-12-17T16:10:03.706Z",
+      "stage": "verified",
+      "version": 194,
+      "sameUrl": true,
+      "samePermissions": true,
+      "filesMatched": 37,
+      "headMatches": true,
+      "deployedAt": "2026-12-17T16:10:33.172Z",
+      "http": 200,
+      "health": true,
+      "verifiedAt": "2026-12-17T16:11:25.685Z"
+    }
   }
 }

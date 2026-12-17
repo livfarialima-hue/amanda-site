@@ -1,5 +1,9 @@
 # WhatsApp Clínica LIV — rotina operacional
 
+## Central LIV v194 · 17/12/2026
+
+Publicada às 13h10 de Brasília a partir de 19eada45. O editor e a implantação conferem com os 37 arquivos. Serviço e página de orçamento responderam HTTP 200. A Central aceita as duas formas de registrar o pedido de horário. Mantidos o endereço, as permissões e as configurações de agenda. Conferir a conversa antes de agir sobre uma retomada ou um pedido em aberto. Para reverter, restaurar a v193 no editor e na mesma implantação, preservando os registros e sem repetir envios.
+
 ## Entrega e custo da YCloud · revisão de 17/12/2026
 
 **Conta em uso.** Plano gratuito. Alerta por e-mail ativado abaixo de US$ 2. Recarga automática desligada. Recarga avulsa de US$ 10 confirmada em 17/12 às 9h09 de Brasília. A carteira indicava US$ 10,001. Não repetir o pagamento.

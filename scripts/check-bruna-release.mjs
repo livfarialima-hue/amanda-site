@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { proofFile } from "../netlify/plugins/bruna-checks/index.js";
+import { proofFile } from "../netlify/plugins/bruna-checks/proof.mjs";
 import { checkBrunaModelLive, writeBrunaModelPreflightLog } from "./check-bruna-model-live.mjs";
 import { ACTIVE_GUIDELINES_MODE } from "../netlify/functions/lib/conversation-guidelines.mjs";
 import {

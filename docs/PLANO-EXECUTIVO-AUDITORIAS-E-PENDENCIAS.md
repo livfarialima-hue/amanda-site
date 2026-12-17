@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Central LIV v194 · 17/12/2026
+
+Publicada às 13h10 de Brasília a partir de 19eada45. O editor e a implantação conferem com os 37 arquivos. Serviço e página de orçamento responderam HTTP 200. A Central aceita as duas formas de registrar o pedido de horário. Mantidos o endereço, as permissões e as configurações de agenda. Conferir a conversa antes de agir sobre uma retomada ou um pedido em aberto. Para reverter, restaurar a v193 no editor e na mesma implantação, preservando os registros e sem repetir envios.
+
 ## Revisão integrada e liberação · 17/12/2026
 
 Daniel confirmou a revisão clínica e as autorizações de uso das imagens. A versão local passou em 4.096 testes. A Central preserva a ação anterior de agendamento e acrescenta a confirmação do registro da seleção. Conferidos os cabeçalhos da LEADS, a integração ativa, a chave de produção e o manual. A validação de texto, histórico e áudio ocorre na publicação da Netlify. Se a IA falhar diante de um pedido isolado de foto, conferir o alerta e o histórico antes de responder. Um encaminhamento não representa uma consulta marcada.

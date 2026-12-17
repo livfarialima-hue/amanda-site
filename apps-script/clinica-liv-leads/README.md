@@ -1,5 +1,9 @@
 # Apps Script da Clínica LIV
 
+## Central LIV v194 · 17/12/2026
+
+Publicada às 13h10 de Brasília a partir de 19eada45. O editor e a implantação conferem com os 37 arquivos. Serviço e página de orçamento responderam HTTP 200. A Central aceita as duas formas de registrar o pedido de horário. Mantidos o endereço, as permissões e as configurações de agenda. Conferir a conversa antes de agir sobre uma retomada ou um pedido em aberto. Para reverter, restaurar a v193 no editor e na mesma implantação, preservando os registros e sem repetir envios.
+
 ## Auditoria dos marcos do classificador · 17/12/2026
 
 Na planilha canônica, revisarEvidenciaMarcosComerciais_(book, from, until) consulta os registros de orçamento e aceite criados pelo classificador. Usar datas com fuso de Brasília, incluindo o início e excluindo o fim. A rotina lê as abas de marcos, oportunidades e mensagens uma vez cada. Não envia, não escreve e não executa invalidações.

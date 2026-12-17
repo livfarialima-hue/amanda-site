@@ -1,7 +1,7 @@
 // Restore only the signed proof, never model responses, keys or patient data.
 // A cache outage costs one full run. It never authorizes a skip.
 import { existsSync, rmSync } from "node:fs";
-export const proofFile = "tmp/bruna-checks/validation-v1.json";
+import { proofFile } from "./proof.mjs";
 
 export async function onPreBuild({ utils }) {
   rmSync(proofFile, { force: true });
