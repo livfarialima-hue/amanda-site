@@ -111,3 +111,17 @@ test("diagnóstico de acesso registra só categorias conhecidas, nunca texto liv
     assert.ok(!JSON.stringify(meter.usage()).includes(key));
   }
 });
+
+test("401 no áudio interrompe antes das conversas e só registra o tipo de erro",async()=>{
+  const urls=[];
+  const report=await runLocalFixtures({key,transport:async(url)=>{
+    urls.push(url);
+    return Response.json({error:{message:"Missing scopes: "+key}},{status:401});
+  }});
+  assert.deepEqual(urls,["https://api.openai.com/v1/audio/transcriptions"]);
+  assert.equal(report.usage.calls[0].errorCategory,"insufficient_permissions");
+  assert.equal(report.usage.halted,"http_401");
+  assert.equal(report.scenarios.length,0);
+  assert.equal(report.status,"failed");
+  assert.ok(!JSON.stringify(report).includes(key));
+});

@@ -79,11 +79,13 @@ export async function compareSyntheticConversations({transport, model, onCase, s
 // entry point, production key, cache proof, deployment environment or event store.
 export async function checkLocalModelFixtures(transport) {
   if (typeof transport !== 'function') throw Error('test_transport_required');
-  return runSyntheticChecks({env:{OPENAI_API_KEY:'synthetic-local-only'}, fetchImpl:transport,
+  const localAudio = await checkLocalAudioFixtures(transport);
+  if (transport.stopped?.()) return {status:"failed",results:[],audioCheck:localAudio,syntheticOnly:true,patientMessagesSent:0};
+  return runSyntheticChecks({env:{OPENAI_API_KEY:'synthetic-local-only'}, fetchImpl:transport, localAudio,
     guidelinesMode:ACTIVE_GUIDELINES_MODE, local:true});
 }
 
-async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compareGuidelines,technicalRetest,experiment,local=false}) {
+async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compareGuidelines,technicalRetest,experiment,local=false,localAudio}) {
   const adapterEnv = { OPENAI_API_KEY: env.OPENAI_API_KEY, BRUNA_CONVERSION_EXPERIENCE_V1: 'enabled', WHATSAPP_FULL_HISTORY_ENABLED: 'true', CONTEXT: 'production' };
   const history = [
     { direction: 'IN', role: 'user', text: 'Gostaria de entender a avaliação.', at: '2026-10-11T13:00:00Z' },
@@ -350,7 +352,7 @@ async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compare
   if (experiment) return {results};
   // Collect the independent synthetic audio diagnostic even when a conversation
   // fails. Deployment still requires every conversation and the audio gate.
-  const audioCheck = local ? await checkLocalAudioFixtures(fetchImpl) : await checkBrunaAudioLive({ env, manifest, fetchImpl });
+  const audioCheck = local ? localAudio : await checkBrunaAudioLive({ env, manifest, fetchImpl });
   const coverage = compareGuidelines && technicalRetest ? null : directAnswerCoverage(results);
   const coveragePassed = !coverage || Object.values(coverage).every(family => family.passed);
   return { coverage, status: coveragePassed && results.length === selected.length && results.every(r => r.passed) && audioCheck.status !== 'failed' ? 'passed' : 'failed',

@@ -1977,5 +1977,23 @@
     "monitoring": "Verificar na próxima execução autorizada os dois históricos, preço com foto e autenticação de áudio.",
     "liveTest": "failed_incomplete",
     "tests": "45 testes offline aprovados para o diagnóstico. Validação real incompleta em 6ca02a83, 18/32 cenários aprovados, 1 reprovado e 13 não executados. HTTP 401 na primeira transcrição. Nenhuma repetição paga."
+  },
+  "audio401": {
+    "baseCommit": "a6ecfa5a2155b31799d8694316a737df9a9adcf3",
+    "scope": [
+      "ops/CHANGE-CANDIDATE.json",
+      "scripts/check-bruna-local.mjs",
+      "scripts/check-bruna-local.test.mjs",
+      "scripts/check-bruna-model-live.mjs"
+    ],
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Verificar áudio antes das conversas pagas somente no diagnóstico local.",
+    "consumers": "Ensaio local e relatório sanitizado",
+    "invariants": "Mesma bateria e limite de US$ 5. Nenhuma chave, texto livre ou dado de paciente no relatório.",
+    "preflight": "401 na transcrição após 19 respostas HTTP 200. Repetição local solicitada.",
+    "rollback": "Reverter somente este ajuste do ensaio local.",
+    "monitoring": "Conferir primeiro HTTP de áudio, categoria de acesso e contagem de requisições.",
+    "tests": "46 testes offline aprovados. Apenas uma requisição de áudio na simulação de 401, sem texto sensível."
   }
 }

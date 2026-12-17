@@ -71,7 +71,13 @@ export function meterTestRequests({key, transport, limit = maximumUSD, onProgres
         // Only retain known categories. Error messages can contain part of a key.
         if ([401,403].includes(res.status)) {
           try {
-            const code = (await res.json())?.error?.code;
+            const error = (await res.json())?.error;
+            const code = error?.code;
+            const message = typeof error?.message === "string" ? error.message : "";
+            if (/missing scopes?|insufficient permissions|not have permissions/i.test(message)) row.errorCategory="insufficient_permissions";
+            else if (/ip (?:address )?(?:not authorized|not allowed)|ip allowlist/i.test(message)) row.errorCategory="ip_not_authorized";
+            else if (/incorrect api key|invalid api key/i.test(message)) row.errorCategory="invalid_api_key";
+            else if (/does not have access to model/i.test(message)) row.errorCategory="model_access";
             if (["invalid_api_key","insufficient_permissions","model_not_found","project_not_found","organization_deactivated"].includes(code)) row.errorCategory = code;
           } catch { /* Stop even if the provider response is unreadable. */ }
         }
@@ -95,6 +101,7 @@ export function meterTestRequests({key, transport, limit = maximumUSD, onProgres
       stop(options.signal?.aborted ? "timeout" : "transport_failed");
     }
   }
+  request.stopped = () => Boolean(halted);
   return { request, usage:()=>({calls,halted,estimatedLimitUSD:limit,reservedUSD:Math.ceil(reserved*1e6)/1e6}) };
 }
 
