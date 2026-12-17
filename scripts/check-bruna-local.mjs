@@ -107,7 +107,7 @@ export function meterTestRequests({key, transport, limit = maximumUSD, onProgres
 
 export async function runLocalFixtures(options) {
   const meter = meterTestRequests(options);
-  const result = await checkLocalModelFixtures(meter.request);
+  const result = await checkLocalModelFixtures(meter.request, {audioLast:options.audioLast === true});
   const scenarios = result.results.map(({name,passed,status,elapsedMs,timeoutMs,modelConfirmed,behaviorPassed,gate,deterministicConfirmed})=>
     ({name,passed,elapsedMs,timeoutMs,adapterCompleted:status==="completed",modelConfirmed,
       behaviorPassed:Boolean(behaviorPassed),outboundAllowed:gate?.allowed===true ? true : gate?.allowed===false ? false : null,

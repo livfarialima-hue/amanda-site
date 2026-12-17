@@ -125,3 +125,17 @@ test("401 no áudio interrompe antes das conversas e só registra o tipo de erro
   assert.equal(report.status,"failed");
   assert.ok(!JSON.stringify(report).includes(key));
 });
+
+test("diagnóstico de conversas primeiro mantém os três áudios obrigatórios e interrompe em 401",async()=>{
+  const urls=[];
+  const report=await runLocalFixtures({key,audioLast:true,transport:async(url)=>{
+    urls.push(url);
+    return Response.json({error:{code:"invalid_api_key"}},{status:401});
+  }});
+  assert.deepEqual(urls,[api]);
+  assert.equal(report.usage.halted,"http_401");
+  assert.equal(report.voices.length,3);
+  assert.equal(report.voices.some(v=>v.passed),false);
+  assert.equal(report.status,"failed");
+  assert.equal(report.releaseProof,false);
+});

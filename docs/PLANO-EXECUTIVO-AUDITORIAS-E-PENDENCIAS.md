@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Autorização de áudio da Bruna · 17/12/2026 às 11h40
+
+O painel da OpenAI confirmou Audio em Request na chave Bruna Testes, preservando os outros acessos, limite mensal e expiração. Às 11h36 e às 11h39 os áudios fictícios de 4 e 72 segundos passaram. O áudio de silêncio recebeu HTTP 401 por permissão insuficiente em ambas as execuções. As conversas não foram iniciadas nessas tentativas. Habilitada a opção local de diagnosticar conversas primeiro, mantendo o silêncio obrigatório e a interrupção no primeiro erro de autenticação. Nenhuma autorização de publicação.
+
 ## Histórico do WhatsApp e LEADS · 17/12/2026
 
 **Local, desligado.** Cinco entradas de texto do dia 16 estavam no arquivo e ausentes do histórico. A causa não foi confirmada. O candidato inclui conferência automática do arquivo, recuperação restrita por recibo e aviso consolidado no cabeçalho Fila da Central. O ensaio sintético cobriu os cinco fragmentos, atendimento humano, reexecução, perda de confirmação, divergências de identidade e falhas de leitura.

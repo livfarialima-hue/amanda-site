@@ -2058,5 +2058,24 @@
     "monitoring": "Conferir primeiro ciclo, 24h e 48h. Interromper em duplicidade, vínculo errado ou alteração de controles.",
     "integratedHead": "32c9f21abfdcdf1ded4aaddcb9f932d594720fd2",
     "tests": "17/12 · Histórico do WhatsApp. 25 testes novos, 466 testes focados e 3.982 testes integrais aprovados. Ensaio sintético com três tentativas esgotadas, 5/5 entradas recuperadas, zero duplicações e zero respostas. Sem recibos originais, 5/5 pendências sinalizadas sem gravação de histórico. Build local com 193 arquivos e 54 URLs. Sem alterações externas."
+  },
+  "audioDiagnostico1712": {
+    "baseCommit": "acbec178bd372ad6dec325b97590fb7568ff7755",
+    "scope": [
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "ops/CHANGE-CANDIDATE.json",
+      "scripts/check-bruna-local.mjs",
+      "scripts/check-bruna-local.test.mjs",
+      "scripts/check-bruna-model-live.mjs"
+    ],
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Opção local de diagnóstico para testar conversas antes da transcrição após falha isolada no terceiro áudio. Preservar cenário, limites e critérios.",
+    "consumers": "Ensaio local e relatório sanitizado",
+    "invariants": "Mesma bateria e limite de US$ 5. Nenhuma chave, texto livre ou dado de paciente no relatório.",
+    "preflight": "Dois ensaios terminaram com 200, 200, 401 depois do ajuste de áudio na chave restrita.",
+    "rollback": "Reverter somente este ajuste do ensaio local.",
+    "monitoring": "Conferir primeiro HTTP de áudio, categoria de acesso e contagem de requisições.",
+    "tests": "47 testes locais aprovados sem chamadas, inclusive a interrupção por falha de acesso nas duas ordens."
   }
 }
