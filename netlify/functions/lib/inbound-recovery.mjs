@@ -154,7 +154,7 @@ export async function settleDeferredInboundRecovery(
   }
 
   const status = String(result?.status || "");
-  if (!TERMINAL_DEFERRED_OUTCOMES.has(status)) {
+  if (result?.deliveryIssue || !TERMINAL_DEFERRED_OUTCOMES.has(status)) {
     return {
       ...(result || { status: "failed", replySent: false }),
       recoveryStatus: "pending",
@@ -195,6 +195,7 @@ function normalizedPending(value) {
     version: 1,
     primaryIntake: value.primaryIntake === true,
     ...(value.humanEcho ? { humanEcho: value.humanEcho } : {}),
+    ...(value.deliveryReview ? {deliveryReview:value.deliveryReview} : {}),
     status: ["pending", "processing"].includes(value.status)
       ? value.status
       : "pending",
@@ -444,6 +445,7 @@ export async function rescheduleInboundRecovery(
     getStoreImpl = getStore,
     now = Date.now(),
     delayMs = 60_000,
+    deliveryReview,
   } = {},
 ) {
   if (!job?.queueKey || !job?.claimToken) {
@@ -467,6 +469,7 @@ export async function rescheduleInboundRecovery(
       job.queueKey,
       {
         ...entry.data,
+        ...(deliveryReview ? {deliveryReview} : {}),
         status: "pending",
         claimToken: "",
         claimUntil: 0,

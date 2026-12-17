@@ -146,6 +146,7 @@ import {
 } from "./lib/patient-reply-throttle.mjs";
 import {
   isReviewAlertConfigured,
+  deliveryReviewInput,
   sendReviewAlertEmailCopy,
   sendYCloudReviewAlert,
 } from "./lib/ycloud-review-alert.mjs";
@@ -223,6 +224,7 @@ import {
   isExtremeNight,
 } from "./lib/extreme-night-policy.mjs";
 import {
+  outboundDeliveryIssue,
   sendControlledPatientReply,
   readOutboundReplyStatus,
 } from "./lib/outbound-reply-gate.mjs";
@@ -3048,7 +3050,11 @@ async function completeOpenAIActive({
 
     // Another processing attempt may have completed while this model ran.
     // Do not turn its delivered answer into a new promise or human task.
-    if (["sent", "sending", "uncertain"].includes(await readOutboundReplyStatus({phone:to,eventId:input.eventId}))) {
+    const previousStatus = await readOutboundReplyStatus({phone:to,eventId:input.eventId});
+    if (outboundDeliveryIssue(previousStatus)) {
+      return {status:"failed", replySent:false, deliveryIssue:previousStatus, errorCode:"prior_delivery_failure"};
+    }
+    if (["sent", "sending"].includes(previousStatus)) {
       return {status:"completed_no_reply",replySent:false,errorCode:"request_already_answered"};
     }
     const semanticStateResult = timeoutCopy ? {status:"skipped"} : await updateConversationSemanticState({
@@ -3370,6 +3376,7 @@ async function completeOpenAIActive({
       return {
         status: "completed_no_reply",
         errorCode: holdingResult.errorCode || holdingResult.status,
+        deliveryIssue: holdingResult.deliveryIssue,
         replySent: false,
       };
     }
@@ -3618,6 +3625,7 @@ async function completeOpenAIActive({
       return {
         status: "completed_no_reply",
         errorCode: replyResult.errorCode || replyResult.status,
+        deliveryIssue: replyResult.deliveryIssue,
         replySent: false,
         replyKind,
         deliveryStatus: replyResult.status,
@@ -3626,6 +3634,7 @@ async function completeOpenAIActive({
 
     return {
       status: "failed",
+      deliveryIssue: replyResult.deliveryIssue,
       errorCode: replyResult.errorCode || "patient_reply_failed",
       replySent: false,
       replyKind,
@@ -5368,17 +5377,22 @@ export async function handleYCloudWebhook(
   const inboundHistoryEventId = delivery.messageEventId || String(eventId);
   const priorOutboundStatus = delivery.ok
     ? await readOutboundReplyStatusImpl({phone, eventId:String(eventId)}) : "missing";
-  const originalReplyStatuses = delivery.contentRecovered || (exactMessageDuplicate && delivery.messageEventId)
-    ? await Promise.all(["", "-missing-text-clarification", "-semantic-route-clarification",
-        "-extreme-night-acknowledgement", "-overnight-handoff"].map(suffix =>
+  const nightSuffix = "-extreme-night-acknowledgement";
+  const receiptSuffixes = ["", "-missing-text-clarification", "-semantic-route-clarification",
+    nightSuffix, "-overnight-handoff", "-image-acknowledgement", "-verified-partial", "-unknown-holding"];
+  const originalReplyStatuses = delivery.contentRecovered || exactMessageDuplicate
+    ? await Promise.all(receiptSuffixes.map(suffix =>
         !suffix && inboundHistoryEventId === String(eventId) ? priorOutboundStatus
           : readOutboundReplyStatusImpl({ phone, eventId: `${inboundHistoryEventId}${suffix}` })))
     : [];
-  if (originalReplyStatuses.includes("unavailable")) {
+  if (priorOutboundStatus === "unavailable" || originalReplyStatuses.includes("unavailable")) {
     return json({ received: false, leadRecorded: delivery.ok, automaticWorkFinished: false,
       recoveryStatus: "pending", error: "original_reply_receipt_unavailable" }, 503);
   }
-  const suppressExactDuplicate = [priorOutboundStatus, ...originalReplyStatuses].some(status => ["sent", "sending", "uncertain"].includes(status)) || shouldSuppressExactInboundDuplicate({
+  const priorReceipts = [priorOutboundStatus, ...originalReplyStatuses];
+  let patientDeliveryIssue = priorReceipts.find(outboundDeliveryIssue);
+  const suppressExactDuplicate = Boolean(patientDeliveryIssue) ||
+    priorReceipts.some(status => ["sent", "sending"].includes(status)) || shouldSuppressExactInboundDuplicate({
     exactMessageDuplicate,
     recoveredExactDuplicate,
     durableRetry,
@@ -6382,6 +6396,7 @@ export async function handleYCloudWebhook(
     });
     semanticRouteClarificationSent =
       clarificationResult.status === "completed";
+    patientDeliveryIssue ??= clarificationResult.deliveryIssue;
     semanticRouteClarificationStatus = clarificationResult.status;
     logPatientReplyResult(
       `${String(eventId)}-semantic-route-clarification`,
@@ -6558,6 +6573,7 @@ export async function handleYCloudWebhook(
         opportunityId: delivery.opportunityId,
         professional: delivery.professional,
       });
+      patientDeliveryIssue ??= acknowledgementResult.deliveryIssue;
       extremeNightAcknowledgementSent =
         acknowledgementResult.status === "completed";
       extremeNightAcknowledgementStatus =
@@ -6620,9 +6636,10 @@ export async function handleYCloudWebhook(
     if (shouldQueueExtremeNightEmail) {
       const emailPromise = completeExtremeNightEmail({
         eventId: `${String(eventId)}-extreme-night-morning`,
+        requireReceipt: Boolean(patientDeliveryIssue),
         patientName: patientDisplayName,
         patientPhone: phone,
-        messageText: buildExtremeNightEmailAlert({
+        messageText: (patientDeliveryIssue === "rejected_403" ? "A YCloud recusou a confirmação (HTTP 403).\n" : "") + buildExtremeNightEmailAlert({
           review: !explicitNightPause && !humanTakeoverActive && normalizedMessageType === "text" &&
             automationPlan.route === "standard_reply" && !siteTimes?.addition &&
             newPatientReview({night:true, newContact:alertInput.newContact, reason:automationPlan.reason,
@@ -6642,7 +6659,7 @@ export async function handleYCloudWebhook(
         }),
       });
       extremeNightEmailStatus = "queued";
-      if (typeof context?.waitUntil === "function") {
+      if (!patientDeliveryIssue && typeof context?.waitUntil === "function") {
         try {
           context.waitUntil(emailPromise);
         } catch {
@@ -6733,6 +6750,7 @@ export async function handleYCloudWebhook(
     });
     professionalFactReplySent =
       partialReplyResult.status === "completed";
+    patientDeliveryIssue ??= partialReplyResult.deliveryIssue;
     professionalFactReplyStatus = partialReplyResult.status;
     logPatientReplyResult(
       `${String(eventId)}-verified-partial`,
@@ -6872,6 +6890,7 @@ export async function handleYCloudWebhook(
     });
     priceHoldingSent =
       priceHoldingResult.status === "completed";
+    patientDeliveryIssue ??= priceHoldingResult.deliveryIssue;
     priceHoldingStatus = priceHoldingResult.status;
     logPatientReplyResult(
       `${String(eventId)}-price-holding`,
@@ -6915,6 +6934,7 @@ export async function handleYCloudWebhook(
     });
     overnightHandoffSent =
       overnightResult.status === "completed";
+    patientDeliveryIssue ??= overnightResult.deliveryIssue;
     overnightHandoffStatus = overnightResult.status;
     logPatientReplyResult(
       `${String(eventId)}-overnight-handoff`,
@@ -7000,6 +7020,7 @@ export async function handleYCloudWebhook(
       professional: delivery.professional,
     });
     patientReplySent = replyResult.status === "completed";
+    patientDeliveryIssue ??= replyResult.deliveryIssue;
     patientReplyStatus = replyResult.status;
     logPatientReplyResult(String(eventId), phone, replyResult);
 
@@ -7294,6 +7315,7 @@ export async function handleYCloudWebhook(
         recoveryRegistration,
       });
     const registerActiveOutcome = (outcome) => {
+      patientDeliveryIssue ??= outcome?.deliveryIssue;
       aiActiveStatus = outcome?.status || "failed";
       const code = outcome?.errorCode || "";
       aiActiveReason = /^(?:[a-z][a-z0-9_]{0,63}|unapproved_entity:(?:money|duration|percentage|url|phone|hospital|professional))$/.test(code) ? code : "";
@@ -7389,6 +7411,7 @@ export async function handleYCloudWebhook(
         replyKind: "media",
         replyFamily: "image_acknowledgement",
       });
+    patientDeliveryIssue ??= imageAcknowledgementResult.deliveryIssue;
     imageAcknowledgementSent =
       imageAcknowledgementResult.status === "completed";
     imageAcknowledgementStatus =
@@ -7436,6 +7459,7 @@ export async function handleYCloudWebhook(
     });
     missingTextClarificationSent =
       clarificationResult.status === "completed";
+    patientDeliveryIssue ??= clarificationResult.deliveryIssue;
     missingTextClarificationStatus = clarificationResult.status;
     logPatientReplyResult(
       `${String(eventId)}-missing-text-clarification`,
@@ -7480,6 +7504,24 @@ export async function handleYCloudWebhook(
     });
   }
 
+  // The morning email already requests a manual check. Reuse its receipt and
+  // event key even when the patient acknowledgement was refused.
+  const deliveryNight = Boolean(patientDeliveryIssue) &&
+    (extremeNightAcknowledgementQueued || Boolean(outboundDeliveryIssue(originalReplyStatuses[receiptSuffixes.indexOf(nightSuffix)])));
+  let deliveryEmailStatus = deliveryNight ? extremeNightEmailStatus : "not_queued";
+  if (patientDeliveryIssue && !extremeNightAcknowledgementQueued && !urgentAlertPending && !humanTakeoverActive && delivery.ok) {
+    const email = await sendReviewAlertEmailCopy(deliveryReviewInput({
+      eventId: String(eventId), phone, issue: patientDeliveryIssue, night: deliveryNight,
+    }));
+    deliveryEmailStatus = email.status;
+  }
+  if (patientDeliveryIssue) {
+    writeOperationalLog({
+      source: "patient_delivery_review", category: "review_alert_delivery",
+      reason: patientDeliveryIssue, sourceId: String(eventId),
+      fields: {status: deliveryEmailStatus, humanTakeoverToday: humanTakeoverActive},
+    });
+  }
   const terminalSendStatuses = new Set([
     "completed",
     "duplicate",
@@ -7496,6 +7538,7 @@ export async function handleYCloudWebhook(
       (["other_professional_fee","human_requested","technique_question"].includes(automationPlan.reason) && reviewAlertDelivered)
     );
   const automaticWorkFinished =
+    (!patientDeliveryIssue || humanTakeoverActive) &&
     leadRoutingFinished &&
     !urgentAlertPending &&
     (!paymentAlert || (reviewAlertDelivered &&
@@ -7649,6 +7692,11 @@ export async function handleYCloudWebhook(
 
   // A media caption or a failed inline registration has no worker to retry.
   // Ask for redelivery of the signed event instead of acknowledging lost work.
+  if (patientDeliveryIssue && !durableIntakeAvailable && !humanTakeoverActive &&
+      !urgentAlertPending && deliveryEmailStatus !== "completed") {
+    return json({received:false, leadRecorded:true, automaticWorkFinished:false,
+      error:"delivery_review_unconfirmed", patientDeliveryIssue, deliveryEmailStatus, deliveryNight},503);
+  }
   if (urgentAlertPending && !durableIntakeAvailable) {
     return json({ received: false, leadRecorded: true, automaticWorkFinished: false,
       urgentAlertPending: true, recoveryStatus, error: "urgent_alert_unconfirmed" }, 503);
@@ -7663,6 +7711,7 @@ export async function handleYCloudWebhook(
     leadRouted: delivery.routed !== false,
     leadRouteStatus: delivery.routeStatus || "resolved",
     automaticWorkFinished,
+    ...(patientDeliveryIssue ? { patientDeliveryIssue, deliveryEmailStatus, deliveryNight } : {}),
     ...(urgentAlertPending ? { urgentAlertPending: true } : {}),
     leadInserted: delivery.inserted === true,
     leadUpdated: delivery.updated === true,

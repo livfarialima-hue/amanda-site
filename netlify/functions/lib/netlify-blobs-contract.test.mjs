@@ -595,3 +595,15 @@ for (const [mode, firstStatus] of [
     assert.deepEqual(unexpected, []);
   });
 }
+
+test("the alert-only retry survives a new worker claim without another patient attempt",async()=>{
+  const {getStoreImpl}=transportStore(), now=Date.parse("2026-09-25T20:00:01Z");
+  await registerInboundRecovery({...incoming,rawBody:recoverableMessage("text")},{getStoreImpl,now,recoveryDelayMs:0});
+  const [first]=(await claimDueInboundRecoveries({getStoreImpl,now})).jobs;
+  const deliveryReview={issue:"rejected_403",eventId:first.eventId,night:false};
+  const result=await rescheduleInboundRecovery(first,{deliveryReview,delayMs:1000,getStoreImpl,now});
+  assert.equal(result.status,"completed");
+  const [next]=(await claimDueInboundRecoveries({getStoreImpl,now:now+1001})).jobs;
+  assert.deepEqual(next.deliveryReview,deliveryReview);
+  assert.equal(next.attempts,2);
+});

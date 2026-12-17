@@ -10,7 +10,7 @@ import { planAutomation } from "./whatsapp-automation.mjs";
 import { metaLiftingEntry } from "./patient-replies.mjs";
 
 // Signed synthetic inbound -> real webhook/policy/send boundary; no network or patient data.
-async function exercise(t, { mode = "active", delivery = {}, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history, preference, audioResult } = {}) {
+async function exercise(t, { mode = "active", delivery = {}, providerStatus = 200, priorReceipt, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history, preference, audioResult } = {}) {
   const env = {
     WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED: audioResult ? "true" : undefined,
     YCLOUD_WEBHOOK_SECRET: "synthetic-welcome-secret", YCLOUD_API_KEY: "synthetic-key",
@@ -78,6 +78,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
     if (alertTeam && body.to === env.WHATSAPP_ALERT_NUMBER) return failAlert ? Response.json({}, {status:400}) : Response.json({ status: "accepted" });
     assert.equal(body.to, "+5511900000097");
     patientMessages.push(body.text.body);
+    if (providerStatus !== 200) return Response.json({}, {status:providerStatus});
     return Response.json({ status: "accepted" });
   });
   const rawBody = JSON.stringify({ id: "synthetic-welcome", type: "whatsapp.inbound_message.received",
@@ -99,7 +100,7 @@ async function exercise(t, { mode = "active", delivery = {}, message = {}, confi
     ...(history ? {appendConversationTurnImpl:async turn=>({
       status:"completed",historyBefore:history,historyAfter:[...history,turn],
     })} : {}),
-    ...(delivery.duplicate ? {readOutboundReplyStatusImpl:async()=>"sent"} : {}),
+    ...(delivery.duplicate || priorReceipt ? {readOutboundReplyStatusImpl:async()=>priorReceipt || "sent"} : {}),
     scheduleMorningImpl: (input, options) => scheduleHumanResume(input, {...options, getStoreImpl: () => ({
       getWithMetadata: async () => null, get: async () => null, setJSON: async () => ({modified:true}),
     })}),
@@ -226,6 +227,22 @@ async function fromAd(t, body, options = {}) {
     message: { type: "text", text: { body }, ...message },
     delivery: { professional: "amanda", routeStatus: "resolved", routed: true, ...delivery } });
 }
+
+test("a cervical ad with rejected delivery stays open across the Sheets duplicate", async t => {
+  const first = await fromAd(t, cervical, {providerStatus:403});
+  assert.equal(first.patientMessages.length,1);
+  assert.equal(first.result.aiActiveReplySent,false);
+  assert.equal(first.result.patientDeliveryIssue,"rejected_403");
+  assert.equal(first.alerts.length,1);
+  assert.match(first.alerts[0].alert.messageText,/403/);
+  assert.equal(first.result.deliveryEmailStatus,"completed");
+  assert.equal(first.result.automaticWorkFinished,false);
+  const replay = await fromAd(t,cervical,{delivery:{duplicate:true},priorReceipt:"rejected_403"});
+  assert.equal(replay.patientMessages.length,0);
+  assert.equal(replay.result.patientDeliveryIssue,"rejected_403");
+  assert.equal(replay.alerts[0].alert.eventId,first.alerts[0].alert.eventId);
+  assert.equal(replay.result.automaticWorkFinished,false);
+});
 
 const siteIntro = "Olá! Gostaria de tirar uma dúvida com a equipe sobre o lifting facial com a Dra. Amanda.";
 const siteMessage = { template_id: "procedure_evaluation_v1" };

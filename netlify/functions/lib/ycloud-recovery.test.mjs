@@ -380,3 +380,55 @@ test("a timed out Instagram turn directs the team to the earlier request without
     assert.doesNotMatch(alert.messageText, /cadastrar|sou a Bruna|discreto/);
   }
 });
+
+for (const issue of ["rejected_403","uncertain"]) {
+  test("delivery review retries only the email after " + issue, async () => {
+    const job = {eventId:"synthetic-refusal", phone:"+5511900000000", attempts:1,
+      createdAt:new Date().toISOString(), origin:"https://example.test", rawBody:"{}"};
+    let attempts = 0, outcome, review;
+    const deps = {
+      getLatestInboundReplyMarkerImpl:async()=>({status:"completed",found:false}),
+      processImpl:async()=>{
+        attempts++;
+        return Response.json({leadRecorded:true,leadRouted:true,patientDeliveryIssue:issue,
+          automaticWorkFinished:false,aiActiveStatus:"failed",deliveryEmailStatus:"failed"});
+      },
+      completeInboundRecoveryImpl:async(_,opts)=>{outcome=opts.outcome;return {status:"completed"};},
+      rescheduleInboundRecoveryImpl:async(_,opts)=>{review=opts.deliveryReview;return {status:"completed"};},
+      sendYCloudReviewAlertImpl:async()=>assert.fail("do not rely on rejected channel"),
+      sendReviewAlertEmailCopyImpl:async input=>{
+        assert.equal(input.eventId,"delivery-synthetic-refusal");
+        assert.equal(input.requireReceipt,true);
+        assert.equal(input.patientPhone,job.phone);
+        assert.match(input.messageText,issue==="uncertain"?/sem confirmação/:/403/);
+        return {status:"completed",duplicate:true};
+      }
+    };
+    assert.equal((await processInboundRecoveryJob(job,deps)).status,"alert_failed_rescheduled");
+    assert.equal(outcome,undefined);
+    assert.equal(review.issue,issue);
+    assert.equal((await processInboundRecoveryJob({...job,attempts:4,deliveryReview:review},deps)).status,"alerted");
+    assert.equal(outcome,"human_alerted_"+issue);
+    assert.equal(attempts,1);
+  });
+}
+
+for (const scenario of ["night","day","human"]) {
+  test("only a confirmed team receipt or takeover closes the delivery review: "+scenario,async()=>{
+    let outcome;
+    const result=await processInboundRecoveryJob({
+      eventId:"synthetic-delivery", phone:"+5511900000000", attempts:1,
+      createdAt:new Date().toISOString(), origin:"https://example.test", rawBody:"{}"
+    },{
+      getLatestInboundReplyMarkerImpl:async()=>({status:"completed",found:false}),
+      processImpl:async()=>Response.json({leadRecorded:true,leadRouted:true,
+        patientDeliveryIssue:"rejected_403",deliveryEmailStatus:scenario==="human"?"not_queued":"completed",
+        deliveryNight:scenario==="night",automaticWorkFinished:scenario==="human",humanTakeoverToday:scenario==="human"}),
+      completeInboundRecoveryImpl:async(_,opts)=>{outcome=opts.outcome;return {status:"completed"};},
+      sendReviewAlertEmailCopyImpl:async()=>assert.fail("duplicate email"),
+      sendYCloudReviewAlertImpl:async()=>assert.fail("duplicate alert"),
+    });
+    assert.equal(result.status,scenario==="human"?"completed":"alerted");
+    assert.equal(outcome,scenario==="human"?"human_takeover":"human_alerted_rejected_403");
+  });
+}

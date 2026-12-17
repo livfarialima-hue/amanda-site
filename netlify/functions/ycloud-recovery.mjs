@@ -1,5 +1,6 @@
 import { BRUNA_INTRODUCTION } from "./lib/patient-facing-identity.mjs";
 import { AMANDA_INSTAGRAM_URL } from "./lib/patient-replies.mjs";
+import { outboundDeliveryIssue } from "./lib/outbound-reply-gate.mjs";
 import processYCloudWebhook from "./ycloud-webhook.mjs";
 import { dispatchInboundRecovery } from "./lib/inbound-recovery-dispatch.mjs";
 export { dispatchInboundRecovery } from "./lib/inbound-recovery-dispatch.mjs";
@@ -13,6 +14,7 @@ import {
   getLatestInboundReplyMarker,
 } from "./lib/reply-debounce.mjs";
 import {
+  deliveryReviewInput,
   sendReviewAlertEmailCopy,
   sendYCloudReviewAlert,
 } from "./lib/ycloud-review-alert.mjs";
@@ -112,6 +114,23 @@ export async function processInboundRecoveryJob(
     now = Date.now(),
   } = {},
 ) {
+  // After an outbound failure only the internal email is retryable. A signed
+  // patient message must never be replayed just to obtain an email receipt.
+  const finishDeliveryReview = async (review, emailStatus) => {
+    if (emailStatus === "completed") {
+      const done = await completeInboundRecoveryImpl(job, {outcome: `human_alerted_${review.issue}`});
+      return {status:done?.status === "completed" ? "alerted" : `completion_${done?.status || "failed"}`,
+        emailStatus, deliveryIssue:review.issue};
+    }
+    const retry = await rescheduleInboundRecoveryImpl(job, {delayMs: 5 * 60_000, deliveryReview:review});
+    return {status:retry?.status === "completed" ? "alert_failed_rescheduled" : `alert_failed_reschedule_${retry?.status || "failed"}`,
+      emailStatus:emailStatus || "failed", deliveryIssue:review.issue};
+  };
+  if (!job.humanEcho && !job.careAlert?.urgent && outboundDeliveryIssue(job.deliveryReview?.issue)) {
+    const input = deliveryReviewInput({...job.deliveryReview, phone:job.phone});
+    const email = await sendReviewAlertEmailCopyImpl(input);
+    return finishDeliveryReview(job.deliveryReview, email?.status);
+  }
   const latest = job.humanEcho ? null : await getLatestInboundReplyMarkerImpl({
     phone: job.phone,
   });
@@ -164,6 +183,13 @@ export async function processInboundRecoveryJob(
   }
 
   const activeStatus = String(body?.aiActiveStatus || "");
+  if (!job.humanEcho && !storedUrgency && !body?.urgentAlertPending &&
+      !body?.humanTakeoverToday && body?.leadRecorded === true && body?.leadRouted === true &&
+      outboundDeliveryIssue(body.patientDeliveryIssue)) {
+    return finishDeliveryReview({
+      eventId: job.eventId, issue: body.patientDeliveryIssue, night: body.deliveryNight === true,
+    }, body.deliveryEmailStatus);
+  }
   const completed = Boolean(
     response?.ok &&
     body &&

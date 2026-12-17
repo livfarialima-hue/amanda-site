@@ -9,6 +9,32 @@
     "required": true,
     "publicationAuthorizedInCommit": false
   },
+  "env1612": {
+    "baseCommit": "54281e12fc7e548035d927bb56cb3dc0e6b5ebcd",
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "scope": [
+      "netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
+      "netlify/functions/lib/extreme-night-webhook.test.mjs",
+      "netlify/functions/lib/inbound-recovery.mjs",
+      "netlify/functions/lib/netlify-blobs-contract.test.mjs",
+      "netlify/functions/lib/outbound-reply-gate.mjs",
+      "netlify/functions/lib/outbound-reply-gate.test.mjs",
+      "netlify/functions/lib/ycloud-recovery.test.mjs",
+      "netlify/functions/lib/ycloud-review-alert.mjs",
+      "netlify/functions/lib/ycloud-review-alert.test.mjs",
+      "netlify/functions/ycloud-recovery.mjs",
+      "netlify/functions/ycloud-webhook.mjs",
+      "ops/CHANGE-CANDIDATE.json"
+    ],
+    "observed": "16 e 17/12. Cinco recusas HTTP 403 nos logs, quatro seguidas de duplicidade, uma com alerta matinal. LEADS e WhatsApp conferidos. Causa externa ainda por confirmar.",
+    "contracts": "A recusa do provedor não confirma atendimento. O webhook preserva o bloqueio de reenvio e a recuperação exige recibo de alerta por e-mail.",
+    "consumers": "Webhook, fila imediata e agendada, trava de saída, alerta matinal, Apps Script de e-mail e equipe LIV.",
+    "invariants": "Sem replay automático de envio recusado ou ambíguo. Preservar preferência, controle humano, urgência, agenda, horário e histórico. Nenhuma escrita externa em testes.",
+    "rollback": "Reverter o commit isolado, preservar recibos e conferir a fila manualmente antes de reativar qualquer envio.",
+    "monitoring": "Conferir recusas, entrega incerta, alertas aceitos, pendências e duplicidades. Antes de publicar, validar acesso YCloud e a base integrada.",
+    "tests": "3.775 testes na base isolada e 3.792 na integração com ca42685e. Entre ca42685e e a base final houve apenas alinhamento da versão no manual. Inclui recusa de envio, alerta matinal, recibos ambíguos, controle humano e nova tentativa restrita ao e-mail. change:check e architecture:check aprovados. ops:check pendente de sincronização e publicação autorizada."
+  },
   "risk": {
     "level": "critical",
     "patientEffects": true,

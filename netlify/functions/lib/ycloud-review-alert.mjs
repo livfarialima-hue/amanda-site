@@ -45,7 +45,7 @@ function externalIdFor(eventId) {
   return normalized ? `liv-review-${normalized}` : undefined;
 }
 
-function urgentEmailAccepted(payload) {
+function emailAccepted(payload) {
   // sendReviewAlertEmail_ writes the event + recipient only after MailApp
   // returns. Its explicit duplicate receipt therefore confirms a prior send.
   return payload?.ok === true && !payload.error && (
@@ -135,6 +135,23 @@ export function ensureReviewAlertSuggestion({
   return [prefix, suffix].filter(Boolean).join("\n\n");
 }
 
+// A stable key lets the Sheets owner recognize an email accepted before a timeout.
+// Never put the failed draft or the provider response in an operator alert.
+export function deliveryReviewInput({eventId, phone, issue, night}) {
+  return {
+    eventId: night ? `${eventId}-extreme-night-morning` : `delivery-${eventId}`,
+    patientPhone: phone,
+    requireReceipt: true,
+    messageText: [
+      issue === "rejected_403"
+        ? "A YCloud recusou o envio da Bruna (HTTP 403). Verifique o acesso ao serviço."
+        : "Envio da Bruna sem confirmação. Pode ter chegado. Não repita a mensagem sem conferir o recibo.",
+      ...(night ? ["Conferir a continuidade da manhã às 8h. Não iniciar nova conversa na madrugada."] : []),
+      "Confira a conversa no WhatsApp e o controle humano. Só responda se ainda houver pedido pendente e o envio anterior estiver descartado.",
+    ].join("\n"),
+  };
+}
+
 export async function sendReviewAlertEmailCopy(
   {
     eventId,
@@ -142,6 +159,7 @@ export async function sendReviewAlertEmailCopy(
     patientPhone,
     messageText,
     urgent = false,
+    requireReceipt = false,
   },
   { env = process.env, fetchImpl = fetch } = {},
 ) {
@@ -196,7 +214,7 @@ export async function sendReviewAlertEmailCopy(
 
     const payload = await response.json().catch(() => null);
 
-    if (!payload?.ok || (urgent && !urgentEmailAccepted(payload))) {
+    if (!payload?.ok || ((urgent || requireReceipt) && !emailAccepted(payload))) {
       return result("failed", {
         httpStatus: response.status,
         errorCode: "email_rejected",

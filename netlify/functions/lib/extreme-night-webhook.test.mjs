@@ -24,7 +24,9 @@ function requestFor(payload) {
   });
 }
 
-test("between midnight and 6am the webhook sends one short receipt and prepares a precise morning email", async () => {
+for (const rejected of [false,true]) test(rejected
+  ? "a 403 during the night uses the single morning alert without claiming a patient reply"
+  : "between midnight and 6am the webhook sends one short receipt and prepares a precise morning email", async () => {
   const environmentKeys = [
     "YCLOUD_WEBHOOK_SECRET",
     "YCLOUD_API_KEY",
@@ -87,6 +89,7 @@ test("between midnight and 6am the webhook sends one short receipt and prepares 
     }
 
     if (url === YCLOUD_URL) {
+      if (rejected) return Response.json({}, {status:403});
       return new Response('{"status":"accepted"}', { status: 200 });
     }
 
@@ -118,7 +121,18 @@ test("between midnight and 6am the webhook sends one short receipt and prepares 
     assert.equal(body.extremeNightActive, true);
     assert.equal(body.extremeNightDeferral, true);
     assert.equal(body.extremeNightAcknowledgementQueued, true);
-    assert.equal(body.extremeNightAcknowledgementSent, true);
+    assert.equal(body.extremeNightAcknowledgementSent, !rejected);
+    if (rejected) {
+      assert.equal(body.patientDeliveryIssue,"rejected_403");
+      assert.equal(body.automaticWorkFinished,false);
+      assert.equal(body.deliveryNight,true);
+      assert.equal(body.deliveryEmailStatus,"completed");
+      const emails = requests.filter(req=>req.url===SHEETS_URL)
+        .map(req=>JSON.parse(req.options.body)).filter(req=>req.action==="send_review_alert_email");
+      assert.equal(emails.length,1);
+      assert.match(emails[0].alert.messageText,/Sem confirmação de envio/);
+      assert.match(emails[0].alert.messageText,/403/);
+    }
     assert.equal(body.approvedPriceReplyQueued, false);
     assert.equal(body.aiActiveQueued, false);
     assert.equal(body.overnightHandoffQueued, false);

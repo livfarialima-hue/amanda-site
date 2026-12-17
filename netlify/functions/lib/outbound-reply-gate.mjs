@@ -813,6 +813,11 @@ export function replyStyleRevisionReason({ body, currentText, recentConversation
     "cta_not_allowed_for_context", "cta_type_not_allowed_for_context"].includes(gate.reason) ? gate.reason : "";
 }
 
+// Rejection and ambiguity both close the patient send, but neither proves delivery.
+export function outboundDeliveryIssue(status) {
+  return status === "rejected_403" || status === "uncertain" ? status : undefined;
+}
+
 export async function readOutboundReplyStatus({ phone, eventId }, { getStoreImpl = getStore } = {}) {
   if (!normalizedPhone(phone) || !eventId) return "missing";
   try {
@@ -845,7 +850,9 @@ export async function claimOutboundReply(
     });
     const existing = entry?.data;
 
-    if (["sent", "sending", "uncertain"].includes(existing?.status)) {
+    const issue = outboundDeliveryIssue(existing?.status);
+    if (issue) return { status: "duplicate", reason: issue === "uncertain" ? "delivery_uncertain" : "provider_rejected", deliveryIssue: issue };
+    if (["sent", "sending"].includes(existing?.status)) {
       return { status: "duplicate", reason: existing.status === "sent" ? "already_sent" : "delivery_uncertain" };
     }
     if (
@@ -1025,6 +1032,7 @@ async function deliverControlledReply(
     return {
       status: "duplicate",
       errorCode: claim.reason,
+      ...(claim.deliveryIssue ? {deliveryIssue:claim.deliveryIssue} : {}),
     };
   }
   if (claim.status !== "completed") {
@@ -1088,11 +1096,10 @@ async function deliverControlledReply(
   } catch {
     delivery = { status: "failed", errorCode: "request_failed", httpStatus: null };
   }
-  await updateClaim(
-    claim,
-    delivery.status === "completed" ? "sent" : "uncertain",
-    { getStoreImpl, now },
-  );
+  const receiptStatus = delivery.status === "completed" ? "sent"
+    : delivery.status === "failed" && delivery.httpStatus === 403 && delivery.errorCode === "http_error"
+      ? "rejected_403" : "uncertain";
+  await updateClaim(claim, receiptStatus, { getStoreImpl, now });
 
   if (delivery.status === "completed") {
     const accepted = localDevelopment ? { status: "skipped" }
@@ -1116,7 +1123,7 @@ async function deliverControlledReply(
     };
   }
 
-  return delivery;
+  return { ...delivery, deliveryIssue: receiptStatus };
 }
 
 export { similarity as outboundReplySimilarity };

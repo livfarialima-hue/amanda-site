@@ -4,6 +4,7 @@ import { createHmac } from "node:crypto";
 import {
   ensureReviewAlertSuggestion,
   isReviewAlertConfigured,
+  sendReviewAlertEmailCopy,
   sendYCloudReviewAlert,
 } from "./ycloud-review-alert.mjs";
 import webhook from "../ycloud-webhook.mjs";
@@ -819,5 +820,18 @@ test("image webhook acknowledges the photo as Bruna and keeps human review", asy
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
+  }
+});
+
+test("delivery review must have a sent or previously accepted email receipt", async()=>{
+  for(const [payload,status] of [
+    [{ok:true},"failed"],[{ok:true,sent:false},"failed"],[{ok:true,sent:true},"completed"],
+    [{ok:true,sent:false,duplicate:true},"completed"],[{ok:true,sent:true,duplicate:true},"failed"],
+  ]){
+    const result=await sendReviewAlertEmailCopy({...INPUT,requireReceipt:true},{
+      env:{GOOGLE_SHEETS_WEBHOOK_URL:"https://example.test",GOOGLE_SHEETS_WEBHOOK_SECRET:"synthetic"},
+      fetchImpl:async()=>Response.json(payload),
+    });
+    assert.equal(result.status,status);
   }
 });

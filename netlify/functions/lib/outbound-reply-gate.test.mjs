@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   claimOutboundReply,
+  readOutboundReplyStatus,
   conformOutboundReplyToContract,
   sendControlledPatientReply,
   validateOutboundReply,
@@ -2070,3 +2071,31 @@ test("aceite após saudação social não libera um novo convite nem altera o fl
   assert.equal(check("daniel",offer),body);
   assert.equal(check("amanda","Você quer saber o preço? Posso verificar os horários?"),body);
 });
+
+for (const [httpStatus, expected] of [[403, "rejected_403"], [503, "uncertain"], [null, "uncertain"]]) {
+  test("a provider failure never becomes a delivered turn or another send: " + httpStatus, async () => {
+    const deps = fakeBlobs();
+    let sends = 0, writes = 0;
+    const input = { from:"+5511900000001", to:"+5511900000000", eventId:"synthetic-refusal",
+      body:"Posso ajudar com a consulta.",
+      currentText:"Qual o valor da consulta?", recentConversation:[], conversationAction:respond };
+    const send = () => sendControlledPatientReply(input, { ...deps,
+      sendYCloudPatientTextImpl:async () => {
+        sends++;
+        if (!httpStatus) throw Error("timeout");
+        return {status:"failed",errorCode:"http_error",httpStatus};
+      },
+      appendConversationTurnImpl:async()=>{ writes++; },
+      recordDurableConversationTurnImpl:async()=>{ writes++; },
+    });
+    const first = await send();
+    assert.equal(first.status,"failed");
+    assert.equal(first.deliveryIssue,expected);
+    assert.equal(await readOutboundReplyStatus({phone:input.to,eventId:input.eventId},deps),expected);
+    const second = await send();
+    assert.equal(second.status,"duplicate");
+    assert.equal(second.deliveryIssue,expected);
+    assert.equal(sends,1);
+    assert.equal(writes,0);
+  });
+}
