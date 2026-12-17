@@ -774,10 +774,10 @@ test("As 54 rotas mantêm zoom, retorno, atalhos e estilos, com perguntas locais
     }
     if (file === "index.html") {
       const order = [
-        'href="#medica">Sobre a cirurgiã', 'id="medica"', "é ela quem opera",
+        'href="#medica">Sobre a cirurgiã', 'class="am-bio-areas"', 'href="#face">Face <span',
+        'href="#mamas">Mamas <span', 'href="#corpo">Corpo <span', 'id="medica"', "é ela quem opera",
         ">Perfil da Dra. Amanda<", 'data-film="amanda"', 'class="am-options am-bio-links"',
-        "<summary>Como é a consulta?", 'class="am-bio-areas"', 'href="#face">Face <span',
-        'href="#mamas">Mamas <span', 'href="#corpo">Corpo <span',
+        "<summary>Como é a consulta?",
         'id="face"', 'id="mamas"', 'id="corpo"', 'id="resultados"', 'id="equipe"',
         'id="daniel-added"', 'class="team-training"',
         'aria-label="Avaliações públicas"', 'id="consulta"', 'class="visit-care"', 'class="fee"',

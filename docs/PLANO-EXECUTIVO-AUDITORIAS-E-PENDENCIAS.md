@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Site, guias de preço e respostas da Bruna · 17/12/2026
+
+**Somente local.** Os atalhos de face, mamas e corpo ficam na abertura. Botões de horários preservam a intenção. O relatório passou de dois para seis guias de preço. A Bruna reconhece perguntas completas de consulta, acompanhamento e composição do orçamento, sem estimar preço individual. O teste de composição passou a exigir explicação sem números para esse pedido exato e mantém a revisão para outros pedidos de preço.
+
+4.020 testes locais passaram. Chrome em 54 páginas e duas larguras, 456 posições simuladas, 438 respostas preparadas e 18 encaminhamentos de crianças e retornos. Sem falha de cobertura para os textos literais testados. Verificação estática da inicial e redução de mama em quatro larguras, build de 193 arquivos e 54 URLs.
+
+A validação é sintética e não comprova conversão. Próxima etapa com Alto para pedidos de agendamento em texto livre, confirmação de pendência humana e variações de dia e hora. Aguardar autorização para modelo real, áudio, validação clínica e publicação. Não sincronizado com o Drive.
+
 ## Histórico longo e forma de tratamento · 17/12/2026
 
 Na versão local 2026-12-17.integrada.13, o pedido explícito de usar a preferência do começo da conversa pode ser atendido mesmo quando estiver fora das 32 mensagens recentes. A prévia original e a seleção de texto literal podiam deixar essa preferência de fora. O recibo anterior não identifica o critério reprovado. A nova bateria distingue os critérios de nome, preço e decisão sem registrar o texto.

@@ -463,10 +463,20 @@ body main .am-budget[open] > summary::after { content: "−"; }
 body main .am-budget > .cv-article-block { margin: 0; padding: 0 0 20px; border: 0; }
 body main .am-budget-note { margin-top: 20px; }
 
-.inicio #medica .am-bio-areas {
+.inicio .hero .am-bio-areas {
   display: flex;
+  gap: 0 clamp(15px, 5vw, 28px);
   flex-wrap: wrap;
-  gap: 0 16px;
   align-items: center;
 }
-.inicio #medica .am-bio-areas a { min-height: 44px; }
+.inicio .hero .am-bio-areas a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  color: #164e46;
+  font-size: 15px;
+  font-weight: 600;
+}
+.inicio .hero .am-bio-areas span { color: #8c5331; }
+.inicio .hero .am-bio-areas a:is(:hover,:focus-visible) { text-decoration: underline; }

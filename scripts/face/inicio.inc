@@ -143,13 +143,13 @@
               fetchpriority="high"
             />
             <div class="caption">
-              <strong>Dra. Amanda Schroeder</strong><span>Cirurgiã plástica com foco em face e pescoço</span
+              <strong>Dra. Amanda Schroeder</strong><span>Cirurgiã plástica em São Paulo</span
               ><b>Residência na Unicamp · Pós-graduação no Einstein</b>
             </div>
           </div>
           <div class="credentials">
             <strong>Dra. Amanda<br />Schroeder</strong>
-            <span class="focus-area">Foco em face e pescoço</span>
+            <span class="focus-area">Cirurgiã plástica</span>
             <div><b>Unicamp</b>Residência em Cirurgia Plástica</div>
             <div><b>Einstein</b>Pós-graduação em Cosmiatria e Procedimentos</div>
           </div></a
@@ -183,6 +183,11 @@
                 /></svg
               >Pedir horários</a
             ><a class="textlink" href="#medica">Sobre a cirurgiã ↓</a>
+          </div>
+          <div class="am-bio-areas" role="group" aria-label="Cirurgias por área">
+            <a href="#face">Face <span aria-hidden="true">↓</span></a>
+            <a href="#mamas">Mamas <span aria-hidden="true">↓</span></a>
+            <a href="#corpo">Corpo <span aria-hidden="true">↓</span></a>
           </div>
           <p class="location">
             <svg

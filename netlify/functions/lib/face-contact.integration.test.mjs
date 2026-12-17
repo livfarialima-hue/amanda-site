@@ -936,6 +936,11 @@ test("contatos de mamas, corpo, guias e diretório conservam a intenção", asyn
           if (kind === "agenda") {
             assert.equal(sent.length, 1);
             assert.match(sent[0], /dias.*período/);
+          } else if (kind === "preco" && /o que está incluído no orçamento/.test(message)) {
+            assert.equal(result.automation.route, "standard_reply");
+            assert.equal(alertsFor(calls).length, 0);
+            assert.match(sent[0], /honorários.*anestesia.*hospital/);
+            assert.doesNotMatch(sent[0], /\d|está tudo incluído|pacote fechado/i);
           } else if (kind === "preco") {
             assert.equal(result.automation.route, "human_review");
             assert.equal(alertsFor(calls).length, 1);

@@ -322,7 +322,8 @@
       "apps-script/clinica-liv-leads/ArchiveReconciliation.gs",
       "apps-script/clinica-liv-leads/ArchiveReconciliation.test.mjs",
       "scripts/face/assets/newsreader-latin-standard-normal.woff2",
-      "scripts/face/assets/newsreader-latin-standard-italic.woff2"
+      "scripts/face/assets/newsreader-latin-standard-italic.woff2",
+      "campanhas/procedure-terra-fixes.js"
     ],
     "contracts": [
       "appointment-registration",
@@ -967,7 +968,8 @@
       "17/12 · 45 testes offline aprovados para o diagnóstico. Validação real incompleta em 6ca02a83, 18/32 cenários aprovados, 1 reprovado e 13 não executados. HTTP 401 na primeira transcrição. Nenhuma repetição paga.",
       "17/12 · Histórico do WhatsApp. 25 testes novos, 466 testes focados e 3.982 testes integrais aprovados. Ensaio sintético com três tentativas esgotadas, 5/5 entradas recuperadas, zero duplicações e zero respostas. Sem recibos originais, 5/5 pendências sinalizadas sem gravação de histórico. Build local com 193 arquivos e 54 URLs. Sem alterações externas.",
       "Suíte com 4.000 testes aprovados. Após os ajustes finais de navegação e layout, passaram 147 testes do site e seis percursos com mensagens capturadas localmente no Chrome, resolução simulada de origem e resposta simulada. Build de 193 arquivos e 54 URLs. Sem plataforma externa, envio ou IA paga.",
-      "17/12 · 4.004 testes locais aprovados, inclusive 80 mensagens com preferência anterior às 32 recentes, troca de nome, histórico parcial, revisão humana, resposta literal e redação contextual. Teste real ainda separado."
+      "17/12 · 4.004 testes locais aprovados, inclusive 80 mensagens com preferência anterior às 32 recentes, troca de nome, histórico parcial, revisão humana, resposta literal e redação contextual. Teste real ainda separado.",
+      "4.020 testes locais passaram. Chrome em 54 páginas e duas larguras, 456 posições simuladas, 438 respostas preparadas e 18 encaminhamentos de crianças e retornos. Sem falha de cobertura para os textos literais testados. Verificação estática da inicial e redução de mama em quatro larguras, build de 193 arquivos e 54 URLs."
     ]
   },
   "rollback": {
@@ -2149,5 +2151,34 @@
     "rollback": "Reverter somente o commit de tratamento e repetir as verificações de histórico.",
     "monitoring": "Conferir as duas conversas longas e os vetos de áudio. Antes de liberar, rever divergências por critério sem copiar texto livre.",
     "tests": "4.004 testes locais aprovados, inclusive 80 mensagens com preferência anterior às 32 recentes, troca de nome, histórico parcial, revisão humana, resposta literal e redação contextual. Teste real ainda separado."
+  },
+  "revisaoSiteBruna": {
+    "scope": [
+      "ops/CHANGE-CANDIDATE.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "scripts/jornada-amanda.mjs",
+      "scripts/jornada-amanda.test.mjs",
+      "campanhas/site-enhancements.js",
+      "scripts/face/inicio.inc",
+      "scripts/face/galeria.mjs",
+      "scripts/face/entradas.mjs",
+      "scripts/face/navegacao.css",
+      "scripts/face/build.test.mjs",
+      "netlify/functions/lib/marketing-prefill.mjs",
+      "netlify/functions/lib/patient-replies.mjs",
+      "netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
+      "campanhas/procedure-terra-fixes.js",
+      "netlify/functions/lib/face-contact.integration.test.mjs"
+    ],
+    "baseCommit": "807890f7977a65b0e04f1d385f583df850e289fd",
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Atalhos da primeira tela, intenção do botão, seis guias de preço e respostas literais do site.",
+    "consumers": "Site, WhatsApp, relatório local e revisão semântica.",
+    "invariants": "Nenhuma inferência de preço, contato, confirmação ou origem. Preservar perguntas adicionais, recusas e alertas.",
+    "preflight": "Revisão local de 456 posições. Antes da publicação conferir destinos, permissões, revisão médica, áudio e modelo.",
+    "rollback": "Reverter este commit sem alterar histórico ou campanhas.",
+    "monitoring": "Rever pedidos encaminhados, repetições e consultas realizadas por oportunidade em 24h e 30 dias.",
+    "tests": "4.020 testes locais passaram. Chrome em 54 páginas e duas larguras, 456 posições simuladas, 438 respostas preparadas e 18 encaminhamentos de crianças e retornos. Sem falha de cobertura para os textos literais testados. Verificação estática da inicial e redução de mama em quatro larguras, build de 193 arquivos e 54 URLs."
   }
 }

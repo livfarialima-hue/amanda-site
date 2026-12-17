@@ -184,6 +184,14 @@ function supportingPages(page, html) {
     html = replaceOnce(html, /<h1>[^<]+<\/h1><p class="lead">[^<]+<\/p>/,
       "<h1>" + name + " <em>" + title + '</em></h1><p class="lead">' + intro + "</p>");
   }
+  if (page === "mamoplastia-redutora") {
+    const locations = ["hero", "final_cta"];
+    html = html.replace(/<a class="btn" data-procedure="mamoplastia-redutora" [^>]*>Conversar sobre a consulta<\/a>/g,
+      () => contact(page, "procedure_times", "Pedir horários",
+        "Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre mamoplastia redutora.",
+        locations.shift(), "btn"));
+    if (locations.length) throw Error("Revisar botões de redução de mamas");
+  }
   const comparison = '<a href="/' + tummy + '/">Comparar lipo e abdominoplastia</a>';
   const links = {
     "mastopexia-com-protese": '<a href="/' + breast + '/">Quando usar a prótese?</a>',

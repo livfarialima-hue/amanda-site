@@ -362,3 +362,17 @@ test("um marco antigo não encobre o ciclo elegível posterior ao contato",()=>{
    assert.equal(result.byAd[ad].attended,1);
  }
 });
+
+test('os seis guias de custo preservam o vínculo e o comparecimento sem dupla contagem',()=>{
+  const paths=['lifting-facial','blefaroplastia','lifting-cervical','cirurgia-plastica-facial',
+    'cirurgia-plastica-mama','cirurgia-plastica-corporal'].map(p=>'/conteudos/quanto-custa-'+p+'-sao-paulo/');
+  assert.deepEqual(Object.keys(guides([]).byPage).sort(),paths.sort());
+  for(const page_path of paths){
+    const click={...guideClick,page_path};
+    const result=guides([click,click,...flow.slice(1)]);
+    assert.deepEqual(result.byPage[page_path],{click:1,conversation:1,consultation_price_question:0,booked:1,attended:1});
+    const mixed=guides([click,{...click,id:'other',page_path:paths.find(v=>v!==page_path)},...flow.slice(1)]);
+    assert.equal(mixed.heldForReview,1);
+    assert.ok(Object.values(mixed.byPage).every(row=>row.attended===0));
+  }
+});

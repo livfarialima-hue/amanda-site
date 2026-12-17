@@ -208,13 +208,17 @@ function analyze(events){
 
 const priceGuidePaths = [
   '/conteudos/quanto-custa-lifting-facial-sao-paulo/',
-  '/conteudos/quanto-custa-blefaroplastia-sao-paulo/'
+  '/conteudos/quanto-custa-blefaroplastia-sao-paulo/',
+  '/conteudos/quanto-custa-lifting-cervical-sao-paulo/',
+  '/conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo/',
+  '/conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/',
+  '/conteudos/quanto-custa-cirurgia-plastica-corporal-sao-paulo/'
 ];
 const isGuideClick = e => e.source === 'site' && e.stage === 'click' && priceGuidePaths.includes(e.page_path);
 
 // The guide may be organic. Never infer a page from an ad, topic or phone.
 // Ignore return visits after the first contact. Conflicting entry pages must
-// not split a single conversion across both guides.
+// not split a single conversion across multiple guides.
 function countPriceGuide(report, {
   ordered, clicks, messages, firstAt, origin, uncertain, incomplete,
   reconciled, bookingOnHold, validAttendance

@@ -578,6 +578,13 @@ export function consultationPlanningReply(procedure) {
 }
 
 const GUIDE_REPLIES = Object.freeze({
+  first_visit: "Na primeira consulta, a Dra. Amanda ouve o que você gostaria de mudar, examina a região e explica as opções, os limites e a recuperação. Você pode levar suas dúvidas e os exames que já tiver.",
+  face_question: "Qual é a sua dúvida sobre a avaliação facial com a Dra. Amanda?",
+  face_visit: "Na avaliação facial, a Dra. Amanda conversa sobre o que incomoda você e o que gostaria de preservar. Ela observa seu rosto em repouso e em movimento e explica as opções. Qual região você gostaria de avaliar?",
+  adult_ear_visit: "Na avaliação de otoplastia em adultos, a Dra. Amanda ouve o que incomoda você nas orelhas, examina o formato e a posição e explica o que pode mudar e como é a recuperação.",
+  neck_options: "A lipo de papada e o lifting cervical têm objetivos diferentes. Na consulta, a Dra. Amanda avalia a gordura localizada, a pele e o contorno do pescoço para explicar quais opções fazem sentido no seu caso.",
+  work_planning: "Para planejar a volta ao trabalho, conte à Dra. Amanda como é sua rotina e se há esforço físico. Na consulta, ela explica o que considerar na recuperação. Que tipo de trabalho você faz?",
+  area_cost: "Os itens variam conforme a cirurgia. Vale conferir na proposta o que está incluído nos honorários da equipe, na anestesia e nas despesas do hospital. Se já tiver uma proposta, você pode levar suas dúvidas à consulta.",
   "face_comparison": "O lifting facial trata a flacidez do rosto. Dependendo do produto, os injetáveis podem suavizar linhas de expressão ou repor volume. O que você gostaria de mudar ou preservar no rosto?",
   "lip_comparison": "O lip lifting é uma cirurgia que encurta a distância entre o nariz e o lábio superior. O preenchimento pode mudar o contorno ou o volume dos lábios. O que você gostaria de mudar?",
   "ear_comparison": "A otoplastia é a cirurgia que pode mudar a forma ou a posição das orelhas. O nome “otomodelação” é usado para técnicas diferentes, inclusive com fios. Você sabe qual técnica foi proposta?",
@@ -612,7 +619,9 @@ export function buildConsultationInformationReply({
         BRUNA_INTRODUCTION,
       ].join(" ")
     : concern ? "" : "Claro.";
-  const answer = GUIDE_REPLIES[guideQuestionIntent(currentText)];
+  const question = guideQuestionIntent(currentText);
+  if (question === "follow_up") return buildFaceQuestionReply({question, patientName, introduceBruna});
+  const answer = GUIDE_REPLIES[question];
   if (answer) return [introduceBruna && introduction, answer].filter(Boolean).join(" ");
   const lifting = consultationPriceRequested && liftingOpeningDetails(currentText);
   const feeOnly = lifting && wantsInformationOnly(currentText) &&
@@ -627,6 +636,9 @@ export function buildConsultationInformationReply({
   }
   if (briefOpening && !concern && !consultationPriceRequested && !locationRequested && !siteRequested &&
       !availabilityRequested && !consultationNextStep && !consultationContextPreviouslyShared) {
+    if (procedure === "lifting_cervical") {
+      return introduction + " Na avaliação de lifting cervical, a Dra. Amanda examina o contorno do pescoço e conversa sobre o que você gostaria de mudar. Ela explica as opções, os limites e como seria a recuperação.";
+    }
     const privacy = SENSITIVE_PROCEDURES.has(procedure) ? "A conversa é reservada. " : "";
     const region = procedure === "lifting_facial" ? "o rosto e o pescoço" :
       procedure === "otoplastia" ? "as orelhas" : "a região";

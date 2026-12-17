@@ -59,7 +59,20 @@ const AREA_REFERENCE = /(?:^|\r?\n)Ref\.[ \t]+[A-Za-z0-9_-]{1,220}-(?:mastopexia
 const PROCEDURE_TOPICS = ["mastopexia", "mastopexia com prótese", "mamoplastia redutora", "prótese de mama", "procedimentos injetáveis", "cervicoplastia (lifting cervical)", "lipo de papada", "lip lifting", "otoplastia", "lipoaspiração", "abdominoplastia", "cirurgia pós-bariátrica", "braquioplastia", "ninfoplastia"];
 const AREA_TOPICS = [...PROCEDURE_TOPICS, "cirurgia de mama", "cirurgia de contorno corporal", "cirurgia plástica"];
 // Match only complete guide questions. Never discard text added by a patient.
+const ADULT_OTO_INFO = "Olá! Tenho interesse em otoplastia em adultos com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação.";
+const FIRST_VISIT_TIMES = "Olá! Gostaria de saber quais horários estão disponíveis para uma primeira consulta com a Dra. Amanda.";
 const GUIDE_QUESTIONS = new Map([
+  [ADULT_OTO_INFO, "adult_ear_visit"],
+  ["Olá! Gostaria de saber como funciona o orçamento de uma cirurgia com a Dra. Amanda.", "area_cost"],
+  ["Olá! Gostaria de tirar uma dúvida com a equipe sobre a avaliação facial com a Dra. Amanda.", "face_question"],
+  ["Olá! Gostaria de entender como funciona a avaliação facial com a Dra. Amanda.", "face_visit"],
+  ["Olá! Gostaria de saber como funciona a primeira consulta com a Dra. Amanda.", "first_visit"],
+  ["Olá! Tenho uma dúvida sobre a diferença entre lipo de papada e lifting cervical. Como isso é avaliado?", "neck_options"],
+  ["Olá! Quem me acompanha depois de uma cirurgia com a Dra. Amanda?", "follow_up"],
+  ...["lifting facial", "blefaroplastia", "cervicoplastia (lifting cervical)"].map(topic =>
+    ["Olá! Estou pensando em fazer " + topic + " e quero conversar sobre a volta ao trabalho na consulta com a Dra. Amanda.", "work_planning"]),
+  ...["cirurgia de mama", "cirurgia de contorno corporal"].map(area =>
+    ["Olá! Gostaria de entender o que está incluído no orçamento de uma " + area + " com a Dra. Amanda.", "area_cost"]),
   ["Olá! Qual é a diferença entre lifting facial e tratamentos injetáveis?", "face_comparison"],
   ["Olá! Qual é a diferença entre lip lifting e preenchimento labial?", "lip_comparison"],
   ["Olá! Qual é a diferença entre otomodelação e otoplastia?", "ear_comparison"],
@@ -72,6 +85,7 @@ const GUIDE_QUESTIONS = new Map([
 
 export function guideQuestionIntent(value) {
   const question = String(value || "").trim()
+    .replace(/ Ref\. OT01$/i, "")
     .replace(/(?:\r?\n)+JID:\s*J1_[A-Za-z0-9_-]{22}\.?$/i,"")
     .replace(/(?:\r?\n)+(?:Ref\. [A-Za-z0-9_-]{1,220}|Referência: (?:conteúdo educativo|custos de cirurgia (?:plástica )?facial))$/iu,"");
   return GUIDE_QUESTIONS.get(foldMarketingText(question));
@@ -90,11 +104,13 @@ const AREA_OPENINGS = [
     "Olá! Gostaria de entender o que está incluído no orçamento de uma " + area + " com a Dra. Amanda."),
 ];
 
-const ADULT_OTO_INFO = "Olá! Tenho interesse em otoplastia em adultos com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação.";
 const ADULT_OTO_TIMES = "Olá! Quais são os horários disponíveis para uma consulta de otoplastia em adultos com a Dra. Amanda?";
 const ADULT_OTO_REFERENCE = /(?:\r?\n| )Ref\.[ \t]+(?:[A-Za-z0-9_-]{1,220}-)?OT01(?=[ \t]*(?:\r?\n|$))/i;
 export function faceConversationText(value) {
   const raw = String(value || "");
+  if (raw.startsWith(FIRST_VISIT_TIMES)) {
+    return raw.replace(/(?:^|\r?\n)Ref\.[ \t]+(?:[A-Za-z0-9_-]{1,220}-)?consulta(?=[ \t]*(?:\r?\n|$))/i, "").trim();
+  }
   const adultOpening = [ADULT_OTO_TIMES, ADULT_OTO_INFO].some(phrase => raw.startsWith(phrase) && /\s/.test(raw.charAt(phrase.length)));
   const reference = adultOpening && ADULT_OTO_REFERENCE.test(raw) ? ADULT_OTO_REFERENCE :
     FACE_REFERENCE.test(raw) ? FACE_REFERENCE : AREA_REFERENCE;
@@ -110,6 +126,7 @@ export function faceConversationText(value) {
 // Exact text can request a preference even without attribution. It cannot
 // assert an origin, qualify the lead or authorize an appointment.
 const SLOT_REQUESTS = new Set([
+  FIRST_VISIT_TIMES,
   ADULT_OTO_TIMES,
   ...AREA_SLOTS,
   "Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda.",

@@ -1867,3 +1867,45 @@ test("jornada local · indisponibilidade de IA não confirma agendamento",async 
   assert.doesNotMatch(v.patientMessages.join(" "),/consulta (confirmada|marcada)|reservad/i);
   assert.deepEqual(v.appointmentChanges,[]);
 });
+
+import { guideQuestionIntent } from "./marketing-prefill.mjs";
+
+const guideEntryCases = [
+  ["Olá! Gostaria de saber como funciona o orçamento de uma cirurgia com a Dra. Amanda.\n\nRef. guia-home","honorários"],
+  ["Olá! Gostaria de tirar uma dúvida com a equipe sobre a avaliação facial com a Dra. Amanda.\n\nRef. guia-avaliacao-facial","avaliação facial"],
+  ["Olá! Gostaria de entender como funciona a avaliação facial com a Dra. Amanda.\n\nRef. guia-avaliacao-facial","rosto"],
+  ["Olá! Gostaria de entender o que está incluído no orçamento de uma cirurgia de mama com a Dra. Amanda.\n\nRef. guia-mama","honorários"],
+  ["Olá! Tenho interesse em otoplastia em adultos com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação.\n\nRef. guia-OT01","orelhas"],
+  ["Olá! Gostaria de entender o que está incluído no orçamento de uma cirurgia de contorno corporal com a Dra. Amanda.\n\nRef. guia-contorno-corporal","honorários"],
+  ["Olá! Tenho interesse em cervicoplastia (lifting cervical) com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação.\n\nRef. guia-lifting-cervical-preco","pescoço"],
+  ["Olá! Estou pensando em fazer lifting facial e quero conversar sobre a volta ao trabalho na consulta com a Dra. Amanda.\n\nRef. guia-lifting-facial","rotina"],
+  ["Olá! Gostaria de saber quais horários estão disponíveis para uma primeira consulta com a Dra. Amanda.\n\nRef. guia-consulta","período"],
+  ["Olá! Gostaria de saber como funciona a primeira consulta com a Dra. Amanda.\n\nRef. guia-consulta","exames"],
+  ["Olá! Tenho uma dúvida sobre a diferença entre lipo de papada e lifting cervical. Como isso é avaliado?\n\nRef. guia-conteudos","gordura localizada"],
+  ["Olá! Quem me acompanha depois de uma cirurgia com a Dra. Amanda?\n\nRef. guia-conteudos","retornos"],
+  ["Olá! Estou pensando em fazer blefaroplastia e quero conversar sobre a volta ao trabalho na consulta com a Dra. Amanda.\n\nRef. guia-blefaroplastia","rotina"],
+  ["Olá! Estou pensando em fazer cervicoplastia (lifting cervical) e quero conversar sobre a volta ao trabalho na consulta com a Dra. Amanda.\n\nRef. guia-lifting-cervical","rotina"],
+];
+for (const [opening, expected] of guideEntryCases) {
+  test("guia integrado · " + opening.split("\n")[0], async t => {
+    const v = await fromAd(t, opening + "\nJID: J1_abcdefghijklmnopqrstuv.", {
+      resolveJourney:async () => ({version:1, first_touch:{channel:"google_ads",campaign_code:"G26TEST"},
+        cta:{location:"hero",template_id:"procedure_evaluation_v1"}}),
+    });
+    assert.equal(v.patientMessages.length,1);
+    assert.ok(v.patientMessages[0].includes(expected),v.patientMessages[0]);
+    assert.doesNotMatch(v.patientMessages[0],/JID|guia-|R\$|reservad|confirmad/i);
+    assert.equal(v.alerts.length,0);
+    assert.equal(v.leads[0].lead.attribution.campaignCode,"G26TEST");
+    assert.deepEqual(v.appointmentChanges,[]);
+  });
+}
+
+test("guia integrado · texto extra exige nova avaliação, inclusive antes da referência",()=>{
+  for (const [opening] of guideEntryCases) {
+    for (const extra of ["Já operei ontem.", "Não quero mensagens.", "É para meu filho.", "Quanto custa?"]) {
+      assert.equal(guideQuestionIntent(opening+" "+extra),undefined);
+      assert.equal(guideQuestionIntent(opening.replace("\n", " "+extra+"\n")),undefined);
+    }
+  }
+});
