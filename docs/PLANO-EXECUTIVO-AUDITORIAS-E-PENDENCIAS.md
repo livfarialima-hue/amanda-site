@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Preço do lifting e queixa de papada · 17/12/2026
+
+Versão local 2026-12-17.integrada.8. A resposta observada demorou cerca de 24 minutos e pediu que a pessoa escolhesse o procedimento. A reprodução local anterior informava a faixa facial e não tratava a queixa. A revisão separa os dois pontos sem presumir indicação nem agendar. Revisar a redação com a Dra. Amanda. Sem contato retroativo ou publicação.
+
+O intervalo observado foi anterior à recarga. A Central registrou a saída pelo canal da equipe 23 minutos e 38 segundos após a última entrada. A categoria não identifica o redator. A causa exata da demora não foi confirmada. Conferir os recibos da YCloud e os tempos de atendimento nas duas revisões programadas para 18 e 19/12, às 9h10 de Brasília.
+
 ## Correções de 17/12/2026 · versão local, sem publicação
 
 Daniel liberou a execução dos cinco blocos da auditoria abaixo. A YCloud continua no plano gratuito, com aviso por e-mail ativo abaixo de US$ 2 e recarga automática desligada. Recarga avulsa de US$ 10 confirmada em 17/12 às 9h09 de Brasília. A carteira indicava US$ 10,001. A última saída era das 8h21, antes da recarga. A entrega automática após o pagamento ainda precisa ser confirmada. Manter a supervisão humana, sem reenviar as seis respostas que já tiveram acompanhamento da equipe.

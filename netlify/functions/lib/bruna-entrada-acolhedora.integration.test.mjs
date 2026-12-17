@@ -1469,3 +1469,27 @@ test("1712 · reprocessamento espera o recibo e mantém a chave da mensagem orig
   assert.equal(duplicate.alerts[0].alert.eventId,"delivery-"+initial.result.deliveryReviewEventId);
   assert.deepEqual(duplicate.patientMessages,[]);
 });
+
+for (const [first,second] of [["Bom dia valor","Papada flacida"],["Flacidez na papada","Qual o valor?"],["Valor","Papada flácida"]]) {
+  test("papada1712 · responde ao preço do anúncio sem pedir escolha de cirurgia · "+first,async t=>{
+    const history=[facial,first].map((text,j)=>({role:"user",source:"patient",text,eventId:"first-"+j,at:"2026-10-04T16:0"+(3+j)+":53Z"}));
+    const {patientMessages,appointmentChanges}=await fromAd(t,second,{history});
+    assert.equal(patientMessages.length,1);
+    const [answer]=patientMessages;
+    assert.match(answer,/flacidez.*papada/i);
+    assert.match(answer,/lifting facial do anúncio.*26 mil.*42 mil/i);
+    assert.match(answer,/Dra\. Amanda.*avalia/i);
+    assert.doesNotMatch(answer,/\?|lipo de papada|cervicoplastia|R\$ 12|horários|você precisa|assistente virtual/i);
+    assert.deepEqual(appointmentChanges,[]);
+  });
+}
+
+for (const detail of ["Papada flácida", "Papada flácida. Quanto custa a consulta?", "Papada flácida. Não quero saber o preço.", "Bom dia valor. Papada flácida. Não me mandem mais mensagens."]) {
+  test("papada1712 · a referência do anúncio não autoriza preço por si só · "+detail,async t=>{
+    const {patientMessages,previews}=await fromAd(t,detail,{previousText:facial});
+    for(const body of [...patientMessages,...previews.map(p=>p.deterministicReplyPreview||"")]) {
+      assert.doesNotMatch(body,/26 mil|42 mil|12 mil|18 mil/);
+    }
+    if(detail.includes("Não me mandem")) assert.deepEqual(patientMessages,[]);
+  });
+}

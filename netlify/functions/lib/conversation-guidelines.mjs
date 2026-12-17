@@ -362,6 +362,10 @@ export function buildConversationGuidelines({ conversionExperienceEnabled = fals
   }
   if (context.contract?.owner === "bruna" && context.contract.allowedResponseKind === "direct_answer" &&
       !context.urgent && !context.humanPending && context.contract.risk !== "red") {
+    if (context.hints?.deterministicReplyPreview?.includes("lifting facial do anúncio") &&
+        context.hints.deterministicReplyPreview.includes("flacidez na papada")) {
+      parts.push("Preserve a distinção entre a referência do lifting facial do anúncio e a queixa de flacidez na papada. Não atribua essa faixa à papada, não indique técnica e não peça que a pessoa escolha uma cirurgia para receber a informação.");
+    }
     const grouped = context.hints?.unansweredPatientBlock || context.contract.unresolvedIntents?.length > 1 ||
       (context.currentText?.match(/\?/g) || []).length > 1;
     if (context.hints?.bundledPriceCode && context.contract.unresolvedIntents?.includes("price_surgery") &&
