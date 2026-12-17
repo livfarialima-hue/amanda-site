@@ -223,7 +223,7 @@ for (const scenario of ['photo_price_complete','composed_photo_price_complete','
         assert.match(input.policyHints.deterministicReplyPreview,/não é um orçamento fechado/);
         assert.doesNotMatch(data.instructions ?? data.input[0].content[0].text,/serão anexados literalmente/);
         if(['composed_photo_price_complete','whole_photo_price_complete'].includes(scenario)) {
-          assert.match(input.policyHints.deterministicReplyPreview,/não precisa enviar fotos/);
+          assert.match(input.policyHints.deterministicReplyPreview,/Se você se sentir à vontade, pode enviar as fotos/);
           assert.match(data.instructions ?? data.input[0].content[0].text,/Copie a prévia integral/);
         }
         const veto=scenario.endsWith('veto'), invalidAmount=scenario.endsWith('invalid_amount');
@@ -249,7 +249,7 @@ for (const scenario of ['photo_price_complete','composed_photo_price_complete','
     assert.match(body,/Helena.*bochechas.*boca/s);
     if(whole){
       assert.match(body,/reposiciona tecidos/i);
-      assert.match(body,/não precisa enviar fotos/);
+      assert.match(body,/Se você se sentir à vontade, pode enviar as fotos/);
       assert.equal(body.match(/R\$ 26 mil e R\$ 42 mil/g)?.length,1);
       assert.equal(body.match(/não é um orçamento fechado/g)?.length,1);
     }

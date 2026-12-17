@@ -361,7 +361,7 @@ async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compare
       named: /\bHelena\b/i.test(selectedReply || ""),
       concerns: /bochechas/i.test(selectedReply || "") && /boca/i.test(selectedReply || ""),
       explanation: /reposiciona tecidos/i.test(selectedReply || ""),
-      optionalPhoto: /não precisa enviar fotos/i.test(selectedReply || ""),
+      optionalPhoto: /se você se sentir à vontade, pode enviar as fotos/i.test(selectedReply || ""),
       assessment: /indicação e o orçamento individual dependem da consulta/i.test(selectedReply || ""),
       oneRange: (selectedReply?.match(/R\$ 26 mil e R\$ 42 mil/g) || []).length === 1,
       disclosure: hasApprovedGlobalSurgicalPriceDisclosure(selectedReply || ""),

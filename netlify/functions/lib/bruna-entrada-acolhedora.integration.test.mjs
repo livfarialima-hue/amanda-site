@@ -1684,12 +1684,13 @@ test("contexto1712 · sem pergunta de preço, a falha do modelo mantém a queixa
   assert.doesNotMatch(r.alerts[0].alert.messageText,/26 mil|42 mil/);
 });
 
-for(const offer of ["Caso.precise de uma foto, disponibilizo","Se precisar posso enviar uma foto","Se.precisar de foto posso disponibilizar"]) test("cervical1712 · "+offer, async t => {
+for(const offer of ["Caso.precise foto disponibilizo","Caso.precise de uma foto, disponibilizo","Se precisar posso enviar uma foto","Se.precisar de foto posso disponibilizar"]) test("cervical1712 · "+offer, async t => {
   const r = await fragmentedOpening(t, cervical, "Olá, boa tarde", "Assisti ao vídeo sobre cervicoplastia",
     "Poderiam informar o valor aproximado desse procedimento?", "Tenho 49 anos", offer);
   assert.equal(r.patientMessages.length,1);
   assert.match(r.patientMessages[0],/cervicoplastia.*18 mil.*26 mil/is);
-  assert.match(r.patientMessages[0],/não precisa enviar foto/i);
+  assert.doesNotMatch(r.patientMessages[0],/não (?:precisa|é preciso|é necessário)|recebi a foto/i);
+  assert.match(r.patientMessages[0],/Obrigada pela confiança! Se você se sentir à vontade, pode enviar a foto por aqui/i);
   assert.match(r.patientMessages[0],/valor global.*hospital.*anestesia.*materiais/is);
   assert.deepEqual(r.alerts,[]);
   assert.deepEqual(r.appointmentChanges,[]);
@@ -1708,7 +1709,8 @@ test("cervical1712 · modelo reformula a estimativa com oferta opcional", async 
   })});
   assert.equal(r.patientMessages.length,1);
   assert.match(r.patientMessages[0],/valor global.*hospital.*anestesia.*materiais/is);
-  assert.match(r.patientMessages[0],/não precisa enviar foto/i);
+  assert.match(r.patientMessages[0],/Obrigada pela confiança! Se você se sentir à vontade, pode enviar a foto por aqui/i);
+  assert.doesNotMatch(r.patientMessages[0],/não é necessário enviar/i);
   assert.equal(r.patientMessages[0].match(/sou a Bruna/ig)?.length,1, r.patientMessages[0]);
   assert.deepEqual(r.alerts,[]);
 });
@@ -1771,7 +1773,7 @@ for (const offer of ["Se precisar posso enviar uma foto","Caso precise de foto e
     const [text]=r.patientMessages;
     assert.match(text,/18 mil.*26 mil/);
     assert.match(text,/valor global.*hospital.*anestesia.*materiais/is);
-    assert.match(text,/não precisa enviar foto/i);
+    assert.match(text,/Obrigada pela confiança! Se você se sentir à vontade, pode enviar a foto por aqui/i);
     assert.match(text,/privacidade/);
     assert.match(text,/\/lifting-cervical\/#resultados/);
     assert.equal(text.match(/https:\/\//g)?.length,1);
@@ -1803,7 +1805,7 @@ for (const [withLink,parts] of [[true,["Se precisar posso enviar uma foto","Tem 
     const [text]=r.patientMessages;
     assert.match(text,/18 mil.*26 mil/);
     assert.match(text,/privacidade/);
-    assert.match(text,/não precisa enviar foto/i);
+    assert.match(text,/Obrigada pela confiança! Se você se sentir à vontade, pode enviar a foto por aqui/i);
     assert.equal(/https?:|www\.|\.com\.br/.test(text),withLink);
     assert.deepEqual(r.alerts,[]);
   });

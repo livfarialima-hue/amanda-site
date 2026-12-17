@@ -701,8 +701,8 @@ test("playbook keeps acknowledged human commitments silent and clarifies generic
 test("full instructions retain the reviewed local opening policy, including the adapter suffix", async () => {
   const { createHash } = await import("node:crypto");
   const { buildConversationInstructions } = await import("./conversation-guidelines.mjs");
-  for (const [enabled, hash] of [[false, "095a04014f1cc8c26ab0c22e19dea1bb93cd9b55df63234ea2f4abcea705f8b3"],
-    [true, "432bdf1f1aec98e4f21360f04405c136dd1782acf9d6ac1ef28bfd06f356749b"]]) {
+  for (const [enabled, hash] of [[false, "8c8b1e0d60db51a1ef0cb2ea9dd280d77577c56808522299d39db84b1e223747"],
+    [true, "4a47f0dbeb44d0dfb1dfba933e60160f17330778f19dd4e78081ea1639cc657a"]]) {
     const options = { conversionExperienceEnabled: enabled };
     const full = buildConversationInstructions({ ...options, mode: "full" });
     assert.match(full, /Leia o bloco completo antes de responder.*preserve as datas informadas/);
@@ -715,6 +715,7 @@ test("full instructions retain the reviewed local opening policy, including the 
     assert.match(full, /Se o pedido já está claro, não peça o nome/);
     assert.match(full, /antes e depois, priorize a galeria do site.*privacidade.*outros casos na consulta/);
     if (enabled) assert.match(full, /comparando.*responda só ao pedido.*Se depois a pessoa pedir para marcar/);
+    assert.match(full, /agradeça a confiança.*se estiver à vontade.*Não dispense a foto/);
     assert.equal(createHash("sha256").update(full).digest("hex"), hash);
     assert.equal(buildConversationInstructions(options), full);
     assert.equal(buildConversationInstructions({ ...options, mode: "modular" }), full);

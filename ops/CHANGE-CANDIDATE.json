@@ -2340,5 +2340,31 @@
     "rollback": "Reverter apenas este commit, preservando planos e recibos.",
     "monitoring": "Revisar repetições, recusas e respostas por motivo em 24h, 48h e 7 dias.",
     "tests": "17/12 · Textos de retomada. Passaram 1.141 testes locais, incluindo 12 específicos. Sem chamadas pagas, disparos ou alteração em produção."
+  },
+  "acolhimentoFoto1712": {
+    "baseCommit": "ded327c35d9f2c6862ca7dca4b904d9ce4311ddc",
+    "scope": [
+      "surgical-price-review.mjs",
+      "conversation-guidelines.mjs",
+      "check-bruna-model-live.mjs",
+      "bruna-entrada-acolhedora.integration.test.mjs",
+      "price-holding-webhook.test.mjs",
+      "ops/CHANGE-CANDIDATE.json",
+      "conversation-guidelines.test.mjs"
+    ],
+    "risk": "high",
+    "contract": "Oferta voluntária de foto no preço facial e cervical. Preservar faixa, consulta e revisão humana de imagem recebida.",
+    "consumers": [
+      "prévia de preço",
+      "revisão semântica",
+      "webhook WhatsApp",
+      "diagnóstico de cobertura"
+    ],
+    "preflight": "Print de recusa observado. Pendente conferir versão ativa e revisão com modelo real antes de publicar.",
+    "rollback": "Reverter apenas o commit de acolhimento se houver pedido obrigatório de foto ou avaliação individual por imagem.",
+    "monitoring": "Revisar ofertas de fotos no primeiro ciclo e em 48h, incluindo recusas e repetição.",
+    "status": "tested_local",
+    "tests": "4068/4068 locais, incluindo oferta espontânea e revisão de preço. Sem envio real.",
+    "publicationAuthorized": false
   }
 }

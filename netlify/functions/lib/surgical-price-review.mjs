@@ -724,7 +724,7 @@ export function buildAcceptedProcedurePriceReply({plan, currentText, recentConve
     const explanation = explainsLifting
       ? procedureReplyExample({topic:"procedure_explanation"},plan.procedure).split(". ")[0] : "";
     const concern = areas.join(' e ');
-    const photo = (name ? name + ', você' : 'Você') + ' não precisa enviar fotos para ter uma estimativa.' +
+    const photo = (name ? name + ', obrigada' : 'Obrigada') + ' pela confiança! Se você se sentir à vontade, pode enviar as fotos por aqui.' +
       (areas.length ? ' Elas podem ajudar a mostrar o que te incomoda ' + concern + '.' : '') +
       ' A indicação e o orçamento individual dependem da consulta.';
     const price = buildSurgicalPriceSuggestedReply({procedure:plan.procedure,currentText,recentConversation,
@@ -769,7 +769,7 @@ export function buildAcceptedProcedurePriceReply({plan, currentText, recentConve
       professional:'amanda',procedure:plan.procedure,replyCode:plan.replyCode,reviewReason:'',
       ...(cervical ? {replyWording:'approved_exact'} : {}),
       suggestedReply:[choice ? 'Claro, te explico os dois.' : '',...facts.map(fact=>fact.statement),cervical && !optionalPhoto && (combined || !asksForResults(currentText)) ? 'Referência para a cervicoplastia isolada:\n' + price : price,
-        optionalPhoto ? 'Para essa estimativa, não precisa enviar foto. A Dra. Amanda avalia a indicação na consulta.' : '',
+        optionalPhoto ? 'Obrigada pela confiança! Se você se sentir à vontade, pode enviar a foto por aqui. Ela pode ajudar a gente a entender melhor a sua dúvida. A Dra. Amanda avalia a indicação na consulta.' : '',
         combined ? 'Essa faixa vale apenas para a cervicoplastia isolada. O orçamento dos procedimentos associados precisa ser confirmado pela equipe.' : ''].filter(Boolean).join('\n\n')},
   };
 }
