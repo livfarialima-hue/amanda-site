@@ -1,5 +1,6 @@
 import { UNKNOWN_CLARIFICATION_CODE } from "./knowledge-learning.mjs";
 import { FIRST_PRICE_DISCLOSURE, hasApprovedSurgicalPriceDisclosure, hasApprovedGlobalSurgicalPriceDisclosure } from "./surgical-price-policy.mjs";
+import { addressConsultationPreview } from "./profile-name.mjs";
 import { preservesProtectedFacts } from "./protected-facts.mjs";
 import { hasSpecificPatientRequest, isGenericPatientOpening } from "./patient-turn-context.mjs";
 
@@ -46,7 +47,10 @@ export function normalizeUnroutedInitialInquiryAssessment(result, {
 // This selects wording only. The confirmed route and the final outbound gate
 // remain authoritative. Exact wording is explicit; codes do not impose style.
 export function selectConfirmedReplyText(semanticResult, approvedResult) {
-  const approved = String(approvedResult?.decision?.suggestedReply || "");
+  const original = String(approvedResult?.decision?.suggestedReply || "");
+  const approved = approvedResult?.decision?.replyCode === "AMANDA-CONSULTA-INFO-01" &&
+    semanticDecisionConfirmsDeterministicReply(semanticResult, approvedResult)
+    ? addressConsultationPreview(original, semanticResult.requestedConsultationName) : original;
   const draft = String(semanticResult?.decision?.suggestedReply || "").trim();
   if (!semanticDecisionConfirmsDeterministicReply(semanticResult, approvedResult) ||
       semanticResult.decision.replyWording !== "contextual" ||

@@ -170,3 +170,45 @@ export function resolvePatientDisplayName({
 } = {}) {
   return resolveContactIdentity({ profileName, currentText, recentConversation }).name;
 }
+
+// A conversational preference is not a verified patient name or a CRM update.
+// Read only an explicit first-person request, never a profile or a staff reply.
+const ADDRESS_REQUEST = /^(?:por favor[, ]+)?(?:agora )?(?:(?:meu nome(?: no perfil)? [eé]|(?:eu )?sou(?: a| o)?)\s+[\p{L}’'-]+[,.! ]+(?:mas )?)?(?:(?:voc[eê] )?pode me chamar de|me chame de|prefiro (?:ser chamad[ao] de|que me chame de))\s+([\p{L}][\p{L}'’-]{1,17})(?:,? por favor)?[.!? ]*$/iu;
+const RECALL_ADDRESS = /^(?:(?:oi|ol[aá]|bom dia|boa tarde|boa noite|por favor)[!,. ]+)*(?:(?:voc[eê] )?(?:pode|poderia) |quero que (?:voc[eê] )?)?(?:usar|use|me chamar pelo|me chame pelo) (?:o )?nome que (?:eu )?(?:pedi|escolhi|informei|te passei|passei)\b/iu;
+
+export function requestedConversationName(currentText, history) {
+  const current = String(currentText || "").trim();
+  if (/\bn[aã]o (?:me cham\w*|use|utilize|quero que use)|\bsem (?:usar|mencionar) (?:o |meu )?nome/iu.test(current)) return "";
+  const direct = ADDRESS_REQUEST.test(current);
+  if (!direct && !RECALL_ADDRESS.test(current)) return "";
+  const {turns = [],coverage} = history || {};
+  if (!direct && (coverage?.status !== "all_available" || coverage.availableTurns !== turns.length ||
+      coverage.excludedUnlinkedHumanTurns || coverage.excludedUnlinkedLedgerTurns)) return "";
+  const texts = [];
+  for (const turn of turns) {
+    if (turn.role !== "patient" || turn.source !== "paciente") continue;
+    if (turn.textTruncated || /^\[(?:Áudio de conteúdo não confirmado|Transcrição incerta|Conteúdo indisponível)/iu.test(turn.text)) {
+      if (!direct) return "";
+      continue;
+    }
+    texts.push(turn.text);
+  }
+  texts.push(current);
+  if (texts.some(t=>/\b(?:minha|meu)\s+(?:m[aã]e|pai|filh[oa]|espos[oa]|marido|mulher|irm[aã]o?|av[oóô])\b|\b(?:outra pessoa|n[oó]s (?:duas|dois)|n[uú]mero compartilhado)\b/i.test(t))) return "";
+  for (const text of texts.reverse()) {
+    const match = ADDRESS_REQUEST.exec(text);
+    if (match) {
+      const candidate = usableProfileFirstName(match[1]);
+      return /^(?:n[aã]o|agora|novo|hoje|depois|amanh[aã]|prefer[eê]ncia|obrigad[oa]|voc[eê]|aqui|volta|manh[aã]|tarde|noite|senhora?|telefone|verdade|forma|outro|outros|qualquer|jeito)$/iu.test(candidate) ? "" : candidate;
+    }
+    // Do not reach past a newer correction, withdrawal or ambiguous identity.
+    if (/\b(?:me cham(?:e|a|ar)|meu nome (?:[eé]\s+[\p{L}]+|agora)|me apresento|prefiro ser chamad[ao]|n[aã]o (?:use|utilize|quero que use)|(?:na verdade )?(?:eu )?sou (?:a |o )?[\p{L}]+|mudei (?:de |meu )?nome|outra pessoa)\b/iu.test(text) && !RECALL_ADDRESS.test(text)) return "";
+  }
+  return "";
+}
+
+export function addressConsultationPreview(body, name) {
+  if (!name || !body || usableProfileFirstName(name) !== name) return body;
+  return body.replace(/^Claro\.(?=\s)/u, "Claro, " + name + ".")
+    .replace(/^A consulta (?=presencial|com a Dra\.|online)/u, name + ", a consulta ");
+}

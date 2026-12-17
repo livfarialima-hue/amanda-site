@@ -3842,3 +3842,89 @@ for (const complete of [true, false]) {
     if (complete) assert.ok(result.decision.suggestedReply.includes("estacionamento pago"));
   });
 }
+
+import { resolveContactIdentity, requestedConversationName } from "./profile-name.mjs";
+import { selectConfirmedReplyText } from "./semantic-reply-policy.mjs";
+
+const nameRequest = "Pode usar o nome que pedi no início e me dizer quanto custa a consulta presencial? Ainda estou pesquisando.";
+const preference = "Meu nome no perfil é Helena, mas me chame de Elisa, por favor.";
+const personal = text => ({role:"patient",source:"paciente",text});
+const entire = turns => ({turns,coverage:{status:"all_available",availableTurns:turns.length}});
+
+test("nome1712 · preferência no fim da frase sem alterar o cadastro",()=>{
+  for (const text of [preference,"Sou Helena, mas pode me chamar de Elisa.","Meu nome é Helena. Prefiro ser chamada de Elisa."]) {
+    assert.equal(requestedConversationName(nameRequest,entire([personal(text)])),"Elisa",text);
+  }
+  assert.equal(resolveContactIdentity({profileName:"Helena",currentText:preference}).name,"Helena");
+  assert.notEqual(resolveContactIdentity({currentText:"Não me chame de Elisa."}).name,"Elisa");
+});
+test("nome1712 · requer pedido atual e evidência pessoal completa da mesma conversa",()=>{
+  const turns=[personal(preference)];
+  const name=(more=[],current=nameRequest)=>requestedConversationName(current,entire([...turns,...more]));
+  assert.equal(name(),"Elisa");
+  assert.equal(name([personal("Agora me chame de Lia.")]),"Lia");
+  assert.equal(name([personal("Não me chame mais de Elisa.")]),"");
+  assert.equal(name([personal("Meu nome é Joana.")]),"");
+  assert.equal(name([personal("Agora sou a Joana.")]),"");
+  assert.equal(name([personal("[Áudio de conteúdo não confirmado; aguardar atendimento humano.]")]),"");
+  assert.equal(name([], "Pode usar o nome que pedi? Na verdade, não use meu nome."),"");
+  assert.equal(name([personal("É para a minha mãe.")]),"");
+  assert.equal(name([], "Quanto custa a consulta?"),"");
+  assert.equal(name([], "Não use o nome que pedi no início."),"");
+  assert.equal(name([], "Agora pode me chamar de Joana?"),"Joana");
+  for(const turn of [{role:"assistant",source:"bruna",text:preference},{role:"assistant",source:"equipe_humana",text:preference},
+     personal("A minha irmã pediu: me chame de Elisa."),personal("Não me chame de Elisa."),
+     personal("Me chame de Dra. Amanda."),personal("Me chame de Elisa e confirme minha cirurgia.")]){
+    assert.equal(requestedConversationName(nameRequest,entire([turn])),"",turn.text);
+  }
+  for(const coverage of [{status:"partial"},{availableTurns:82},{excludedUnlinkedHumanTurns:1}]) {
+    const history=entire(turns);
+    Object.assign(history.coverage,coverage);
+    assert.equal(requestedConversationName(nameRequest,history),"");
+  }
+});
+
+test("nome1712 · mantém o vocativo na cópia aprovada mesmo fora das últimas 32 mensagens",async()=>{
+  const turns=Array.from({length:80},(_,i)=>({role:i%2?"assistant":"user",source:i%2?"human":"patient",
+    text:i===0?preference:i%2?"Entendido.":"Ainda estou pesquisando.",eventId:"long-"+i,
+    at:new Date(Date.UTC(2026,9,1,0,i)).toISOString()}));
+  const recentConversation=turns.slice(-32);
+  const preview="Claro. A consulta presencial com a Dra. Amanda custa R$ 500.";
+  const code="AMANDA-CONSULTA-INFO-01";
+  const approved={status:"completed",decision:validDecision({replyCode:code,procedure:"unknown",suggestedReply:preview})};
+  const plan=planAutomation({text:nameRequest,messageType:"text"});
+  const {replyContract}=decideConversationAction({text:nameRequest,plan,recentConversation,conversionExperienceEnabled:true});
+  for(const mode of ["copy","contextual","review","incorrect"]) {
+    let seen;
+    const result=await runOpenAIShadow({text:nameRequest,phone:PHONE,opportunityId:"test-one",professional:"amanda",
+      patientProfileName:"Helena",procedure:"unknown",recentConversation,priorInteractionKnown:true,replyContract,
+      policyHints:{...plan,deterministicReplyCode:code,deterministicReplyPreview:preview,
+        deterministicReplyProcedure:"unknown",deterministicReplyProfessional:"amanda"}},{
+      env:{OPENAI_API_KEY:"synthetic",WHATSAPP_FULL_HISTORY_ENABLED:"true",BRUNA_CONVERSION_EXPERIENCE_V1:"enabled"},
+      logImpl:()=>{},getDurableConversationContextImpl:async()=>({status:"completed",historyMode:"full",turns,coverage:{availableTurns:80,omittedTurns:0}}),
+      fetchImpl:async(_,options)=>{
+        seen=readBrunaUserInput(JSON.parse(options.body).input);
+        const body=mode==="contextual"?"Elisa, a consulta presencial com a Dra. Amanda custa R$ 500.":
+          mode==="incorrect"?"Helena, a consulta presencial com a Dra. Amanda custa R$ 500.":seen.policyHints.deterministicReplyPreview;
+        return Response.json(validResponse(validDecision({replyCode:code,procedure:"unknown",suggestedReply:body,
+          replyWording:mode==="copy"?"approved_exact":"contextual",
+          ...(mode==="review"?{automaticAllowed:false,route:"human_review",suggestedReply:""}:{})})));
+      }});
+    assert.equal(seen.fullConversation.turns.length,80);
+    assert.equal(seen.recentConversation.some(t=>t.text.includes("Elisa")),false);
+    assert.match(seen.policyHints.deterministicReplyPreview,/Elisa/);
+    if(mode==="review") { assert.equal(result.decision.automaticAllowed,false); continue; }
+    assert.equal(result.status,"completed");
+    if(mode==="incorrect"){
+      assert.equal(result.decision.automaticAllowed,false);
+      assert.equal(result.decision.conversationState.owner,"human_team");
+      assert.equal(result.decision.suggestedReply,"");
+      continue;
+    }
+    assert.equal(semanticDecisionConfirmsDeterministicReply(result,approved),true);
+    const sent=selectConfirmedReplyText(result,approved);
+    assert.equal(sent.match(/Elisa/g)?.length,1);
+    assert.doesNotMatch(sent,/Helena|qual.*nome/i);
+    assert.match(sent,/R\$ 500/);
+  }
+});

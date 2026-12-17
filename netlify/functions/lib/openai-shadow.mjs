@@ -29,6 +29,8 @@ import {
 import {
   usableProfileFirstName,
   usableProfileName,
+  requestedConversationName,
+  addressConsultationPreview,
 } from "./profile-name.mjs";
 import {
   CONTEXT_CLARIFICATION_CODE,
@@ -1161,6 +1163,20 @@ export async function runOpenAIShadow(
     }
     const fullConversation = buildFullConversationContext(durable, recentConversation);
     const { coverage, turns } = fullConversation;
+    // The operational window stays short. Only a requested form of address can
+    // carry over here, never a prior decision, price, diagnosis or permission.
+    const requestedName = !deterministicUrgent && !hasPendingHumanObligation &&
+      !normalizedPatientRelationship.hasPendingHumanTask && professional === "amanda" &&
+      normalizedReplyContract?.owner === "bruna" && normalizedReplyContract.allowedResponseKind === "direct_answer" &&
+      normalizedReplyContract.risk !== "red" && opportunityId &&
+      (!durable?.opportunityId || durable.opportunityId === opportunityId) &&
+      (!durable?.professional || durable.professional === professional)
+      ? requestedConversationName(text, fullConversation) : "";
+    const namedConsultation = requestedName && normalizedPolicyHints?.deterministicReplyCode === "AMANDA-CONSULTA-INFO-01" &&
+      normalizedPolicyHints.deterministicReplyPreview;
+    if (namedConsultation) {
+      normalizedPolicyHints.deterministicReplyPreview = addressConsultationPreview(namedConsultation, requestedName);
+    }
     const firstContactVerified = Boolean(eventId && opportunityId && professional === "amanda" &&
       durable?.opportunityId === opportunityId && durable.professional === professional &&
       Array.isArray(durable.turns) && durable.coverage?.returnedTurns === durable.turns.length &&
@@ -1196,7 +1212,9 @@ export async function runOpenAIShadow(
           currentText:text, professional, procedure, siteResource, recentConversation:normalizedConversation,
           hasSite: Boolean(siteResource), hasKnowledge: Boolean(normalizedLearningContext.candidates.length || normalizedLearningContext.pendingQuestion),
           urgent: deterministicUrgent, humanPending: hasPendingHumanObligation,
-        }) + (!redRisk && !deterministicUrgent && !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
+        }) + (requestedName
+          ? "\nA pessoa pediu para usar a forma de tratamento já indicada por ela. Use requestedName uma vez, sem pedir o nome de novo. É apenas uma forma de tratamento. Preserve o profissional, o código de resposta e o procedimento da prévia se ela responder ao pedido, inclusive unknown quando não há cirurgia definida."
+          : "") + (!redRisk && !deterministicUrgent && !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
           normalizedReplyContract.allowedResponseKind === "direct_answer" && normalizedPolicyHints?.deterministicReplyPreview
           ? "\nPriorize o complemento escrito pelo paciente sobre o botão do site. Confira se a prévia cobre todas as perguntas, respeita o histórico, os limites clínicos e as regras de preço. Só em caso de plena segurança e correspondência integral, use standard_reply, confidence high, automaticAllowed true, replyWording approved_exact e copie de policyHints os campos deterministicReplyCode, deterministicReplyProcedure e deterministicReplyPreview para replyCode, procedure e suggestedReply. Pedir os dias e o período preferidos sem reservar horário (AMANDA-AGENDA-PREFERENCE-01) é coleta inicial. Use appointment_review quando a preferência já foi dada e precisa de conferência. Preserve pedidos de pausa e revisão humana."
           : "") + (!deterministicUrgent && !hasPendingHumanObligation &&
@@ -1215,7 +1233,8 @@ export async function runOpenAIShadow(
           currentTemplateId: limitText(templateId, 80),
           cameFromWebsite: websiteEntryContext({ referenceCategory, currentMessage: text, recentConversation: normalizedConversation }).cameFromWebsite,
           siteResource,
-          whatsappProfileName: usableProfileName(patientProfileName),
+          whatsappProfileName: requestedName ? "" : usableProfileName(patientProfileName),
+          ...(requestedName ? {requestedName} : {}),
           metaAdContext: normalizeReferralContext(referralContext),
           policyHints: normalizedPolicyHints,
           patientRelationship:
@@ -1384,6 +1403,24 @@ export async function runOpenAIShadow(
       decision.suggestedReply = [decision.suggestedReply, paragraphs[index - 1], literalPriceDisclosure].join("\n\n");
     }
 
+    function finishReply(response, body) {
+      const decision = {...response.decision, suggestedReply:body};
+      if (!namedConsultation || decision.replyCode !== "AMANDA-CONSULTA-INFO-01") return {...response,decision};
+      const addressed = addressConsultationPreview(body, requestedName);
+      const mentions = value => value.split(/[^\p{L}’'-]+/u).filter(word =>
+        word.toLowerCase() === requestedName.toLowerCase()).length;
+      const textWithName = mentions(body) ? body : addressed;
+      const profile = usableProfileFirstName(patientProfileName);
+      if (mentions(textWithName) !== 1 ||
+          (profile && profile.toLowerCase() !== requestedName.toLowerCase() &&
+          textWithName.split(/[^\p{L}’'-]+/u).some(word=>word.toLowerCase()===profile.toLowerCase()))) {
+        return {...response,decision:{...decision,route:"human_review",automaticAllowed:false,
+          suggestedReply:"",reviewReason:"requested_name_mismatch",conversationState:{
+            ...decision.conversationState,owner:"human_team",nextExpectedAction:"conferir como a pessoa pediu para ser chamada"}}};
+      }
+      return {...response,requestedConsultationName:requestedName,decision:{...decision,suggestedReply:textWithName}};
+    }
+
     const assess = value => assessReplyContinuity({ body: value, currentMessage: text, recentConversation: normalizedConversation });
     const continuity = assess(parsed.decision.suggestedReply);
     const effectiveAction = decision => buildSemanticReplyConversationAction({
@@ -1434,7 +1471,7 @@ export async function runOpenAIShadow(
           });
         } catch { /* The original response is independent of shadow scheduling. */ }
       }
-      return { ...parsed, decision: { ...parsed.decision, suggestedReply: continuity.body } };
+      return finishReply(parsed, continuity.body);
     }
 
     continuityFallback = { ...parsed, decision: { ...parsed.decision, route: "human_review", automaticAllowed: false,
@@ -1464,7 +1501,7 @@ export async function runOpenAIShadow(
     if (revised.decision.confidence !== "high") return continuityFallback;
     const revisedContinuity = assess(revised.decision.suggestedReply);
     if (revisedContinuity.needsRevision || !revisedContinuity.body || styleReason(revisedContinuity.body, revised.decision)) return continuityFallback;
-    return { ...revised, decision: { ...revised.decision, suggestedReply: revisedContinuity.body } };
+    return finishReply(revised, revisedContinuity.body);
   } catch (error) {
     if (continuityFallback) return continuityFallback;
     return result("failed", {

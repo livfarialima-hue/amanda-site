@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Histórico longo e forma de tratamento · 17/12/2026
+
+Na versão local 2026-12-17.integrada.13, o pedido explícito de usar a preferência do começo da conversa pode ser atendido mesmo quando estiver fora das 32 mensagens recentes. A prévia original e a seleção de texto literal podiam deixar essa preferência de fora. O recibo anterior não identifica o critério reprovado. A nova bateria distingue os critérios de nome, preço e decisão sem registrar o texto.
+
+Passaram 4.004 testes locais, sem falhas ou omissões. Repetir com a API real depois de 12h03 de Brasília, mantendo os dois históricos e os três áudios obrigatórios. Um caso reprovado por conteúdo continua reprovado mesmo que os demais passem. Preservar o limite estimado de US$ 5 e interromper em erro de autorização. Sem permissão para publicação.
+
 ## Oito frentes locais · 17/12/2026
 
 **Bruna.** Ensaios de 80, 81 e 150 mensagens, sobreposição de histórico e mudança de assunto. O pedido de primeira avaliação com um procedimento e uma preferência explícita em duas frases agora segue para conferência humana. A simulação cobriu a falha de alerta, posse humana, recusa e indisponibilidade de IA, além das regressões de transporte e planilha. Com 401 entradas distintas e recibos repetidos, a fila recuperou 400 sem duplicar. A excedente permaneceu visível para revisão. O teste em memória não mede a duração sob carga no Google.

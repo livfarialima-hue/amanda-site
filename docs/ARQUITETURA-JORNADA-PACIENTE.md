@@ -1,5 +1,11 @@
 # Arquitetura da jornada da paciente
 
+## Forma de tratamento no histórico integral · 17/12/2026
+
+O módulo profile-name resolve a preferência apenas para a resposta. O adaptador openai-shadow lê o contexto da oportunidade e do profissional atuais, sem ampliar as janelas operacionais de agendamento, consentimento ou entrega. A recuperação de uma preferência antiga exige histórico íntegro, um pedido atual e evidência da própria pessoa. Uma correção posterior, dados incompletos ou possível contato compartilhado impedem reutilizar a informação antiga.
+
+A prévia de consulta e a seleção de cópia aprovada em semantic-reply-policy usam o mesmo vocativo. A confirmação da decisão e a proteção de fatos continuam obrigatórias. O diagnóstico local usa indicadores fechados. O ensaio hospedado mantém a interrupção na primeira reprovação.
+
 ## Conferência do histórico do WhatsApp · 17/12/2026
 
 ConversationArchive registra apenas a referência e o resumo criptográfico de cada entrada de texto depois da releitura do arquivo privado. ArchiveReconciliation confere o histórico em separado. A rotina começa desligada. Uma publicação isolada não instala o acionador nem inicia reparos.

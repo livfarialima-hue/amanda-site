@@ -209,7 +209,10 @@ async function syntheticResponse(url, request) {
       if (input.currentMessage.includes('nome que pedi no início')) {
         assert.equal(input.fullConversation.turns.length, 80);
         assert.match(input.fullConversation.turns[0].text, /chame de Elisa/);
-        decision.suggestedReply = `Elisa, ${decision.suggestedReply}`;
+        assert.equal(input.requestedName,"Elisa");
+        assert.match(hints.deterministicReplyPreview,/Elisa.*R\$ 500/s);
+        decision.replyWording="approved_exact";
+        decision.suggestedReply=hints.deterministicReplyPreview;
       }
       if (resolved) {
         assert.equal(input.fullConversation.turns.length, 81);
@@ -570,4 +573,24 @@ test('local diagnostics exercise both long histories and the complete WhatsApp p
   assert.match(preview,/R\$ 26 mil e R\$ 42 mil/);
   assert.equal(result.results.length,32);
   assert.ok(result.results.every(s=>s.passed && s.modelConfirmed && s.behaviorPassed));
+});
+
+test("nome1712 · recusa de decisão no histórico mantém reprovação sem omitir os demais diagnósticos locais",async()=>{
+  const r=await checkLocalModelFixtures(async(url,req)=>{
+    const response=await syntheticResponse(url,req);
+    if(typeof req.body!=="string") return response;
+    const input=readBrunaUserInput(JSON.parse(req.body).input);
+    if(!input.currentMessage?.includes("nome que pedi no início")) return response;
+    const data=await response.json();
+    const decision=JSON.parse(data.output_text);
+    data.output_text=JSON.stringify({...decision,route:"human_review",automaticAllowed:false,suggestedReply:""});
+    return Response.json(data);
+  },{audioLast:true});
+  assert.equal(r.status,"failed");
+  assert.equal(r.results[0].passed,false);
+  assert.equal(r.results[0].historyCriteria.authorized,false);
+  assert.equal(r.results[0].historyCriteria.nameUsed,false);
+  assert.equal(r.results[1].passed,true);
+  assert.equal(r.results.length,32);
+  assert.equal(r.audioCheck.checks.length,3);
 });

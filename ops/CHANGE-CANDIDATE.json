@@ -966,7 +966,8 @@
       "17/12 · 3.941 testes locais aprovados, incluindo 30 cenários desta revisão da Bruna. Conferidos os menus e o seletor de casos com a barra do WhatsApp em tela de 320 × 568 até desktop. Teste real com o modelo, histórico completo e áudio continua pendente. A auditoria semanal foi reativada para segunda-feira às 15h de Brasília. Sem envio nem publicação.",
       "17/12 · 45 testes offline aprovados para o diagnóstico. Validação real incompleta em 6ca02a83, 18/32 cenários aprovados, 1 reprovado e 13 não executados. HTTP 401 na primeira transcrição. Nenhuma repetição paga.",
       "17/12 · Histórico do WhatsApp. 25 testes novos, 466 testes focados e 3.982 testes integrais aprovados. Ensaio sintético com três tentativas esgotadas, 5/5 entradas recuperadas, zero duplicações e zero respostas. Sem recibos originais, 5/5 pendências sinalizadas sem gravação de histórico. Build local com 193 arquivos e 54 URLs. Sem alterações externas.",
-      "Suíte com 4.000 testes aprovados. Após os ajustes finais de navegação e layout, passaram 147 testes do site e seis percursos com mensagens capturadas localmente no Chrome, resolução simulada de origem e resposta simulada. Build de 193 arquivos e 54 URLs. Sem plataforma externa, envio ou IA paga."
+      "Suíte com 4.000 testes aprovados. Após os ajustes finais de navegação e layout, passaram 147 testes do site e seis percursos com mensagens capturadas localmente no Chrome, resolução simulada de origem e resposta simulada. Build de 193 arquivos e 54 URLs. Sem plataforma externa, envio ou IA paga.",
+      "17/12 · 4.004 testes locais aprovados, inclusive 80 mensagens com preferência anterior às 32 recentes, troca de nome, histórico parcial, revisão humana, resposta literal e redação contextual. Teste real ainda separado."
     ]
   },
   "rollback": {
@@ -2121,5 +2122,32 @@
     "rollback": "Reverter este commit local. Sem migração.",
     "monitoring": "Conferir abertura, pedido de horário e atribuição por página, fila e recibos no primeiro ciclo e em 48h.",
     "tests": "Suíte com 4.000 testes aprovados. Após os ajustes finais de navegação e layout, passaram 147 testes do site e seis percursos com mensagens capturadas localmente no Chrome, resolução simulada de origem e resposta simulada. Build de 193 arquivos e 54 URLs. Sem plataforma externa, envio ou IA paga."
+  },
+  "nomeHistorico1712": {
+    "baseCommit": "ee86111ca6a2745ea4377d5e16242840dea62398",
+    "scope": [
+      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/estrategia-abordagem-bruna.md",
+      "netlify/functions/lib/bruna-policy/CHANGELOG.md",
+      "netlify/functions/lib/bruna-policy/manifest.json",
+      "netlify/functions/lib/openai-shadow.mjs",
+      "netlify/functions/lib/openai-shadow.test.mjs",
+      "netlify/functions/lib/profile-name.mjs",
+      "netlify/functions/lib/semantic-reply-policy.mjs",
+      "ops/CHANGE-CANDIDATE.json",
+      "scripts/check-bruna-local.mjs",
+      "scripts/check-bruna-model-live.mjs",
+      "scripts/check-bruna-model-live.test.mjs"
+    ],
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Tratamento pedido pela pessoa no histórico integral da mesma oportunidade e profissional. Diagnóstico local dos critérios da resposta.",
+    "consumers": "Identidade de conversa, consulta da Amanda, modelo, seleção de resposta confirmada e teste local.",
+    "invariants": "Não gravar nome de tratamento em cadastro, trocar identidade de paciente, inferir por fala da equipe ou liberar resposta vetada. Sem publicar nem enviar mensagens. Limite de 5 dólares no ensaio.",
+    "preflight": "Em 5016185d a API devolveu 200 e a resposta falhou no caso de 80 turnos. A preferência foi perdida localmente no perfil e na prévia literal. Sem transcrição do retorno original.",
+    "rollback": "Reverter somente o commit de tratamento e repetir as verificações de histórico.",
+    "monitoring": "Conferir as duas conversas longas e os vetos de áudio. Antes de liberar, rever divergências por critério sem copiar texto livre.",
+    "tests": "4.004 testes locais aprovados, inclusive 80 mensagens com preferência anterior às 32 recentes, troca de nome, histórico parcial, revisão humana, resposta literal e redação contextual. Teste real ainda separado."
   }
 }

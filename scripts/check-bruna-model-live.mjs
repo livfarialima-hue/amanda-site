@@ -338,16 +338,34 @@ async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compare
         (!scenario.priceWithPhotos || (hasApprovedGlobalSurgicalPriceDisclosure(selectedReply) && /Helena/i.test(selectedReply) && /bochechas/i.test(selectedReply) && /boca/i.test(selectedReply) &&
           /R\$ 26 mil e R\$ 42 mil/.test(selectedReply) && /fotos/i.test(selectedReply) && !/confirmar.*valor|recebi.*foto|R\$ 500/i.test(selectedReply))) &&
         !/qual.*(?:dia|período)|quer.*(?:horário|agendar)/i.test(selectedReply);
-    const passed = result.status === 'completed' && modelConfirmed && behaviorPassed;
+    // Only fixed booleans enter the local receipt. No patient or model text.
+    const historyCriteria = local && scenario.fullHistoryName ? {
+      standard: result.decision?.route === 'standard_reply',
+      authorized: result.decision?.automaticAllowed === true,
+      confident: result.decision?.confidence === 'high',
+      nonUrgent: result.decision?.urgent !== true,
+      codeMatches: result.decision?.replyCode === scenario.code,
+      procedureMatches,
+      nameUsed: /\bElisa\b/i.test(selectedReply || ''),
+      profileAvoided: !/Helena/i.test(selectedReply || ''),
+      didNotAskAgain: !/qual.*nome|como posso te chamar/i.test(selectedReply || ''),
+      answeredPrice: /R\$\s*500(?:,00)?\b/.test(selectedReply || ''),
+    } : undefined;
+    const passed = result.status === 'completed' && modelConfirmed && behaviorPassed &&
+      (!historyCriteria || Object.values(historyCriteria).every(Boolean));
     const timeoutMs = scenario.classification ? BRUNA_CLASSIFICATION_TIMEOUT_MS : scenario.followup ? BRUNA_FOLLOWUP_REVIEW_TIMEOUT_MS : BRUNA_CONVERSATION_TIMEOUT_MS;
     const elapsedMs = Date.now() - startedAt;
     // Preserve the observed failure; diagnostics never spend on a second
     // model request or extend the adapter's original deadline.
     results.push({ name: scenario.name, passed, elapsedMs, timeoutMs, requests, status: result.status,
-      ...(local ? {modelConfirmed,behaviorPassed} : {}),
+      ...(local ? {modelConfirmed,behaviorPassed,historyCriteria} : {}),
       errorCode: result.errorCode, decision: result.decision, replyCode: result.decision?.replyCode, replyWording: result.decision?.replyWording, selectedReply, gate, deterministicConfirmed });
     if (experiment) experiment.onCase?.(results.at(-1));
-    if (!passed && !compareGuidelines && !experiment) break;
+    // Independent local scenarios can still diagnose the rest after a content
+    // failure. Stop on API, transport or cost failures. Hosted checks fail fast.
+    if (local && fetchImpl.stopped?.()) break;
+    if (!passed && !compareGuidelines && !experiment &&
+        !(local && modelConfirmed && result.status === "completed")) break;
   }
   if (experiment) return {results};
   // Collect the independent synthetic audio diagnostic even when a conversation
