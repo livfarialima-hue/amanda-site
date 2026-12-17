@@ -1527,5 +1527,25 @@
       "As 17 verificações específicas passaram, incluindo mensagens em sequência, anúncios de lifting facial e cervical, pergunta sobre o valor da consulta, recusa de link, foto própria, dúvida de cuidados e bloqueio por revisão humana. No Chrome local com largura de 390 pixels, a seleção geral e as sete galerias abriram na seção indicada. A bateria de 3.780 testes locais e as verificações do site, de escopo e de arquitetura passaram.",
       "Aguardam autorização a publicação conjunta do site e da Bruna e a conferência dos links em produção. O site publicado ainda não tem o seletor de casos da versão local. O Direct continua manual. Os testes usaram dados sintéticos e respostas simuladas, sem contato com pacientes. Continuam pendentes o ensaio com o modelo real, áudio e histórico completo e a revisão clínica."
     ]
+  },
+  "web1712": {
+    "baseCommit": "171018ca6ad070354d5761b7338d8f4de18d88d9",
+    "publicationAuthorized": false,
+    "status": "tested_local",
+    "scope": [
+      "netlify/functions/lib/ycloud-review-alert.mjs",
+      "netlify/functions/lib/ycloud-review-alert.test.mjs",
+      "netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
+      "netlify/functions/ycloud-webhook.mjs",
+      "netlify/functions/ycloud-recovery.mjs",
+      "ops/CHANGE-CANDIDATE.json"
+    ],
+    "observed": "Seis recusas HTTP 403 e saídas manuais conferidas no WhatsApp Business e na LEADS em 16 e 17/12.",
+    "contracts": "Sinal de revisão no Chrome somente em recusa comprovada com roteamento autorizado. A decisão de envio exige conferência local da conversa e dos recibos.",
+    "consumers": "Webhook, recuperação por e-mail, equipe da clínica e supervisão local do Codex.",
+    "invariants": "O servidor não acessa o Chrome. Sem nova tentativa ao paciente, sem dados pessoais no sinal, sem envio em caso de dúvida, pausa, controle humano ou tentativa pendente.",
+    "rollback": "Reverter apenas a mudança WEB-1712 e retirar as instruções de contingência da supervisão mantendo os alertas ENV-1612.",
+    "monitoring": "Conferir o marcador no log e no alerta, a conversa, a fila e a saída única na LEADS. Validar no ambiente autorizado após publicação.",
+    "tests": "3.794 testes locais aprovados, inclusive recusa HTTP 403 e envio incerto. Supervisão do Codex atualizada em 17/12 e conferida como ativa até 31/12, mantendo os horários. Sem envio real de teste."
   }
 }

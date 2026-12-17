@@ -7508,10 +7508,20 @@ export async function handleYCloudWebhook(
   // event key even when the patient acknowledgement was refused.
   const deliveryNight = Boolean(patientDeliveryIssue) &&
     (extremeNightAcknowledgementQueued || Boolean(outboundDeliveryIssue(originalReplyStatuses[receiptSuffixes.indexOf(nightSuffix)])));
+  // A hint for the local supervisor, never permission to send. Only the
+  // operator can verify the live browser, current queue and conversation.
+  const webFallback = patientDeliveryIssue === "rejected_403" &&
+    automationMode === "active" && delivery.ok && delivery.routed === true && !deliveryNight && !extremeNightActive &&
+    !explicitNightPause && !humanTakeoverActive && !patientRelationship?.hasPendingHumanTask &&
+    !blocksAutomatedPatientMessages(patientRelationship) && !urgentAlertPending && !alertInput.urgent &&
+    !priorReceipts.some(status => status === "sent" || status === "sending") &&
+    !priorReceipts.includes("uncertain") && !aiActiveReplySent && !patientReplySent &&
+    !["contact_refused","human_requested"].includes(automationPlan.reason)
+    ? "review_in_chrome" : "manual_review";
   let deliveryEmailStatus = deliveryNight ? extremeNightEmailStatus : "not_queued";
   if (patientDeliveryIssue && !extremeNightAcknowledgementQueued && !urgentAlertPending && !humanTakeoverActive && delivery.ok) {
     const email = await sendReviewAlertEmailCopy(deliveryReviewInput({
-      eventId: String(eventId), phone, issue: patientDeliveryIssue, night: deliveryNight,
+      eventId: String(eventId), phone, issue: patientDeliveryIssue, night: deliveryNight, webFallback,
     }));
     deliveryEmailStatus = email.status;
   }
@@ -7519,7 +7529,7 @@ export async function handleYCloudWebhook(
     writeOperationalLog({
       source: "patient_delivery_review", category: "review_alert_delivery",
       reason: patientDeliveryIssue, sourceId: String(eventId),
-      fields: {status: deliveryEmailStatus, humanTakeoverToday: humanTakeoverActive},
+      fields: {status: deliveryEmailStatus, humanTakeoverToday: humanTakeoverActive, webFallback},
     });
   }
   const terminalSendStatuses = new Set([
@@ -7711,7 +7721,7 @@ export async function handleYCloudWebhook(
     leadRouted: delivery.routed !== false,
     leadRouteStatus: delivery.routeStatus || "resolved",
     automaticWorkFinished,
-    ...(patientDeliveryIssue ? { patientDeliveryIssue, deliveryEmailStatus, deliveryNight } : {}),
+    ...(patientDeliveryIssue ? { patientDeliveryIssue, deliveryEmailStatus, deliveryNight, webFallback } : {}),
     ...(urgentAlertPending ? { urgentAlertPending: true } : {}),
     leadInserted: delivery.inserted === true,
     leadUpdated: delivery.updated === true,

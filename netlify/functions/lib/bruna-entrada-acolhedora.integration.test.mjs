@@ -235,6 +235,8 @@ test("a cervical ad with rejected delivery stays open across the Sheets duplicat
   assert.equal(first.result.patientDeliveryIssue,"rejected_403");
   assert.equal(first.alerts.length,1);
   assert.match(first.alerts[0].alert.messageText,/403/);
+  assert.equal(first.result.webFallback,"review_in_chrome");
+  assert.match(first.alerts[0].alert.messageText,/WhatsApp Web/);
   assert.equal(first.result.deliveryEmailStatus,"completed");
   assert.equal(first.result.automaticWorkFinished,false);
   const replay = await fromAd(t,cervical,{delivery:{duplicate:true},priorReceipt:"rejected_403"});
@@ -1362,4 +1364,12 @@ test("galeria no WhatsApp · sem profissional confirmado, preserva a análise de
   assert.equal(inputs[0]?.input.siteResource?.url, "https://draamandaschroeder.com.br/procedimentos/#resultados");
   assert.match(inputs[0].instructions, /privacidade de cada paciente/);
   assert.deepEqual(patientMessages, []);
+});
+
+test("uncertain delivery never suggests switching to the Chrome tab",async t=>{
+  const attempt=await fromAd(t,cervical,{providerStatus:503});
+  assert.equal(attempt.result.patientDeliveryIssue,"uncertain");
+  assert.equal(attempt.result.webFallback,"manual_review");
+  assert.equal(attempt.alerts.length,1);
+  assert.doesNotMatch(attempt.alerts[0].alert.messageText,/WhatsApp Web/);
 });

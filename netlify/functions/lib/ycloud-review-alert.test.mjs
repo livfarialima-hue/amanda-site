@@ -4,6 +4,7 @@ import { createHmac } from "node:crypto";
 import {
   ensureReviewAlertSuggestion,
   isReviewAlertConfigured,
+  deliveryReviewInput,
   sendReviewAlertEmailCopy,
   sendYCloudReviewAlert,
 } from "./ycloud-review-alert.mjs";
@@ -833,5 +834,21 @@ test("delivery review must have a sent or previously accepted email receipt", as
       fetchImpl:async()=>Response.json(payload),
     });
     assert.equal(result.status,status);
+  }
+});
+
+test("Chrome review is opt-in, never an instruction to resend ambiguous deliveries", () => {
+  for (const [issue, night, webFallback, allowed] of [
+    ["rejected_403",false,"review_in_chrome",true],
+    ["rejected_403",true,"review_in_chrome",false],
+    ["uncertain",false,"review_in_chrome",false],
+    ["rejected_403",false,"manual_review",false],
+    ["rejected_403",false,undefined,false],
+  ]) {
+    const alert = deliveryReviewInput({eventId:"synthetic",phone:INPUT.patientPhone,issue,night,webFallback});
+    assert.equal(alert.messageText.includes("WhatsApp Web"),allowed);
+    assert.equal(alert.requireReceipt,true);
+    assert.equal(alert.eventId,night?"synthetic-extreme-night-morning":"delivery-synthetic");
+    if (allowed) assert.match(alert.messageText,/Chrome.*fila.*conversa/);
   }
 });

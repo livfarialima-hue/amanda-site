@@ -188,6 +188,7 @@ export async function processInboundRecoveryJob(
       outboundDeliveryIssue(body.patientDeliveryIssue)) {
     return finishDeliveryReview({
       eventId: job.eventId, issue: body.patientDeliveryIssue, night: body.deliveryNight === true,
+      ...(body.webFallback === "review_in_chrome" ? {webFallback:body.webFallback} : {}),
     }, body.deliveryEmailStatus);
   }
   const completed = Boolean(

@@ -137,7 +137,8 @@ export function ensureReviewAlertSuggestion({
 
 // A stable key lets the Sheets owner recognize an email accepted before a timeout.
 // Never put the failed draft or the provider response in an operator alert.
-export function deliveryReviewInput({eventId, phone, issue, night}) {
+export function deliveryReviewInput({eventId, phone, issue, night, webFallback}) {
+  const checkChrome = issue === "rejected_403" && !night && webFallback === "review_in_chrome";
   return {
     eventId: night ? `${eventId}-extreme-night-morning` : `delivery-${eventId}`,
     patientPhone: phone,
@@ -147,7 +148,9 @@ export function deliveryReviewInput({eventId, phone, issue, night}) {
         ? "A YCloud recusou o envio da Bruna (HTTP 403). Verifique o acesso ao serviço."
         : "Envio da Bruna sem confirmação. Pode ter chegado. Não repita a mensagem sem conferir o recibo.",
       ...(night ? ["Conferir a continuidade da manhã às 8h. Não iniciar nova conversa na madrugada."] : []),
-      "Confira a conversa no WhatsApp e o controle humano. Só responda se ainda houver pedido pendente e o envio anterior estiver descartado.",
+      checkChrome
+        ? "Se o WhatsApp Web da clínica estiver aberto no Chrome, confira se a fila terminou e releia a conversa. Verifique os recibos e o controle humano. Responda só uma vez se o pedido continuar pendente e não houver dúvida sobre a falha."
+        : "Confira a conversa no WhatsApp e o controle humano. Só responda se ainda houver pedido pendente e o envio anterior estiver descartado.",
     ].join("\n"),
   };
 }
