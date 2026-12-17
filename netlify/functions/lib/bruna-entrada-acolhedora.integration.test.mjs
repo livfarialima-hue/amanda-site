@@ -2112,3 +2112,59 @@ for (const text of [
   assert.ok(!v.commitments.some(item=>item.commitment.kind === "scheduling"));
   assert.deepEqual(v.appointmentChanges,[]);
 });
+
+const feeHistory = [
+  {role:"patient",source:"paciente",text:"Quanto custa a consulta para mastopexia?",at:"2026-10-04T16:01:00Z",eventId:"in1"},
+  {role:"assistant",source:"bruna",text:"A consulta presencial com a Dra. Amanda custa R$ 500.",at:"2026-10-04T16:02:00Z",eventId:"out1"},
+];
+for(const [text,expected] of [
+  ["Quero marcar segunda de manhã.","segunda de manhã"],
+  ["Tem horário na quinta à tarde?","quinta à tarde"],
+  ["Queria agendar uma consulta para mastopexia na segunda às 10h.","segunda às 10h"],
+  ["Quanto custa a consulta e quais os horários disponíveis?","valor da consulta"],
+]) test("continuidade local · "+text,async t=>{
+  const v=await fromAd(t,text,{history:text.startsWith("Quanto")?[]:feeHistory});
+  assert.equal(v.result.automaticWorkFinished,true);
+  assert.equal(v.patientMessages.length,1);
+  assert.ok(v.patientMessages[0].includes(expected),v.patientMessages[0]);
+  if(!text.startsWith("Quanto")) assert.doesNotMatch(v.patientMessages[0],/^Olá|R\$ 500/);
+  else assert.match(v.commitments[0].commitment.summary,/horários disponíveis.*valor da consulta/);
+  assert.doesNotMatch(v.patientMessages[0],/confirmad|reservad|quais dias/);
+  assert.equal(v.alerts.length,1);
+  assert.equal(v.commitments.length,1);
+  assert.equal(v.commitments[0].commitment.kind,"scheduling");
+  assert.deepEqual(v.appointmentChanges,[]);
+});
+
+test("continuidade local · falha de alerta após preço não conclui nem promete retorno",async t=>{
+  const v=await fromAd(t,"Quero marcar segunda de manhã.",{history:feeHistory,failAlert:true,expectedStatus:503});
+  assert.equal(v.result.automaticWorkFinished,false);
+  assert.deepEqual(v.patientMessages,[]);
+  assert.deepEqual(v.appointmentChanges,[]);
+});
+
+import {firstVisitPreferenceAnswer as afterVisitFee} from "./appointment-suggestions.mjs";
+test("continuidade local · só vincula pedido explícito ao valor presencial recente",()=>{
+  const read=(body,h=feeHistory)=>afterVisitFee(body,h,"2026-10-04T16:05:00Z",feeHistory[1].text);
+  const booking="Quero marcar segunda de manhã.";
+  assert.ok(read(booking).reviewOnly);
+  for(const body of ["Segunda de manhã.","Não quero agendar.","Quero marcar segunda de manhã. Não me enviem mensagens.","Quero marcar um retorno."])assert.equal(read(body),null);
+  for(const patch of [{source:"human"},{messageType:"audio"},{at:"2026-10-01T14:00:00Z"},{text:"Vou ver com a equipe."}])
+    assert.equal(read(booking,[feeHistory[0],{...feeHistory[1],...patch}]),null);
+  for(const text of ["Quanto custa a consulta online?","Quanto custa a consulta para minha filha?","Quanto custa o retorno?"])
+    assert.equal(read(booking,[{...feeHistory[0],text},feeHistory[1]]),null);
+});
+
+for(const body of ["O que está incluído nesse valor?","Esse valor é descontado da cirurgia?"]){
+  test("continuidade local · esclarecer a consulta sem cotar cirurgia · "+body,async t=>{
+    const history=body.startsWith("Esse") ? [feeHistory[0],{...feeHistory[1],
+      text:feeHistory[1].text+"\n\nSe quiser, posso verificar opções de horário."}] : feeHistory;
+    const v=await fromAd(t,body,{history});
+    assert.equal(v.alerts.length,1);
+    assert.equal(v.commitments.length,1);
+    assert.match(v.commitments[0].commitment.summary,/valor da consulta/);
+    assert.doesNotMatch(JSON.stringify(v.alerts),/PREÇO CIRÚRGICO|faixa atual/);
+    assert.deepEqual(v.patientMessages,[]);
+    assert.deepEqual(v.appointmentChanges,[]);
+  });
+}

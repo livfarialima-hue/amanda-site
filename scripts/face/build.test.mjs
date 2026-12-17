@@ -730,6 +730,15 @@ test("As 54 rotas mantêm zoom, retorno, atalhos e estilos, com perguntas locais
       assert.ok(who >= 0 && (action === -1 || who < action), file);
     }
     if (html.includes('class="article-related"')) {
+      if (file === "conteudos/seguranca-cirurgia-plastica/index.html") {
+        assert.match(html, /<section class="hero consultation-hero"[\s\S]*?data-track="whatsapp"[\s\S]*?Perguntar sobre o preparo/, file);
+        assert.ok(!html.includes('href="#contato-artigo"'),file);
+      } else {
+        assert.equal(html.split('href="#contato-artigo"').length - 1, 1, file);
+        assert.equal(html.split('id="contato-artigo"').length - 1, 1, file);
+        assert.match(html, /<header class="article-hero container">[\s\S]*?href="#contato-artigo"[\s\S]*?<\/header>/, file);
+        assert.match(html, /<aside class="article-aside" id="contato-artigo" tabindex="-1">[\s\S]*?data-track="whatsapp"/,file);
+      }
       const related = html.indexOf('class="article-related"');
       assert.ok(related > html.indexOf('class="cta"') && related > html.indexOf('class="article-aside-card"'), file);
       assert.equal(html.split('class="container am-read-next"').length - 1, 1, file);

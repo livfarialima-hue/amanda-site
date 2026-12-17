@@ -323,7 +323,8 @@
       "apps-script/clinica-liv-leads/ArchiveReconciliation.test.mjs",
       "scripts/face/assets/newsreader-latin-standard-normal.woff2",
       "scripts/face/assets/newsreader-latin-standard-italic.woff2",
-      "campanhas/procedure-terra-fixes.js"
+      "campanhas/procedure-terra-fixes.js",
+      "apps-script/clinica-liv-leads/CentralAtendimento.test.mjs"
     ],
     "contracts": [
       "appointment-registration",
@@ -973,7 +974,8 @@
       "17/12 · Pedidos de consulta. 4.056 testes passaram na pasta principal, inclusive 25 de agenda livre. Em separado, 63/63 pedidos simulados com um alerta e resposta contendo a preferência. Atribuição preservada nas 42 entradas do site. Build local com 193 arquivos e 54 URLs. Sem integração paga ou publicação.",
       "17/12 · 309 testes direcionados passaram, incluindo seis de agenda e valor. Em 18 simulações locais, nenhuma alteração de agenda. Nas três perguntas combinadas de valor de consulta e horário, uma resposta, um alerta e um compromisso por entrada. Sem chamadas pagas.",
       "17/12 · Retomadas comerciais. 1.129 testes locais aprovados, incluindo 209 direcionados. Sem acesso a dados reais, modelo pago, comunicação externa ou publicação nesta revisão.",
-      "17/12 · Textos de retomada. Passaram 1.141 testes locais, incluindo 12 específicos. Sem chamadas pagas, disparos ou alteração em produção."
+      "17/12 · Textos de retomada. Passaram 1.141 testes locais, incluindo 12 específicos. Sem chamadas pagas, disparos ou alteração em produção.",
+      "17/12 · Continuidade após preço. Suíte local com 4.096 testes aprovados. Nos 14 cenários sintéticos, três pedidos antes sem encaminhamento agora geram compromisso com alerta. Falha simulada de modelo para foto permanece pendente com alerta. Chrome local em 54 rotas, três larguras, 60 atalhos, 456 posições com origem preservada em celular e computador. Build de 193 arquivos e 54 URLs."
     ]
   },
   "rollback": {
@@ -2366,5 +2368,31 @@
     "status": "tested_local",
     "tests": "4068/4068 locais, incluindo oferta espontânea e revisão de preço. Sem envio real.",
     "publicationAuthorized": false
+  },
+  "jornadaAposValor": {
+    "scope": [
+      "ops/CHANGE-CANDIDATE.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
+      "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+      "apps-script/clinica-liv-leads/CentralAtendimento.test.mjs",
+      "netlify/functions/ycloud-webhook.mjs",
+      "netlify/functions/lib/appointment-suggestions.mjs",
+      "netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
+      "scripts/face/consulta-breve.mjs",
+      "scripts/face/navegacao.css",
+      "scripts/face/build.test.mjs",
+      "campanhas/article-conversion.js"
+    ],
+    "baseCommit": "edf552a8534a23a64ec7665c9b55507ecb0fbb7c",
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Auditoria sintética de pedidos após preço, pedido combinado de consulta e horários, atalho de contato, revisão móvel e sinais na Central.",
+    "consumers": "Bruna, alerta e compromisso, fila de revisão da Amanda, artigos, prévia e testes.",
+    "invariants": "Sem inferir reserva, entrega ou autorização por origem. Preservar vetos humanos, consentimento, atribuição e modelos. Fila somente leitura.",
+    "preflight": "Testes locais, verificar na versão candidata as respostas, horários, vínculos, recibos e navegação.",
+    "rollback": "Reverter este commit preservando registros externos.",
+    "monitoring": "Rever em 24h, 48h e sete dias conversas sem próximo passo, duplicações e consultas comprovadas.",
+    "tests": "17/12 · Continuidade após preço. Suíte local com 4.096 testes aprovados. Nos 14 cenários sintéticos, três pedidos antes sem encaminhamento agora geram compromisso com alerta. Falha simulada de modelo para foto permanece pendente com alerta. Chrome local em 54 rotas, três larguras, 60 atalhos, 456 posições com origem preservada em celular e computador. Build de 193 arquivos e 54 URLs."
   }
 }

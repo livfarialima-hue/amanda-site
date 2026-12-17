@@ -1,5 +1,11 @@
 # Arquitetura da jornada da paciente
 
+## Continuidade depois do preço e atalhos de contato · 17/12/2026
+
+A entrada da Bruna e appointment-suggestions reconhecem um pedido afirmativo de horários imediatamente após a tarifa presencial em uma conversa inicial curta. O vínculo exige uma fala anterior da Bruna, intervalo válido, atendimento da Amanda e os vetos habituais. A preferência segue para conferência humana e não autoriza oferta de vaga. O encaminhamento depende de alerta e compromisso registrados. Perguntas delimitadas sobre o valor já informado usam a revisão administrativa.
+
+CentralAtendimento projeta sinais na fila de revisão sem escrever na origem. A indicação de agendamento sem registro exige conciliação humana. Um horário repetido na promessa de conferência não representa oferta. O atalho interno dos artigos leva à área de contato existente, sem criar novos links de WhatsApp ou emitir conversões.
+
 ## Textos das retomadas por dúvida · 17/12/2026
 
 Em Retomadas.gs, textoPorDuvidaRetomada_ refina uma sugestão existente após a verificação do modelo automático. Usa a última entrada relevante, sem copiar texto livre. Mantém o original quando a entrada é automática ou não há sinal específico. A nova sugestão passa novamente pelo veto de repetição. Perguntas explícitas como “quanto custa” em conversas autorais encaminham rascunhos existentes à revisão da equipe, como as demais dúvidas de preço. Não altera o número de etapas ou a janela de envio.

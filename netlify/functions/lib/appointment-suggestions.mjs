@@ -124,6 +124,10 @@ export function hasAppointmentPreference(value) {
 export function facePreferenceForReview(addition) {
   const text = normalize(addition);
   if (!text || text.length > 220) return null;
+  // The question requests availability, never a reservation or a specific slot.
+  if (/^(?:qual (?:e )?o valor da|quanto custa a) (?:consulta|avaliacao) e quais (?:sao )?os horarios(?: disponiveis)?[?.!]*$/.test(text)) {
+    return {manual:true, feeQuestion:true, visitRequested:true, detail:"os horários disponíveis"};
+  }
   const fee = /\b(?:qual (?:e )?o (?:preco|valor|custo)|quanto (?:custa|e|fica)) (?:d[ae] |a )?(?:primeira )?(?:consulta|avaliacao)\s*[?.!]*$/;
   const preference = text.replace(fee, "").trim().replace(/\?$/, "");
   // Never turn a limit ("after 17h") into an available slot at 17h.
@@ -154,14 +158,14 @@ export function facePreferenceForReview(addition) {
   return { preference, feeQuestion: fee.test(text) };
 }
 
-export function buildFacePreferenceReceipt({ patientName, preference, feeQuestion, detail, needsPeriod, monthUnknown, requestedTime, feeReply = "" }) {
+export function buildFacePreferenceReceipt({ patientName, afterFee, preference, feeQuestion, detail, needsPeriod, monthUnknown, requestedTime, feeReply = "" }) {
   const { days, periods, hours } = extractAppointmentPreferences(preference);
   const day = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const period = { morning: "de manhã", afternoon: "à tarde", evening: "à noite" };
   const simple = days.length <= 1 && periods.length <= 1 && !hours.length;
   const when = simple && days.length ? [day[days[0]], period[periods[0]]].filter(Boolean).join(" ") : "";
   const name = usableProfileFirstName(patientName);
-  const intro = name ? "Olá, " + name + "! " : "Olá! ";
+  const intro = afterFee ? "" : name ? "Olá, " + name + "! " : "Olá! ";
   if (monthUnknown && requestedTime) {
     return intro + (feeQuestion && feeReply ? feeReply + " " : "") +
       "Você pensou no dia " + requestedTime + " de qual mês? A equipe ainda precisa conferir a agenda da Dra. Amanda.";
@@ -706,9 +710,9 @@ export function datedAlternatives(value) {
   return labels.every(Boolean) ? labels.join(" ou ") : "";
 }
 
-// Link a short answer only to Bruna's immediately preceding question.
+// Link a short answer only to an immediately preceding first-visit exchange.
 // No free-form patient text is copied into a proposal or appointment record.
-export function firstVisitPreferenceAnswer(text, history, at) {
+export function firstVisitPreferenceAnswer(text, history, at, feeReply = "") {
   if (!Array.isArray(history) || history.length !== 2) return null;
   const [request, question] = history;
   const elapsed = Date.parse(at) - Date.parse(question?.at);
@@ -721,6 +725,17 @@ export function firstVisitPreferenceAnswer(text, history, at) {
       /\b(?:retorno|cancelar|remarcar|daniel|online|video|teleconsulta|depois das|antes das|semana que vem|amanha)\b/.test(normalize(request.text))) return null;
   const value = normalize(text).replace(/[!?. ]+$/,"");
   const questionText = String(question.text || "");
+  // Only the patient's new explicit scheduling request opens a review after
+  // the standard in-person fee. Never interpret a day alone as consent.
+  const prior = feeReply && questionText.includes(feeReply) ? openingContext(request.text) : null;
+  if (prior && !prior.human && !prior.paused && !prior.interestEnded &&
+      /\b(?:consulta|avaliacao)\b/.test(normalize(request.text)) &&
+      !prior.stop && !prior.declined &&
+      !/\b(?:filh[oa]|menor|crianca|mae|pai|nao quero|desisti)\b/.test(normalize(request.text)) &&
+      /^(?:(?:eu )?(?:quero|queria|gostaria de) (?:marcar|agendar)|tem horarios?) /.test(value)) {
+    const window = requestedWindow(value.replace(/^tem horarios? /,"tem "), {allowAlternatives:true});
+    if (window?.when) return {...window,reviewOnly:true,afterFee:true};
+  }
   if ((questionText.endsWith(PREFERENCE_QUESTION) || questionText.endsWith(PRIOR_PREFERENCE_QUESTION)) &&
       !hasAppointmentPreference(request.text)) {
     const window = requestedWindow(text, { allowAlternatives:true });

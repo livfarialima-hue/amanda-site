@@ -5998,13 +5998,30 @@ export async function handleYCloudWebhook(
     baseAutomationPlan = {...baseAutomationPlan,professional:"amanda",route:"standard_reply",
       automaticAllowed:true,reason:"global_composition",replyCode:null};
   }
-  const preferenceAnswer = normalizedMessageType === "text" && !humanTakeoverActive &&
+  // Keep a direct reference to the consultation fee out of surgical estimates.
+  // Neither the scope of a fee nor a possible credit is inferred from its amount.
+  const lastFee = conversationHistory.at(-1);
+  const feeAge = Date.parse(contactAt) - Date.parse(lastFee?.at);
+  if (normalizedMessageType === "text" && delivery.professional === "amanda" && delivery.routed &&
+      baseAutomationPlan.reason === "surgical_price_review" && !humanTakeoverActive && !suppressExactDuplicate &&
+      lastFee?.role === "assistant" && lastFee.source === "bruna" && lastFee.messageType !== "audio" &&
+      feeAge >= 0 && feeAge <= 86400000 &&
+      String(lastFee.text || "").includes(AMANDA_CONSULTATION_PRICE_REPLY) &&
+      (lastFee.text.match(/R\s*\$/gi) || []).length === 1 &&
+      /^(?:o que (?:está|esta|fica) inclu[ií]do (?:nesse|neste) valor|(?:esse|este) valor [ée] (?:descontado|abatido) (?:da|na) cirurgia)[?.! ]*$/iu.test(text.trim())) {
+    baseAutomationPlan = {...baseAutomationPlan,route:"human_review",professional:"amanda",
+      reason:"existing_patient_administrative_followup",paymentReview:true,feeScopeReview:true,
+      replyCode:null,procedure:null,automaticAllowed:false};
+  }
+  const visitContinuation = normalizedMessageType === "text" && !humanTakeoverActive &&
     !suppressExactDuplicate && !reviewBeforeBooking && !patientRelationship?.knownPatient &&
     delivery.routed && delivery.professional === "amanda" && !patientRelationship?.hasPendingHumanTask &&
     !delivery.pendingCommitments?.length && baseAutomationPlan.route === "standard_reply" &&
     baseAutomationPlan.automaticAllowed && (!baseAutomationPlan.professional || baseAutomationPlan.professional === "amanda") &&
-    ["ai_safety_triage","open_question_for_ai"].includes(baseAutomationPlan.reason)
-    ? firstVisitPreferenceAnswer(text,conversationHistory,contactAt) : null;
+    ["ai_safety_triage","open_question_for_ai","known_procedure"].includes(baseAutomationPlan.reason)
+    ? firstVisitPreferenceAnswer(text,conversationHistory,contactAt,AMANDA_CONSULTATION_PRICE_REPLY) : null;
+  const preferenceAnswer = baseAutomationPlan.reason !== "known_procedure" || visitContinuation?.afterFee
+    ? visitContinuation : null;
   const windowRequest = preferenceAnswer || requestedWindow(ownText, { allowAlternatives:true });
   if (delivery.routed && delivery.professional === "amanda" && (!baseAutomationPlan.professional || preferenceAnswer) &&
       ["ai_safety_triage","open_question_for_ai"].includes(baseAutomationPlan.reason) &&
@@ -6579,7 +6596,9 @@ export async function handleYCloudWebhook(
   if (patientCommitment) {
     const commitmentResult =
       await recordPatientCommitment({ ...patientCommitment,
-        ...(patientCommitment.kind === "scheduling" && faceHandoff && facePreference?.when
+        ...(automationPlan.feeScopeReview && patientCommitment.kind === "human_review"
+          ? {summary:"Conferir a dúvida sobre o valor da consulta. Não presumir inclusão ou abatimento na cirurgia."} : {}),
+        ...(patientCommitment.kind === "scheduling" && faceHandoff && (facePreference?.when || (facePreference?.visitRequested && facePreference?.feeQuestion))
           ? {summary: "Conferir " + facePreference.detail + (facePreference.feeQuestion
               ? " e responder também sobre o valor da consulta." : " e responder com opções válidas.")} : {}),
         opportunityId: delivery.opportunityId && ["amanda", "daniel"].includes(delivery.professional) ? delivery.opportunityId : "",

@@ -154,7 +154,8 @@
       summary.append(item);
     });
 
-    lead.insertAdjacentElement('afterend', summary);
+    const jump = hero.querySelector('.am-contact-jump');
+    (jump || lead).insertAdjacentElement('afterend', summary);
   }
 
   const aside = document.querySelector('.article-aside-card');

@@ -2703,3 +2703,40 @@ test("compromisso hospitalar mantém prazo e mostra a resposta da equipe sem lib
   data.tasks[0]["Criado em"]=new Date("2026-12-11T11:03Z");
   assert.doesNotMatch(run()[0].action,/resposta humana/);
 });
+
+for(const [label,turns,signal] of [
+  ["pergunta", [["IN","Qual o valor da consulta?"]],"Pergunta sem resposta registrada"],
+  ["saída", [["IN","Quanto custa?"],["OUT","A consulta custa R$ 500."]],"Preço informado · sem nova pergunta"],
+  ["novo pedido", [["OUT","A consulta custa R$ 500."],["IN","Queria agendar uma consulta para mastopexia."]],"Pedido de horário"],
+  ["pendência", [["IN","Quero agendar segunda às 10h."],["OUT","Pedi à equipe da Dra. Amanda que confira a agenda para segunda às 10h."]],"Retorno da equipe a conferir"],
+  ["oferta", [["OUT","Tenho terça às 17h ou quarta às 15h."]],"Horários oferecidos · conferir escolha"],
+  ["pausa", [["IN","Vou pensar com calma."]],"Pausa solicitada"],
+  ["sem registro", [["IN","Já agendei a consulta."],["IN","Obrigada!"]],"Possível agendamento sem registro"],
+]) test("fila local · "+label,()=>{
+  const {ctx,run,data,push,phone}=amandaReviewFixture();
+  for(const turn of turns)push(...turn);
+  const before=JSON.stringify(data),card=run()[0];
+  assert.equal(card.signal,signal);
+  const html=ctx.painelFilasAmanda_(run(),true);
+  assert.ok(html.includes(signal));
+  assert.ok(!html.includes(phone));
+  assert.equal(JSON.stringify(data),before);
+  if(label==="sem registro"){
+    assert.equal(card.group,"Revisão interna");
+    assert.equal(card.draft,"");
+    assert.equal(card.recovery,false);
+    data.visits.push({"Telefone (E.164)":phone,Status:"Agendada"});
+    assert.equal(run()[0].group,"Cuidado e agenda");
+    assert.ok(!run()[0].signal);
+  }
+  if(label==="pendência")assert.equal(card.group,"Compromissos");
+});
+
+test("fila local · pergunta sobre confirmação e telefone ambíguo não geram confirmação",()=>{
+  const {run,data,push}=amandaReviewFixture();
+  push("IN","Minha consulta está marcada?");
+  assert.notEqual(run()[0].signal,"Possível agendamento sem registro");
+  data.crm.push({...data.crm[0]});
+  assert.ok(!run()[0].signal);
+  assert.equal(run()[0].group,"Revisão interna");
+});

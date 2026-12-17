@@ -480,3 +480,9 @@ body main .am-budget-note { margin-top: 20px; }
 }
 .inicio .hero .am-bio-areas span { color: #8c5331; }
 .inicio .hero .am-bio-areas a:is(:hover,:focus-visible) { text-decoration: underline; }
+
+/* Local navigation, visually secondary to the article. */
+.article-hero .am-contact-jump{display:inline-flex;align-items:center;gap:.65em;min-height:44px;margin-top:8px;color:#185748;font:600 15px/1.4 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px}
+.article-hero .am-contact-jump span{font-size:19px}
+#contato-artigo{scroll-margin-top:110px}
+.article-hero .am-contact-jump:focus-visible,#contato-artigo:focus-visible{outline:2px solid #185748;outline-offset:4px}

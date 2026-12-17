@@ -4779,6 +4779,9 @@ function analisarHistoricoAmanda_(messages) {
       if (/nao (?:me |quero |precisa )(?:mand|envi|receb|retom|lig|entr|contat|agend)|nao tenho interesse|nao quero|prefiro nao|depois eu|eu (?:te |vos )?(?:aviso|procuro|chamo)|entrarei em contato|vou (?:pensar|avaliar)|quando (?:eu )?decidir|parar de receber|descadastr/.test(t)) out.pause = true;
       if (/urgente|sangramento|pos.operatorio|dor forte|fornecedor|ofereco servicos/.test(t)) out.review = true;
       if (/^(?:ok|certo|obrigad[oa]|entendi|combinado)[.! ]*$/.test(t)) { invitation = false; continue; }
+      out.lastRequest = true;
+      out.priceSent = false;
+      if (/(?:^|[.!;,]\s*)(?:ja (?:agendei|marquei)(?: (?:a |uma |minha )?(?:consulta|avaliacao))?|(?:minha |a )?consulta (?:ja )?(?:esta |foi )?(?:confirmada|agendada|marcada))(?:[.!;,]|$| (?:para|com|na|no|pelo)\b)/.test(t) && !t.includes("?")) out.bookingClue = true;
       const prefill = /^ola[!, ]+.*(?:como ponto de partida|gostaria de entender melhor como funciona a avaliacao|como o orcamento .* e montado e como funciona a avaliacao)[.! ]*$/.test(t);
       const postponed = /(?:em \w+ eu vejo|eu vejo (?:depois|em )|depois (?:eu )?(?:vejo|volto)|so (?:estou )?pesquisando|vou me programar|para mim e caro|nao consigo agora)/.test(t);
       if (postponed) out.pause = true;
@@ -4786,7 +4789,7 @@ function analisarHistoricoAmanda_(messages) {
         out.intent = "Interesse na avaliação";
       else if (!out.intent && (prefill || /preco|valor|quanto custa|orcamento|faixa/.test(t))) out.intent = "Pesquisa inicial";
       const yes = /^(?:(?:bom dia|boa tarde|boa noite|oi|ola)[,! ]+)?(?:sim|pode sim|pode verificar|por favor|quero sim)(?:[!. ,]|$)/.test(t);
-      const request = /(?:quero|gostaria de|pode|quais|verificar|passar|enviar).{0,35}(?:datas|horarios)|(?:quero|gostaria de) (?:agendar|marcar)/.test(t);
+      const request = /(?:quero|gostaria de|pode|quais|verificar|passar|enviar).{0,35}(?:datas|horarios)|(?:quero|queria|gostaria de) (?:agendar|marcar)|^tem horarios? (?:na |no )?(?:segunda|terca|quarta|quinta|sexta|sabado)/.test(t);
       const conditional = /\b(?:mas|nao|depois|antes|se|talvez|depende|caso|ainda|primeiro)\b/.test(t);
       const accepted = !conditional && !prefill && (request || (invitation && yes));
       if (conditional && (request || (invitation && yes))) out.review = true;
@@ -4804,7 +4807,9 @@ function analisarHistoricoAmanda_(messages) {
     const problem = riscoTextoAmanda_(m.Texto);
     if (problem) out.error = problem;
     const morning = /madrugada.*(?:pela manha|horario de atendimento)/.test(t);
-    const promise = morning || /\b(?:vou|vamos|irei|iremos|equipe vai) (?:checar|conferir|confirmar|verificar|consultar|te retornar|retornar|enviar)|retomaremos|te retorno|retornaremos|equipe foi avisada/.test(t);
+    if (/\br\$\s*\d|(?:valor|preco) (?:da consulta|da cirurgia) (?:e|foi informado)/.test(t)) out.priceSent = true;
+    if (/\b(?:sua )?consulta (?:foi |esta )?(?:agendada|confirmada|marcada)\b/.test(t) && !t.includes("?") && !/\b(?:se|nao|quando)\b/.test(t)) out.bookingClue = true;
+    const promise = morning || /pedi a equipe(?: da dra\.? amanda)? que confira|encaminhei sua preferencia de horario/.test(t) || /\b(?:vou|vamos|irei|iremos|equipe vai) (?:checar|conferir|confirmar|verificar|consultar|te retornar|retornar|enviar)|retomaremos|te retorno|retornaremos|equipe foi avisada/.test(t);
     if (promise) {
       out.promise = at;
       out.morning = morning;
@@ -4816,12 +4821,25 @@ function analisarHistoricoAmanda_(messages) {
     out.answered = !promise;
     invitation = /(?:posso|quer|gostaria|podemos).{0,55}(?:datas|horarios|ver a agenda)/.test(t) &&
       (t.replace(/^(?:bom dia|boa (?:tarde|noite)|ola|oi)[,! ]+tudo bem\?\s*/, "").match(/\?/g) || []).length <= 1 && !/\bou\b|explicar|valores/.test(t.split(/[.!]/).filter(Boolean).pop() || "");
-    if (/\b(?:\d{1,2}\/\d{1,2}|segunda|terca|quarta|quinta|sexta|sabado|amanha)\b.*\b\d{1,2}(?::\d\d|h)/.test(t)) out.offered = true;
+    if (!promise && /\b(?:\d{1,2}\/\d{1,2}|segunda|terca|quarta|quinta|sexta|sabado|amanha)\b.*\b\d{1,2}(?::\d\d|h)/.test(t)) out.offered = true;
   }
   if (out.accepted || out.interest) out.intent = "Interesse em horários";
   if (out.pause) out.intent = "Pausa ou decisão da pessoa";
   if (out.review || out.error) out.intent = "Conferir contexto";
   return out;
+}
+
+// Read-only triage. A signal is neither a conversion nor permission to contact.
+function sinalJornadaAmanda_(history, pending) {
+  if (history.pause) return "Pausa solicitada";
+  if (history.bookingClue) return "Possível agendamento sem registro";
+  if (history.error || history.review) return "Histórico a conferir";
+  if (pending.length || history.promise) return "Retorno da equipe a conferir";
+  if (history.offered) return "Horários oferecidos · conferir escolha";
+  if (history.accepted || history.interest) return "Pedido de horário";
+  if (history.priceSent && history.answered) return "Preço informado · sem nova pergunta";
+  if (!history.answered && history.lastRequest) return "Pergunta sem resposta registrada";
+  return "";
 }
 
 function filasRevisaoAmanda_(data, now) {
@@ -4838,7 +4856,7 @@ function filasRevisaoAmanda_(data, now) {
   const open = data.tasks.filter(r => normalizarTextoCentral_(r.Status) === "pendente");
   const tasks = by(open, phone), handled = new Set(), includedTasks = new Set(), result = [];
   const mark = x => !["false","nao","0",""].includes(normalizarTextoCentral_(x));
-  const topics = {hospital_quote:"Hospital",procedure_price:"Preço da cirurgia",human_review:"Conferência humana"};
+  const topics = {scheduling:"Conferência de agenda",hospital_quote:"Hospital",procedure_price:"Preço da cirurgia",human_review:"Conferência humana"};
   const obligations = rows => rows.map(r => {
     const due = dataCentralValida_(r.Prazo);
     return {topic: topics[r.Tipo] || "Compromisso", owner: r["Responsável"] === "bruna" ? "Bruna" : "Equipe",
@@ -4895,6 +4913,7 @@ function filasRevisaoAmanda_(data, now) {
         });
       });
       card.hospitalReview = hospitalReview;
+      card.signal = blocked ? "" : sinalJornadaAmanda_(history, pending);
       card.intent = history.intent;
       card.promises = history.promises;
       if (history.promise && !history.later && !pending.length && !waiting && !receiptReview) {
@@ -4902,13 +4921,14 @@ function filasRevisaoAmanda_(data, now) {
         card.tasks.push({topic:history.topic + " · conferir retorno", owner:"Equipe", due, overdue:!!due && due < now});
       }
     }
-    if (ambiguous || receiptReview || waiting || history.review || history.error || care || blocked || history.pause) {
+    if (ambiguous || receiptReview || waiting || history.bookingClue || history.review || history.error || care || blocked || history.pause) {
       card.accepted = false;
       card.recovery = false;
     }
     if (!ambiguous) pending.forEach(t=>includedTasks.add(t));
     if (ambiguous) set("Revisão interna","Conferir vínculo, telefone e oportunidade. Não contatar.");
     else if (care) set("Cuidado e agenda","Verificar assistência, consulta ou orçamento com a equipe. Fora da recuperação comercial.");
+    else if (history.bookingClue && !blocked && !history.pause) set("Revisão interna","Conferir a conversa, a agenda e o registro da consulta antes de qualquer contato. Não contar como agendamento confirmado.");
     else if (card.hospitalReview) {
       card.recovery = false;
       set("Compromissos","Há resposta humana sobre custos hospitalares. Conferir entrega e resolver a tarefa na origem antes de repetir.");
@@ -4962,6 +4982,7 @@ function painelFilasAmanda_(cards, demo) {
   const list = cards.map(c => '<article data-kind="'+groups.indexOf(c.group)+'" data-recovery="'+(c.recovery?"yes":"no")+'"><small>'+esc(c.group)+' · '+
     (c.line ? "Central, linha "+Number(c.line) : "Compromissos, linha "+Number(c.taskLine))+'</small>'+
     (c.when ? '<div>Última interação em '+date(c.when)+' · '+esc(c.owner)+'</div>' : "")+
+    (c.signal ? '<p class="task">'+esc(c.signal)+'</p>' : '')+
     (c.intent ? '<p><b>'+esc(c.intent)+'</b></p>' : '')+
     '<h3>'+esc(c.action)+'</h3>'+
     (c.promises || []).slice(0,-1).map(p=>'<p>Promessa anterior em '+date(p.at)+' · '+esc(p.topic)+' · conferir desfecho</p>').join("")+

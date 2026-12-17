@@ -134,6 +134,12 @@ export function briefVisit(file, html) {
   if (file === "privacidade/index.html") return html;
   const key = file.split("/").at(-2) || "inicio";
   return html.replace(/<main\b[^>]*>[\s\S]*?<\/main>/, main => {
+    // One local jump to the existing options. Keep procedure, return and
+    // first-consultation links distinct, with their original attribution.
+    if (main.includes('<aside class="article-aside">') && main.includes('<header class="article-hero container">')) {
+      main = main.replace('<aside class="article-aside">','<aside class="article-aside" id="contato-artigo" tabindex="-1">')
+        .replace('</p>', '</p><a class="am-contact-jump" href="#contato-artigo">Ver opções de contato <span aria-hidden="true">↓</span></a>');
+    }
     const gallery = main.match(/<section class="cg[^"]*" data-group="([^"]+)"/)?.[1];
     let answered = false;
     main = main.replace(questionLink, (original, attrs, href, label) => {

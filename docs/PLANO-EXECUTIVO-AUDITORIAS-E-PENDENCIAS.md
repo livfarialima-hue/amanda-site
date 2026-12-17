@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Continuidade depois do preço e atalhos de contato · 17/12/2026
+
+**Somente local.** A simulação reproduziu três pedidos de horário após o preço que terminavam sem resposta nem alerta. Agora os três seguem para conferência com compromisso e recibo. Perguntas sobre inclusão ou abatimento do valor da consulta seguem para revisão humana. O pedido de foto sem resposta prevista ficou com alerta e processamento pendente quando o modelo simulado falhou. Verificar essa situação antes de publicar.
+
+A fila de revisão da Amanda diferencia perguntas sem resposta registrada, preço já informado, pausa, retorno da equipe, horários solicitados ou oferecidos e agendamento a conciliar. Conferir o histórico, a agenda e o vínculo antes de agir. Nenhuma nova reserva ou contagem de conversão decorre da fila.
+
+Os 20 artigos educativos receberam um atalho para o contato existente. Chrome local em 54 rotas e três larguras, 60 saltos verificados e 456 posições de WhatsApp em duas larguras com atribuição simulada, 438 respostas e 18 alertas. A página de segurança preserva o botão direto. Não há medida de conversão real. Sem publicação nem sincronização externa.
+
 ## Textos das retomadas por dúvida · 17/12/2026
 
 **Somente local.** A primeira sugestão traz uma pergunta curta sobre a dúvida expressa. A segunda deixa a pessoa à vontade, sem insistir. Foram separados consulta, orçamento cirúrgico, pagamento, horários, recuperação, receio de operar e naturalidade. Mantidos os bloqueios e os modelos automáticos elegíveis.
