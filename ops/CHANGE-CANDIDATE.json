@@ -972,7 +972,8 @@
       "4.020 testes locais passaram. Chrome em 54 páginas e duas larguras, 456 posições simuladas, 438 respostas preparadas e 18 encaminhamentos de crianças e retornos. Sem falha de cobertura para os textos literais testados. Verificação estática da inicial e redução de mama em quatro larguras, build de 193 arquivos e 54 URLs.",
       "17/12 · Pedidos de consulta. 4.056 testes passaram na pasta principal, inclusive 25 de agenda livre. Em separado, 63/63 pedidos simulados com um alerta e resposta contendo a preferência. Atribuição preservada nas 42 entradas do site. Build local com 193 arquivos e 54 URLs. Sem integração paga ou publicação.",
       "17/12 · 309 testes direcionados passaram, incluindo seis de agenda e valor. Em 18 simulações locais, nenhuma alteração de agenda. Nas três perguntas combinadas de valor de consulta e horário, uma resposta, um alerta e um compromisso por entrada. Sem chamadas pagas.",
-      "17/12 · Retomadas comerciais. 1.129 testes locais aprovados, incluindo 209 direcionados. Sem acesso a dados reais, modelo pago, comunicação externa ou publicação nesta revisão."
+      "17/12 · Retomadas comerciais. 1.129 testes locais aprovados, incluindo 209 direcionados. Sem acesso a dados reais, modelo pago, comunicação externa ou publicação nesta revisão.",
+      "17/12 · Textos de retomada. Passaram 1.141 testes locais, incluindo 12 específicos. Sem chamadas pagas, disparos ou alteração em produção."
     ]
   },
   "rollback": {
@@ -2320,5 +2321,24 @@
     "rollback": "Reverter este commit preservando registros e pausas.",
     "monitoring": "Revisar bloqueios indevidos e contatos repetidos em 24h, 48h e 7 dias.",
     "tests": "17/12 · Retomadas comerciais. 1.129 testes locais aprovados, incluindo 209 direcionados. Sem acesso a dados reais, modelo pago, comunicação externa ou publicação nesta revisão."
+  },
+  "textosRetomadas": {
+    "scope": [
+      "ops/CHANGE-CANDIDATE.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
+      "apps-script/clinica-liv-leads/Retomadas.gs",
+      "apps-script/clinica-liv-leads/Retomadas.test.mjs"
+    ],
+    "baseCommit": "60a2ef1a90d1b3162de78cf34a11a52a54a76171",
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Ajustar apenas sugestões existentes pela última dúvida escrita pela pessoa.",
+    "consumers": "Central, agenda de retomadas e revisão de contexto.",
+    "invariants": "Preservar vetos, frequência, destinatários, modelos exatos e aprovação. Não inferir objeção pelo silêncio nem afirmar disponibilidade ou resultado.",
+    "preflight": "Conferir textos e bloqueios em simulações locais. Revalidar manualmente antes de liberar.",
+    "rollback": "Reverter apenas este commit, preservando planos e recibos.",
+    "monitoring": "Revisar repetições, recusas e respostas por motivo em 24h, 48h e 7 dias.",
+    "tests": "17/12 · Textos de retomada. Passaram 1.141 testes locais, incluindo 12 específicos. Sem chamadas pagas, disparos ou alteração em produção."
   }
 }

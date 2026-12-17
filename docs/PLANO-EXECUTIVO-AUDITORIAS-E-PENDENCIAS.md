@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Textos das retomadas por dúvida · 17/12/2026
+
+**Somente local.** A primeira sugestão traz uma pergunta curta sobre a dúvida expressa. A segunda deixa a pessoa à vontade, sem insistir. Foram separados consulta, orçamento cirúrgico, pagamento, horários, recuperação, receio de operar e naturalidade. Mantidos os bloqueios e os modelos automáticos elegíveis.
+
+Passaram 1.141 testes locais da Central e rotinas relacionadas, incluindo 12 específicos dos textos. Antes de liberar, conferir uma amostra de rascunhos com histórico real e a revisão humana de preço. Sem publicação ou envio nesta etapa.
+
 ## Retomadas comerciais antes da consulta · 17/12/2026
 
 **Somente local.** A Central e a Bruna verificam sinais de consulta já marcada, pausa e conferência de horário pendente antes da retomada comercial. Uma aprovação antiga não elimina esses impedimentos. A revisão local também procura recusa e texto repetido antes do recorte de contexto. Nenhuma alteração na frequência, nos lembretes ou na agenda.

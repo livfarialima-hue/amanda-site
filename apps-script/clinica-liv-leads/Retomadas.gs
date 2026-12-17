@@ -2573,6 +2573,13 @@ function criarCandidatoRetomada_(
     : null;
 
   if (bloqueioRetomadaComercial_(conversa, lead, null, candidato.sugestao)) return null;
+  const revisada = textoPorDuvidaRetomada_(candidato, conversa);
+  if (revisada !== candidato.sugestao && bloqueioRetomadaComercial_(conversa, lead, null, revisada)) return null;
+  // Preserve empty drafts and template eligibility. Route an existing cost question to the same review as "qual o valor".
+  if (revisada && !candidato.templateAutomaticoElegivel && /\b(?:quanto custa|custa quanto)\b/.test(contextoAutoral)) {
+    candidato.contextoPreco = true;
+  }
+  candidato.sugestao = revisada;
   return candidato;
 }
 
@@ -3149,6 +3156,64 @@ function horarioRetomadaPorIndice_(horarios, indice) {
 }
 
 // Só adapta o rascunho depois da decisão de envio. Nunca cria um plano.
+// Refine an existing draft only. Never derive a hesitation from the campaign,
+// the team's wording, or silence. Keep approved templates byte-for-byte.
+function textoPorDuvidaRetomada_(candidato, conversa) {
+  const original = candidato.sugestao;
+  if (!original || candidato.templateAutomaticoElegivel) return original;
+  const ultima = ultimaEntradaRelevanteRetomada_(conversa);
+  if (!ultima || mensagemContextualAutomaticaRetomada_(ultima.texto)) return original;
+  const texto = normalizarTextoRetomadas_(ultima.texto);
+  if (!texto || /\b(?:nao quero|nao tenho interesse|desisti|retorno|ja operei|ja fiz a cirurgia|remarcar|cancelar)\b/.test(texto)) return original;
+  const nome = primeiroNomeSeguroRetomada_(candidato.lead.nome);
+  const inicio = nome ? "Oi, " + nome + "! " : "Olá! ";
+  const ultimaEtapa = candidato.etapa.numero === 2;
+  function sugestao(pergunta, fechamento) {
+    return inicio + (ultimaEtapa ? fechamento + " Vou deixar você à vontade por aqui." : pergunta);
+  }
+
+  if (/\b(?:medo|receio|insegur[ao]|preocupad[ao]|preocupa)\b/.test(texto) &&
+      !/\b(?:sem|nao tenho|nao sinto) (?:mais )?(?:medo|receio)\b/.test(texto)) {
+    if (/\b(?:artificial|esticad[ao]|naturalidade|expressao|identidade)\b/.test(texto))
+      return sugestao("O que você mais gostaria de preservar na sua aparência?",
+        "Se quiser conversar sobre o resultado, podemos começar pelo que você prefere manter como está.");
+    if (/\b(?:cirurgia|operar|anestesia|riscos?|cirurgico)\b/.test(texto))
+      return sugestao("O que você gostaria de esclarecer primeiro com a Dra. Amanda sobre a cirurgia?",
+        "Se quiser retomar, posso ajudar a organizar suas perguntas para a Dra. Amanda, sem precisar decidir sobre a cirurgia agora.");
+  }
+  if (/\b(?:recuperacao|voltar ao trabalho|volta ao trabalho|retomar a rotina|retomar os treinos|afastamento)\b/.test(texto))
+    return sugestao("Pensando na recuperação, qual atividade da sua rotina você gostaria de planejar primeiro?",
+      "Se quiser retomar, podemos partir da sua rotina e das dúvidas sobre a recuperação.");
+
+  const preco = /\b(?:valor(?:es)?|precos?|quanto (?:custa|fica)|custa quanto|orcamento|parcelamento|pagamento)\b/.test(texto);
+  const consulta = /\b(?:consulta|avaliacao)\b/.test(texto);
+  const cirurgia = /\b(?:cirurgia|procedimento|lifting|mastopexia|abdominoplastia|protese|otoplastia|blefaroplastia)\b/.test(texto);
+  if (/\b(?:parcelamento|parcelar|formas? de pagamento|pagar em parcelas)\b/.test(texto))
+    return sugestao("Quer que eu confira com a equipe as formas de pagamento para o seu caso?",
+      "Se quiser retomar, posso conferir as formas de pagamento com a equipe.");
+  const localAposValor = candidato.contextoValorConsulta && /\b(?:endereco|onde fica|como chegar)\b/.test(texto);
+  if (localAposValor || (preco && consulta && (!cirurgia || /\b(?:valor da|preco da|quanto custa a|quanto fica a) (?:consulta|avaliacao) (?:de|para|sobre)\b/.test(texto)))) {
+    const assunto = "o valor da consulta" + (candidato.contextoLocalAtendimento ? " e o endereço da Clínica LIV" : "");
+    return sugestao("Ficou alguma dúvida sobre " + assunto + "?",
+      "Se surgir alguma dúvida sobre " + assunto + ", pode me chamar.");
+  }
+  if (/\b(?:ficou caro|achei car[oa]|fora do meu orcamento|acima do que eu esperava|preciso me organizar financeiramente)\b/.test(texto))
+    return sugestao("Para ajudar no seu planejamento, quer que eu explique o que está incluído no valor?",
+      "Se quiser voltar ao assunto em outro momento, posso ajudar a esclarecer os custos.");
+  if (preco && cirurgia && !consulta && !/parcelamento|pagamento/.test(texto))
+    return sugestao("Quer que eu explique quais despesas entram no orçamento da cirurgia?",
+      "Se quiser comparar os custos com calma, posso explicar o que entra no orçamento da cirurgia.");
+  if (!preco && !/horario de funcionamento|horario de atendimento|pagar|pagamento/.test(texto) &&
+      /\b(?:horarios?|disponibilidade|so (?:posso|consigo) (?:ir|na|no|as|de|pela|segunda|terca|quarta|quinta|sexta|sabado)|(?:quero|queria) (?:marcar|agendar))\b/.test(texto)) {
+    const restricao = /\b(?:segunda|terca|quarta|quinta|sexta|sabado|domingo|manha|tarde|noite|\d{1,2}(?:h(?:\d\d)?|:\d\d))\b/.test(texto);
+    return sugestao(restricao
+      ? "Quer que eu confira a agenda da Dra. Amanda para o período que você indicou?"
+      : "Qual dia ou período costuma funcionar melhor para você?",
+      "Se quiser retomar, posso conferir a agenda da Dra. Amanda respeitando sua disponibilidade.");
+  }
+  return original;
+}
+
 function sugestaoManualAposOfertaRetomada_(candidato) {
   const original = candidato.sugestao;
   const ultima = candidato.ultimaMensagem;

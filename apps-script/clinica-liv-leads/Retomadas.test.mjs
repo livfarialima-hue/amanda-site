@@ -4623,3 +4623,66 @@ test("retomadas · pausa pode terminar com novo pedido, recusa de contato não",
     assert.equal(commercialFollowupVeto(messages.map(m=>({direction:m.direcao,text:m.texto}))),expected);
   }
 });
+
+function rascunhoDuvida(texto, numero=1, extra={}) {
+  return context.textoPorDuvidaRetomada_({
+    etapa:{numero},lead:{nome:"Marina"},sugestao:"Texto anterior",...extra,
+  },[{direcao:"IN",texto:"Qual o valor do lifting facial?"},
+    {direcao:"IN",texto},{direcao:"IN",texto:"Obrigada!"},
+    {direcao:"OUT",texto:"Quer agendar uma consulta?"}]);
+}
+
+for (const [texto,abertura,final] of [
+  ["Qual o valor da consulta para mastopexia?",/valor da consulta/,/valor da consulta/],
+  ["Quanto custa a cirurgia?",/despesas entram/,/orçamento da cirurgia/],
+  ["Achei caro.",/planejamento/,/esclarecer os custos/],
+  ["Como posso parcelar?",/formas de pagamento/,/formas de pagamento/],
+  ["Quais os horários?",/dia ou período/,/disponibilidade/],
+  ["Só consigo às 10h30.",/período que você indicou/,/disponibilidade/],
+  ["Tenho medo da anestesia.",/esclarecer primeiro/,/organizar suas perguntas/],
+  ["Tenho receio de ficar artificial.",/preservar/,/manter como está/],
+  ["Quando posso voltar ao trabalho?",/atividade da sua rotina/,/recuperação/],
+]) test("texto da retomada · "+texto,()=>{
+  const primeira=rascunhoDuvida(texto);
+  const segunda=rascunhoDuvida(texto,2);
+  assert.match(primeira,abertura);
+  assert.match(segunda,final);
+  assert.equal(primeira.split("?").length,2);
+  assert.doesNotMatch(segunda,/\?/);
+  assert.match(segunda,/à vontade/);
+  for(const mensagem of [primeira,segunda]){
+    assert.match(mensagem,/^Oi, Marina!/);
+    assert.doesNotMatch(mensagem,/R\$|10h|vagas?|garant|desconto|última chance|https?:|reservad|confirmad/i);
+  }
+  if (/consulta/.test(texto)) assert.doesNotMatch(primeira+segunda,/orçamento|cirurgia/i);
+});
+
+test("texto da retomada · não inventa objeção, nome ou permissão",()=>{
+  for(const texto of ["Quero conhecer a clínica.","Não tenho medo da cirurgia.","Só consigo pagar à vista.","Qual o horário de funcionamento?","Quanto custa a cirurgia? Ref. G26F01-lifting","Não quero agendar agora."])
+    assert.equal(rascunhoDuvida(texto),"Texto anterior");
+  assert.equal(rascunhoDuvida("Tenho medo da cirurgia.",1,{templateAutomaticoElegivel:true}),"Texto anterior");
+  assert.equal(rascunhoDuvida("Quais os horários?",1,{sugestao:""}),"");
+  assert.match(rascunhoDuvida("Quanto custa a consulta?",1,{lead:{nome:"Marketing"}}),/^Olá!/);
+});
+
+test("texto da retomada · último assunto supera preço antigo e respeita os vetos",()=>{
+  const candidato=(pedido,saida="O que você gostaria de entender primeiro?")=>context.criarCandidatoRetomada_(
+    "+5511999999999",{status:"Novo",nome:"Marina"},
+    ["Quanto custa o lifting facial?",pedido,saida].map((texto,i)=>({
+      texto,direcao:i===2?"OUT":"IN",messageId:"teste-"+i,dataHora:new Date("2026-08-20T10:0"+i+":00-03:00")
+    })),new Date("2026-08-21T10:30:00-03:00"),"2026-08-21");
+  const pedido="Tenho medo da anestesia.";
+  const v=candidato(pedido);
+  assert.match(v.sugestao,/esclarecer primeiro/);
+  assert.doesNotMatch(v.sugestao,/preço|valor|agendar/);
+  assert.equal(context.responsavelRetomada_(v),"equipe");
+  assert.equal(candidato(pedido,v.sugestao),null);
+  for(const texto of ["Não me enviem mais mensagens.","Já agendei a consulta.","Prefiro pausar.","Vou pensar com calma."])
+    assert.equal(candidato(texto),null,texto);
+});
+
+test("texto da retomada · endereço após preço da consulta não vira orçamento cirúrgico",()=>{
+  const texto=rascunhoDuvida("Qual o endereço?",2,{contextoValorConsulta:true,contextoLocalAtendimento:true});
+  assert.match(texto,/valor da consulta e o endereço da Clínica LIV/);
+  assert.doesNotMatch(texto,/cirurgia|orçamento|agendar/);
+});

@@ -1,5 +1,9 @@
 # Arquitetura da jornada da paciente
 
+## Textos das retomadas por dúvida · 17/12/2026
+
+Em Retomadas.gs, textoPorDuvidaRetomada_ refina uma sugestão existente após a verificação do modelo automático. Usa a última entrada relevante, sem copiar texto livre. Mantém o original quando a entrada é automática ou não há sinal específico. A nova sugestão passa novamente pelo veto de repetição. Perguntas explícitas como “quanto custa” em conversas autorais encaminham rascunhos existentes à revisão da equipe, como as demais dúvidas de preço. Não altera o número de etapas ou a janela de envio.
+
 ## Retomadas comerciais e agenda · 17/12/2026
 
 A regra de impedimento comercial é espelhada em `Retomadas.gs` e `scheduled-followup-context-review.mjs` e comparada por testes. A Central examina o histórico carregado antes de preparar o recorte. O endpoint verifica o histórico recebido antes de limitar os dados da revisão semântica. O veto vale também para aprovação anterior e não substitui a verificação de recibos. A consulta de status e o fluxo de cuidado permanecem separados.
