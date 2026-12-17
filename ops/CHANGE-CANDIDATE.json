@@ -2077,5 +2077,21 @@
     "rollback": "Reverter somente este ajuste do ensaio local.",
     "monitoring": "Conferir primeiro HTTP de áudio, categoria de acesso e contagem de requisições.",
     "tests": "47 testes locais aprovados sem chamadas, inclusive a interrupção por falha de acesso nas duas ordens."
+  },
+  "resultadoAudio1712": {
+    "baseCommit": "5016185d32a9dd40316914049dec2c87deb9cc38",
+    "scope": [
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "ops/CHANGE-CANDIDATE.json"
+    ],
+    "publicationAuthorized": false,
+    "status": "tested_local",
+    "contracts": "Registro do diagnóstico.",
+    "consumers": "Painel executivo.",
+    "invariants": "Sem dados pessoais e sem nova execução paga.",
+    "rollback": "Reverter apenas este registro.",
+    "preflight": "Recibo local 1797518472451 conferido.",
+    "monitoring": "Validar direito de áudio e histórico novamente antes da implantação.",
+    "liveTest": "failed_incomplete"
   }
 }

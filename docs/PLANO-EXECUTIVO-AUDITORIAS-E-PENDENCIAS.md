@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Resultado da repetição · 17/12/2026 às 11h41
+
+**Validação real incompleta.** No ensaio local 1797518472451 da revisão 5016185d, o modelo respondeu em 10,078 s de 20 s no histórico de 80 mensagens. A verificação de saída permitiu a resposta sintética, mas os critérios conjuntos de comportamento do caso de correção de nome não passaram. O recibo não permite afirmar se houve erro de nome ou outra divergência na decisão. Os outros 31 cenários, inclusive o segundo histórico e a nova prova de fotos, e os dois casos de redação não foram executados.
+
+O primeiro áudio teve HTTP 401 por falta de api.model.audio.request, apesar de Audio estar salvo como Request na chave restrita e de duas execuções anteriores terem transcrito os dois áudios com fala. O erro também atingiu um arquivo com fala, sem evidência de que o silêncio fosse a causa. Rever a permissão efetiva após propagação e, se persistir, conferir a função no projeto e encaminhar o erro ao suporte sem chaves. Não ampliar o acesso geral. Sem publicação, uso da Netlify ou contato com pacientes.
+
 ## Autorização de áudio da Bruna · 17/12/2026 às 11h40
 
 O painel da OpenAI confirmou Audio em Request na chave Bruna Testes, preservando os outros acessos, limite mensal e expiração. Às 11h36 e às 11h39 os áudios fictícios de 4 e 72 segundos passaram. O áudio de silêncio recebeu HTTP 401 por permissão insuficiente em ambas as execuções. As conversas não foram iniciadas nessas tentativas. Habilitada a opção local de diagnosticar conversas primeiro, mantendo o silêncio obrigatório e a interrupção no primeiro erro de autenticação. Nenhuma autorização de publicação.
