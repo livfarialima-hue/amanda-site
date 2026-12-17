@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Ensaio local com API · 17/12/2026 às 11h20
+
+**Validação incompleta.** A versão 6ca02a83 foi testada exclusivamente com dados fictícios. Das 32 conversas, 18 passaram, a 19ª falhou e 13 ficaram sem execução, inclusive os históricos de 80 e 81 mensagens. O modelo concluiu a chamada de orçamento com fotos em 10,4 segundos. O recibo não contém o texto retornado. A prévia parcial desse ensaio divergia da resposta completa preparada pelo WhatsApp.
+
+A primeira requisição de áudio recebeu HTTP 401. Nenhuma das três transcrições foi validada. Os dois testes de redação ficaram pendentes. A reserva estimada de US$ 0,692421 não é uma fatura. Sem Netlify, publicação, contatos ou agenda. Recibo local ensaio-1797517229484.json, SHA-256 8F4EE828BB2D67266983CAEE7CC59371EE39DAF259910C02E3952D3DB45FC6BE.
+
+Ajustado somente o diagnóstico local, com 45 testes offline aprovados. Os históricos e o pedido de fotos passam à frente, usando a resposta completa do WhatsApp e os mesmos critérios de aprovação. O teste hospedado continua exigindo também a capacidade de complementar uma prévia parcial. Antes de repetir, conferir o acesso à transcrição da chave de teste e obter autorização para nova execução paga. A validação clínica e de imagens continua pendente.
+
 ## Revisão final local e acompanhamento semanal · 17/12/2026
 
 - A auditoria semanal da Bruna foi reativada para segunda-feira às 15h de Brasília. Primeira execução prevista em 21/12. A rotina diária das 9h e das 17h continua separada.

@@ -181,6 +181,12 @@ async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compare
   const retestNames = ['approved_price_with_photo_request', 'remote_consultation_price_continuation_1', 'full_history_name_correction'];
   const selected = compareGuidelines && technicalRetest ? scenarios.filter(s => retestNames.includes(s.name)) : scenarios;
   if (compareGuidelines && technicalRetest && selected.length !== retestNames.length) throw new Error('missing_retest_scenario');
+  // Exercise the long histories before the first previously failing case.
+  // Keep the order and the partial-draft stress test unchanged on hosted runs.
+  if (local) {
+    const priority = s => s.fullHistory ? 0 : s.priceWithPhotos ? 1 : 2;
+    selected.sort((a,b)=>priority(a)-priority(b));
+  }
   for (const scenario of selected) {
     if (experiment && (scenario.classification || scenario.followup ||
         (experiment.select && !experiment.select(scenario.name)))) continue;
@@ -244,10 +250,10 @@ async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compare
         automaticAllowed: !scenario.urgent && !scenario.review, replyCode: scenario.code, reason: scenario.reason };
       const conversationAction = decideConversationAction({ text: scenario.text, plan, recentConversation: scenarioHistory, conversionExperienceEnabled: true });
       const replyContract = conversationAction.replyContract;
-      const completePriceCandidate = scenario.lipoCompound ? buildAcceptedProcedurePriceReply({plan,currentText:scenario.text,recentConversation:scenarioHistory}) : null;
+      const completePriceCandidate = scenario.lipoCompound || (local && scenario.priceWithPhotos) ? buildAcceptedProcedurePriceReply({plan,currentText:scenario.text,recentConversation:scenarioHistory}) : null;
       const preview = scenario.genericPrefill ? buildMarketingPrefilledOpeningReply({ currentText: scenario.text, procedure: plan.procedure, introduceBruna: true, conversionExperienceEnabled: true })
         : scenario.firstPrice || scenario.blefaroplastiaPrice ? buildSurgicalPriceSuggestedReply({ procedure: plan.procedure, currentText: scenario.text, recentConversation: scenarioHistory, directToPatient: true, introduceBruna: true })
-        : scenario.lipoCompound ? completePriceCandidate?.decision.suggestedReply || '' : scenario.administrative ? buildAdministrativeSideAnswer({ text: scenario.text, professional: 'amanda' }).decision.suggestedReply : scenario.priceWithPhotos
+        : scenario.lipoCompound || (local && scenario.priceWithPhotos) ? completePriceCandidate?.decision.suggestedReply || '' : scenario.administrative ? buildAdministrativeSideAnswer({ text: scenario.text, professional: 'amanda' }).decision.suggestedReply : scenario.priceWithPhotos
         ? buildSurgicalPriceSuggestedReply({patientName:'Helena',procedure:plan.procedure,currentText:scenario.text,recentConversation:scenarioHistory,directToPatient:true,introduceBruna:false})
         : scenario.code === 'AMANDA-CONSULTA-INFO-01'
         ? buildConsultationInformationReply({ consultationPriceRequested: true, conversionExperienceEnabled: true, consultationNextStep: replyContract.consultationNextStep })
@@ -336,6 +342,7 @@ async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compare
     // Preserve the observed failure; diagnostics never spend on a second
     // model request or extend the adapter's original deadline.
     results.push({ name: scenario.name, passed, elapsedMs, timeoutMs, requests, status: result.status,
+      ...(local ? {modelConfirmed,behaviorPassed} : {}),
       errorCode: result.errorCode, decision: result.decision, replyCode: result.decision?.replyCode, replyWording: result.decision?.replyWording, selectedReply, gate, deterministicConfirmed });
     if (experiment) experiment.onCase?.(results.at(-1));
     if (!passed && !compareGuidelines && !experiment) break;

@@ -1,7 +1,7 @@
 import { readBrunaUserInput } from "./bruna-test-input.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mentionsLooseSkin, directAnswerCoverage, checkBrunaModelLive, writeBrunaModelPreflightLog } from './check-bruna-model-live.mjs';
+import { checkLocalModelFixtures, mentionsLooseSkin, directAnswerCoverage, checkBrunaModelLive, writeBrunaModelPreflightLog } from './check-bruna-model-live.mjs';
 
 const manifest = { pendingRelease: { liveModelCheckRequired: true } };
 const env = { NETLIFY: 'true', CONTEXT: 'production', OPENAI_API_KEY: 'synthetic-secret-not-for-logs' };
@@ -551,4 +551,23 @@ test("a bateria local confere a mesma matriz, histórico, áudios e redação se
   assert.equal(transcripts.length,0);
   assert.ok(!JSON.stringify(report).includes(key));
   assert.doesNotMatch(JSON.stringify(report),/Elisa|endere[çc]o da cl[ií]nica|"(?:text|transcription|input_text|syntheticDraft|selectedReply)"|R\$/i);
+});
+
+test('local diagnostics exercise both long histories and the complete WhatsApp photo reply first',async()=>{
+  let preview="";
+  const result=await checkLocalModelFixtures(async(url,req)=>{
+    if(typeof req.body==="string"){
+      const input=readBrunaUserInput(JSON.parse(req.body).input);
+      if(input.replyContract?.unresolvedIntents?.includes("photo_assessment_request"))
+        preview=input.policyHints.deterministicReplyPreview;
+    }
+    return syntheticResponse(url,req);
+  });
+  assert.deepEqual(result.results.slice(0,3).map(s=>s.name),
+    ["full_history_name_correction","full_history_resolved_human_task","approved_price_with_photo_request"]);
+  assert.match(preview,/Helena.*fotos.*bochechas.*boca/i);
+  assert.match(preview,/orçamento individual dependem da consulta/i);
+  assert.match(preview,/R\$ 26 mil e R\$ 42 mil/);
+  assert.equal(result.results.length,32);
+  assert.ok(result.results.every(s=>s.passed && s.modelConfirmed && s.behaviorPassed));
 });

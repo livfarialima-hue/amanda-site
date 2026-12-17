@@ -101,3 +101,13 @@ test("uma resposta vazia da API não comprova reconhecimento de silêncio",async
   assert.equal(meter.usage().halted,"invalid_transcript");
   assert.equal(meter.usage().calls[0].completed,false);
 });
+
+test("diagnóstico de acesso registra só categorias conhecidas, nunca texto livre",async()=>{
+  for(const code of ["insufficient_permissions",key]){
+    const meter=meterTestRequests({key,transport:async()=>Response.json({error:{code,message:key}},{status:401})});
+    await assert.rejects(meter.request(api,request()),/test_stopped/);
+    assert.equal(meter.usage().calls[0].errorCategory,code===key?undefined:code);
+    assert.equal(meter.usage().halted,"http_401");
+    assert.ok(!JSON.stringify(meter.usage()).includes(key));
+  }
+});

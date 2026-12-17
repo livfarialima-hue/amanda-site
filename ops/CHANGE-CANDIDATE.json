@@ -945,7 +945,8 @@
       "17/12 · Abertura em partes, queixa, correção, consulta, recusa e revisão por falha. 3.889 testes locais passaram, incluindo 46 casos dirigidos. Modelo, transporte e alerta simulados. Sem publicação ou contato com pacientes.",
       "17/12 · Integridade da jornada. Passaram os 3.902 testes locais, incluindo 27 de funil e jornada. Os casos das 10h30 e 10h45 foram bloqueados na simulação, com e sem evento separado de intervenção humana. Em leitura, as 627 projeções da Amanda conferiram após normalizar datas em B e I. Sem escrita operacional, envio ou publicação.",
       "17/12 · Autoria dos marcos. 3.911 testes locais aprovados, incluindo 55 de classificador e integridade da jornada. A rotina de leitura aplicada em memória a dados das fontes canônicas reproduziu os 57 vínculos individuais em nove oportunidades, 19 com direção incompatível e 38 que requerem contexto. Modelo e envio real não acionados. Sem publicação nem correção retroativa.",
-      "17/12 · 3.941 testes locais aprovados, incluindo 30 cenários desta revisão da Bruna. Conferidos os menus e o seletor de casos com a barra do WhatsApp em tela de 320 × 568 até desktop. Teste real com o modelo, histórico completo e áudio continua pendente. A auditoria semanal foi reativada para segunda-feira às 15h de Brasília. Sem envio nem publicação."
+      "17/12 · 3.941 testes locais aprovados, incluindo 30 cenários desta revisão da Bruna. Conferidos os menus e o seletor de casos com a barra do WhatsApp em tela de 320 × 568 até desktop. Teste real com o modelo, histórico completo e áudio continua pendente. A auditoria semanal foi reativada para segunda-feira às 15h de Brasília. Sem envio nem publicação.",
+      "17/12 · 45 testes offline aprovados para o diagnóstico. Validação real incompleta em 6ca02a83, 18/32 cenários aprovados, 1 reprovado e 13 não executados. HTTP 401 na primeira transcrição. Nenhuma repetição paga."
     ]
   },
   "rollback": {
@@ -1955,5 +1956,26 @@
     "rollback": "Reverter o commit local desta revisão e repetir os testes. Após eventual publicação restaurar só a versão verificada sem repetir envios.",
     "monitoring": "Após publicação autorizada conferir recusas, links, mensagens compostas, recibos de entrega e uso dos atalhos em 24/48 h e rever semanalmente com exemplos sintéticos.",
     "tests": "3.941 testes locais aprovados, incluindo 30 cenários desta revisão da Bruna. Conferidos os menus e o seletor de casos com a barra do WhatsApp em tela de 320 × 568 até desktop. Teste real com o modelo, histórico completo e áudio continua pendente. A auditoria semanal foi reativada para segunda-feira às 15h de Brasília."
+  },
+  "ensaio1712": {
+    "baseCommit": "6ca02a8327de6ee2249a7c5a7295fafba9070fa6",
+    "scope": [
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "ops/CHANGE-CANDIDATE.json",
+      "scripts/check-bruna-local.mjs",
+      "scripts/check-bruna-local.test.mjs",
+      "scripts/check-bruna-model-live.mjs",
+      "scripts/check-bruna-model-live.test.mjs"
+    ],
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Somente ensaio sintético local. Priorizar os históricos integrais, usar a proposta completa do WhatsApp no pedido de orçamento com foto e registrar diagnóstico sem conteúdo sensível.",
+    "consumers": "Teste de conversas, medidor local e recibo.",
+    "invariants": "Não alterar pré-publicação hospedada, critérios, produção, limite, bloqueios ou dados reais.",
+    "preflight": "Ensaio pago de 6ca02a83. 18/19, caso preço com fotos reprovado e HTTP 401 na primeira transcrição. Sem repetir chamadas.",
+    "rollback": "Reverter apenas a alteração do ensaio local.",
+    "monitoring": "Verificar na próxima execução autorizada os dois históricos, preço com foto e autenticação de áudio.",
+    "liveTest": "failed_incomplete",
+    "tests": "45 testes offline aprovados para o diagnóstico. Validação real incompleta em 6ca02a83, 18/32 cenários aprovados, 1 reprovado e 13 não executados. HTTP 401 na primeira transcrição. Nenhuma repetição paga."
   }
 }

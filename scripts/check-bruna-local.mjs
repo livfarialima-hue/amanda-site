@@ -67,7 +67,16 @@ export function meterTestRequests({key, transport, limit = maximumUSD, onProgres
     try {
       const res = await transport(url, {method:"POST", headers, body, redirect:"error", signal:options.signal});
       row.http = res.status;
-      if (!res.ok) stop("http_"+res.status);
+      if (!res.ok) {
+        // Only retain known categories. Error messages can contain part of a key.
+        if ([401,403].includes(res.status)) {
+          try {
+            const code = (await res.json())?.error?.code;
+            if (["invalid_api_key","insufficient_permissions","model_not_found","project_not_found","organization_deactivated"].includes(code)) row.errorCategory = code;
+          } catch { /* Stop even if the provider response is unreadable. */ }
+        }
+        stop("http_"+res.status);
+      }
       const data = await res.clone().json();
       if (url === speech && (typeof data?.text !== "string" || !Array.isArray(data.segments))) stop("invalid_transcript");
       if (url === responses) {
@@ -92,8 +101,10 @@ export function meterTestRequests({key, transport, limit = maximumUSD, onProgres
 export async function runLocalFixtures(options) {
   const meter = meterTestRequests(options);
   const result = await checkLocalModelFixtures(meter.request);
-  const scenarios = result.results.map(({name,passed,status,elapsedMs,timeoutMs})=>
-    ({name,passed,elapsedMs,timeoutMs,adapterCompleted:status==="completed"}));
+  const scenarios = result.results.map(({name,passed,status,elapsedMs,timeoutMs,modelConfirmed,behaviorPassed,gate,deterministicConfirmed})=>
+    ({name,passed,elapsedMs,timeoutMs,adapterCompleted:status==="completed",modelConfirmed,
+      behaviorPassed:Boolean(behaviorPassed),outboundAllowed:gate?.allowed===true ? true : gate?.allowed===false ? false : null,
+      deterministicConfirmed:deterministicConfirmed ?? null}));
   const historyPassed = scenarios.filter(s=>s.passed && s.name.startsWith("full_history_")).length;
   const voices = result.audioCheck.checks.map(({name,passed,elapsedMs,quality,autoReplyEligible})=>
     ({name,passed,elapsedMs,autoReplyEligible: autoReplyEligible===true,
