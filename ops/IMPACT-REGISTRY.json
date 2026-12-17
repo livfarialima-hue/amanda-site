@@ -1394,6 +1394,7 @@
         "netlify/functions/lib/ycloud-message-observability.mjs"
       ],
       "consumerFiles": [
+        "netlify/functions/lib/conversation-archive-outbox.mjs",
         "apps-script/clinica-liv-leads/Code.gs",
         "netlify/functions/ycloud-webhook.mjs",
         "netlify/functions/lib/ycloud-patient-message.mjs",
@@ -1401,6 +1402,9 @@
         "netlify/functions/lib/ycloud-post-consult.mjs"
       ],
       "coveredPaths": [
+        "netlify/functions/lib/conversation-archive-outbox.mjs",
+        "netlify/functions/lib/conversation-archive-outbox.test.mjs",
+        "netlify/functions/lib/post-consult-followup-endpoint.test.mjs",
         "apps-script/clinica-liv-leads/Code.gs",
         "apps-script/clinica-liv-leads/WhatsAppCosts.gs",
         "apps-script/clinica-liv-leads/WhatsAppCosts.test.mjs",
@@ -1420,6 +1424,8 @@
         "netlify/functions/lib/ycloud-post-consult.test.mjs"
       ],
       "requiredTestFiles": [
+        "netlify/functions/lib/conversation-archive-outbox.test.mjs",
+        "netlify/functions/lib/post-consult-followup-endpoint.test.mjs",
         "apps-script/clinica-liv-leads/WhatsAppCosts.test.mjs",
         "netlify/functions/lib/webhook-intake-observability.test.mjs",
         "netlify/functions/lib/ycloud-appointment-reminder.test.mjs",

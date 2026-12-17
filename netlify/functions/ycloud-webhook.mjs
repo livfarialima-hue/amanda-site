@@ -29,6 +29,7 @@ import { isAutomaticSurgicalPriceProcedure, resolveSurgicalPricePlan } from "./l
 import { hasSpecificPatientRequest, isGenericPatientOpening, UNAVAILABLE_PATIENT_TEXT } from "./lib/patient-turn-context.mjs";
 import {
   normalizeYCloudMessageUpdated,
+  hashYCloudIdentifier,
   normalizeYCloudTemplateEvent,
 } from "./lib/ycloud-message-observability.mjs";
 import { normalizeAutomationMode } from "./lib/automation-mode.mjs";
@@ -1784,7 +1785,7 @@ function prepareReviewAlertInput(input, { decision, plan, preference, pendingDet
 
 async function completeReviewAlert(input) {
   try {
-    const alertResult = await sendYCloudReviewAlert(input, {sendEmailCopy: input.sendEmailCopy !== false});
+    const alertResult = await sendYCloudReviewAlert(input, {sendEmailCopy: input.sendEmailCopy !== false, emailAlreadyDelivered: input.sendEmailCopy === false});
     logReviewAlertResult(
       input.eventId,
       input.patientPhone,
@@ -3054,7 +3055,8 @@ async function completeOpenAIActive({
     if (outboundDeliveryIssue(previousStatus)) {
       return {status:"failed", replySent:false, deliveryIssue:previousStatus, errorCode:"prior_delivery_failure"};
     }
-    if (["sent", "sending"].includes(previousStatus)) {
+    if (previousStatus === "sending") return {status:"deferred",replySent:false,errorCode:"reply_receipt_pending"};
+    if (previousStatus === "sent") {
       return {status:"completed_no_reply",replySent:false,errorCode:"request_already_answered"};
     }
     const semanticStateResult = timeoutCopy ? {status:"skipped"} : await updateConversationSemanticState({
@@ -4448,6 +4450,17 @@ export async function handleYCloudWebhook(
       }, 502);
     }
 
+    const status = normalized.messageStatus;
+    if (status.status === "failed" && status.purpose === "patient_reply" &&
+        !["read","delivered"].includes(statusSync.responseData?.effectiveStatus)) {
+      // Replaying this callback retries the internal receipt, never the patient.
+      const email = await sendReviewAlertEmailCopy(deliveryReviewInput({
+        eventId: hashYCloudIdentifier(status.externalId.slice("liv-reply-".length), "delivery-review"),
+        phone: normalizePhone(payload.whatsappMessage.to), issue:"provider_rejected",
+      }));
+      if (email.status !== "completed") return json({received:false, messageStatusRecorded:true,
+        error:"late_delivery_review_unconfirmed"},502);
+    }
     return json({
       received: true,
       messageStatusRecorded: true,
@@ -5389,10 +5402,15 @@ export async function handleYCloudWebhook(
     return json({ received: false, leadRecorded: delivery.ok, automaticWorkFinished: false,
       recoveryStatus: "pending", error: "original_reply_receipt_unavailable" }, 503);
   }
+  const deliveryReviewEventId = hashYCloudIdentifier(String(inboundHistoryEventId).replace(/[^A-Za-z0-9_-]/g,"-").slice(0,96), "delivery-review");
   const priorReceipts = [priorOutboundStatus, ...originalReplyStatuses];
+  if (priorReceipts.includes("sending") && !priorReceipts.some(outboundDeliveryIssue)) {
+    return json({ received:false, leadRecorded:delivery.ok, automaticWorkFinished:false,
+      recoveryStatus:"pending", error:"original_reply_receipt_pending" },503);
+  }
   let patientDeliveryIssue = priorReceipts.find(outboundDeliveryIssue);
   const suppressExactDuplicate = Boolean(patientDeliveryIssue) ||
-    priorReceipts.some(status => ["sent", "sending"].includes(status)) || shouldSuppressExactInboundDuplicate({
+    priorReceipts.includes("sent") || shouldSuppressExactInboundDuplicate({
     exactMessageDuplicate,
     recoveredExactDuplicate,
     durableRetry,
@@ -6635,7 +6653,7 @@ export async function handleYCloudWebhook(
 
     if (shouldQueueExtremeNightEmail) {
       const emailPromise = completeExtremeNightEmail({
-        eventId: `${String(eventId)}-extreme-night-morning`,
+        eventId: `${patientDeliveryIssue ? deliveryReviewEventId : String(eventId)}-extreme-night-morning`,
         requireReceipt: Boolean(patientDeliveryIssue),
         patientName: patientDisplayName,
         patientPhone: phone,
@@ -7521,7 +7539,7 @@ export async function handleYCloudWebhook(
   let deliveryEmailStatus = deliveryNight ? extremeNightEmailStatus : "not_queued";
   if (patientDeliveryIssue && !extremeNightAcknowledgementQueued && !urgentAlertPending && !humanTakeoverActive && delivery.ok) {
     const email = await sendReviewAlertEmailCopy(deliveryReviewInput({
-      eventId: String(eventId), phone, issue: patientDeliveryIssue, night: deliveryNight, webFallback,
+      eventId: deliveryReviewEventId, phone, issue: patientDeliveryIssue, night: deliveryNight, webFallback,
     }));
     deliveryEmailStatus = email.status;
   }
@@ -7705,7 +7723,7 @@ export async function handleYCloudWebhook(
   if (patientDeliveryIssue && !durableIntakeAvailable && !humanTakeoverActive &&
       !urgentAlertPending && deliveryEmailStatus !== "completed") {
     return json({received:false, leadRecorded:true, automaticWorkFinished:false,
-      error:"delivery_review_unconfirmed", patientDeliveryIssue, deliveryEmailStatus, deliveryNight},503);
+      error:"delivery_review_unconfirmed", patientDeliveryIssue, deliveryReviewEventId, deliveryEmailStatus, deliveryNight},503);
   }
   if (urgentAlertPending && !durableIntakeAvailable) {
     return json({ received: false, leadRecorded: true, automaticWorkFinished: false,
@@ -7721,7 +7739,7 @@ export async function handleYCloudWebhook(
     leadRouted: delivery.routed !== false,
     leadRouteStatus: delivery.routeStatus || "resolved",
     automaticWorkFinished,
-    ...(patientDeliveryIssue ? { patientDeliveryIssue, deliveryEmailStatus, deliveryNight, webFallback } : {}),
+    ...(patientDeliveryIssue ? { patientDeliveryIssue, deliveryReviewEventId, deliveryEmailStatus, deliveryNight, webFallback } : {}),
     ...(urgentAlertPending ? { urgentAlertPending: true } : {}),
     leadInserted: delivery.inserted === true,
     leadUpdated: delivery.updated === true,

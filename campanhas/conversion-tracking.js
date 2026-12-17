@@ -86,7 +86,7 @@
       hero.after(question);
     }
     document.querySelectorAll('a[data-track="whatsapp"]').forEach(function (a) {
-      if (a.dataset.procedure !== slug || a.dataset.prefillIntent === 'procedure_question') return;
+      if (a.dataset.procedure !== slug || (a.dataset.prefillIntent && a.dataset.prefillIntent !== 'procedure_times')) return;
       if (a !== hero && !/^(header|navigation|consultation_offer|consultation|final|final_cta|sticky|floating)$/.test(a.dataset.ctaLocation || '')) return;
       a.dataset.prefillIntent = 'procedure_times';
       a.textContent = 'Pedir horários';
@@ -112,6 +112,11 @@
         !/(?:https?:|JID\s*:|Ref\.|GCLID\s*:)/i.test(request)) return request;
     var procedure = String(link.dataset.procedure || '').trim().toLowerCase();
     var intent = String(link.dataset.prefillIntent || '').trim().toLowerCase();
+    if (procedure === 'lifting-facial' && intent === 'face_comparison') return 'Olá! Qual é a diferença entre lifting facial e tratamentos injetáveis?';
+    if (procedure === 'lip-lifting' && intent === 'lip_comparison') return 'Olá! Qual é a diferença entre lip lifting e preenchimento labial?';
+    if (procedure === 'otoplastia' && intent === 'ear_comparison') return 'Olá! Qual é a diferença entre otomodelação e otoplastia?';
+    if (procedure === 'cirurgia-facial-preco' && intent === 'facial_cost') return 'Olá! Gostaria de entender o que entra no orçamento de uma cirurgia plástica facial.';
+    if (procedure === 'ninfoplastia' && intent === 'intimate_prep') return 'Olá! Como funciona o preparo para a ninfoplastia?';
     if (consultationPages.indexOf(procedure) >= 0) {
       if (intent === 'procedure_times') return 'Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre ' + procedureLabels[procedure] + '.';
       if (intent === 'procedure_question') return 'Olá! Gostaria de tirar uma dúvida com a equipe da Dra. Amanda sobre ' + procedureLabels[procedure] + '.';
@@ -122,7 +127,7 @@
     if (procedure === 'consulta' && intent === 'first_times') return 'Olá! Gostaria de saber quais horários estão disponíveis para uma primeira consulta com a Dra. Amanda.';
     if (procedure === 'consulta' && intent === 'first_question') return 'Olá! Gostaria de saber como funciona a primeira consulta com a Dra. Amanda.';
     if (procedure === 'seguranca' && intent === 'prep_question') return 'Olá! Gostaria de saber como funciona o preparo para a cirurgia e o que levar à consulta.';
-    if (procedure === 'mama' && intent === 'implant_question') return 'Olá! Gostaria de saber como a Dra. Amanda avalia a possibilidade de fazer mastopexia sem prótese.';
+    if (procedure === 'mama' && intent === 'implant_question') return 'Olá! Como a Dra. Amanda avalia se a mastopexia pode ser feita com ou sem prótese?';
     if (procedure === 'conteudos' && intent === 'aftercare_question') return 'Olá! Quem me acompanha depois de uma cirurgia com a Dra. Amanda?';
     if (procedure === 'conteudos' && intent === 'scar_question') return 'Olá! Gostaria de falar com a equipe da Dra. Amanda sobre cuidados com a cicatriz.';
     if (procedure === 'conteudos' && intent === 'neck_comparison') return 'Olá! Tenho uma dúvida sobre a diferença entre lipo de papada e lifting cervical. Como isso é avaliado?';

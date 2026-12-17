@@ -10,7 +10,7 @@ import { planAutomation } from "./whatsapp-automation.mjs";
 import { metaLiftingEntry } from "./patient-replies.mjs";
 
 // Signed synthetic inbound -> real webhook/policy/send boundary; no network or patient data.
-async function exercise(t, { mode = "active", delivery = {}, providerStatus = 200, priorReceipt, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history, preference, audioResult } = {}) {
+async function exercise(t, { mode = "active", delivery = {}, providerStatus = 200, expectedStatus = 200, priorReceipt, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history, preference, audioResult } = {}) {
   const env = {
     WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED: audioResult ? "true" : undefined,
     YCLOUD_WEBHOOK_SECRET: "synthetic-welcome-secret", YCLOUD_API_KEY: "synthetic-key",
@@ -112,7 +112,7 @@ async function exercise(t, { mode = "active", delivery = {}, providerStatus = 20
       }]}),
     }),
   } : {}) });
-  assert.equal(response.status, 200);
+  assert.equal(response.status, expectedStatus);
   return { models, result: await response.json(), patientMessages, leads, previews, alerts, appointmentChanges };
 }
 
@@ -1372,4 +1372,100 @@ test("uncertain delivery never suggests switching to the Chrome tab",async t=>{
   assert.equal(attempt.result.webFallback,"manual_review");
   assert.equal(attempt.alerts.length,1);
   assert.doesNotMatch(attempt.alerts[0].alert.messageText,/WhatsApp Web/);
+});
+
+// Exercise the whole outgoing path even when the semantic review accepts the candidate.
+for (const text of [
+  "Quanto custa a consulta? Desisti. Não me mandem mais mensagens.",
+  "Queria ver antes e depois, mas desisti. Não me envie mais mensagens.",
+  "Fiz mastopexia ontem. Posso viajar antes e depois do procedimento?",
+  "Tenho cirurgia marcada, devo parar de fumar antes e depois da cirurgia?",
+  "Quanto custa a consulta de retorno? Já fiz a cirurgia com a Dra. Amanda.",
+  "Quanto custa a consulta pós-operatória? Já fiz a cirurgia com a Dra. Amanda.",
+  "Sou obrigada a mostrar antes e depois?",
+]) test("integração 1712 · sem oferta nem fotos · " + text, async t => {
+  const r = await fromAd(t,text);
+  assert.deepEqual(r.patientMessages, []);
+  assert.ok(r.previews.every(p=>!p.deterministicReplyPreview));
+  assert.deepEqual(r.appointmentChanges, []);
+});
+
+for (const [text, yes, no] of [
+  ["Tem antes e depois? Prefiro não receber links.", /privacidade/, /https:/],
+  ["Tem antes e depois? Pode não mandar o link por favor?", /privacidade/, /https:/],
+  ["Vi um anúncio no Instagram, qual o valor da consulta?", /R\$\s*500/, /instagram.com/],
+  ["Acompanho a doutora no Instagram, quanto custa a consulta?", /R\$\s*500/, /instagram.com/],
+  ["Aceita plano? Quanto é a consulta?", /(?=.*500)(?=.*particular)/is, /instagram.com/],
+  ["Quanto custa o lifting facial? Tem antes e depois?", /(?=.*26 mil)(?=.*#resultados)(?=.*privacidade)/is, /quanto-custa/],
+  ["Quero ver antes e depois de blefaroplastia. Vocês atendem aos sábados?", /(?=.*blefaroplastia\/#resultados)(?=.*sábados)/is, /confirmado|reservado/],
+  ["Olá! Gostaria de tirar uma dúvida com a equipe sobre a primeira consulta com a Dra. Amanda.\nQuanto custa?", /R\$\s*500/, /R\$\s*26/],
+  ["Antes e depois de injetáveis?", /injetaveis\/#resultados/, /procedimentos\/#resultados/],
+]) test("integração 1712 · responde por inteiro · "+text, async t=>{
+  const {patientMessages, result,previews}=await fromAd(t,text);
+  const diagnostic = JSON.stringify([result.automation?.reason,previews[0]?.deterministicReplyCode,result.aiActiveStatus,previews[0]?.deterministicReplyPreview]);
+  assert.equal(patientMessages.length,1,diagnostic);
+  assert.match(patientMessages[0],yes);
+  assert.doesNotMatch(patientMessages[0],no);
+  assert.ok((patientMessages[0].match(/https:\/\//g)||[]).length<=1);
+});
+
+for (const [question,ref,topic] of [
+  [
+    "Olá! Qual é a diferença entre lifting facial e tratamentos injetáveis?",
+    "lifting-facial",
+    "injetáveis"
+  ],
+  [
+    "Olá! Qual é a diferença entre lip lifting e preenchimento labial?",
+    "lip-lifting",
+    "preenchimento"
+  ],
+  [
+    "Olá! Qual é a diferença entre otomodelação e otoplastia?",
+    "otoplastia",
+    "otoplastia"
+  ],
+  [
+    "Olá! Gostaria de entender o que entra no orçamento de uma cirurgia plástica facial.",
+    "cirurgia-facial-preco",
+    "hospital"
+  ],
+  [
+    "Olá! Como funciona o preparo para a ninfoplastia?",
+    "ninfoplastia",
+    "preparo"
+  ],
+  [
+    "Olá! Como a Dra. Amanda avalia se a mastopexia pode ser feita com ou sem prótese?",
+    "mama",
+    "volume"
+  ],
+  [
+    "Olá! Gostaria de falar com a equipe da Dra. Amanda sobre cuidados com a cicatriz.",
+    "conteudos",
+    "cicatriz"
+  ],
+  [
+    "Olá! Gostaria de saber como funciona o preparo para a cirurgia e o que levar à consulta.",
+    "seguranca",
+    "medicamentos"
+  ]
+]) test("1712 · pergunta do guia sem agendamento presumido · "+ref, async t=>{
+  const {patientMessages,appointmentChanges,result,previews}=await fromAd(t,question+"\n\nRef. SITE-"+ref);
+  assert.deepEqual(appointmentChanges,[]);
+  assert.equal(patientMessages.length,1,JSON.stringify([result.automation?.reason,previews[0]?.deterministicReplyPreview]));
+  assert.ok(patientMessages[0].toLowerCase().includes(topic),patientMessages[0]);
+  assert.doesNotMatch(patientMessages[0],/agendad|horário|reservad[oa] para|R\$\s*\d|que dúvida você tem/i);
+});
+
+test("1712 · reprocessamento espera o recibo e mantém a chave da mensagem original",async t=>{
+  const pending=await fromAd(t,cervical,{delivery:{duplicate:true},priorReceipt:"sending",expectedStatus:503});
+  assert.equal(pending.result.automaticWorkFinished,false);
+  assert.equal(pending.result.error,"original_reply_receipt_pending");
+  assert.deepEqual(pending.patientMessages,[]);
+  const initial=await fromAd(t,cervical,{delivery:{messageEventId:"original-a"},providerStatus:403});
+  const duplicate=await fromAd(t,cervical,{delivery:{duplicate:true,messageEventId:"original-a"},priorReceipt:"uncertain"});
+  assert.equal(duplicate.alerts[0].alert.eventId,initial.alerts[0].alert.eventId);
+  assert.equal(duplicate.alerts[0].alert.eventId,"delivery-"+initial.result.deliveryReviewEventId);
+  assert.deepEqual(duplicate.patientMessages,[]);
 });

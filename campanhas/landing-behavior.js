@@ -119,13 +119,13 @@
     }
     var heroCta = document.querySelector('.article-hero [data-track="whatsapp"], .hero[data-section="hero"] [data-track="whatsapp"]');
     if (heroCta) {
-      if (!/^(prep_question|neck_comparison|implant_question|scar_question)$/.test(heroCta.dataset.prefillIntent || '')) {
+      if (!heroCta.dataset.prefillIntent) {
         heroCta.textContent = 'Falar com a equipe';
       }
       heroCta.dataset.ctaLocation = 'hero';
     }
     var finalCta = document.querySelector('.cta a.btn[data-track="whatsapp"]');
-    if (finalCta && finalCta.dataset.prefillIntent !== 'recovery_return') {
+    if (finalCta && !finalCta.dataset.prefillIntent) {
       finalCta.textContent = 'Conversar sobre a consulta';
       finalCta.dataset.ctaLocation = 'final';
     }

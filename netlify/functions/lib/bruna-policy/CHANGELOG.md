@@ -1,5 +1,7 @@
 # Fase 1 — candidato local de 1 de dezembro de 2026
 
+2026-12-17.integrada.7 · Candidata local. As perguntas dos guias mantêm o assunto do botão. A Bruna respeita recusas de contato e links, separa galeria, uso de imagem, cuidados e retorno e preserva perguntas combinadas. Alertas de rotina priorizam o e-mail confirmado. Urgências mantêm as duas vias. Recusa ou recibo duvidoso gera revisão sem reenvio automático. Pendente de revisão clínica, modelo real e liberação conjunta com a Central e o site.
+
 2026-12-17.integrada.6 · Candidata local. Ao pedir antes e depois, a pessoa recebe a página oficial, a explicação sobre privacidade e a possibilidade de ver outros casos na consulta. A mesma regra vale para contatos vindos de Instagram ou Meta Ads. O pedido de perfil continua separado e o caso combinado permanece identificado. Conferir as galerias do site no mesmo pacote antes de ativar.
 
 2026-12-16.integrada.5 · Candidata local, sem publicação. Sem recibo do alerta, a urgência permanece pendente. A escolha de horário exige confirmação compatível da Central e preserva os casos resolvidos. Cadastro automático desligado. Ensaio local de conversas, histórico, voz e redação separado da liberação na Netlify. Aprovação clínica e chamadas à API real pendentes.

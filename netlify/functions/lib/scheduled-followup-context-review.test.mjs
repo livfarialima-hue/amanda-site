@@ -169,3 +169,14 @@ test("semantic follow-up review fails closed when OpenAI is unavailable", async 
   assert.equal(providerFailure.allowed, false);
   assert.equal(providerFailure.errorCode, "http_error");
 });
+
+test("1712 · recusa explícita cancela a retomada antes de consultar o modelo", async()=>{
+  let calls = 0;
+  for(const text of ["Prefiro não receber mais mensagens.", "Parem de me mandar mensagens.", "Não me mandem mais mensagens."]){
+    const result=await reviewScheduledFollowupContext({body:"Como posso ajudar?",recentConversation:[{direction:"IN",role:"user",text}]},
+      {env:{OPENAI_API_KEY:"synthetic"},fetchImpl:async()=>{calls++;throw Error("unexpected request");}});
+    assert.equal(result.allowed,false);
+    assert.equal(result.reasonCode,"contact_refused");
+  }
+  assert.equal(calls,0);
+});

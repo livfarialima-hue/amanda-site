@@ -701,8 +701,8 @@ test("playbook keeps acknowledged human commitments silent and clarifies generic
 test("full instructions retain the reviewed local opening policy, including the adapter suffix", async () => {
   const { createHash } = await import("node:crypto");
   const { buildConversationInstructions } = await import("./conversation-guidelines.mjs");
-  for (const [enabled, hash] of [[false, "dc6b1028c7c620431ed46896add2a72016992d05edf03349a48d6b54afef10c5"],
-    [true, "61124e6e92c0e9b517cc41e1ddff20cfe0f95cdffb933fc4346a2110d99c23df"]]) {
+  for (const [enabled, hash] of [[false, "095a04014f1cc8c26ab0c22e19dea1bb93cd9b55df63234ea2f4abcea705f8b3"],
+    [true, "432bdf1f1aec98e4f21360f04405c136dd1782acf9d6ac1ef28bfd06f356749b"]]) {
     const options = { conversionExperienceEnabled: enabled };
     const full = buildConversationInstructions({ ...options, mode: "full" });
     assert.match(full, /Leia o bloco completo antes de responder.*preserve as datas informadas/);
@@ -870,4 +870,10 @@ test("A anotação para a equipe também respeita o limite da comparação", asy
   assert.match(amandaReviewGuidance({...info,text}), /formação.*acompanhamento.*Sem julgar/);
   for(const suffix of [" Não me procurem.", " Dá desconto?", " Estou com dor.", " Quero falar com uma pessoa."])
     assert.equal(amandaReviewGuidance({...info, text:text+suffix}), "");
+});
+
+test("1712 · o guia preserva a dúvida da pessoa e as recusas",()=>{
+  assert.match(CONVERSATION_GUIDELINES,/Não presuma que a pessoa escolheu uma cirurgia/);
+  assert.match(CONVERSATION_GUIDELINES,/uso de imagem ou cuidados.*não pedem uma galeria/);
+  assert.match(CONVERSATION_GUIDELINES,/recusas de links e de contato/);
 });

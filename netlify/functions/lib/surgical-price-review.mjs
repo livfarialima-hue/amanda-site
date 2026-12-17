@@ -3,9 +3,10 @@ import { resolveContactIdentity, usableProfileFirstName } from "./profile-name.m
 import { asksPapadaStartingPrice, resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern, wantsInformationOnly, expressedConcern } from "./patient-turn-context.mjs";
 import { approvedProcedureInformationFacts } from "./lifting-information.mjs";
 import { hasApprovedGlobalSurgicalPriceDisclosure, isAutomaticSurgicalPriceProcedure, hasIsolatedLipoPapadaScope, hasBlefaroplastiaRangeScope, BLEFAROPLASTIA_PRICE_LINE, facialPriceLines, earPriceScope, SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
-import { isDirectSiteRequest } from "./site-content.mjs";
+import { asksForResults, isDirectSiteRequest, getRecommendedSiteResource } from "./site-content.mjs";
 import {
   buildConsultationInformationReply,
+  buildBeforeAfterReply,
   hasClinicLocationInConversation,
   hasConsultationExplanationInConversation,
 } from "./patient-replies.mjs";
@@ -597,8 +598,10 @@ export function buildSurgicalPriceSuggestedReply({
       ...otoplastyOverviewParagraphs({procedure,currentText,recentConversation}),
       paymentContext,
       LOCATION_REQUEST_PATTERN.test(currentText) && !hasClinicLocationInConversation(recentConversation) ? CLINIC_LOCATION_REPLY.split('\n')[0] : '',
-      requestedPriceGuide(procedure, currentText, recentConversation),
-      offerNextStep && !expressedConcern(currentText) && !wantsInformationOnly(currentText, recentConversation) ? opening?.invitation || priceNextStep(recentConversation, currentText, procedure) : '',
+      asksForResults(currentText)
+        ? buildBeforeAfterReply({siteResource:getRecommendedSiteResource({procedure, currentMessage:currentText, recentConversation})})
+        : requestedPriceGuide(procedure, currentText, recentConversation),
+      offerNextStep && !asksForResults(currentText) && !expressedConcern(currentText) && !wantsInformationOnly(currentText, recentConversation) ? opening?.invitation || priceNextStep(recentConversation, currentText, procedure) : '',
     ].filter(Boolean).join('\n\n');
   }
   if (procedure === "lifting_cervical") {

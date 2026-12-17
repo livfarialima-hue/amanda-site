@@ -1208,13 +1208,17 @@ for (const scenario of [
       const data = JSON.parse(options.body);
       if (url === SHEETS_URL) {
         if (data.action === "get_patient_relationship") return permittedContact();
-        if (data.action === "send_review_alert_email") return Response.json({ok:!scenario.fail,sent:!scenario.fail},{status:scenario.fail?503:200});
+        if (data.action === "send_review_alert_email") {
+          if (!scenario.fail) { order.push("alert"); alerts.push(data.alert.messageText); }
+          return Response.json({ok:!scenario.fail,sent:!scenario.fail},{status:scenario.fail?503:200});
+        }
         return Response.json({ok:true,updated:true,routed:true,routeStatus:"resolved",professional:"daniel",
           opportunityId:"test-daniel",humanTakeoverToday:false, turns,
           patientRelationship:scenario.protected?{state:"consultation_completed",found:true}:{found:false}});
       }
       assert.equal(url,YCLOUD_URL);
       if (data.to === settings.WHATSAPP_ALERT_NUMBER) {
+        assert.ok(scenario.fail, "WhatsApp somente se faltar o e-mail de rotina");
         order.push("alert"); alerts.push(JSON.stringify(data));
         return Response.json({status:scenario.fail?"failed":"accepted"},{status:scenario.fail?503:200});
       }

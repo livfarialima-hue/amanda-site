@@ -58,7 +58,7 @@ for (const [name, email, whatsapp, emailStatus, status] of [
   });
 }
 
-test("ordinary review transport retains the existing HTTP acknowledgement contract", async () => {
+test("ordinary review waits for positive confirmation on either channel", async () => {
   const receipt = await sendYCloudReviewAlert(INPUT, {
     env: { YCLOUD_API_KEY: "synthetic", WHATSAPP_ALERT_NUMBER: "+5511900099999",
       GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.test/", GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic" },
@@ -67,8 +67,9 @@ test("ordinary review transport retains the existing HTTP acknowledgement contra
     completeReviewAlertSlotImpl: async () => {},
     fetchImpl: async () => Response.json({ ok: true }),
   });
-  assert.equal(receipt.emailStatus, "completed");
-  assert.equal(receipt.status, "completed");
+  assert.equal(receipt.emailStatus, "failed");
+  assert.equal(receipt.status, "failed");
+  assert.equal(receipt.errorCode, "receipt_unconfirmed");
 });
 
 test("review alert uses the approved template shape", async () => {
@@ -296,7 +297,7 @@ test("email copy still arrives when WhatsApp alert is on cooldown", async () => 
   assert.deepEqual(result, {
     emailStatus: "completed",
     status: "skipped",
-    errorCode: "same_patient_cooldown",
+    errorCode: "email_only",
   });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, env.GOOGLE_SHEETS_WEBHOOK_URL);
@@ -335,7 +336,7 @@ test("urgent review alert bypasses the same-patient cooldown", async () => {
   assert.equal(calls.length, 1);
 });
 
-test("accepted review alert is copied to Daniel by email", async () => {
+test("confirmed email handles a routine review without a paid template", async () => {
   const calls = [];
   const env = {
     YCLOUD_API_KEY: "test-key",
@@ -363,8 +364,9 @@ test("accepted review alert is copied to Daniel by email", async () => {
     },
   });
 
-  assert.equal(result.status, "completed");
-  assert.equal(calls.length, 2);
+  assert.equal(result.status, "skipped");
+  assert.equal(result.emailStatus, "completed");
+  assert.equal(calls.length, 1);
 
   const emailRequest = calls.find(
     (call) => call.url === env.GOOGLE_SHEETS_WEBHOOK_URL,
@@ -448,7 +450,7 @@ test("YCloud failure does not suppress the email copy", async () => {
       "https://sheets.example.test/webhook",
     GOOGLE_SHEETS_WEBHOOK_SECRET: "sheets-secret",
   };
-  const result = await sendYCloudReviewAlert(INPUT, {
+  const result = await sendYCloudReviewAlert({...INPUT,urgent:true}, {
     env,
     fetchImpl: async (url, options) => {
       calls.push({ url, options });
@@ -851,4 +853,15 @@ test("Chrome review is opt-in, never an instruction to resend ambiguous deliveri
     assert.equal(alert.eventId,night?"synthetic-extreme-night-morning":"delivery-synthetic");
     if (allowed) assert.match(alert.messageText,/Chrome.*fila.*conversa/);
   }
+});
+
+test("recibo 1712 · rotina com recibo de e-mail não gasta saldo da YCloud", async () => {
+  const seen = [];
+  const env = {YCLOUD_API_KEY:"synthetic",WHATSAPP_ALERT_NUMBER:"+5511900000033",GOOGLE_SHEETS_WEBHOOK_URL:"https://example.test/sheets",GOOGLE_SHEETS_WEBHOOK_SECRET:"synthetic"};
+  const result = await sendYCloudReviewAlert(INPUT,{env,fetchImpl:async url=>{
+    seen.push(url);
+    return Response.json({ok:true,sent:true});
+  }});
+  assert.deepEqual(seen,[env.GOOGLE_SHEETS_WEBHOOK_URL]);
+  assert.equal(result.emailStatus,"completed");
 });

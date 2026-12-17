@@ -145,7 +145,7 @@ test("reads provider acceptance without exposing the raw provider id", async () 
       status: "accepted",
       externalId: "liv-reply-event-1",
     }), { status: 200 }),
-    { externalId: "liv-reply-fallback" },
+    { externalId: "liv-reply-event-1" },
   );
 
   assert.equal(accepted.deliveryState, "accepted_not_delivered");
@@ -159,9 +159,9 @@ test("reads provider acceptance without exposing the raw provider id", async () 
 
   const unreadable = await readYCloudAcceptance(
     new Response("not-json", { status: 200 }),
-    { externalId: "liv-reply-fallback" },
+    { externalId: "liv-reply-event-1" },
   );
-  assert.equal(unreadable.deliveryState, "accepted_not_delivered");
+  assert.equal(unreadable.deliveryState, "uncertain");
   assert.equal(unreadable.providerMessageKey, "");
-  assert.equal(unreadable.externalId, "liv-reply-fallback");
+  assert.equal(unreadable.externalId, "liv-reply-event-1");
 });

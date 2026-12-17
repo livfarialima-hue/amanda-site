@@ -1,5 +1,15 @@
 # WhatsApp Clínica LIV — rotina operacional
 
+## Entrega e custo da YCloud · revisão de 17/12/2026
+
+**Conta em uso.** Plano gratuito. Alerta por e-mail ativado abaixo de US$ 2. Recarga automática desligada. A recarga mínima avulsa é US$ 10 e depende de Daniel. Verificar na carteira se houve crédito antes de qualquer nova tentativa de pagamento.
+
+**Versão local da Bruna e da Central.** Os alertas de rotina usam o e-mail com confirmação de envio ou duplicidade já registrada. Se faltar recibo, a via de contingência é o WhatsApp da equipe, com os controles de frequência e de atendimento humano. Para urgências, manter as duas vias. Um recibo de envio de e-mail não comprova que a equipe leu. Conferir a Central.
+
+O aceite da API ainda aguarda entrega. HTTP 403 exige conferir o motivo, o saldo e as permissões. Corpo vazio, ilegível ou incompatível exige revisão. Uma recusa do provedor, mesmo com HTTP 200, não confirma a saída. Se o registro do resultado falhar, repetir apenas a gravação. Uma tentativa ainda em curso permanece pendente. Passado o prazo, conferir a conversa antes de qualquer ação. Uma falha tardia de resposta da Bruna aciona o e-mail com a mesma chave de revisão. O estado efetivo da Central protege entregas e leituras anteriores. Não disparar a resposta novamente.
+
+**Depois da recarga.** Conferir saldo, próxima mensagem legítima, aceite, entrega ou leitura, registro único na LEADS, alertas e custo. Não repetir as seis respostas recusadas que tiveram atendimento humano posterior. Verificar a fila de alta prioridade. Se persistir a falha, consultar o código na YCloud e correlacionar pelo horário, sem colar mensagens, números ou segredos em relatórios. Reavaliar em 24 e 48 horas.
+
 ## Central LIV · agenda, filas e confirmação de contato · 14/12/2026
 
 A versão 193 entrou no ar às 21h33 de Brasília, com o commit 2745717c. A Central mantém o protocolo atual da Bruna (8c302dac). A agenda v2 e a conciliação opcional permanecem desativadas. O módulo de orçamentos da Amanda foi preservado. Não houve publicação no Netlify nesta etapa.

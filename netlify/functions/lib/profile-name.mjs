@@ -157,7 +157,7 @@ export function resolveContactIdentity({ profileName, currentText = "", recentCo
   const contactOnly = patientTexts.some(value => /\b(?:minha|meu)\s+(?:m[aã]e|pai|filh[oa]|espos[oa]|marido|mulher|irm[aã]o?|av[oóô])\b|\bpara\s+(?:outra pessoa|n[oó]s duas|n[oó]s dois)\b/i.test(value));
   for (const value of patientTexts.reverse()) {
     const name = usableProfileName(value.match(SELF_IDENTIFICATION_PATTERN)?.[1] || "");
-    if (name) return { name, nameSource: "self_declared", nameSubject: contactOnly ? "contact_only" : "self" };
+    if (name && !/^(?:obrigad[oa]|paciente|operad[oa]|candidat[oa]|menor|maior|gestante|casad[oa]|de|do|da|eu|um|uma|m[aã]e|pai|respons[aá]vel|al[eé]rgic[oa])$/i.test(name)) return { name, nameSource: "self_declared", nameSubject: contactOnly ? "contact_only" : "self" };
   }
   const name = usableProfileName(profileName);
   return { name, nameSource: name ? "profile" : "unknown", nameSubject: contactOnly ? "contact_only" : "unknown" };

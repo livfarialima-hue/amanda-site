@@ -31,7 +31,7 @@ test("uses one utility-template variable for the professional", async () => {
       },
       fetchImpl: async (url, options) => {
         calls.push({ url, options });
-        return new Response("{}", { status: 200 });
+        return Response.json({status:"accepted"});
       },
     },
   );

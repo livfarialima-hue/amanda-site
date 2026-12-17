@@ -19,7 +19,7 @@ test("sends a free-form text through YCloud with the expected envelope", async (
       env: { YCLOUD_API_KEY: "test-key" },
       fetchImpl: async (url, options) => {
         request = { url, options };
-        return new Response("{}", { status: 200 });
+        return Response.json({status:"accepted"});
       },
     },
   );
@@ -127,7 +127,7 @@ test("sends an approved follow-up template with the edited message as its body v
       },
       fetchImpl: async (url, options) => {
         request = { url, options };
-        return new Response("{}", { status: 200 });
+        return Response.json({status:"accepted"});
       },
     },
   );
@@ -179,4 +179,32 @@ test("blocks internal references in scheduled template parameters", async () => 
 
   assert.equal(result.status, "failed");
   assert.equal(result.errorCode, "internal_reference_exposure");
+});
+
+test("recibo 1712 · uma resposta HTTP sem comprovação não conclui o envio", async () => {
+  for (const [response, errorCode] of [
+    [Response.json({status:"failed"}), "provider_rejected"],
+    [Response.json({status:"accepted", error:{code:"BALANCE_INSUFFICIENT"}}), "provider_rejected"],
+    [new Response(null,{status:204}), "receipt_unconfirmed"],
+    [new Response("{"), "receipt_unconfirmed"],
+    [Response.json({}), "receipt_unconfirmed"],
+    [Response.json({status:"accepted",externalId:"outra-conta"}), "receipt_unconfirmed"],
+  ]) {
+    const result = await sendYCloudPatientText({from:"+5511900000001",to:"+5511900000002",eventId:"test_17",body:"Boa tarde"},
+      {env:{YCLOUD_API_KEY:"synthetic"},fetchImpl:async()=>response});
+    assert.equal(result.status,"failed");
+    assert.equal(result.errorCode,errorCode);
+  }
+});
+
+test("1712 · identifica saldo insuficiente sem gravar o corpo da falha nem o telefone", async t=>{
+  const logs=[];
+  t.mock.method(console,"log",entry=>logs.push(entry));
+  const result=await sendYCloudPatientText({from:"+5511900000001",to:"+5511900000002",eventId:"synthetic",body:"Boa tarde"},{
+    env:{YCLOUD_API_KEY:"synthetic"},fetchImpl:async()=>Response.json({error:{code:"BALANCE_INSUFFICIENT",message:"detalhe privado"}},
+      {status:403,headers:{"x-request-id":"request-secret"}})});
+  assert.equal(result.providerErrorCode,"BALANCE_INSUFFICIENT");
+  assert.equal(result.errorCode,"http_error");
+  assert.match(JSON.stringify(logs),/BALANCE_INSUFFICIENT/i);
+  assert.doesNotMatch(JSON.stringify({logs,result}),/request-secret|551190|privado|Boa tarde/);
 });

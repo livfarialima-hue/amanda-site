@@ -230,7 +230,13 @@ function nextSteps(html) {
     if (!action) throw Error("Faltou o destino de contato do procedimento");
     html = html.replace(/<section\b[^>]*id="consulta"[^>]*>[\s\S]*?<\/section>/, section => {
       if (section.includes("wa.me/")) return intro + section;
+      const reference = action.match(/data-procedure="([a-z-]+)"/)?.[1];
+      const topic = decodeURIComponent(action.match(/\?text=([^"]+)/)[1])
+        .match(/^Olá! Tenho interesse em (.+?) com a Dra\. Amanda /)?.[1];
+      if (!topic || !reference) throw Error("Assunto ausente na consulta de mama ou corpo");
+      const request = "Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre " + topic + ".";
       const booking = action.replace(/class="[^"]*"/, 'class="cg-schedule"')
+        .replace(/(\?text=)[^"]*/i, "$1"+encodeURIComponent(request+"\n\nRef. SITE-"+reference))
         .replace("<a ", '<a data-cta-location="consultation" data-prefill-intent="procedure_times" ')
         .replace(/>[\s\S]*$/, '>Pedir horários pelo WhatsApp</a>');
       return intro + section.replace("</p>", "</p>" + booking);

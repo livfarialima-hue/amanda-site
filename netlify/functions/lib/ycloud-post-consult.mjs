@@ -129,7 +129,7 @@ export async function sendYCloudPostConsult(
       status: "completed",
       httpStatus: response.status,
       errorCode: "none",
-      ...(await readYCloudAcceptance(response, { externalId })),
+      ...(await readYCloudAcceptance(response, { externalId, to })),
     };
   } catch (error) {
     return {

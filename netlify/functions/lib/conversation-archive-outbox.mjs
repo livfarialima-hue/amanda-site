@@ -1,3 +1,4 @@
+import { classifyYCloudReceipt } from "./ycloud-message-observability.mjs";
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { extractInboundText } from "./extract-inbound-text.mjs";
@@ -55,11 +56,13 @@ export async function fetchWithConversationArchive(url, init, { env = process.en
   const prepared = await queueImpl(base, { env });
   if (!["queued", "duplicate"].includes(prepared.status)) throw new Error("archive_outbound_prepare_failed");
   const response = await fetchImpl(url, init);
-  let accepted = {};
-  try { accepted = await response.clone().json(); } catch { /* Keep prepared evidence on ambiguous transport. */ }
+  let envelope = {};
+  try { envelope = await response.clone().json(); } catch { /* Keep prepared evidence on ambiguous transport. */ }
   try {
+    const state = classifyYCloudReceipt(envelope, payload).deliveryState;
+    const accepted = state === "accepted_not_delivered" && response.ok ? envelope.whatsappMessage || envelope.data || envelope : {};
     const receipt = await queueImpl({ ...base, messageId: accepted.wamid || accepted.id || "", providerMessageId: accepted.id || "", at: accepted.createTime || "",
-      deliveryState: response.ok ? "accepted_not_delivered" : "provider_rejected" }, { env });
+      deliveryState: response.ok ? state : "provider_rejected" }, { env });
     if (!["queued", "duplicate"].includes(receipt.status)) throw new Error("archive_status_pending");
   } catch {
     // Provider acceptance remains acceptance. The prepared text is durable and

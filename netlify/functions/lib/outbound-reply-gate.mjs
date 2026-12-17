@@ -7,7 +7,7 @@ import { PAYMENT_CODE, PAYMENT_REASON, PAYMENT_COPY, inPersonPaymentQuestion } f
 import { directMedicalAssertionReason, individualClinicalConclusion, patterns } from "./gate-patterns.mjs";
 import { falseHumanIdentityReason } from "./patient-facing-identity.mjs";
 import { createHash, randomUUID } from "node:crypto";
-import { isDirectSiteRequest, isUnrequestedRepeatedSiteUrl } from "./site-content.mjs";
+import { asksForResults, getRecommendedSiteResource, declinesLink, isDirectSiteRequest, isUnrequestedRepeatedSiteUrl } from "./site-content.mjs";
 import { assessReplyContinuity, patientRequestsRepetition } from "./reply-continuity.mjs";
 import { getStore } from "@netlify/blobs";
 import { appendConversationTurn } from "./conversation-memory.mjs";
@@ -25,7 +25,7 @@ import { hasInternalReferenceExposure } from "./internal-reference-guard.mjs";
 import {
   hasClearFacialInterest, mentionsFacialFocus, priceSubjectQuestion, withoutNegatedSchedulingMentions,
   hasPossibleUrgentSymptoms, needsIndividualClinicalReview,
-  hasDeclinedPrice, needsMinorReview, needsPapadaStartingPriceReview, consultationQuestionTopics,
+  careOrImageConsentQuestion, hasDeclinedPrice, needsMinorReview, needsPapadaStartingPriceReview, consultationQuestionTopics,
 } from "./patient-turn-context.mjs";
 import { hasAssertedProtectedClaim } from "./protected-facts.mjs";
 import { APPROVED_SURGICAL_RANGE_PATTERNS, containsApprovedSurgicalRange, containsPreviouslySharedLipoPapadaRange, containsPreviouslySharedBlefaroplastiaRange, hasBlefaroplastiaRangeScope, hasIsolatedLipoPapadaScope, hasOnlyApprovedSurgicalAmounts, hasApprovedGlobalSurgicalPriceDisclosure } from "./surgical-price-policy.mjs";
@@ -226,23 +226,29 @@ function semanticUnsafeReplyReason(
   const raw = String(value || "");
   const text = normalizedText(raw);
   const contract = conversationAction?.replyContract || {};
+  const requestedGallery = contract.procedure && asksForResults(currentText)
+    ? getRecommendedSiteResource({procedure:contract.procedure,currentMessage:currentText,recentConversation})?.url : "";
+  // The price check normally permits a price guide only. The single matching
+  // gallery is also allowed when explicitly requested. Check all amounts on raw.
+  const rangeCopy = requestedGallery?.endsWith("#resultados") && urls(raw).length === 1 && urls(raw)[0] === requestedGallery
+    ? raw.replace(requestedGallery, "") : raw;
   const protectedLiftingRange = isProtectedLiftingRangeReply(
-    raw,
+    rangeCopy,
     recentConversation,
   );
   const protectedOtoplastyRange = isProtectedOtoplastyRangeReply(
-    raw,
+    rangeCopy,
     recentConversation,
   );
   const protectedCervicalRange = isProtectedCervicalRangeReply(
-    raw,
+    rangeCopy,
     recentConversation,
   );
   const protectedLipoPapadaRange = containsApprovedSurgicalRange(raw, 'lipo_papada') &&
-    hasApprovedGlobalSurgicalPriceDisclosure(raw) && urls(raw).every(url => FACIAL_PRICE_GUIDE_PATTERN.test(url));
+    hasApprovedGlobalSurgicalPriceDisclosure(raw) && urls(rangeCopy).every(url => FACIAL_PRICE_GUIDE_PATTERN.test(url));
   const hasBlefaroplastiaRange = containsApprovedSurgicalRange(raw, 'blefaroplastia');
   const protectedBlefaroplastiaRange = hasBlefaroplastiaRange &&
-    hasApprovedGlobalSurgicalPriceDisclosure(raw) && urls(raw).every(url => FACIAL_PRICE_GUIDE_PATTERN.test(url));
+    hasApprovedGlobalSurgicalPriceDisclosure(raw) && urls(rangeCopy).every(url => FACIAL_PRICE_GUIDE_PATTERN.test(url));
   const protectedApprovedRange =
     protectedLiftingRange || protectedCervicalRange || protectedOtoplastyRange || protectedLipoPapadaRange || protectedBlefaroplastiaRange;
   if ((protectedApprovedRange || /R\$\s*\d|\b\d+(?:[.,]\d+)?\s*(?:mil|reais)\b/i.test(raw)) &&
@@ -602,6 +608,9 @@ export function validateOutboundReply({
     return {allowed:false, reason:"cta_type_not_allowed_for_context"};
   }
   if (openingContext(currentText).stop && !conversationAction?.urgent) return {allowed:false,reason:"contact_refused"};
+  if (declinesLink(currentText) && /https?:\/\/|www\.|\.com\.br\b/i.test(reply)) return {allowed:false,reason:"link_declined"};
+  if (careOrImageConsentQuestion(currentText) && !conversationAction?.urgent &&
+      /R\$|#resultados|agendar|marcar (?:a |uma )?consulta/i.test(reply)) return {allowed:false,reason:"care_review_required"};
   if ((selectedCopy || contract?.questionBundle) && conversationAction?.action !== CONVERSATION_ACTIONS.WAIT_TEAM &&
       missingReplyTopics(currentText,reply).length) return {allowed:false,reason:"missing_requested_topics"};
   if (contract?.questionBundle && conversationAction?.action !== CONVERSATION_ACTIONS.WAIT_TEAM) {
@@ -815,14 +824,19 @@ export function replyStyleRevisionReason({ body, currentText, recentConversation
 
 // Rejection and ambiguity both close the patient send, but neither proves delivery.
 export function outboundDeliveryIssue(status) {
-  return status === "rejected_403" || status === "uncertain" ? status : undefined;
+  return ["rejected_403","uncertain","provider_rejected"].includes(status) ? status : undefined;
 }
 
-export async function readOutboundReplyStatus({ phone, eventId }, { getStoreImpl = getStore } = {}) {
+function receiptState(entry, now) {
+  if (entry?.status === "sending" && !(Date.parse(entry.updatedAt) + CLAIM_TTL_MS > now)) return "uncertain";
+  return entry?.status || "missing";
+}
+
+export async function readOutboundReplyStatus({ phone, eventId }, { getStoreImpl = getStore, now = Date.now() } = {}) {
   if (!normalizedPhone(phone) || !eventId) return "missing";
   try {
     const entry = await store(getStoreImpl).getWithMetadata(replyKey(normalizedPhone(phone), limited(eventId, 200)), {type:"json",consistency:"strong"});
-    return entry?.data?.status || "missing";
+    return receiptState(entry?.data, now);
   } catch {
     return getStoreImpl === getStore && process.env.NETLIFY !== "true" && !process.env.CONTEXT ? "missing" : "unavailable";
   }
@@ -850,7 +864,7 @@ export async function claimOutboundReply(
     });
     const existing = entry?.data;
 
-    const issue = outboundDeliveryIssue(existing?.status);
+    const issue = outboundDeliveryIssue(receiptState(existing, now));
     if (issue) return { status: "duplicate", reason: issue === "uncertain" ? "delivery_uncertain" : "provider_rejected", deliveryIssue: issue };
     if (["sent", "sending"].includes(existing?.status)) {
       return { status: "duplicate", reason: existing.status === "sent" ? "already_sent" : "delivery_uncertain" };
@@ -1098,8 +1112,11 @@ async function deliverControlledReply(
   }
   const receiptStatus = delivery.status === "completed" ? "sent"
     : delivery.status === "failed" && delivery.httpStatus === 403 && delivery.errorCode === "http_error"
-      ? "rejected_403" : "uncertain";
-  await updateClaim(claim, receiptStatus, { getStoreImpl, now });
+      ? "rejected_403" : delivery.errorCode === "provider_rejected" ? "provider_rejected" : "uncertain";
+  // Retry the conditional receipt write, never the transport.
+  let recorded = await updateClaim(claim, receiptStatus, { getStoreImpl, now });
+  if (recorded.status === "failed") recorded = await updateClaim(claim, receiptStatus, { getStoreImpl, now });
+  const receiptPending = recorded.status !== "completed";
 
   if (delivery.status === "completed") {
     const accepted = localDevelopment ? { status: "skipped" }
@@ -1116,6 +1133,7 @@ async function deliverControlledReply(
     if (ledger.status === "completed" && !localDevelopment) await completeConversationLedgerReceipt(receipt, { getStoreImpl });
     return {
       ...delivery,
+      ...(receiptPending ? {deliveryIssue:"uncertain"} : {}),
       body: validation.body,
       conversationMemoryStatus: memory.status,
       conversationLedgerStatus: ledger.status,

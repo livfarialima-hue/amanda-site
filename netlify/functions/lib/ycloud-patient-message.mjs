@@ -1,4 +1,5 @@
 import { hasInternalReferenceExposure } from "./internal-reference-guard.mjs";
+import { writeOperationalLog } from "./operational-log.mjs";
 import { readYCloudAcceptance } from "./ycloud-message-observability.mjs";
 import { fetchWithConversationArchive } from "./conversation-archive-outbox.mjs";
 
@@ -65,22 +66,18 @@ async function sendYCloudMessage(
       signal: controller.signal,
     }, { env, fetchImpl, text: payload.type === "text" ? payload.text.body : renderYCloudFollowupTemplateText(payload.template.components[0].parameters[0].text) });
 
-    if (!response.ok) {
-      return {
-        status: "failed",
-        httpStatus: response.status,
-        errorCode: "http_error",
-      };
+    const receipt = await readYCloudAcceptance(response, {externalId:payload.externalId, to:payload.to});
+    if (receipt.status === "failed") {
+      // Do not retain provider free text, phone numbers, or raw request IDs.
+      writeOperationalLog({
+        source:"ycloud_patient_transport", category:"outbound_delivery",
+        reason:receipt.providerErrorCode || receipt.errorCode,
+        sourceId:response.headers?.get?.("x-request-id") || payload.externalId,
+        fields:{httpStatus:response.status, type:payload.type},
+      });
+      return { ...receipt, httpStatus:response.status };
     }
-
-    return {
-      status: "completed",
-      httpStatus: response.status,
-      errorCode: "none",
-      ...(await readYCloudAcceptance(response, {
-        externalId: payload.externalId,
-      })),
-    };
+    return {status:"completed",httpStatus:response.status,errorCode:"none",...receipt};
   } catch (error) {
     return {
       status: "failed",

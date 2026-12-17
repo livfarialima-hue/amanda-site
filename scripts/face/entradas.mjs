@@ -151,14 +151,14 @@ function supportingPages(page, html) {
       '<div class="cv-hero-copy"><h1>Qual é a sua dúvida?</h1><nav class="am-links" aria-label="Encontrar uma leitura"><a href="#content-search">Buscar</a><a href="#face">Face</a><a href="#mama">Mamas</a><a href="#corpo">Corpo</a><a href="#decisao">Consulta</a></nav></div>');
   }
   if (page === scar) {
-    const ask = contact("conteudos", "scar_question", "Falar com a equipe",
+    const ask = contact("conteudos", "scar_question", "Perguntar sobre cicatrização",
       "Olá! Gostaria de falar com a equipe da Dra. Amanda sobre cuidados com a cicatriz.", "page", "btn");
     return replaceOnce(html, /<p>Converse com a Dra\. Amanda sobre onde ela fica[^<]+<\/p><a class="btn"[^>]+>[^<]*<\/a>/,
       '<p>Se já operou, fale com a equipe que acompanha sua recuperação. Se está planejando a cirurgia, pergunte onde ficaria a cicatriz.</p>' + ask);
   }
   if (page === breast) {
     const ask = contact("mama", "implant_question", "Perguntar sobre a prótese",
-      "Olá! Gostaria de saber como a Dra. Amanda avalia a possibilidade de fazer mastopexia sem prótese.", "page", "btn");
+      "Olá! Como a Dra. Amanda avalia se a mastopexia pode ser feita com ou sem prótese?", "page", "btn");
     html = replaceOnce(html, /<aside class="article-aside">[\s\S]*?<\/aside>/, block =>
       block.replace(/<a class="btn"[^>]*>[^<]*<\/a>/, ask)
         .replace('href="../../mama/">Ver página de cirurgia de mama', 'href="/mastopexia/">Voltar à mastopexia'));
@@ -252,6 +252,48 @@ function articles(page, html) {
     ${contact("conteudos", "neck_comparison", "Perguntar sobre a diferença", "Olá! Tenho uma dúvida sobre a diferença entre lipo de papada e lifting cervical. Como isso é avaliado?")}`);
 }
 
+// Use the same procedure reference as conversion-tracking.js without JavaScript.
+const guideQuestions = {
+  "conteudos/lifting-facial-ou-injetaveis": [
+    "face_comparison",
+    "Perguntar sobre as opções",
+    "Olá! Qual é a diferença entre lifting facial e tratamentos injetáveis?"
+  ],
+  "conteudos/lip-lifting-ou-preenchimento-labial": [
+    "lip_comparison",
+    "Perguntar sobre as opções",
+    "Olá! Qual é a diferença entre lip lifting e preenchimento labial?"
+  ],
+  "conteudos/otomodelacao-ou-otoplastia": [
+    "ear_comparison",
+    "Perguntar sobre as opções",
+    "Olá! Qual é a diferença entre otomodelação e otoplastia?"
+  ],
+  "conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo": [
+    "facial_cost",
+    "Perguntar sobre custos",
+    "Olá! Gostaria de entender o que entra no orçamento de uma cirurgia plástica facial."
+  ],
+  "ninfoplastia": [
+    "intimate_prep",
+    "Entender preparo",
+    "Olá! Como funciona o preparo para a ninfoplastia?"
+  ]
+};
+function guideContact(page, html) {
+  const [intent,label,text] = guideQuestions[page];
+  return html.replace(/<a\b[^>]*href="https:\/\/wa\.me\/[^>]*>[\s\S]*?<\/a>/g, link => {
+    if (intent === "intimate_prep" && !link.includes(">Entender preparo<")) return link;
+    const reference = link.match(/data-procedure="([a-z-]+)"/)?.[1];
+    if (!reference) throw Error("Referência ausente no guia " + page);
+    const result = link.replace("<a ", '<a data-prefill-intent="' + intent + '" ')
+      .replace(/(\?text=)[^"]*/i, "$1"+encodeURIComponent(text+"\n\nRef. SITE-"+reference));
+    const short = /nav-cta|whatsapp-float|data-cta-location="(header|footer|sticky)"/.test(link);
+    return short ? result.replace(/>[^<]*<\/a>$/,">Falar com a equipe</a>") :
+      result.replace(/>[^<]*<\/a>$/,">"+label+"</a>");
+  });
+}
+
 export function campaignEntry(file, html) {
   const page = file.replace(/\/index\.html$/, "");
   if (page === "privacidade" && html.includes("data-privacy-settings")) {
@@ -260,6 +302,7 @@ export function campaignEntry(file, html) {
     return replaceOnce(html.replace(button, ""), /(<div class="legal-summary">[\s\S]*?<\/div>)/,
       "$1" + button.replace("Reabrir preferências de cookies", "Rever preferências de cookies"));
   }
+  if (Object.hasOwn(guideQuestions,page)) html = guideContact(page,html);
   if (!pages.has(page)) return html;
   const render = supporting.has(page) ? supportingPages : [neck, chin].includes(page) ? procedure : [budget, consult].includes(page) ? guide :
     [adult, child].includes(page) ? ears : articles;

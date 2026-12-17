@@ -129,51 +129,50 @@ function receiptKeys(id, wamid) {
   };
 }
 
-export async function readYCloudAcceptance(
-  response,
-  { externalId = "" } = {},
-) {
-  const accepted = {
+// The HTTP envelope and the provider receipt are independent. An empty 2xx
+// cannot authorize another attempt or a successful conversation turn.
+export function classifyYCloudReceipt(payload, { externalId = "", to = "" } = {}) {
+  const unconfirmed = { status:"failed", errorCode:"receipt_unconfirmed", deliveryState:"uncertain" };
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return unconfirmed;
+  const message = payload.whatsappMessage ?? payload.data ?? payload;
+  const parts = [payload, message].filter(Boolean);
+  const status = String(message?.status ?? payload.status ?? "").trim().toLowerCase();
+  const rejected = parts.some(p => p.error || p.errorCode || p.errors?.length || p.success === false || p.ok === false ||
+    /^(failed|rejected|error|undeliverable|canceled|cancelled)$/i.test(String(p.status).trim()));
+  if (rejected || payload.code === "BALANCE_INSUFFICIENT") {
+    const insufficient = parts.some(p => (p.error?.code ?? p.errorCode ?? p.code) === "BALANCE_INSUFFICIENT");
+    return { status:"failed", errorCode:"provider_rejected", deliveryState:"provider_rejected",
+      ...(insufficient ? { providerErrorCode:"BALANCE_INSUFFICIENT" } : {}) };
+  }
+  const digits = value => String(value).replace(/\D/g,"");
+  if (parts.some(p => (externalId && p.externalId != null && p.externalId !== externalId) ||
+      (to && p.to != null && digits(p.to) !== digits(to)))) return unconfirmed;
+  if (parts.some(p => p.duplicate === true || (p.status != null &&
+      !["accepted","sent","delivered","read"].includes(String(p.status).trim().toLowerCase())))) return unconfirmed;
+  const id = message?.wamid || message?.id || payload.id;
+  const hasId = typeof id === "string" && /^[A-Za-z0-9_.:+/=-]{1,512}$/.test(id);
+  if (!["accepted","sent","delivered","read"].includes(status) && (status || !hasId)) return unconfirmed;
+  return {
     deliveryState: "accepted_not_delivered",
-    externalId: cleanTechnicalValue(externalId, 128),
-    providerMessageKey: "",
-    providerStatus: "accepted",
+    externalId: cleanTechnicalValue(externalId || message.externalId || payload.externalId, 128),
+    providerMessageKey: hasId ? hashYCloudIdentifier(id,"ycloud-message") : "",
+    providerStatus: status || "accepted",
+    ...(externalId.startsWith("liv-reply-scheduled-followup-pilot-") ? receiptKeys(message.id || payload.id, message.wamid) : {}),
   };
+}
 
-  if (!response?.ok || typeof response.text !== "function") return accepted;
-
-  let responseText = "";
+export async function readYCloudAcceptance(response, { externalId = "", to = "" } = {}) {
+  let payload;
   try {
-    responseText = await response.text();
-  } catch {
-    return accepted;
-  }
-  if (!responseText || responseText.length > 100_000) return accepted;
-
-  try {
-    const parsed = JSON.parse(responseText);
-    const message = parsed?.whatsappMessage || parsed?.data || parsed || {};
-    const providerIdentity = message.wamid || message.id || parsed?.id;
-    accepted.providerMessageKey = hashYCloudIdentifier(
-      providerIdentity,
-      "ycloud-message",
-    );
-    if (externalId.startsWith("liv-reply-scheduled-followup-pilot-")) {
-      Object.assign(accepted, receiptKeys(message.id || parsed?.id, message.wamid));
-    }
-    accepted.providerStatus = cleanTechnicalValue(
-      message.status || parsed?.status || "accepted",
-      40,
-    ).toLowerCase() || "accepted";
-    accepted.externalId = cleanTechnicalValue(
-      message.externalId || parsed?.externalId || accepted.externalId,
-      128,
-    );
-  } catch {
-    // A resposta 2xx continua aceita. A entrega final chega pelo webhook.
-  }
-
-  return accepted;
+    const text = await response.text();
+    if (text.length <= 100_000) payload = JSON.parse(text);
+  } catch { /* No usable receipt. Never log the body. */ }
+  const receipt = classifyYCloudReceipt(payload,{externalId,to});
+  if (!response?.ok) return { status:"failed", errorCode:"http_error",
+    ...(receipt.providerErrorCode ? {providerErrorCode:receipt.providerErrorCode} : {}) };
+  return receipt.status === "failed"
+    ? { ...receipt, externalId: cleanTechnicalValue(externalId,128), providerMessageKey:"" }
+    : receipt;
 }
 
 export function normalizeYCloudMessageUpdated(payload) {

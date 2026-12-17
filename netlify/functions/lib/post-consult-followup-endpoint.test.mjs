@@ -55,7 +55,7 @@ test("post-consult endpoint sends only in the daytime window", async () => {
     getBusinessNumberImpl: async () => "+5511961957144",
     fetchImpl: async (url, options) => {
       calls.push({ url, options });
-      return new Response("{}", { status: 200 });
+      return Response.json({status:"accepted"});
     },
   });
 
@@ -91,7 +91,7 @@ test("the global automation switch blocks post-consult messages", async () => {
     now: new Date("2026-07-28T14:00:00-03:00"),
     fetchImpl: async () => {
       calls += 1;
-      return new Response("{}", { status: 200 });
+      return Response.json({status:"accepted"});
     },
   });
 

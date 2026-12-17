@@ -1,5 +1,21 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Correções de 17/12/2026 · versão local, sem publicação
+
+Daniel liberou a execução dos cinco blocos da auditoria abaixo. A YCloud continua no plano gratuito, com aviso por e-mail ativo abaixo de US$ 2 e recarga automática desligada. A recarga avulsa mínima de US$ 10 depende do pagamento por Daniel. Não há confirmação de crédito nem de retomada da entrega. Manter a supervisão humana, sem reenviar as seis respostas que já tiveram acompanhamento da equipe.
+
+A candidata da Bruna é a versão 2026-12-17.integrada.7. O site, a Bruna e o ajuste de recibos da Central devem ser conferidos juntos. A configuração de aviso de saldo já está na conta. As mudanças de atendimento, alertas internos e páginas permanecem locais.
+
+### Resultado dos cinco blocos
+
+- Recusas de mensagem e de links são respeitadas. A Bruna separa retorno, pós-operatório, consentimento para fotos e galeria. Pedidos de horários continuam distintos de confirmação.
+- Preço, consulta, plano de saúde e galeria podem ser perguntados juntos. As respostas mantêm as restrições de preço e de imagem. O link de injetáveis abre sua própria galeria.
+- A Bruna registra a diferença entre recusa, envio sem confirmação e aceite da API. A falha tardia gera conferência interna. A repetição de um evento usa a mesma chave de revisão e não autoriza novo envio ao paciente. E-mail confirmado atende aos alertas de rotina. Urgências preservam e-mail e WhatsApp. A Central informa se já havia entrega ou leitura.
+- A mensagem no WhatsApp preserva a pergunta de oito guias e o pedido de horários de seis páginas. Foram testadas as mensagens da versão estática e as montadas no navegador. As escolhas permanecem com a pessoa.
+- Passaram 3.843 testes locais e a verificação técnica do site. O recorte de 123 testes do site tem sobreposição com a suíte. Chrome local abriu 54 páginas a 320, 390 e 1.280 pixels, sem rolagem horizontal, e as 54 páginas a 390 pixels com JavaScript desligado. Os oito destinos de galeria abriram na seção esperada. Os testes de conversa, áudio e transporte usaram simulação.
+
+**Próximas conferências.** Daniel conclui a recarga se concordar com o valor e verifica o crédito. A equipe confere a próxima resposta legítima, a entrega, os alertas e o consumo. Manter revisão em 24 e 48 horas e conferir a fila de alta prioridade. A Dra. Amanda revisa as respostas clínicas e as galerias. O ensaio com modelo real, áudio e histórico continua preparado para outra ocasião. Antes da publicação, revisar também o saldo Netlify e a compatibilidade com a Central. Autorizar a recarga não autoriza publicar.
+
 ## Auditoria do site, Bruna e YCloud · 17/12/2026
 
 **Manter a publicação suspensa.** Revisão da versão local `5bfe0efb`, com a produção observada em `8c302dac` e Bruna `2026-12-07.1`. Corte em 17/12 às 8h14 de Brasília. Esta entrada registra diagnóstico e trabalho futuro. Nenhuma recarga, alteração de atendimento, mensagem de teste real, publicação ou automação de correção foi executada.
@@ -20,7 +36,7 @@ As 54 páginas abriram no Chrome simulado a 320, 390 e 1.280 pixels, sem rolagem
 
 Os commits locais `171018ca` e `5bfe0efb` classificam a recusa 403, evitam nova tentativa ao paciente no caso comum e sinalizam revisão pela equipe. No teste de repetição, foram uma tentativa e zero registros de resposta enviada. Essas alterações ainda aguardam autorização. Elas não recompõem o saldo da conta.
 
-### Próxima etapa · esforço extra-alto · aguarda liberação de Daniel
+### Escopo original da correção · execução liberada em 17/12
 
 Começar cada bloco reproduzindo a falha com testes que devem falhar antes do ajuste. Depois validar o caso positivo, a recusa e a mensagem seguinte. Os exemplos abaixo são sintéticos. Nas simulações de conversa, o modelo foi substituído por um aprovador da resposta proposta, sem chave real, paciente real ou consumo de minutos de compilação da Netlify.
 

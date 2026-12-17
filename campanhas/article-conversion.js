@@ -179,7 +179,7 @@
       button.insertAdjacentElement('beforebegin', details);
     }
 
-    if (button && button.dataset.prefillIntent !== 'recovery_planning') {
+    if (button && !button.dataset.prefillIntent) {
       button.textContent = 'Conversar sobre a consulta';
       button.setAttribute('aria-label', 'Conversar sobre a consulta pelo WhatsApp');
     }
@@ -200,7 +200,7 @@
       const wrap = makeElement('div', 'container cta-wrap');
       const copyWrap = makeElement('div');
       copyWrap.append(makeElement('h2'), makeElement('p'));
-      const finalButton = sourceButton.cloneNode(false);
+      const finalButton = sourceButton.cloneNode(true);
       finalButton.removeAttribute('aria-label');
       wrap.append(copyWrap, finalButton);
       finalCta.append(wrap);
@@ -216,7 +216,7 @@
     const button = finalCta.querySelector('.btn');
     if (title) title.textContent = 'Consulta em Pinheiros';
     if (copy) copy.textContent = 'A Dra. Amanda atende na Clínica LIV Faria Lima, na Rua Pais Leme, 215, conjunto 710.';
-    if (button) button.textContent = 'Conversar sobre a consulta';
+    if (button && !button.dataset.prefillIntent) button.textContent = 'Conversar sobre a consulta';
 
     // In one column the two cards touch. Merge only identical contact options.
     const context = aside?.querySelector('.btn');
@@ -230,15 +230,16 @@
   }
 
   const navCta = document.querySelector('.nav-cta');
-  if (navCta) navCta.textContent = 'Conversar sobre a consulta';
+  if (navCta && !navCta.dataset.prefillIntent) navCta.textContent = 'Conversar sobre a consulta';
 
   const floatingCta = document.querySelector('.whatsapp-float');
-  if (floatingCta) {
+  if (floatingCta && !floatingCta.dataset.prefillIntent) {
     floatingCta.textContent = 'Conversar sobre a consulta';
     floatingCta.setAttribute('aria-label', 'Conversar sobre a consulta pelo WhatsApp');
   }
 
   document.querySelectorAll('a[data-track="whatsapp"]').forEach((link) => {
+    if (link.dataset.prefillIntent && link.textContent.trim()) link.setAttribute('aria-label', link.textContent.trim() + ' pelo WhatsApp');
     let locationName = 'article';
     if (link.matches('.nav-cta')) locationName = 'navigation';
     else if (link.closest('.article-aside-card')) locationName = 'article_context';

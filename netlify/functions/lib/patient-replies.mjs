@@ -9,7 +9,7 @@ import { procedureOpeningHistory, procedureOpeningMicrovalue } from "./bruna-con
 import { isOnlyNamedProcedure } from "./procedure-context.mjs";
 import { globalCompositionReply } from "./surgical-price-review.mjs";
 import { datedAlternatives, requestedWindow } from "./appointment-suggestions.mjs";
-import { openingContext, foldMarketingText } from "./marketing-prefill.mjs";
+import { openingContext, foldMarketingText, guideQuestionIntent } from "./marketing-prefill.mjs";
 
 export const AMANDA_CONSULTATION_PRICE_REPLY = 'A consulta presencial com a Dra. Amanda custa R$ 500.';
 // Daniel confirmed both facts on 2026-10-14; they do not reserve an appointment.
@@ -577,6 +577,17 @@ export function consultationPlanningReply(procedure) {
   return `${opening}, você conta à Dra. Amanda o que gostaria de mudar. Ela examina a região, explica as opções e conversa com você sobre a recuperação e a volta à rotina. Se houver indicação de cirurgia, você recebe um orçamento individual.`;
 }
 
+const GUIDE_REPLIES = Object.freeze({
+  "face_comparison": "O lifting facial trata a flacidez do rosto. Dependendo do produto, os injetáveis podem suavizar linhas de expressão ou repor volume. O que você gostaria de mudar ou preservar no rosto?",
+  "lip_comparison": "O lip lifting é uma cirurgia que encurta a distância entre o nariz e o lábio superior. O preenchimento pode mudar o contorno ou o volume dos lábios. O que você gostaria de mudar?",
+  "ear_comparison": "A otoplastia é a cirurgia que pode mudar a forma ou a posição das orelhas. O nome “otomodelação” é usado para técnicas diferentes, inclusive com fios. Você sabe qual técnica foi proposta?",
+  "facial_cost": "O orçamento depende da cirurgia. Vale conferir o que está incluído nos honorários da equipe, na anestesia e nas despesas do hospital. Você está pesquisando alguma cirurgia em particular?",
+  "intimate_prep": "Podemos conversar sobre isso com privacidade. Você já tem data para a ninfoplastia ou quer entender o preparo antes de decidir?",
+  "implant_question": "A mastopexia pode ser feita com ou sem prótese. A Dra. Amanda avalia o tecido da própria mama e conversa com você sobre o volume que gostaria de manter ou ganhar.",
+  "scar_question": "Os cuidados com a cicatriz dependem da cirurgia e da fase de recuperação. Você já operou ou está se planejando?",
+  "prep_question": "Leve a lista dos medicamentos que usa e os exames que já tiver. Na consulta, a Dra. Amanda revê seu histórico e explica como se preparar para a cirurgia."
+});
+
 export function buildConsultationInformationReply({
   patientName,
   siteResource,
@@ -601,6 +612,8 @@ export function buildConsultationInformationReply({
         BRUNA_INTRODUCTION,
       ].join(" ")
     : concern ? "" : "Claro.";
+  const answer = GUIDE_REPLIES[guideQuestionIntent(currentText)];
+  if (answer) return [introduceBruna && introduction, answer].filter(Boolean).join(" ");
   if (conciseFee && consultationPriceRequested && !locationRequested && !availabilityRequested && !siteRequested) {
     return [introduceBruna && introduction, AMANDA_CONSULTATION_PRICE_REPLY,
       !concern && consultationNextStep === "offer_availability" && "Se quiser, posso verificar opções de horário com a equipe."].filter(Boolean).join(" ");

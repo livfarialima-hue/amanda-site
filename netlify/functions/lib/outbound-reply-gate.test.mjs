@@ -2099,3 +2099,24 @@ for (const [httpStatus, expected] of [[403, "rejected_403"], [503, "uncertain"],
     assert.equal(writes,0);
   });
 }
+
+for (const persistentlyDown of [false,true]) test("recibo 1712 · queda de gravação não repete transporte "+persistentlyDown,async()=>{
+  const deps = fakeBlobs(), store = deps.getStoreImpl();
+  const save = store.setJSON.bind(store);
+  let writes = 0, sends = 0;
+  store.setJSON = async (key,data,opts) => {
+    if (data.status === "rejected_403" && (++writes === 1 || persistentlyDown)) throw Error("storage");
+    return save(key,data,opts);
+  };
+  const input = {from:"+5511900000001",to:"+5511900000000",eventId:"synthetic-storage",
+    body:"Posso ajudar com a consulta.",currentText:"Qual o valor da consulta?",recentConversation:[],conversationAction:respond};
+  const send = () => sendControlledPatientReply(input,{...deps,now:Date.now()-300000,
+    sendYCloudPatientTextImpl:async()=>{ sends++; return {status:"failed",errorCode:"http_error",httpStatus:403}; }});
+  assert.equal((await send()).deliveryIssue,"rejected_403");
+  assert.equal(writes,2);
+  const expected = persistentlyDown ? "uncertain" : "rejected_403";
+  assert.equal(await readOutboundReplyStatus({phone:input.to,eventId:input.eventId},deps),expected);
+  assert.equal((await sendControlledPatientReply(input,{...deps,
+    sendYCloudPatientTextImpl:async()=>{ sends++; }})).deliveryIssue,expected);
+  assert.equal(sends,1);
+});

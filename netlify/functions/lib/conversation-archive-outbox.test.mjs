@@ -111,3 +111,15 @@ test("authenticated reactions are captured before business filtering; unsigned r
     assert.equal(response.status, 200); assert.equal(captured.length, 1); assert.equal(captured[0].text, "👍");
   } finally { if (old === undefined) delete process.env.YCLOUD_WEBHOOK_SECRET; else process.env.YCLOUD_WEBHOOK_SECRET = old; }
 });
+
+test("1712 · o arquivo não transforma HTTP 200 sem recibo em saída aceita",async()=>{
+  const payload={to:"+5511900000000",externalId:"synthetic",type:"text"};
+  for(const [body,state] of [[{},"uncertain"],[{status:"failed"},"provider_rejected"],[{status:"accepted",to:"+5511900000001"},"uncertain"]]){
+    const steps=[];
+    await fetchWithConversationArchive("https://synthetic.invalid",{body:JSON.stringify(payload)},{
+      env,text:"Texto sintético",fetchImpl:async()=>Response.json(body),
+      queueImpl:async entry=>{steps.push(entry.deliveryState);return {status:"queued"};}
+    });
+    assert.deepEqual(steps,["prepared_not_sent",state]);
+  }
+});

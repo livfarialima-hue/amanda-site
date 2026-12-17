@@ -440,3 +440,38 @@ test("a promotional image caption is ignored before lead, AI, alert, or patient 
     }
   }
 });
+
+test("recibo 1712 · falha tardia do paciente aciona apenas e-mail com chave estável", async t=>{
+  const secret="synthetic-secret", timestamp=String(Math.floor(Date.now()/1000));
+  const env={YCLOUD_WEBHOOK_SECRET:secret,CONTEXT:"production",GOOGLE_SHEETS_WEBHOOK_URL:"https://sheets.test/webhook",GOOGLE_SHEETS_WEBHOOK_SECRET:"test"};
+  for(const [key,value] of Object.entries(env)){
+    const prev=process.env[key];
+    process.env[key]=value;
+    t.after(()=>{if(prev===undefined) delete process.env[key]; else process.env[key]=prev;});
+  }
+  t.mock.method(console,"log",()=>{});
+  const emails=[];
+  t.mock.method(globalThis,"fetch",async(url,options)=>{
+    assert.equal(url,env.GOOGLE_SHEETS_WEBHOOK_URL);
+    const request=JSON.parse(options.body);
+    if(request.action==="record_ycloud_message_status")return Response.json({ok:true,duplicate:emails.length>0});
+    assert.equal(request.action,"send_review_alert_email");
+    emails.push(request.alert);
+    return Response.json({ok:true,sent:emails.length>1});
+  });
+  const signal=async(id,externalId,status)=>{
+    const body=JSON.stringify({id,type:"whatsapp.message.updated",whatsappMessage:{
+      id:"provider-id",from:"+5511900000001",to:"+5511900000002",status,externalId,type:"text"}});
+    const signature=createHmac("sha256",secret).update(timestamp+"."+body).digest("hex");
+    return handleYCloudWebhook(new Request("https://example.test/api/ycloud/webhook",{method:"POST",body,
+      headers:{"content-type":"application/json","YCloud-Signature":"t="+timestamp+",s="+signature}}));
+  };
+  assert.equal((await signal("a","liv-reply-synthetic","failed")).status,502);
+  assert.equal((await signal("b","liv-reply-synthetic","failed")).status,200);
+  assert.equal((await signal("c","liv-reply-synthetic","read")).status,200);
+  assert.equal((await signal("d","other","failed")).status,200);
+  assert.equal(emails.length,2);
+  assert.ok(emails[0].eventId);
+  assert.equal(emails[1].eventId,emails[0].eventId);
+  assert.match(emails[0].messageText,/falha|recusou/i);
+});

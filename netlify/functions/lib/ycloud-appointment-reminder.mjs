@@ -211,7 +211,7 @@ export async function sendYCloudAppointmentReminder(
       status: "completed",
       httpStatus: response.status,
       errorCode: "none",
-      ...(await readYCloudAcceptance(response, { externalId })),
+      ...(await readYCloudAcceptance(response, { externalId, to })),
     };
   } catch (error) {
     return {

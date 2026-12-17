@@ -58,6 +58,25 @@ const AREA_REFERENCE = /(?:^|\r?\n)Ref\.[ \t]+[A-Za-z0-9_-]{1,220}-(?:mastopexia
 // Pediatric contact remains for individual review, never an automatic slot.
 const PROCEDURE_TOPICS = ["mastopexia", "mastopexia com prótese", "mamoplastia redutora", "prótese de mama", "procedimentos injetáveis", "cervicoplastia (lifting cervical)", "lipo de papada", "lip lifting", "otoplastia", "lipoaspiração", "abdominoplastia", "cirurgia pós-bariátrica", "braquioplastia", "ninfoplastia"];
 const AREA_TOPICS = [...PROCEDURE_TOPICS, "cirurgia de mama", "cirurgia de contorno corporal", "cirurgia plástica"];
+// Match only complete guide questions. Never discard text added by a patient.
+const GUIDE_QUESTIONS = new Map([
+  ["Olá! Qual é a diferença entre lifting facial e tratamentos injetáveis?", "face_comparison"],
+  ["Olá! Qual é a diferença entre lip lifting e preenchimento labial?", "lip_comparison"],
+  ["Olá! Qual é a diferença entre otomodelação e otoplastia?", "ear_comparison"],
+  ["Olá! Gostaria de entender o que entra no orçamento de uma cirurgia plástica facial.", "facial_cost"],
+  ["Olá! Como funciona o preparo para a ninfoplastia?", "intimate_prep"],
+  ["Olá! Como a Dra. Amanda avalia se a mastopexia pode ser feita com ou sem prótese?", "implant_question"],
+  ["Olá! Gostaria de falar com a equipe da Dra. Amanda sobre cuidados com a cicatriz.", "scar_question"],
+  ["Olá! Gostaria de saber como funciona o preparo para a cirurgia e o que levar à consulta.", "prep_question"]
+].map(([text,intent])=>[foldMarketingText(text),intent]));
+
+export function guideQuestionIntent(value) {
+  const question = String(value || "").trim()
+    .replace(/(?:\r?\n)+JID:\s*J1_[A-Za-z0-9_-]{22}\.?$/i,"")
+    .replace(/(?:\r?\n)+(?:Ref\. [A-Za-z0-9_-]{1,220}|Referência: (?:conteúdo educativo|custos de cirurgia (?:plástica )?facial))$/iu,"");
+  return GUIDE_QUESTIONS.get(foldMarketingText(question));
+}
+
 const AREA_SLOTS = AREA_TOPICS.map(area =>
   "Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre " + area + ".");
 const AREA_QUESTIONS = new Map([...AREA_TOPICS, "tratamentos sem cirurgia"].map(area =>
@@ -199,7 +218,7 @@ export function openingContext(text) {
   return { original, origin:prefix?.[0].trim() || "", addition, correction, human, refusesBot, identityQuestion, naturalResultConcern,
     beneficiary:/\b(?:pra|para) (?:a )?minha mae\b/.test(folded) ? "mother" : "",
     referrer:/\bdra?\.? [a-z]+ me indicou a dra\.? amanda\b/.test(folded) ? "other" : "",
-    stop:/\b(?:nao me (?:chamem|chame|contatem|mandem mensagens) mais|parem de me mandar mensagens)\b/.test(folded),
+    stop: /\b(?:nao (?:me )?(?:chamem?|contatem?|contactem?|procurem?|liguem?) mais|nao (?:me )?(?:mand(?:a|e|em)|envi(?:a|e|em)) (?:mais (?:nenhuma )?mensagens?|mensagens? mais)|par(?:a|e|em) de (?:me )?(?:mandar|enviar) mensagens?|nao (?:quero|desejo|gostaria de) (?:mais )?(?:receber )?(?:mais )?(?:mensagens?|contato)|prefiro nao receber (?:mais )?mensagens?|(?:retirem?|removam?|tirem?) (?:o )?meu (?:numero|contato) da lista)\b/.test(folded),
     paused:!folded.includes("?") && (/^(?:entendi[.!, ]+)?(?:(?:muito )?obrigad[ao][.!, ]+)?(?:assim que|quando) (?:eu )?puder (?:eu )?vou (?:marcar|agendar)(?: (?:a |uma )?consulta)?(?:\s*\([^?()]*\))?[!. ]*$/.test(folded) ||
       /\b(?:vou pensar|era so isso mesmo)\b/.test(folded) ||
       /\b(?:preciso pensar|vou avaliar com calma|vou deixar (?:pra|para) depois|ficou (?:acima|fora) do (?:meu )?orcamento)(?: melhor| com calma)?[.! ,]*(?:obrigad[ao][.!]*)?$/.test(folded)),

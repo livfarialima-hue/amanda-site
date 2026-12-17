@@ -4,7 +4,7 @@ import { isReactionMessageType } from "./inbound-message-kind.mjs";
 import { isProfessionalExperienceDetailRequest } from "./professional-fact-review.mjs";
 import {
   PRICE_SUBJECT_QUESTION, BOOKING_PAYMENT_REQUEST, priceChoiceRequest, isClearInformationAcceptance,
-  hasPossibleUrgentSymptoms, needsIndividualClinicalReview,
+  hasPossibleUrgentSymptoms, needsIndividualClinicalReview, careOrImageConsentQuestion,
   isAutomatedBusinessReply, isGenericPatientOpening, needsMinorReview, needsPapadaStartingPriceReview, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics,
   latestConsultationModality, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions,
   asksCostToBook, isEvaluationSelection, reportsPersonalPayment, followsPaymentAttempt, needsBookingPaymentReview, declinesPriceWithoutNewRequest,
@@ -17,7 +17,7 @@ import {
   latestInboundIsCommercialSolicitation,
 } from "./commercial-contact.mjs";
 import {
-  openingContext,
+  openingContext, guideQuestionIntent,
   faceHospitalQuestion,
   foldMarketingText,
   isLikelyMarketingPrefilledMessage,
@@ -261,6 +261,7 @@ export function isSchedulingRequest(text) {
 export function isConsultationInformationRequest(text) {
   const value = String(text || "");
   return (
+    Boolean(guideQuestionIntent(value)) ||
     CONSULTATION_INFORMATION_PATTERN.test(value) ||
     CONSULTATION_EXPLANATION_REQUEST_PATTERN.test(value) ||
     CONSULTATION_ACCESS_PATTERN.test(value) ||
@@ -403,7 +404,7 @@ export function enrichAutomationPlanFromConversation(
   }
   if (plan.reason === 'consultation_question_bundle') {
     const bundledPricePlan = resolveBundledSurgicalPricePlan(plan.currentText, plan.questionTopics, recentConversation);
-    return {...plan, bundledPricePlan, procedure:bundledPricePlan?.procedure || null};
+    return {...plan, bundledPricePlan, procedure:bundledPricePlan?.procedure || (plan.questionTopics?.includes("case_gallery") ? plan.procedure : null)};
   }
   if (['consultation_information_request','price_without_confirmed_procedure'].includes(plan.reason) &&
       latestConsultationModality(plan.currentText, recentConversation) === 'remote' && !detectProcedure(plan.currentText || '')) {
@@ -851,6 +852,14 @@ function buildAutomationPlan({
     return minorReviewPlan(otoplasty ? "otoplastia" : procedure?.key, professional, normalizedText);
   }
 
+  if (careOrImageConsentQuestion(normalizedText)) {
+    const administrative = /\b(?:retorno|consulta (?:de )?pos[ -]?operatori[oa])\b/.test(foldMarketingText(normalizedText)) &&
+      !/\b(?:sintomas?|dor|sangramento|fotos?|imagens?|antes e depois)\b/.test(foldMarketingText(normalizedText));
+    return {route:"human_review", reason:administrative ? "existing_patient_administrative_followup" : "individual_assessment", replyCode:null,
+      professional:matchesAny(normalizedText, DANIEL_PATTERNS) ? "daniel" : "amanda",
+      procedure:procedure?.key || null, automaticAllowed:false, currentText:normalizedText};
+  }
+
   if (matchesAny(normalizedText, PENDING_HOSPITAL_QUOTE_PATTERNS)) {
     return {
       route: "human_review",
@@ -890,6 +899,11 @@ function buildAutomationPlan({
     return {route:"human_review", reason:"individual_assessment", replyCode:null,
       professional:daniel === amanda ? null : daniel ? "daniel" : "amanda",
       procedure:null, automaticAllowed:false};
+  }
+
+  if (guideQuestionIntent(normalizedText)) {
+    return {route:"standard_reply",reason:"consultation_information_request",replyCode:"AMANDA-CONSULTA-INFO-01",
+      professional:"amanda",procedure:procedure?.key || null,currentText:normalizedText,automaticAllowed:true};
   }
 
   const packageContext = !siteServicePickerPrefill && cardiologyPackageContext(normalizedText, recentConversation);
@@ -997,6 +1011,9 @@ function buildAutomationPlan({
       foldMarketingText(normalizedText),
     );
   const questionTopics = consultationQuestionTopics(normalizedText);
+  if (asksForResults(normalizedText) && /\b(?:atendem?|tem atendimento|ha atendimento|tem consulta) (?:tambem )?(?:aos? |nos? |de )?sabados?\b/.test(foldMarketingText(normalizedText))) {
+    questionTopics.push("case_gallery", "saturday");
+  }
   if (opening.identityQuestion && !asksPrice && !mentionsDaniel) {
     return {route:"standard_reply",reason:"automation_identity",professional:mentionsAmanda ? "amanda" : null,
       procedure:null,replyCode:null,automaticAllowed:true};
@@ -1056,7 +1073,7 @@ function buildAutomationPlan({
         automaticAllowed:false, questionTopics};
     }
     return {route:'standard_reply', reason:'consultation_question_bundle', replyCode:'AMANDA-CONSULTA-BUNDLE-01',
-      professional:'amanda', procedure:bundledPricePlan?.procedure || null, automaticAllowed:true,
+      professional:'amanda', procedure:bundledPricePlan?.procedure || (questionTopics.includes("case_gallery") ? procedure?.key : null), automaticAllowed:true,
       currentText:normalizedText, questionTopics, bundledPricePlan};
   }
 
@@ -1087,7 +1104,7 @@ function buildAutomationPlan({
   const channelRequest = normalizedText.replace(
     /\b(?:vim|vi|cheguei|encontrei|achei|conheci|conhe[cç]o)(?:\s+(?:voc[eê]s?|a dra\.? amanda|o an[uú]ncio|o perfil))?\s+(?:no|do|pelo)\s+(?:seu\s+)?(?:instagram|insta)\b/gi, "",
   );
-  if (OFFICIAL_INSTAGRAM_REQUEST_PATTERN.test(channelRequest) && !wantsExamples) {
+  if (OFFICIAL_INSTAGRAM_REQUEST_PATTERN.test(channelRequest) && !wantsExamples && !asksConsultationInformation && !asksPrice && !asksScheduling) {
     return {
       route: "standard_reply",
       reason: "official_instagram_request",

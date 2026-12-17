@@ -54,12 +54,12 @@ function emailAccepted(payload) {
   );
 }
 
-function urgentWhatsAppAccepted(payload, eventId, recipient) {
+function alertWhatsAppAccepted(payload, eventId, recipient) {
   const message = payload?.whatsappMessage ?? payload?.data ?? payload;
   if (!message || typeof message !== "object") return false;
   const accepted = ["accepted", "sent", "delivered", "read"];
   for (const record of [payload, message]) {
-    if (record.error || record.ok === false || record.duplicate === true ||
+    if (record.error || record.errorCode || record.success === false || record.ok === false || record.duplicate === true ||
         (record.externalId != null && record.externalId !== externalIdFor(eventId)) ||
         (record.to != null && normalizePhone(record.to) !== recipient) ||
         (record.status != null && !accepted.includes(record.status))) return false;
@@ -145,8 +145,10 @@ export function deliveryReviewInput({eventId, phone, issue, night, webFallback})
     requireReceipt: true,
     messageText: [
       issue === "rejected_403"
-        ? "A YCloud recusou o envio da Bruna (HTTP 403). Verifique o acesso ao serviço."
-        : "Envio da Bruna sem confirmação. Pode ter chegado. Não repita a mensagem sem conferir o recibo.",
+        ? "A YCloud recusou o envio da Bruna (HTTP 403). Confira o saldo e as permissões da conta."
+        : issue === "provider_rejected"
+          ? "A YCloud informou falha no envio da Bruna. Confira o status mais recente e a conversa antes de agir."
+          : "Envio da Bruna sem confirmação. Pode ter chegado. Não repita a mensagem sem conferir o recibo.",
       ...(night ? ["Conferir a continuidade da manhã às 8h. Não iniciar nova conversa na madrugada."] : []),
       checkChrome
         ? "Se o WhatsApp Web da clínica estiver aberto no Chrome, confira se a fila terminou e releia a conversa. Verifique os recibos e o controle humano. Responda só uma vez se o pedido continuar pendente e não houver dúvida sobre a falha."
@@ -267,6 +269,7 @@ export async function sendYCloudReviewAlert(
     releaseReviewAlertSlotImpl = releaseReviewAlertSlot,
     now = Date.now(),
     sendEmailCopy = true,
+    emailAlreadyDelivered = false,
   } = {},
 ) {
   const apiKey = env.YCLOUD_API_KEY;
@@ -310,6 +313,7 @@ export async function sendYCloudReviewAlert(
           patientName,
           patientPhone,
           messageText: emailMessageText,
+          requireReceipt: true,
           urgent,
         },
         { env, fetchImpl },
@@ -341,6 +345,11 @@ export async function sendYCloudReviewAlert(
         } : {}),
   });
 
+  // A confirmed routine email is enough. Keep the independent WhatsApp
+  // channel for urgent handoffs or as a fallback if email failed.
+  if (!urgent && !suppressWhatsAppForTakeover && (emailCopy.status === "completed" || (!sendEmailCopy && emailAlreadyDelivered))) {
+    return delivered("skipped", {errorCode:"email_only",emailStatus:"completed"});
+  }
   if (!apiKey || !sender || !recipient || suppressWhatsAppForTakeover) {
     return delivered("skipped", {
       errorCode: suppressWhatsAppForTakeover ? "human_takeover_active" : "configuration_missing",
@@ -447,10 +456,10 @@ export async function sendYCloudReviewAlert(
       });
     }
 
-    if (urgent && !urgentWhatsAppAccepted(await response.json().catch(() => null), eventId, recipient)) {
+    if (!alertWhatsAppAccepted(await response.json().catch(() => null), eventId, recipient)) {
       return delivered("failed", {
         httpStatus: response.status,
-        errorCode: "urgent_receipt_unconfirmed",
+        errorCode: urgent ? "urgent_receipt_unconfirmed" : "receipt_unconfirmed",
       });
     }
 

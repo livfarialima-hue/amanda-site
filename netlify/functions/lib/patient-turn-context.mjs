@@ -465,7 +465,23 @@ const namedSurgicalPrice = new RegExp(
 );
 const sharedConsultationFee = /\b(?:e|ou) (?:tambem )?(?:o |a )?(?:da |de )?(?:consulta|avaliacao|teleconsulta)\b|\b(?:consulta|avaliacao|teleconsulta)(?: presencial| online)? (?:custa|tem custo|e cobr[a-z]+|e paga|quanto (?:custa|fica|sai))\b/i;
 
+// A CTA about the first consultation supplies the subject only for a bare fee question.
+function asksFirstVisitFee(text) {
+  const value = foldMarketingText(text).replace(/\b(?:ref\.?\s*:?\s*site-[\w-]+|jid\s*:\s*[\w-]+)/g,"").trim();
+  return /^ola[!. ]+gostaria de tirar uma duvida com a equipe sobre a primeira consulta com a dra\.? amanda[.! ]+(?:e )?(?:quanto custa|quanto fica|qual (?:e )?o (?:preco|valor))[?!. ]*$/.test(value);
+}
+
+export function careOrImageConsentQuestion(text) {
+  const value = foldMarketingText(text);
+  if (/\b(?:consulta (?:de |do |para )?(?:retorno|pos[ -]?operatori[oa])|(?:valor|preco|custa|pagar|cobram?)[^?!.]{0,30}\b(?:o |do |pelo )?retorno\b|(?:ja fiz a cirurgia|ja operei|fui operad[oa])[^?!.]{0,60}\bcom a dra\.? amanda\b)/.test(value)) return true;
+  const photos = /\b(?:fotos?|imagens?|antes\s*(?:e|\/|x|&|-)\s*(?:(?:o|do|de)\s+)?depois)\b/.test(value);
+  if (photos && /\b(?:obrigad[oa] a|tenho (?:que|de) (?:tirar|mostrar|publicar|postar)|autoriz(?:o|ar|acao)|publicam|postam|expor|divulga(?:r|m)|direito de imagem)\b/.test(value)) return true;
+  return /\bantes\s*(?:e|\/|x|&|-)\s*depois\b/.test(value) &&
+    /\b(?:tenho (?:a )?cirurgia marcada|operei|operad[oa]|ontem|ja fiz|fiz (?:a |uma )?(?:cirurgia|mastopexia|lifting)|pos[ -]?operatorio|devo (?:parar|suspender)|minha cirurgia)\b/.test(value);
+}
+
 export function isConsultationCostInquiry(text) {
+  if (asksFirstVisitFee(text)) return true;
   const value = priceRequestText(text)
     .replace(/\be r\$\s*\d+(?:[.,]\d+)? (?:a |uma )?(consulta|avaliacao)\b/gi, "valor da $1")
     .replace(/\b(consulta|avaliacao|teleconsulta)\s+(?:e|fica|custa|sai)\s+(?:r\$\s*)?\d+(?:[.,]\d+)?\s*(?:reais)?\s*[,?]?\s*(?:certo|ne|confere|\?)/gi, "valor da $1")
@@ -539,7 +555,7 @@ export function consultationQuestionTopics(text) {
   // Only a bare second subject inherits the preceding price question.
   // "E a lipo de papada é segura?" asks something else.
   const continuesPrice = (i) => i > 0 && isPriceAmountInquiry(active[i - 1]) && !hasDeclinedPrice(value);
-  const consultationPrice = active.some(isConsultationCostInquiry) || both ||
+  const consultationPrice = active.some(isConsultationCostInquiry) || asksFirstVisitFee(text) || both ||
     active.some((c, i) => /^e\s+(?:(?:a|da|o da|o valor da)\s+)?(?:consulta|avaliacao)(?:\s+(?:online|presencial))?$/.test(c) &&
       continuesPrice(i) && surgeryWord.test(active[i - 1])) ||
     /\bquanto custa (?:a consulta )?online\b/.test(value);
@@ -564,7 +580,7 @@ export function consultationQuestionTopics(text) {
     surgeryPrice && 'price_surgery',
     wantsVisit && 'scheduling',
     value.endsWith(foldMarketingText(BOOKING_PAYMENT_REQUEST)) && 'payment_terms',
-    (/\b(?:convenio|plano de saude|bradesco|unimed|sulamerica|amil)\b/.test(value) ||
+    (/\b(?:convenio|plano de saude|aceita(?:m)? (?:o |meu )?plano|bradesco|unimed|sulamerica|amil)\b/.test(value) ||
       (/\bnota fiscal\b/.test(value) && /\breembolso\b/.test(value))) && 'insurance',
     (both || /\b(?:quanto custa online|pode ser por video|quero online)\b/.test(value) || latestConsultationModality(value) === 'remote' || /\bconsultar de fora do brasil\b/.test(value)) && 'remote_consultation',
     both && 'both_modalities',

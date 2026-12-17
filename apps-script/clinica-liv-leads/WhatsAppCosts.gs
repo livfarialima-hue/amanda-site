@@ -413,6 +413,7 @@ function registrarStatusMensagemYCloud_(input, spreadsheetOverride) {
     inserted: !rowNumber,
     updated: Boolean(rowNumber),
     duplicate: Boolean(rowNumber),
+    effectiveStatus: merged["Status"],
     finalPrice: merged["Preço final?"] === true,
   };
 }

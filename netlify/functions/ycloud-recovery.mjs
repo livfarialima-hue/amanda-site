@@ -187,7 +187,7 @@ export async function processInboundRecoveryJob(
       !body?.humanTakeoverToday && body?.leadRecorded === true && body?.leadRouted === true &&
       outboundDeliveryIssue(body.patientDeliveryIssue)) {
     return finishDeliveryReview({
-      eventId: job.eventId, issue: body.patientDeliveryIssue, night: body.deliveryNight === true,
+      eventId: body.deliveryReviewEventId || job.eventId, issue: body.patientDeliveryIssue, night: body.deliveryNight === true,
       ...(body.webFallback === "review_in_chrome" ? {webFallback:body.webFallback} : {}),
     }, body.deliveryEmailStatus);
   }
@@ -233,9 +233,9 @@ export async function processInboundRecoveryJob(
     body?.leadRecorded === true && body.leadRouted === true && activeStatus === "failed" &&
     body.aiActiveReplySent === false && body.aiReviewTopic === "instagram_timeout";
   const alertInput = recoveryAlert(job, replayBlockReason, instagramTimeout, urgent);
-  const email = await sendReviewAlertEmailCopyImpl(alertInput);
+  const email = await sendReviewAlertEmailCopyImpl({...alertInput, requireReceipt:true});
   const alert = await sendYCloudReviewAlertImpl(alertInput, {
-    sendEmailCopy: false,
+    sendEmailCopy: false, emailAlreadyDelivered: email?.status === "completed",
   });
   // A missing lead still requires the full email receipt. When the lead was
   // routed already, either transport can confirm the urgent escalation.

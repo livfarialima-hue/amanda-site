@@ -1,6 +1,7 @@
 import { PRICE_SUBJECT_QUESTION, consultationQuestionTopics, priceChoiceRequest } from './patient-turn-context.mjs';
 import { resolveBundledSurgicalPricePlan } from './surgical-price-policy.mjs';
-import { CLINIC_ADDRESS, CLINIC_PARKING_REPLY, CLINIC_TRANSIT_REPLY, AMANDA_CONSULTATION_PRICE_REPLY, AMANDA_CONSULTATION_PAYMENT_REPLY, AMANDA_PRIVATE_REIMBURSEMENT_REPLY, AMANDA_REMOTE_CONSULTATION_REPLY, AMANDA_REMOTE_CONSULTATION_PRICE_REPLY } from './patient-replies.mjs';
+import { getRecommendedSiteResource } from './site-content.mjs';
+import { buildBeforeAfterReply, CLINIC_ADDRESS, CLINIC_PARKING_REPLY, CLINIC_TRANSIT_REPLY, AMANDA_CONSULTATION_PRICE_REPLY, AMANDA_CONSULTATION_PAYMENT_REPLY, AMANDA_PRIVATE_REIMBURSEMENT_REPLY, AMANDA_REMOTE_CONSULTATION_REPLY, AMANDA_REMOTE_CONSULTATION_PRICE_REPLY } from './patient-replies.mjs';
 import { buildSurgicalPriceSuggestedReply } from './surgical-price-review.mjs';
 import { BRUNA_INTRODUCTION } from './patient-facing-identity.mjs';
 import { usableProfileFirstName } from './profile-name.mjs';
@@ -17,9 +18,12 @@ export function buildConsultationQuestionBundle({plan, text = '', recentConversa
   const choice = priceChoiceRequest(text, recentConversation);
   const resolvedText = choice && choice !== PRICE_SUBJECT_QUESTION ? choice : text;
   const topics = consultationQuestionTopics(resolvedText);
+  const saturday = plan.questionTopics?.includes("saturday") && plan.questionTopics.includes("case_gallery");
+  if (saturday) topics.push("case_gallery", "saturday");
   if (!topics.length || (topics.length < 2 && resolvedText === text)) return null;
   const pricePlan = topics.includes("combined_face") ? null : resolveBundledSurgicalPricePlan(resolvedText, topics, recentConversation);
   const pendingDetails = [];
+  if (saturday) pendingDetails.push('se há atendimento aos sábados');
   if (topics.includes('scheduling')) pendingDetails.push('quais horários estão disponíveis para a consulta');
   if (topics.includes("combined_face")) pendingDetails.push("a referência para rosto e pescoço juntos");
   const travelOption = !topics.includes("remote_consultation") && topics.includes("stay") &&
@@ -68,7 +72,9 @@ export function buildConsultationQuestionBundle({plan, text = '', recentConversa
       "Para a consulta presencial, " + AMANDA_CONSULTATION_PAYMENT_REPLY.replace(/^O /, "o ")),
     invoiceOnly && "Emitimos nota fiscal da consulta.",
     insurance && AMANDA_PRIVATE_REIMBURSEMENT_REPLY,
-    priceBody, pendingBody, clarification,
+    priceBody,
+    saturday && buildBeforeAfterReply({siteResource:getRecommendedSiteResource({procedure:plan.procedure, currentMessage:text,recentConversation})}),
+    pendingBody, clarification,
   ].filter(Boolean).join('\n\n');
   return {body, topics, pricePlan, priceAllowed, needsPriceClarification, pendingDetails,
     candidate:{status:'completed', model:'deterministic-consultation-bundle', decision:{route:'standard_reply',confidence:'high',

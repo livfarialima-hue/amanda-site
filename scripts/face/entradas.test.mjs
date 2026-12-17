@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { render, routes } from "./render.mjs";
 import { staticCases } from "./galeria.mjs";
 import { campaignEntry } from "./entradas.mjs";
+import { faceConversationText, faceTimesRequest, guideQuestionIntent } from "../../netlify/functions/lib/marketing-prefill.mjs";
 
 const site = new Map();
 function page(pathname) {
@@ -244,3 +245,79 @@ test("O preço tem rótulo próprio e não se repete em uma ressalva logo abaixo
     assert.doesNotMatch(html, /am-separate|A consulta é cobrada à parte\. O orçamento cirúrgico/, path);
   }
 });
+
+for (const [path, intent, label, question] of [
+  [
+    "conteudos/lifting-facial-ou-injetaveis",
+    "face_comparison",
+    "Perguntar sobre as opções",
+    "Olá! Qual é a diferença entre lifting facial e tratamentos injetáveis?"
+  ],
+  [
+    "conteudos/lip-lifting-ou-preenchimento-labial",
+    "lip_comparison",
+    "Perguntar sobre as opções",
+    "Olá! Qual é a diferença entre lip lifting e preenchimento labial?"
+  ],
+  [
+    "conteudos/otomodelacao-ou-otoplastia",
+    "ear_comparison",
+    "Perguntar sobre as opções",
+    "Olá! Qual é a diferença entre otomodelação e otoplastia?"
+  ],
+  [
+    "conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo",
+    "facial_cost",
+    "Perguntar sobre custos",
+    "Olá! Gostaria de entender o que entra no orçamento de uma cirurgia plástica facial."
+  ],
+  [
+    "ninfoplastia",
+    "intimate_prep",
+    "Entender preparo",
+    "Olá! Como funciona o preparo para a ninfoplastia?"
+  ],
+  [
+    "conteudos/mastopexia-com-ou-sem-protese",
+    "implant_question",
+    "Perguntar sobre a prótese",
+    "Olá! Como a Dra. Amanda avalia se a mastopexia pode ser feita com ou sem prótese?"
+  ],
+  [
+    "conteudos/cuidados-cicatrizacao-cirurgia",
+    "scar_question",
+    "Perguntar sobre cicatrização",
+    "Olá! Gostaria de falar com a equipe da Dra. Amanda sobre cuidados com a cicatriz."
+  ],
+  [
+    "conteudos/seguranca-cirurgia-plastica",
+    "prep_question",
+    "Perguntar sobre o preparo",
+    "Olá! Gostaria de saber como funciona o preparo para a cirurgia e o que levar à consulta."
+  ]
+]) {
+  test("1712 · a pergunta chega intacta ao WhatsApp mesmo sem JavaScript · "+intent,()=>{
+    const items = [...page("/"+path+"/").matchAll(/<a\b[^>]*href="https:\/\/wa\.me\/[^>]*>[\s\S]*?<\/a>/g)].map(m=>m[0]);
+    const entries = items.filter(link=>link.includes('data-prefill-intent="'+intent+'"'));
+    assert.ok(entries.length);
+    if (/comparison$|^facial_cost/.test(intent)) assert.equal(entries.length,items.length);
+    for(const entry of entries){
+      const message = new URL(entry.match(/href="([^"]+)"/)[1]).searchParams.get("text");
+      assert.equal(message.split("\n")[0],question);
+      assert.match(message,/\n\nRef/);
+      assert.equal(guideQuestionIntent(faceConversationText(message)), intent);
+      assert.equal(guideQuestionIntent(faceConversationText(message+"\nTenho outra dúvida.")), undefined);
+      if(!/nav-cta|whatsapp-float|data-cta-location="(header|footer|sticky)"/.test(entry)) assert.ok(entry.includes(label));
+      assert.doesNotMatch(message,/já agendei|horário confirmado/i);
+    }
+  });
+}
+for(const [slug,topic] of Object.entries({"mastopexia":"mastopexia","mastopexia-com-protese":"mastopexia com prótese","mamoplastia-redutora":"mamoplastia redutora","protese-de-mama":"prótese de mama","lipoaspiracao":"lipoaspiração","abdominoplastia":"abdominoplastia"})){
+  test("1712 · horários na consulta sem JavaScript · "+slug,()=>{
+    const entry=page("/"+slug+"/").match(/<a [^>]*class="cg-schedule"[^>]*>/)[0];
+    const text=new URL(entry.match(/href="([^"]+)"/)[1]).searchParams.get("text");
+    assert.equal(text.split("Ref. ")[1],"SITE-"+slug);
+    assert.equal(faceTimesRequest(faceConversationText(text))?.addition,"");
+    assert.ok(text.startsWith("Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre "+topic+".\n\nRef"));
+  });
+}

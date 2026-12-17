@@ -381,7 +381,7 @@ test("a timed out Instagram turn directs the team to the earlier request without
   }
 });
 
-for (const issue of ["rejected_403","uncertain"]) {
+for (const issue of ["rejected_403","uncertain","provider_rejected"]) {
   test("delivery review retries only the email after " + issue, async () => {
     const job = {eventId:"synthetic-refusal", phone:"+5511900000000", attempts:1,
       createdAt:new Date().toISOString(), origin:"https://example.test", rawBody:"{}"};
@@ -390,17 +390,17 @@ for (const issue of ["rejected_403","uncertain"]) {
       getLatestInboundReplyMarkerImpl:async()=>({status:"completed",found:false}),
       processImpl:async()=>{
         attempts++;
-        return Response.json({leadRecorded:true,leadRouted:true,patientDeliveryIssue:issue,
+        return Response.json({leadRecorded:true,leadRouted:true,patientDeliveryIssue:issue,deliveryReviewEventId:"original-receipt",
           automaticWorkFinished:false,aiActiveStatus:"failed",deliveryEmailStatus:"failed"});
       },
       completeInboundRecoveryImpl:async(_,opts)=>{outcome=opts.outcome;return {status:"completed"};},
       rescheduleInboundRecoveryImpl:async(_,opts)=>{review=opts.deliveryReview;return {status:"completed"};},
       sendYCloudReviewAlertImpl:async()=>assert.fail("do not rely on rejected channel"),
       sendReviewAlertEmailCopyImpl:async input=>{
-        assert.equal(input.eventId,"delivery-synthetic-refusal");
+        assert.equal(input.eventId,"delivery-original-receipt");
         assert.equal(input.requireReceipt,true);
         assert.equal(input.patientPhone,job.phone);
-        assert.match(input.messageText,issue==="uncertain"?/sem confirmação/:/403/);
+        assert.match(input.messageText,issue==="uncertain"?/sem confirmação/:issue==="provider_rejected"?/falha/:/403/);
         return {status:"completed",duplicate:true};
       }
     };

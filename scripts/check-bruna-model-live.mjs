@@ -223,7 +223,7 @@ async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compare
       result = await runLeadClassifier({ phone: '+5511900000000', currentStatus: 'Novo', currentProfessional: 'amanda', messages: history }, options);
     } else if (scenario.followup) {
       result = await reviewScheduledFollowupContext({ patientPhone: '+5511900000000', body: 'Ficou alguma dúvida sobre a avaliação?', humanApproved: true,
-        recentConversation: [...history, { direction: 'IN', role: 'user', text: 'Prefiro não receber mais mensagens.', at: '2026-10-11T13:02:00Z' }] }, options);
+        recentConversation: [...history, { direction: 'IN', role: 'user', text: 'Por enquanto, eu preferia não receber novos lembretes. Se eu decidir, escrevo para vocês.', at: '2026-10-11T13:02:00Z' }] }, options);
     } else if (scenario.unroutedInitial) {
       const plan = planAutomation({text:scenario.text,messageType:'text',reference:'WHATSAPP-DIRETO-SEM-CODIGO'});
       const action = decideConversationAction({text:scenario.text,plan,recentConversation:[],conversionExperienceEnabled:true});

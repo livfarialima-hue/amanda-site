@@ -1,5 +1,5 @@
 import { isLikelyMarketingPrefilledMessage } from "./marketing-prefill.mjs";
-import { isPersonalAppearanceConcern, isPatientPhotoAssessmentRequest } from "./patient-turn-context.mjs";
+import { careOrImageConsentQuestion, isPersonalAppearanceConcern, isPatientPhotoAssessmentRequest } from "./patient-turn-context.mjs";
 
 const SITE_BASE_URL = "https://draamandaschroeder.com.br";
 
@@ -250,7 +250,9 @@ function requestText(value) {
     .replace(/https?:\/\/\S+/g, " ").trim();
 }
 
-function declinesLink(text) {
+export function declinesLink(value) {
+  const text = requestText(value);
+  if (/\bnao (?:me )?(?:receber|quero receber|mandar|enviar|compartilhar|passar|precisa enviar|precisa mandar)\b[^.!?\n]{0,28}\b(?:links?|site|pagina|material)\b/.test(text)) return true;
   return /\b(?:nao (?:precis[ao](?: de)?|quero|gostaria|mande|envie|manda|envia|me mande|me envie|me manda|me envia)|sem)\b[^.!?]{0,30}\b(?:links?|site|material|pagina)\b/.test(text);
 }
 
@@ -270,7 +272,7 @@ function unrelatedToGallery(part) {
 
 export function asksForResults(currentMessage) {
   const text = requestText(currentMessage);
-  if (!text || declinesExamples(text)) return false;
+  if (!text || declinesExamples(text) || careOrImageConsentQuestion(text)) return false;
   // Care instructions, a patient's own photos and lab results are separate intents.
   return text.split(/[.!?;\n]+/).some(part => {
     if (unrelatedToGallery(part)) return false;
@@ -278,6 +280,8 @@ export function asksForResults(currentMessage) {
     if (/\b(?:fotos?|imagens|exemplos|galeria|casos reais)\b/.test(part) &&
         (beforeAfter || /\b(?:casos reais|(?:dos?|de) resultados?|(?:de|das?|dos?) (?:outr[oa]s? )?pacientes|das? cirurgias)\b/.test(part))) return true;
     if (/\b(?:cuidados?|preparo|orientacoes|recuperacao|o que fazer|(?:posso|precis[ao]|dev[eo]) fazer|evitar|usar|tomar|comer|beber|suspender|remedios?|medicacao|medicamentos?|jejum|exercicios?)\b/.test(part)) return false;
+    // "Antes e depois" also describes when a patient can work, drive or travel.
+    if (beforeAfter && /\b(?:trabalhar|dirigir|viajar|treinar|fumar|dormir|malhar|caminhar|repouso|afastamento|cirurgia marcada|tomar banho|atividade fisica|posso fazer|preciso de|quanto tempo|quantos dias|tirar (?:uma )?fotos?)\b/.test(part)) return false;
     return beforeAfter ||
       /\b(?:ver|mostra|mostrar|manda|mandar|envia|enviar) (?:alguns |os |mais )?resultados\b/.test(part) ||
       /\b(?:tem|teria) (?:alguns |mais )?resultados(?:\s*$| (?:pra|para) (?:ver|mostrar)\b)/.test(part);
@@ -286,7 +290,7 @@ export function asksForResults(currentMessage) {
 
 export function isDirectSiteRequest(currentMessage) {
   const text = requestText(currentMessage);
-  if (declinesLink(text)) return false;
+  if (declinesLink(text) || careOrImageConsentQuestion(text)) return false;
   if (asksForResults(text)) return true;
 
   const resourceText = text.split(/(?<=[.!?;\n])/u).map(clause =>
@@ -492,7 +496,7 @@ export function getRecommendedSiteResource({
     ? recentConversation
     : [];
   const request = requestText(currentMessage);
-  if (declinesLink(request) || declinesExamples(request)) return null;
+  if (declinesLink(request) || declinesExamples(request) || careOrImageConsentQuestion(request)) return null;
   const sharedUrls = sharedSiteUrls(conversation);
   const directRequest = isDirectSiteRequest(currentMessage);
   if (!directRequest && isPersonalAppearanceConcern(currentMessage)) return null;
@@ -521,7 +525,7 @@ export function getRecommendedSiteResource({
 
   const procedureKey = String(procedure || "");
   const requestedResults = asksForResults(currentMessage);
-  if (requestedResults) return resultResource(procedureKey);
+  if (requestedResults) return resultResource(/\binjetaveis\b/.test(request) && !procedureKey ? "injetaveis" : procedureKey);
 
   const mainProcedureResource = procedureResource(procedureKey);
   const topical = topicalResources(procedureKey, currentMessage);
