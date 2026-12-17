@@ -277,3 +277,23 @@ test("rollback leaves verified work intact and does not insert while off",()=>{
   assert.equal(h.run().pending,1);
   assert.equal(h.messages.length,1);
 });
+
+test("400 verified texts plus overflow, duplicate ACKs and repeat scans",()=>{
+  const h=setup();
+  for(let i=0;i<401;i++){
+    const record={...h.entries[0].record,eventId:"bulk-"+i,messageId:"wamid.bulk"+i,providerMessageId:"provider-"+i};
+    const batch=[{record,receivedAt:record.at}];
+    assert.equal(h.archive(batch).ok,true);
+    if(i%20===0) assert.equal(h.archive(batch).ok,true);
+  }
+  assert.equal(h.run().checked,0);
+  h.advance();
+  let recovered=0;
+  for(let i=0;i<25;i++) recovered+=h.run().recovered;
+  assert.equal(recovered,400);
+  assert.equal(h.messages.length,401);
+  assert.equal(new Set(h.messages.slice(1).map(r=>r[3])).size,400);
+  assert.equal(h.files.length,401);
+  assert.equal(h.run().pending,1);
+  assert.match(h.note,/sem recibo original/);
+});

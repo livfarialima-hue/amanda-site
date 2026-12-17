@@ -205,7 +205,10 @@ function nextSteps(html) {
       if (section.includes('class="space wrap duo bio"') && section.includes('href="/dra-amanda-schroeder/"')) {
         const nextArea = section.includes("<!-- próximas áreas -->");
         const next = nextArea
-          ? '<a href="#face">Cirurgias da face <span aria-hidden="true">↓</span></a>'
+          ? '<div class="am-bio-areas" role="group" aria-label="Cirurgias por área">' +
+            ["Face", "Mamas", "Corpo"].map(label =>
+              '<a href="#' + label.toLowerCase() + '">' + label + ' <span aria-hidden="true">↓</span></a>'
+            ).join("") + '</div>'
           : '<a href="/procedimentos/">Ver procedimentos <span aria-hidden="true">→</span></a>';
         const choices = '<div class="am-options am-bio-links">' + route + next + '</div>';
         return nextArea

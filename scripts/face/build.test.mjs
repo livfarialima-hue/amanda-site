@@ -776,7 +776,8 @@ test("As 54 rotas mantêm zoom, retorno, atalhos e estilos, com perguntas locais
       const order = [
         'href="#medica">Sobre a cirurgiã', 'id="medica"', "é ela quem opera",
         ">Perfil da Dra. Amanda<", 'data-film="amanda"', 'class="am-options am-bio-links"',
-        "<summary>Como é a consulta?", 'href="#face">Cirurgias da face',
+        "<summary>Como é a consulta?", 'class="am-bio-areas"', 'href="#face">Face <span',
+        'href="#mamas">Mamas <span', 'href="#corpo">Corpo <span',
         'id="face"', 'id="mamas"', 'id="corpo"', 'id="resultados"', 'id="equipe"',
         'id="daniel-added"', 'class="team-training"',
         'aria-label="Avaliações públicas"', 'id="consulta"', 'class="visit-care"', 'class="fee"',

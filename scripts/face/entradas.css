@@ -114,3 +114,10 @@ body[data-campaign-entry] main .am-links a { color: #145448 !important; text-und
 [data-campaign-entry="quanto-custa-cirurgia-plastica-facial-sao-paulo"] .cv-article-hero { padding-block: 26px; }
 [data-campaign-entry="quanto-custa-cirurgia-plastica-facial-sao-paulo"] .cv-article-hero .am-links { justify-content: flex-start; }
 [data-campaign-entry="quanto-custa-cirurgia-plastica-facial-sao-paulo"] .cv-article-hero h1 { font: 450 clamp(32px,6vw,58px)/1.07 EntryTitle,Georgia,serif; }
+
+/* Give the four consultation steps space for the longer headings. */
+@media (min-width: 961px) {
+  [data-campaign-entry="protese-de-mama"] .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

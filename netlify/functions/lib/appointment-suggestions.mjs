@@ -638,7 +638,10 @@ export function isAppointmentAlertEnabled(env = process.env) {
 
 // Only return a bounded preference. Never copy arbitrary prose to the receipt.
 export function requestedWindow(value) {
-  const text = normalize(value).replace(/\s+/g," ").replace(/[?.!]+$/, "");
+  // First visit only. Keep a complete, affirmative request and a single
+  // bounded window. Do not extract a day from clinical or negative prose.
+  const text = normalize(value).replace(/\s+/g," ").replace(/[?.!]+$/, "")
+    .replace(/^quero (?:marcar|agendar) uma (?:consulta|avaliacao) (?:para|de) (?:mastopexia|protese de mama|abdominoplastia|cirurgia de mama|contorno corporal)[.!] posso ir (?=(?:na )?(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira)? (?:de manha|pela manha|a tarde|a noite)$)/, "prefiro ");
   const day = "(domingo|segunda|terca|quarta|quinta|sexta|sabado)";
   const exact = text.match(/^dia ([1-9]|[12]\d|3[01]) as ([01]?\d|2[0-3])h(?: da)?$/);
   if (exact) return { manual:true, monthUnknown:true, requestedTime:exact[1] + " às " + exact[2] + "h", detail:"o mês e a disponibilidade para o dia " + exact[1] + " às " + exact[2] + "h" };

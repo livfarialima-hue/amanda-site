@@ -1,5 +1,15 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Oito frentes locais · 17/12/2026
+
+**Bruna.** Ensaios de 80, 81 e 150 mensagens, sobreposição de histórico e mudança de assunto. O pedido de primeira avaliação com um procedimento e uma preferência explícita em duas frases agora segue para conferência humana. A simulação cobriu a falha de alerta, posse humana, recusa e indisponibilidade de IA, além das regressões de transporte e planilha. Com 401 entradas distintas e recibos repetidos, a fila recuperou 400 sem duplicar. A excedente permaneceu visível para revisão. O teste em memória não mede a duração sob carga no Google.
+
+**Site.** A apresentação da médica na inicial oferece Face, Mamas e Corpo juntos. Os três links mediram 44 px de altura em 320, 390 e 1280 px. Corrigido o transbordamento no quarto cartão de prótese de mama. O Chrome local abriu a inicial, mamas, contorno corporal, prótese, mastopexia e abdominoplastia. Em 390 px, cache desligado, 150 ms e 150.000 bytes/s, a soma dos recursos medidos caiu cerca de 13 KiB na inicial, mamas e contorno corporal. Duas fontes Newsreader reduzidas com fontTools 4.69.1, todos os 224 caracteres, métricas horizontais e eixos variáveis preservados. Sem estimativa de conversão real.
+
+Suíte com 4.000 testes aprovados. Após os ajustes finais de navegação e layout, passaram 147 testes do site e seis percursos com mensagens capturadas localmente no Chrome, resolução simulada de origem e resposta simulada. Build de 193 arquivos e 54 URLs. Sem plataforma externa, envio ou IA paga.
+
+O diagnóstico anterior de correção de nome com modelo real e os testes de áudio permanecem pendentes. Na próxima revisão, conferir o recibo da equipe antes de afirmar encaminhamento e validar atribuição com o armazenamento autorizado. Não ativar nem publicar por este registro.
+
 ## Resultado da repetição · 17/12/2026 às 11h41
 
 **Validação real incompleta.** No ensaio local 1797518472451 da revisão 5016185d, o modelo respondeu em 10,078 s de 20 s no histórico de 80 mensagens. A verificação de saída permitiu a resposta sintética, mas os critérios conjuntos de comportamento do caso de correção de nome não passaram. O recibo não permite afirmar se houve erro de nome ou outra divergência na decisão. Os outros 31 cenários, inclusive o segundo histórico e a nova prova de fotos, e os dois casos de redação não foram executados.

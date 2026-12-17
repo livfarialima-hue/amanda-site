@@ -10,7 +10,7 @@ import { planAutomation } from "./whatsapp-automation.mjs";
 import { metaLiftingEntry } from "./patient-replies.mjs";
 
 // Signed synthetic inbound -> real webhook/policy/send boundary; no network or patient data.
-async function exercise(t, { mode = "active", delivery = {}, providerStatus = 200, expectedStatus = 200, priorReceipt, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history, preference, audioResult } = {}) {
+async function exercise(t, { resolveJourney, modelUnavailable = false, mode = "active", delivery = {}, providerStatus = 200, expectedStatus = 200, priorReceipt, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history, preference, audioResult } = {}) {
   const env = {
     WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED: audioResult ? "true" : undefined,
     YCLOUD_WEBHOOK_SECRET: "synthetic-welcome-secret", YCLOUD_API_KEY: "synthetic-key",
@@ -55,6 +55,7 @@ async function exercise(t, { mode = "active", delivery = {}, providerStatus = 20
     }
     if (url === "https://api.openai.com/v1/responses") {
       models.push([body.model,body.reasoning.effort]);
+      if (modelUnavailable) return Response.json({}, {status:503});
       const input = readBrunaUserInput(body.input);
       const h = input.policyHints;
       previews.push(h);
@@ -92,6 +93,7 @@ async function exercise(t, { mode = "active", delivery = {}, providerStatus = 20
   const response = await handleYCloudWebhook(new Request("http://localhost/api/ycloud/webhook", {
     method: "POST", body: rawBody, headers: { "YCloud-Signature": `t=${timestamp},s=${signature}` },
   }), audioResult ? {livInboundBackground:true} : {}, {
+    ...(resolveJourney ? {resolveAttributionImpl:resolveJourney} : {}),
     ...(audioResult ? {
       transcribeYCloudAudioImpl:async()=>audioResult,
       registerInboundRecoveryImpl:async()=>({status:"completed"}),
@@ -1777,4 +1779,91 @@ test("final1712 · desistência comercial preserva a revisão de situações sen
     assert.equal(plan.reason,reason,message);
     assert.equal(plan.automaticAllowed,false);
   }
+});
+
+import { buildFullConversationContext as fullJourney } from "./conversation-history.mjs";
+import { requestedWindow as bookingWindow } from "./appointment-suggestions.mjs";
+
+for (const length of [80,81,150]) test("jornada local · histórico e mudança de assunto em "+length+" turnos",async t=>{
+  const turns=Array.from({length},(_,i)=>({
+    role:i%2?"assistant":"user", source:i%2?"human":"patient", text:"Interação "+i,
+    at:new Date(Date.parse("2026-10-04T15:55:00Z")-(length-i)*60000).toISOString(),eventId:"local-"+i,
+  }));
+  turns[0].text="Queria saber sobre mastopexia.";
+  turns[40].text="Meu nome é Ana, não Bia.";
+  const result=fullJourney({status:"completed",historyMode:"full",turns,
+    coverage:{availableTurns:length,omittedTurns:0}}, turns.slice(-8));
+  assert.equal(result.turns.length,length);
+  assert.equal(result.turns[40].text,turns[40].text);
+  const v=await fromAd(t,"Na verdade prefiro abdominoplastia. Quanto custa a consulta?",{
+    history:result.turns,previousText:"Queria avaliar a mastopexia.",
+  });
+  assert.equal(v.patientMessages.length,1);
+  assert.match(v.patientMessages[0],/500/);
+  assert.doesNotMatch(v.patientMessages[0],/mastopexia|Bia/i);
+});
+
+for (const [slug,subject] of [["home",""],["mama","cirurgia de mama"],["contorno-corporal","cirurgia de contorno corporal"],
+    ["mastopexia","mastopexia"],["protese-de-mama","prótese de mama"],["abdominoplastia","abdominoplastia"]]) {
+  test("jornada local · anúncio, horário e referência de "+slug, async t=>{
+    const page=slug==="home"?"/":"/"+slug+"/";
+    const token="J1_abcdefghijklmnopqrstuv";
+    const body="Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda"+
+      (subject?" sobre "+subject:"")+".\n\nRef. teste_local-"+slug+"\nJID: "+token+".";
+    const v=await fromAd(t,body,{resolveJourney:async key=>key===token?{
+      version:1,first_touch:{channel:"google_ads",campaign_code:"G26TEST",page_path:page},
+      cta:{location:"hero",page_path:page},
+    }:null});
+    const lead=v.leads[0].lead;
+    assert.equal(lead.attribution?.landingPage,page);
+    assert.equal(lead.attribution?.platform,"Google");
+    assert.equal(lead.attribution?.campaignCode,"G26TEST");
+    assert.equal(lead.attribution?.ctaPage,page);
+    assert.ok(lead.text.includes(subject));
+    assert.equal(v.patientMessages.length,1);
+    assert.match(v.patientMessages[0],/dias.*período/i);
+    assert.doesNotMatch(v.patientMessages[0],/JID|teste_local|confirmad|reservad/i);
+  });
+}
+
+for(const [procedure,day] of [["mastopexia","segunda de manhã"],["prótese de mama","quarta à tarde"],["abdominoplastia","quinta à tarde"]]){
+  test("jornada local · preferência na primeira pergunta de "+procedure,async t=>{
+    const body="Quero marcar uma avaliação para "+procedure+". Posso ir "+day+"?";
+    const v=await fromAd(t,body);
+    assert.equal(v.alerts.length,1);
+    assert.equal(v.patientMessages.length,1);
+    assert.ok(v.patientMessages[0].includes(day));
+    assert.doesNotMatch(v.patientMessages[0],/confirmad|reservad|quais dias/i);
+    assert.deepEqual(v.appointmentChanges,[]);
+  });
+}
+
+test("jornada local · recusas, alternativas e outros atendimentos não são preferência simples",()=>{
+  for (const text of ["Não quero marcar uma avaliação para mastopexia. Posso ir segunda de manhã?",
+    "Quero marcar uma avaliação para mastopexia. Posso ir segunda de manhã ou quinta à tarde?",
+    "Quero marcar uma avaliação para mastopexia. Posso ir segunda de manhã? Não me responda.",
+    "Quero marcar um retorno para mastopexia. Posso ir segunda de manhã?",
+    "Quero marcar uma avaliação para mastopexia. Posso ir segunda de manhã? Estou com febre."])
+    assert.equal(bookingWindow(text),null);
+});
+
+test("jornada local · sem confirmação de alerta não afirmar que a equipe recebeu",async t=>{
+  const v=await fromAd(t,"Quero marcar uma avaliação para mastopexia. Posso ir segunda de manhã?",{failAlert:true});
+  assert.doesNotMatch(v.patientMessages.join(" "),/pedi à equipe|avisei|confirmad|reservad/i);
+  assert.deepEqual(v.appointmentChanges,[]);
+});
+
+test("jornada local · preferência não toma o lugar da equipe em atendimento",async t=>{
+  const v=await fromAd(t,"Quero marcar uma avaliação para mastopexia. Posso ir segunda de manhã?",{delivery:{humanTakeoverToday:true}});
+  assert.equal(v.patientMessages.length,0);
+  assert.deepEqual(v.appointmentChanges,[]);
+});
+
+test("jornada local · indisponibilidade de IA não confirma agendamento",async t=>{
+  const v=await fromAd(t,"Queria falar sobre a avaliação da mastopexia. Quanto custa a consulta?",{modelUnavailable:true});
+  assert.ok(v.models.length>0);
+  assert.equal(v.leads.length,1);
+  assert.ok(v.patientMessages.length<=1);
+  assert.doesNotMatch(v.patientMessages.join(" "),/consulta (confirmada|marcada)|reservad/i);
+  assert.deepEqual(v.appointmentChanges,[]);
 });

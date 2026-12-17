@@ -320,7 +320,9 @@
       "scripts/run-tests.mjs",
       "apps-script/clinica-liv-leads/ConversationArchive.gs",
       "apps-script/clinica-liv-leads/ArchiveReconciliation.gs",
-      "apps-script/clinica-liv-leads/ArchiveReconciliation.test.mjs"
+      "apps-script/clinica-liv-leads/ArchiveReconciliation.test.mjs",
+      "scripts/face/assets/newsreader-latin-standard-normal.woff2",
+      "scripts/face/assets/newsreader-latin-standard-italic.woff2"
     ],
     "contracts": [
       "appointment-registration",
@@ -963,7 +965,8 @@
       "17/12 · Autoria dos marcos. 3.911 testes locais aprovados, incluindo 55 de classificador e integridade da jornada. A rotina de leitura aplicada em memória a dados das fontes canônicas reproduziu os 57 vínculos individuais em nove oportunidades, 19 com direção incompatível e 38 que requerem contexto. Modelo e envio real não acionados. Sem publicação nem correção retroativa.",
       "17/12 · 3.941 testes locais aprovados, incluindo 30 cenários desta revisão da Bruna. Conferidos os menus e o seletor de casos com a barra do WhatsApp em tela de 320 × 568 até desktop. Teste real com o modelo, histórico completo e áudio continua pendente. A auditoria semanal foi reativada para segunda-feira às 15h de Brasília. Sem envio nem publicação.",
       "17/12 · 45 testes offline aprovados para o diagnóstico. Validação real incompleta em 6ca02a83, 18/32 cenários aprovados, 1 reprovado e 13 não executados. HTTP 401 na primeira transcrição. Nenhuma repetição paga.",
-      "17/12 · Histórico do WhatsApp. 25 testes novos, 466 testes focados e 3.982 testes integrais aprovados. Ensaio sintético com três tentativas esgotadas, 5/5 entradas recuperadas, zero duplicações e zero respostas. Sem recibos originais, 5/5 pendências sinalizadas sem gravação de histórico. Build local com 193 arquivos e 54 URLs. Sem alterações externas."
+      "17/12 · Histórico do WhatsApp. 25 testes novos, 466 testes focados e 3.982 testes integrais aprovados. Ensaio sintético com três tentativas esgotadas, 5/5 entradas recuperadas, zero duplicações e zero respostas. Sem recibos originais, 5/5 pendências sinalizadas sem gravação de histórico. Build local com 193 arquivos e 54 URLs. Sem alterações externas.",
+      "Suíte com 4.000 testes aprovados. Após os ajustes finais de navegação e layout, passaram 147 testes do site e seis percursos com mensagens capturadas localmente no Chrome, resolução simulada de origem e resposta simulada. Build de 193 arquivos e 54 URLs. Sem plataforma externa, envio ou IA paga."
     ]
   },
   "rollback": {
@@ -2093,5 +2096,30 @@
     "preflight": "Recibo local 1797518472451 conferido.",
     "monitoring": "Validar direito de áudio e histórico novamente antes da implantação.",
     "liveTest": "failed_incomplete"
+  },
+  "oitoFrentes": {
+    "baseCommit": "2ab0dc79fbcf8d3ff0d1ac49e0b1264a610712e9",
+    "scope": [
+      "netlify/functions/lib/appointment-suggestions.mjs",
+      "netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
+      "apps-script/clinica-liv-leads/ArchiveReconciliation.test.mjs",
+      "scripts/face/assets/newsreader-latin-standard-normal.woff2",
+      "scripts/face/assets/newsreader-latin-standard-italic.woff2",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "ops/CHANGE-CANDIDATE.json",
+      "scripts/face/galeria.mjs",
+      "scripts/face/build.test.mjs",
+      "scripts/face/navegacao.css",
+      "scripts/face/entradas.css"
+    ],
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Conferir histórico, interrupções, indisponibilidade e preferência de consulta. Auditar o caminho de mamas e corpo e reconhecimento da jornada com tráfego fictício.",
+    "consumers": "Webhook, agenda, Central, páginas e histórico da Bruna.",
+    "invariants": "Sem oferta automática nova, compromisso, conversão, alteração de fotos ou exposição de dados. Apenas testes simulados.",
+    "preflight": "Ambiente local. Revalidar o modelo real, áudio, contas, jornada e agenda em nova autorização.",
+    "rollback": "Reverter este commit local. Sem migração.",
+    "monitoring": "Conferir abertura, pedido de horário e atribuição por página, fila e recibos no primeiro ciclo e em 48h.",
+    "tests": "Suíte com 4.000 testes aprovados. Após os ajustes finais de navegação e layout, passaram 147 testes do site e seis percursos com mensagens capturadas localmente no Chrome, resolução simulada de origem e resposta simulada. Build de 193 arquivos e 54 URLs. Sem plataforma externa, envio ou IA paga."
   }
 }
