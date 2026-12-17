@@ -76,6 +76,7 @@ import {
   buildMissingInboundTextClarificationReply,
   buildAdministrativeSideAnswer,
   openingAdministrativeAnswer,
+  buildBeforeAfterReply,
   buildOfficialChannelsReply,
   buildPatientReply,
   buildDanielExamReturn,
@@ -2515,11 +2516,20 @@ async function completeOpenAIActive({
     const availabilityRequested =
       consultationInformationRequest &&
       isAvailabilityRequest(input.text);
+    const exampleQuestion = plan?.replyCode === "AMANDA-ANTES-DEPOIS-01" &&
+      plan.route === "standard_reply" && plan.automaticAllowed && plan.professional === "amanda" &&
+      (!input.professional || input.professional === "amanda") &&
+      !hasPendingHumanObligation && !input.pendingCommitments?.length && !humanContextContinuationCandidate &&
+      !unansweredPatientBlock.multipleRequests && conversationAction?.allowAutomaticReply &&
+      conversationAction.replyContract?.owner === "bruna" &&
+      !["active_care", "pause", "closed", "scheduling"].includes(conversationAction.replyContract.stage) &&
+      conversationAction.replyContract.unresolvedIntents?.every(intent =>
+        intent === "resource" || (intent === "clinical_or_general" && !isDirectSiteRequest(input.text)));
     const siteRequested =
-      consultationInformationRequest &&
+      (consultationInformationRequest || exampleQuestion) &&
       isDirectSiteRequest(input.text);
     const siteResource =
-      consultationInformationRequest &&
+      (consultationInformationRequest || exampleQuestion) &&
       !availabilityRequested &&
       siteRequested
       ? getRecommendedSiteResource({
@@ -2633,7 +2643,20 @@ async function completeOpenAIActive({
         procedure:"", replyCode:CONTEXT_CLARIFICATION_CODE, replyWording:"approved_exact",
         reviewReason:"context_clarification:price_subject", suggestedReply:priceSubjectQuestion(input.text),
       }};
-    const deterministicReplyResult = clarifyPrice || paymentAnswer || administrativeAnswer || personalOpening || consultationBundle?.candidate || acceptedProcedurePriceReply || (appointmentPreferenceBody
+    const exampleReply = exampleQuestion && {
+      status: "completed",
+      model: "deterministic-before-after",
+      decision: {
+        route: "standard_reply", confidence: "high", automaticAllowed: true, urgent: false,
+        professional: "amanda", procedure: plan.procedure || input.procedure || "",
+        replyCode: plan.replyCode, replyWording: "approved_exact", reviewReason: "",
+        suggestedReply: buildBeforeAfterReply({
+          patientName: input.patientProfileName, introduceBruna, currentText: input.text,
+          siteResource: conversationAction.replyContract.maxLinks > 0 ? siteResource : null,
+        }),
+      },
+    };
+    const deterministicReplyResult = exampleReply || clarifyPrice || paymentAnswer || administrativeAnswer || personalOpening || consultationBundle?.candidate || acceptedProcedurePriceReply || (appointmentPreferenceBody
       ? {
           status: "completed",
           model: "deterministic-appointment-preference",
@@ -2969,7 +2992,7 @@ async function completeOpenAIActive({
         deterministicReplyCoversPatientQuestions(deterministicReplyResult, conversationAction) &&
         !missingReplyTopics(input.text, deterministicReplyResult.decision.suggestedReply).length &&
         (!unansweredPatientBlock.requiresContextualReply || Boolean(consultationBundle) || Boolean(personalOpening) ||
-          (officialInstagramRequest && !unansweredPatientBlock.multipleRequests &&
+          ((officialInstagramRequest || exampleQuestion) && !unansweredPatientBlock.multipleRequests &&
             conversationAction.replyContract?.unresolvedIntents?.every(intent => intent === "resource")) ||
           deterministicReplyResult?.model === 'deterministic-photo-price'),
     );

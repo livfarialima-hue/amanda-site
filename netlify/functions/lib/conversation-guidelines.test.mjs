@@ -701,8 +701,8 @@ test("playbook keeps acknowledged human commitments silent and clarifies generic
 test("full instructions retain the reviewed local opening policy, including the adapter suffix", async () => {
   const { createHash } = await import("node:crypto");
   const { buildConversationInstructions } = await import("./conversation-guidelines.mjs");
-  for (const [enabled, hash] of [[false, "5abdf69282bb34e00012c16b324d29b7eb1a285f25198ce8526df1521d864883"],
-    [true, "1eccfbc4b79a6f98ffa7262d84945a80247c21c3238d30870958daf252f0e541"]]) {
+  for (const [enabled, hash] of [[false, "dc6b1028c7c620431ed46896add2a72016992d05edf03349a48d6b54afef10c5"],
+    [true, "61124e6e92c0e9b517cc41e1ddff20cfe0f95cdffb933fc4346a2110d99c23df"]]) {
     const options = { conversionExperienceEnabled: enabled };
     const full = buildConversationInstructions({ ...options, mode: "full" });
     assert.match(full, /Leia o bloco completo antes de responder.*preserve as datas informadas/);
@@ -713,6 +713,7 @@ test("full instructions retain the reviewed local opening policy, including the 
     assert.match(full, /Sem comparar categorias nem usar medo/);
     assert.match(full, /Pode responder em uma frase.*Não encene digitação/);
     assert.match(full, /Se o pedido já está claro, não peça o nome/);
+    assert.match(full, /antes e depois, priorize a galeria do site.*privacidade.*outros casos na consulta/);
     if (enabled) assert.match(full, /comparando.*responda só ao pedido.*Se depois a pessoa pedir para marcar/);
     assert.equal(createHash("sha256").update(full).digest("hex"), hash);
     assert.equal(buildConversationInstructions(options), full);
@@ -783,6 +784,8 @@ test("clinical details follow the current question, professional and send contra
   }
   const siteResource = {url:"https://draamandaschroeder.com.br/lifting-facial/#resultados"};
   assert.match(render("Tem antes e depois?", {siteResource}), /galeria/);
+  assert.match(render("Vim do Instagram, tem antes e depois?", {siteResource}), /galeria.*privacidade.*outros casos na consulta/);
+  assert.equal(render("Quais cuidados antes e depois da cirurgia?", {siteResource}), "");
   assert.equal(render("Tem antes e depois?"), "");
   assert.equal(render("Tem antes e depois?", {siteResource, contract:{...contract,maxLinks:0}}), "");
   for (const text of ["Quanto custa a consulta?", "Quero terça à tarde", "Obrigada, vou pensar", "Tenho medo da anestesia, posso operar com arritmia?"]) assert.equal(render(text), "");

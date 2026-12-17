@@ -152,16 +152,31 @@ test("routes a results request directly to the educational before-and-after sect
   );
 });
 
-test("does not pretend to have a results section before the procedure is known", () => {
-  assert.equal(
-    getRecommendedSiteResource({
-      procedure: null,
-      referenceCategory: "whatsapp_uncoded",
-      recentConversation: RESEARCH_CONVERSATION,
-      currentMessage: "Tem fotos de antes e depois?",
-    }),
-    null,
-  );
+test("an explicit request opens the selector without claiming a specific case", () => {
+  for (const referenceCategory of ["whatsapp_uncoded", "instagram", "meta_coded", "site_page"]) {
+    for (const currentMessage of ["Tem antes e depois?", "Antes/depois", "Tem fotos dos resultados?", "Quero ver casos reais", "Posso ver alguns resultados?", "Tem fotos das pacientes?", "Vi o Instagram, tem antes/depois?", "Tem fotos de outras pacientes?", "Vi o anúncio, vcs têm foto do antes e do depois?", "Quero ver o antes e o depois"]) {
+      const result = getRecommendedSiteResource({ referenceCategory, currentMessage });
+      assert.equal(result?.url, "https://draamandaschroeder.com.br/procedimentos/#resultados", currentMessage);
+      assert.equal(result.scope, "directory");
+    }
+  }
+  const other = getRecommendedSiteResource({procedure: "ninfoplastia", currentMessage: "Quero ver antes e depois"});
+  assert.equal(other.scope, "directory");
+  assert.doesNotMatch(other.title, /ninfoplastia/i);
+});
+
+test("combined surgery is named explicitly even for a single area request", () => {
+  for (const procedure of ["contorno_corporal", "mastopexia", "protese_mama", "mamoplastia_redutora", "abdominoplastia"]) {
+    const item = getRecommendedSiteResource({procedure, currentMessage: "Tem antes e depois?"});
+    assert.equal(item.url, "https://draamandaschroeder.com.br/mama/#resultados");
+    assert.match(item.context, /combinado.*18 anos.*isolada/i);
+  }
+});
+
+test("a referral, a refusal or a care question is not permission to send photos", () => {
+  for (const currentMessage of ["Vim do Instagram", "Ref. M26F01W-C06H01", "Quais cuidados antes e depois da cirurgia?", "Não quero antes e depois", "Tem antes e depois? Sem link, por favor.", "Posso mandar uma foto minha?", "Já vi o antes e depois no site", "Gostei do antes e depois", "Não me manda fotos", "Posso ver os resultados dos meus exames?", "Tem resultados naturais?", "O que precisa fazer antes e depois?", "Posso mandar meu antes e depois?", "Fiz um lifting, posso mandar fotos de antes e depois?", "O que posso tomar antes e depois da cirurgia?", "Preciso suspender a medicação antes e depois?"]) {
+    assert.equal(getRecommendedSiteResource({currentMessage, procedure:"lifting_facial", referenceCategory:"meta_coded"}), null, currentMessage);
+  }
 });
 
 test("selects a specific recovery article instead of the generic procedure page", () => {

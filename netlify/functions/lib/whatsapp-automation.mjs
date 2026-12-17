@@ -1,3 +1,4 @@
+import { asksForResults } from "./site-content.mjs";
 import { PAYMENT_CODE, PAYMENT_REASON, inPersonPaymentQuestion } from "./consultation-payment.mjs";
 import { isReactionMessageType } from "./inbound-message-kind.mjs";
 import { isProfessionalExperienceDetailRequest } from "./professional-fact-review.mjs";
@@ -1081,7 +1082,12 @@ function buildAutomationPlan({
     };
   }
 
-  if (OFFICIAL_INSTAGRAM_REQUEST_PATTERN.test(normalizedText)) {
+  // Mentioning Instagram as the source is not a request for the profile.
+  const wantsExamples = asksForResults(normalizedText);
+  const channelRequest = normalizedText.replace(
+    /\b(?:vim|vi|cheguei|encontrei|achei|conheci|conhe[cç]o)(?:\s+(?:voc[eê]s?|a dra\.? amanda|o an[uú]ncio|o perfil))?\s+(?:no|do|pelo)\s+(?:seu\s+)?(?:instagram|insta)\b/gi, "",
+  );
+  if (OFFICIAL_INSTAGRAM_REQUEST_PATTERN.test(channelRequest) && !wantsExamples) {
     return {
       route: "standard_reply",
       reason: "official_instagram_request",
@@ -1171,6 +1177,14 @@ function buildAutomationPlan({
       platform: platform || null,
       currentText: normalizedText,
     });
+  }
+
+  if (wantsExamples && !matchesAny(normalizedText, DANIEL_PATTERNS)) {
+    return {
+      route: "standard_reply", reason: "open_question_for_ai", professional: "amanda",
+      procedure: procedure?.key || null, automaticAllowed: true, currentText: normalizedText,
+      replyCode: "AMANDA-ANTES-DEPOIS-01", marketingPrefill: marketingPrefilledMessage, prefillTemplateId,
+    };
   }
 
   if (marketingPrefilledMessage && !procedure) {

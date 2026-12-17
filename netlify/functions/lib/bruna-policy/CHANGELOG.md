@@ -1,5 +1,7 @@
 # Fase 1 — candidato local de 1 de dezembro de 2026
 
+2026-12-17.integrada.6 · Candidata local. Ao pedir antes e depois, a pessoa recebe a página oficial, a explicação sobre privacidade e a possibilidade de ver outros casos na consulta. A mesma regra vale para contatos vindos de Instagram ou Meta Ads. O pedido de perfil continua separado e o caso combinado permanece identificado. Conferir as galerias do site no mesmo pacote antes de ativar.
+
 2026-12-16.integrada.5 · Candidata local, sem publicação. Sem recibo do alerta, a urgência permanece pendente. A escolha de horário exige confirmação compatível da Central e preserva os casos resolvidos. Cadastro automático desligado. Ensaio local de conversas, histórico, voz e redação separado da liberação na Netlify. Aprovação clínica e chamadas à API real pendentes.
 
 2026-12-16.integrada.4 · Validação local, publicação pendente. Ampliada a revisão de urgências, menores e decisões clínicas individuais quando a pessoa também pergunta o preço. Bloqueados pedidos de imagens íntimas e instruções de alteração de medicamentos nas formulações testadas. Recusa de agenda em áudio preservada diante de menção ao turno de trabalho. Sem alteração de preços ou de limites de confiança da transcrição.

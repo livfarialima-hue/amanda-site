@@ -135,20 +135,23 @@ async function simulateProfileRequest(t, scenario) {
   const at = "2026-10-13T14:03:50Z";
   const patient = (second, text) => ({role: "patient", source: "paciente", text,
     at: "2026-10-13T14:03:" + second + "Z", eventId: "profile-" + second});
+  const gallery = scenario === "gallery";
   const turns = [
     {role: "assistant", source: "bruna", text: "Posso explicar como é a avaliação de lifting facial.",
       eventId: "prior-bot", at: "2026-10-13T14:02:18Z"},
     patient(10, "Vocês têm Instagram?"),
     patient(30, "Estou no exterior e volto ao Brasil em março."),
-    patient(20, "Queria acompanhar o antes e depois."),
+    patient(20, gallery ? "Queria acompanhar o antes e depois." : "Queria acompanhar o trabalho da Dra."),
   ];
   const current = patient(50, "Tenho 38 anos e quero um resultado natural, sem ficar artificial.");
-  const approved = buildOfficialChannelsReply({ introduceBruna: false,
+  const profile = buildOfficialChannelsReply({ introduceBruna: false,
     currentText: [turns[1], turns[3], turns[2], current].map(t => t.text).join("\n") });
-  assert.match(approved, /instagram\.com\/dra\.amanda_plastica/);
-  assert.match(approved, /resultado natural/);
-  assert.match(approved, /voltar em março/);
-  assert.doesNotMatch(approved, /garant|promet|já reservei|antes e depois/i);
+  assert.match(profile, /instagram\.com\/dra\.amanda_plastica/);
+  assert.match(profile, /resultado natural/);
+  assert.match(profile, /voltar em março/);
+  assert.doesNotMatch(profile, /garant|promet|já reservei|antes e depois/i);
+  const code = gallery ? "AMANDA-ANTES-DEPOIS-01" : "AMANDA-OFFICIAL-LINKS-01";
+  let approved = profile;
   const store = new Map(), calls = [], sent = [], logs = [];
   let version = 0, claimed = false, preferenceReads = 0;
   const now = Date.now;
@@ -211,10 +214,13 @@ async function simulateProfileRequest(t, scenario) {
         await markHumanTakeover({phone, eventId: "synthetic-human", at: new Date().toISOString()});
       }
       const veto = scenario === "veto";
+      if (gallery) {
+        approved = input.policyHints.deterministicReplyPreview;
+      }
       return Response.json({model: "gpt-6.2-sol", output_text: JSON.stringify({
         route: veto ? "human_review" : "standard_reply", confidence: "high", automaticAllowed: !veto, urgent: false,
         professional: "amanda", procedure: input.procedureContext || "unknown",
-        replyCode: veto ? "" : "AMANDA-OFFICIAL-LINKS-01", replyWording: "approved_exact",
+        replyCode: veto ? "" : code, replyWording: "approved_exact",
         suggestedReply: veto ? "" : scenario === "link-only" ? buildOfficialChannelsReply({}) : approved, reviewReason: veto ? "clinical_review" : "",
         conversationState: {activeTopic: "perfil", patientAct: "question", refersToEventId: "",
           lastClinicQuestion: "", lastClinicOffer: "", unresolvedQuestions: [], factsAlreadyProvided: [],
@@ -241,18 +247,24 @@ async function simulateProfileRequest(t, scenario) {
   const result = await response.json();
   const diagnostic = () => JSON.stringify({attempts: calls.map(x=>x.continuityRevision?.styleFailure), result, logs: logs.map(l => l.slice(0,240))});
   assert.equal(calls.length, 1, diagnostic());
-  assert.equal(calls[0].policyHints.deterministicReplyCode, "AMANDA-OFFICIAL-LINKS-01", diagnostic());
+  assert.equal(calls[0].policyHints.deterministicReplyCode, code, diagnostic());
+  if (gallery) {
+    assert.match(calls[0].siteResource?.url || "", /^https:\/\/draamandaschroeder\.com\.br\/[a-z-]+\/#resultados$/);
+    assert.ok(approved.includes(calls[0].siteResource.url));
+    assert.match(approved, /privacidade.*voltar em março.*outros casos na consulta.*resultado natural/);
+    assert.doesNotMatch(approved, /instagram\.com/);
+  }
   assert.equal(calls[0].policyHints.unansweredPatientBlock, true);
   assert.equal(calls[0].currentMessage, [turns[1], turns[3], turns[2], current].map(turn => turn.text).join("\n"));
   assert.ok(elapsed >= 30_900);
   if (scenario === "late-human") assert.ok(claimed, "inject takeover only after the send claim");
   if (scenario.endsWith("-during-check")) assert.equal(preferenceReads, 1);
   const normalized = value => value.replace(/\s+/g, " ").trim();
-  assert.deepEqual(sent.map(normalized), ["approved","link-only"].includes(scenario) ? [normalized(approved)] : [], diagnostic());
+  assert.deepEqual(sent.map(normalized), ["approved","link-only","gallery"].includes(scenario) ? [normalized(approved)] : [], diagnostic());
   assert.equal(result.aiReviewTopic, scenario === "timeout" ? "instagram_timeout" : undefined);
   if (scenario === "approved") assert.equal(result.automaticWorkFinished, true);
   if (scenario === "timeout") assert.equal(result.automaticWorkFinished, false);
 }
-for (const scenario of ["approved", "link-only", "newer", "human", "late-human", "human-during-check", "newer-during-check", "veto", "timeout"]) {
+for (const scenario of ["approved", "gallery", "link-only", "newer", "human", "late-human", "human-during-check", "newer-during-check", "veto", "timeout"]) {
   test("four fragments and a slow Instagram decision: " + scenario, t => simulateProfileRequest(t, scenario));
 }

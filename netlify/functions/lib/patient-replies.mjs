@@ -230,6 +230,26 @@ export function hasConsultationExplanationInConversation(
   });
 }
 
+// Only use a page selected by site-content. Never attach a patient's image.
+export function buildBeforeAfterReply({ patientName, introduceBruna = false, siteResource, currentText = "" } = {}) {
+  const hello = introduceBruna ? greeting(patientName) + " " + BRUNA_INTRODUCTION : "";
+  const {natural, month} = officialChannelContext(currentText);
+  const visit = month
+    ? "Quando voltar em " + month + ", a Dra. Amanda pode te mostrar outros casos na consulta"
+    : "Na consulta, a Dra. Amanda pode te mostrar outros casos";
+  const topic = natural ? " e conversar sobre o que seria um resultado natural para você." : " e tirar suas dúvidas.";
+  const page = siteResource?.url || "";
+  const link = /^https:\/\/draamandaschroeder\.com\.br\/[a-z-]+\/#resultados$/.test(page) ? page : "";
+  const intro = siteResource?.scope === "combined"
+    ? "No site, você pode ver o antes e depois de uma cirurgia combinada de mama e abdômen. O acesso às fotos é para maiores de 18 anos."
+    : "Temos alguns exemplos de antes e depois no site.";
+  return [
+    hello,
+    [intro, link].filter(Boolean).join("\n"),
+    "A gente faz questão de preservar a privacidade de cada paciente. " + visit + topic,
+  ].filter(Boolean).join("\n\n");
+}
+
 export function buildOfficialChannelsReply({
   patientName, introduceBruna = false, currentText = "",
 }) {
@@ -640,6 +660,8 @@ export function buildConsultationInformationReply({
     ? [
         "Quais dias da semana e qual período — manhã ou tarde — costumam funcionar melhor para você?",
       ].join(" ")
+    : siteRequested && resourceUrl.endsWith("#resultados")
+      ? buildBeforeAfterReply({ siteResource })
     : siteRequested && resourceUrl
       ? [
           /casos reais|antes e depois/i.test(

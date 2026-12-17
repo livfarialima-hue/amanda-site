@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Bruna · antes e depois · 17/12/2026
+
+No WhatsApp, quem pedir antes e depois recebe um link do site, a explicação sobre a privacidade de cada paciente e a possibilidade de ver outros casos na consulta com a Dra. Amanda. Vale também para contatos vindos do Instagram e de anúncios da Meta. A Bruna indica a galeria do procedimento quando disponível e a seleção geral nos demais casos. O exemplo de mama e abdômen é apresentado como cirurgia combinada, com acesso para maiores de 18 anos. A equipe tem uma sugestão de resposta para o Direct no manual local.
+
+As 17 verificações específicas passaram, incluindo mensagens em sequência, anúncios de lifting facial e cervical, pergunta sobre o valor da consulta, recusa de link, foto própria, dúvida de cuidados e bloqueio por revisão humana. No Chrome local com largura de 390 pixels, a seleção geral e as sete galerias abriram na seção indicada. A bateria de 3.780 testes locais e as verificações do site, de escopo e de arquitetura passaram.
+
+Aguardam autorização a publicação conjunta do site e da Bruna e a conferência dos links em produção. O site publicado ainda não tem o seletor de casos da versão local. O Direct continua manual. Os testes usaram dados sintéticos e respostas simuladas, sem contato com pacientes. Continuam pendentes o ensaio com o modelo real, áudio e histórico completo e a revisão clínica.
+
 ## Leitura no celular · 16/12/2026
 
 Revisão das 54 páginas da Dra. Amanda. O perfil apresenta a consulta, os custos e a clínica antes da escolha por área. As páginas de mama e contorno corporal também explicam a consulta antes dos guias de preço. Em dez cirurgias a apresentação da médica vem antes da consulta. Orientações e dúvidas frequentes precedem as leituras complementares. No guia de custos faciais, três listas deram lugar a uma comparação por cirurgia e seis perguntas podem ser abertas por toque.

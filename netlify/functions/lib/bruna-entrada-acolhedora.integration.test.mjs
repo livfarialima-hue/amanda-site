@@ -1274,3 +1274,75 @@ for (const status of ["transcribed","uncertain"]) test("a recusa de agenda no á
     assert.equal(r.patientMessages.length,1);
   }
 });
+
+for (const [body, destination, source] of [
+  ["Tem antes e depois?", "procedimentos"],
+  ["Vi o Instagram de vocês. Posso ver alguns resultados?", "procedimentos"],
+  ["Vi no Instagram, tem antes e depois de blefaroplastia?", "blefaroplastia"],
+  ["Tem fotos dos resultados do lifting facial?", "lifting-facial", "120251254720680627"],
+  ["Antes e depois do lifting cervical?", "lifting-cervical", "120251248762170627"],
+  ["Tem antes e depois da abdominoplastia?", "mama"],
+  [facial + "\nTem antes e depois?", "lifting-facial", "120251254720680627"],
+  [cervical + "\nPosso ver o antes e depois?", "lifting-cervical", "120251248762170627"],
+  ["Tem antes e depois?", "lifting-facial", "120251254720680627"],
+]) test("galeria no WhatsApp · " + body, async t => {
+  const {patientMessages, previews, leads, result} = await fromAd(t, body, {
+    message: source ? {referral: {source_type:"ad", source_id:source}} : {},
+  });
+  const info = JSON.stringify({reasons:previews.map(h=>[h.reason,h.deterministicReplyCode]),action:result.conversationAction?.action, route:result.automation?.reason});
+  assert.equal(previews[0]?.deterministicReplyCode, "AMANDA-ANTES-DEPOIS-01", info);
+  assert.equal(patientMessages.length, 1, info);
+  const [reply] = patientMessages;
+  assert.equal(reply.match(/https?:\/\/\S+/g)?.length, 1);
+  assert.ok(reply.includes("https://draamandaschroeder.com.br/" + destination + "/#resultados"), reply);
+  assert.match(reply, /antes e depois.*site|site.*antes e depois/i);
+  assert.match(reply, /privacidade.*paciente/i);
+  assert.match(reply, /consulta.*mostrar outros casos/i);
+  if (destination === "mama") assert.match(reply, /combinada.*18 anos/);
+  assert.doesNotMatch(reply, /instagram\.com|anúncio|\.jpg|\.webp|agendar|garant|M26|JID|Ref\./i);
+  assert.equal(leads[0].lead.text, body);
+});
+
+test("galeria no WhatsApp · explica sem URL se a pessoa recusar o link", async t => {
+  const {patientMessages, previews} = await fromAd(t, "Tem antes e depois? Sem link, por favor.");
+  assert.equal(patientMessages.length, 1, JSON.stringify(previews.map(h=>[h.reason,h.deterministicReplyCode])));
+  assert.match(patientMessages[0], /antes e depois.*site[\s\S]*privacidade.*consulta.*outros casos/);
+  assert.doesNotMatch(patientMessages[0], /https?:|\.com\.br/);
+});
+
+test("galeria no WhatsApp · responde também ao valor da consulta", async t => {
+  const {patientMessages, previews} = await fromAd(t, "Quanto custa a consulta? Tem antes e depois?");
+  assert.equal(patientMessages.length, 1, JSON.stringify(previews.map(h=>[h.reason,h.deterministicReplyCode])));
+  assert.match(patientMessages[0], /R\$/);
+  assert.match(patientMessages[0], /antes e depois.*site[\s\S]*#resultados[\s\S]*privacidade.*consulta.*outros casos/);
+});
+
+test("galeria no WhatsApp · o veto do modelo ainda bloqueia envio", async t => {
+  const {patientMessages, previews} = await fromAd(t, "Vi no Instagram, tem antes e depois?", {
+    draft:()=>({route:"human_review",automaticAllowed:false, replyCode:"", suggestedReply:"", reviewReason:"clinical_review"}),
+  });
+  assert.ok(previews.length);
+  assert.deepEqual(patientMessages, []);
+});
+
+test("galeria no WhatsApp · a origem e uma pergunta de cuidados não pedem fotos nem perfil", () => {
+  for (const text of ["Vi no Instagram, quais cuidados eu preciso ter antes e depois da cirurgia?", "Vim pelo Instagram", "Posso te mandar as minhas fotos de antes e depois?"]) {
+    assert.ok(!["AMANDA-OFFICIAL-LINKS-01", "AMANDA-ANTES-DEPOIS-01"].includes(planAutomation({text, messageType:"text"}).replyCode), text);
+  }
+  assert.equal(planAutomation({text:"Vocês têm Instagram?",messageType:"text"}).replyCode, "AMANDA-OFFICIAL-LINKS-01");
+});
+
+test("galeria no WhatsApp · sem profissional confirmado, preserva a análise de contexto", async t => {
+  const inputs = [];
+  const {patientMessages} = await exercise(t, {
+    confirmCandidate: true,
+    message: {type:"text", text:{body:"Vi no Instagram, tem antes e depois?"}},
+    draft: (input, i, instructions) => {
+      inputs.push({input,instructions});
+      return {route:"human_review", automaticAllowed:false, replyCode:"", suggestedReply:"", reviewReason:"clinical_review"};
+    },
+  });
+  assert.equal(inputs[0]?.input.siteResource?.url, "https://draamandaschroeder.com.br/procedimentos/#resultados");
+  assert.match(inputs[0].instructions, /privacidade de cada paciente/);
+  assert.deepEqual(patientMessages, []);
+});

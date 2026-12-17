@@ -9,6 +9,7 @@ const PROCEDURE_PAGES = Object.freeze({
   blefaroplastia: ["Blefaroplastia", "/blefaroplastia/"],
   otoplastia: ["Otoplastia", "/otoplastia/"],
   avaliacao_facial: ["Avaliação facial", "/avaliacao-facial/"],
+  injetaveis: ["Injetáveis", "/injetaveis/"],
   lip_lifting: ["Lifting labial", "/lip-lifting/"],
   lipo_papada: ["Lipo de papada", "/lipo-de-papada/"],
   lipoaspiracao: ["Lipoaspiração", "/lipoaspiracao/"],
@@ -31,6 +32,10 @@ const PROCEDURES_WITH_RESULTS = new Set([
   "blefaroplastia",
   "otoplastia",
   "lipo_papada",
+  "injetaveis",
+]);
+
+const COMBINED_CASE_PAGES = new Set([
   "abdominoplastia",
   "mastopexia",
   "protese_mama",
@@ -237,27 +242,66 @@ function sharedSiteUrls(recentConversation) {
   return urls;
 }
 
+// A campaign reference can suggest a procedure, never a request for photos.
+function requestText(value) {
+  return String(value || "").split(/\r?\n/).map(foldConversationText).join("\n")
+    .replace(/\bref\.?\s*:?\s*(?:site-|[mg]26)[a-z0-9_-]+/g, " ")
+    .replace(/\bjid\s*:\s*[a-z0-9_-]+/g, " ")
+    .replace(/https?:\/\/\S+/g, " ").trim();
+}
+
+function declinesLink(text) {
+  return /\b(?:nao (?:precis[ao](?: de)?|quero|gostaria|mande|envie|manda|envia|me mande|me envie|me manda|me envia)|sem)\b[^.!?]{0,30}\b(?:links?|site|material|pagina)\b/.test(text);
+}
+
+const BEFORE_AFTER = /\bantes\s*(?:e|\/|x|&|-)\s*(?:(?:o|do|de)\s+)?depois\b/;
+
+function declinesExamples(text) {
+  return /\b(?:nao (?:precis[ao]|quero|gostaria|(?:me )?(?:mande|envie|manda|envia))|sem)\b[^.!?\n]{0,26}\b(?:fotos?|imagens|antes\s*(?:e|\/|x|&|-)\s*(?:(?:o|do|de)\s+)?depois|casos reais)\b/.test(text);
+}
+
+function unrelatedToGallery(part) {
+  return /\b(?:exames?|laudos?|laboratorio|minhas? fotos?|fotos? minhas?|meu antes e depois|meus resultados)\b/.test(part) ||
+    isPatientPhotoAssessmentRequest(part.replace(BEFORE_AFTER, "")) ||
+    /\b(?:posso|vou|quero|pretendo|gostaria de)\s+(?:te |lhe |lhes )?(?:enviar|mandar|compartilhar)\b[^.!?]{0,40}\bantes\b/.test(part) ||
+    (/\b(?:(?:ja )?(?:vi|olhei|assisti|acessei) (?:o |os |as |alguns )?(?:antes|fotos|resultados|casos)|gostei d[oa]s?|adorei|ja conheco)\b/.test(part) &&
+      !/\b(?:quero ver|onde|tem mais|ver mais|link|mandar|enviar)\b/.test(part));
+}
+
+export function asksForResults(currentMessage) {
+  const text = requestText(currentMessage);
+  if (!text || declinesExamples(text)) return false;
+  // Care instructions, a patient's own photos and lab results are separate intents.
+  return text.split(/[.!?;\n]+/).some(part => {
+    if (unrelatedToGallery(part)) return false;
+    const beforeAfter = BEFORE_AFTER.test(part);
+    if (/\b(?:fotos?|imagens|exemplos|galeria|casos reais)\b/.test(part) &&
+        (beforeAfter || /\b(?:casos reais|(?:dos?|de) resultados?|(?:de|das?|dos?) (?:outr[oa]s? )?pacientes|das? cirurgias)\b/.test(part))) return true;
+    if (/\b(?:cuidados?|preparo|orientacoes|recuperacao|o que fazer|(?:posso|precis[ao]|dev[eo]) fazer|evitar|usar|tomar|comer|beber|suspender|remedios?|medicacao|medicamentos?|jejum|exercicios?)\b/.test(part)) return false;
+    return beforeAfter ||
+      /\b(?:ver|mostra|mostrar|manda|mandar|envia|enviar) (?:alguns |os |mais )?resultados\b/.test(part) ||
+      /\b(?:tem|teria) (?:alguns |mais )?resultados(?:\s*$| (?:pra|para) (?:ver|mostrar)\b)/.test(part);
+  });
+}
+
 export function isDirectSiteRequest(currentMessage) {
-  // Transport metadata describes acquisition, never a patient request.
-  const text = String(currentMessage || "")
-    .replace(/\bRef\.?\s*:?\s*(?:SITE-|[MG]26)[A-Z0-9_-]+/gi, " ")
-    .replace(/\bJID\s*:\s*[A-Z0-9_-]+/gi, " ")
-    .replace(/https?:\/\/\S+/gi, " ");
-  if (/\b(?:n[aã]o\s+(?:precisa\s+(?:me\s+)?(?:mandar|enviar)|quero(?:\s+(?:receber|ver))?|mande|envie)\s+(?:(?:o|um|nenhum|mais)\s+)?|sem\s+(?:o\s+)?)(?:link|site|material|p[aá]gina)\b/i.test(text)) return false;
+  const text = requestText(currentMessage);
+  if (declinesLink(text)) return false;
+  if (asksForResults(text)) return true;
 
   const resourceText = text.split(/(?<=[.!?;\n])/u).map(clause =>
-    isPatientPhotoAssessmentRequest(clause) ? clause.replace(/\bfotos?\b/giu, "") : clause).join("");
+    unrelatedToGallery(clause) || declinesExamples(clause)
+      ? clause.replace(/\b(?:fotos?|casos?)\b/g, "") : clause).join("");
   return (
     /^\s*(?:o\s+)?(?:site|website|link|p[aá]gina)\s*\??\s*$/i.test(text) ||
     /\b(?:qual|cad[eê]|onde|manda|mande|mandar|envia|envie|enviar|reenvi\w*|passa|passe|passar|quero|queria|gostaria|preciso|tem|teria)\b[^.!?\n]{0,65}\b(?:site|website|link|p[aá]gina|endere[cç]o\s+eletr[oô]nico)\b/i.test(text) ||
     /\b(?:site|website|link|p[aá]gina)\b[^.!?\n]{0,45}\b(?:manda|mande|mandar|envia|envie|enviar|reenvi\w*|passa|passe|passar)\b/i.test(text) ||
-    /\b(?:material|conte[uú]do|leitura|artigo|foto|fotos|casos?|resultados?)\b.{0,45}\b(?:manda|mandar|envia|enviar|ver|mostrar|tem|teria|gostaria)\b/i.test(
+    /\b(?:material|conte[uú]do|leitura|artigo|foto|fotos|casos?)\b.{0,45}\b(?:manda|mandar|envia|enviar|ver|mostrar|tem|teria|gostaria)\b/i.test(
       resourceText,
     ) ||
-    /\b(?:manda|mandar|envia|enviar|ver|mostrar|tem|teria|gostaria)\b.{0,45}\b(?:material|conte[uú]do|leitura|artigo|foto|fotos|casos?|resultados?)\b/i.test(
+    /\b(?:manda|mandar|envia|enviar|ver|mostrar|tem|teria|gostaria)\b.{0,45}\b(?:material|conte[uú]do|leitura|artigo|foto|fotos|casos?)\b/i.test(
       resourceText,
-    ) ||
-    /\bantes\s+e\s+depois\b/i.test(text)
+    )
   );
 }
 
@@ -343,12 +387,6 @@ function isConsultationInformationQuestion(text) {
   );
 }
 
-function asksForResults(currentMessage) {
-  return /\b(?:antes\s+e\s+depois|casos?\s+reais|fotos?\s+de\s+resultados?|ver\s+resultados?)\b/i.test(
-    String(currentMessage || ""),
-  );
-}
-
 function procedureMatches(resource, procedure) {
   return (
     !Array.isArray(resource.procedures) ||
@@ -359,7 +397,18 @@ function procedureMatches(resource, procedure) {
 
 function resultResource(procedure) {
   const page = PROCEDURE_PAGES[procedure];
-  if (!page || !PROCEDURES_WITH_RESULTS.has(procedure)) return null;
+  if (COMBINED_CASE_PAGES.has(procedure)) return {
+    title: "Antes e depois de cirurgia combinada de mama e abdômen",
+    url: absoluteUrl("/mama/#resultados"),
+    scope: "combined",
+    context: "Caso combinado de mama e abdômen, para maiores de 18 anos. Não atribua o resultado a uma cirurgia isolada.",
+  };
+  if (!page || !PROCEDURES_WITH_RESULTS.has(procedure)) return {
+    title: "Antes e depois por procedimento",
+    url: absoluteUrl("/procedimentos/#resultados"),
+    scope: "directory",
+    context: "Seleção geral de casos. Não afirme que há fotos de uma cirurgia específica.",
+  };
 
   return {
     title: `Resultados reais de ${page[0].toLocaleLowerCase("pt-BR")}`,
@@ -442,6 +491,8 @@ export function getRecommendedSiteResource({
   const conversation = Array.isArray(recentConversation)
     ? recentConversation
     : [];
+  const request = requestText(currentMessage);
+  if (declinesLink(request) || declinesExamples(request)) return null;
   const sharedUrls = sharedSiteUrls(conversation);
   const directRequest = isDirectSiteRequest(currentMessage);
   if (!directRequest && isPersonalAppearanceConcern(currentMessage)) return null;
@@ -470,11 +521,7 @@ export function getRecommendedSiteResource({
 
   const procedureKey = String(procedure || "");
   const requestedResults = asksForResults(currentMessage);
-  const approvedResultsResource = requestedResults
-    ? resultResource(procedureKey)
-    : null;
-
-  if (requestedResults && !approvedResultsResource) return null;
+  if (requestedResults) return resultResource(procedureKey);
 
   const mainProcedureResource = procedureResource(procedureKey);
   const topical = topicalResources(procedureKey, currentMessage);
@@ -486,7 +533,6 @@ export function getRecommendedSiteResource({
       !/\/conteudos\/consulta-cirurgia-plastica\/$/i.test(resource.url),
   );
   const candidates = [
-    approvedResultsResource,
     ...specificTopicalResources,
     mainProcedureResource,
     ...genericConsultationResources,
