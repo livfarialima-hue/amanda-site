@@ -273,7 +273,7 @@ O histórico documental integral anterior foi arquivado em área restrita. Esta 
 
 > **Fonte canônica:** este arquivo versionado é o único manual ativo do comportamento da Bruna. O Drive contém somente uma projeção de leitura deste conteúdo. Estratégia de aquisição e estado vivo seguem suas fontes próprias.
 
-**Versão:** 2026-12-16.integrada.5
+**Versão:** 2026-12-17.integrada.6
 
 Em novos contatos da Amanda, havendo pedido de agendamento ou pergunta direta pelos horários da consulta, conferir até duas opções válidas. Quando a pessoa já especificou um período simples, a disponibilidade precisa corresponder a ele e ser relida após a validação do texto. Quando responder à primeira pergunta de preferência com o dia ou o período, aproveitar a resposta sem recomeçar a conversa. Usar essa continuação apenas junto à pergunta recente da própria Bruna e sem responsável humano. Se o dia e a hora vierem sem mês, perguntar só o mês. Se a vaga desaparecer, não sugerir uma substituta fora do pedido. A escolha continua pendente de confirmação humana.
 
