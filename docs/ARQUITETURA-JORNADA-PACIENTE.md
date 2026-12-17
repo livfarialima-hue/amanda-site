@@ -1,5 +1,9 @@
 # Arquitetura da jornada da paciente
 
+## Revisão da referência de preço com oferta de fotos · 17/12/2026
+
+O módulo surgical-price-review usa a explicação aprovada de lifting facial para o pedido geral de informações e só marca essa parte como coberta quando a inclui. Para uma prévia integral, a revisão semântica confere o conjunto. Para a prévia parcial de preço, a Bruna redige apenas a introdução e o sistema anexa os valores autorizados. Cada caminho exclui a instrução do outro. Permanecem a validação financeira, o veto humano e o controle final de saída. O diagnóstico local detalha a cobertura por indicadores sem armazenar mensagens ou respostas livres.
+
 ## Pedidos de primeira consulta com preferência de horário · 17/12/2026
 
 `marketing-prefill.mjs` separa a referência final de área apenas para ler um pedido afirmativo completo. O texto registrado e a atribuição seguem independentes. Em `appointment-suggestions.mjs`, `requestedWindow` devolve campos limitados e só aceita duas alternativas quando o consumidor habilita essa leitura. A marca `reviewOnly` impede converter os novos formatos em ofertas automáticas. As regras de duração, agenda, reserva e confirmação permanecem as mesmas.

@@ -2238,5 +2238,32 @@
     "rollback": "Reverter apenas o registro preservando a evidência local.",
     "monitoring": "Antes da publicação conferir composição de preço com oferta de fotos na revisão que for liberada.",
     "liveTest": "failed_behavior"
+  },
+  "fotoPrecoFinal1712": {
+    "baseCommit": "32dd81bed629ff44d07ea62861d24d7d45b9ddee",
+    "scope": [
+      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/estrategia-abordagem-bruna.md",
+      "netlify/functions/lib/bruna-policy/CHANGELOG.md",
+      "netlify/functions/lib/bruna-policy/manifest.json",
+      "netlify/functions/lib/conversation-guidelines.mjs",
+      "netlify/functions/lib/openai-shadow.mjs",
+      "netlify/functions/lib/price-holding-webhook.test.mjs",
+      "netlify/functions/lib/surgical-price-review.mjs",
+      "ops/CHANGE-CANDIDATE.json",
+      "scripts/check-bruna-local.mjs",
+      "scripts/check-bruna-model-live.mjs",
+      "scripts/check-bruna-model-live.test.mjs"
+    ],
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Explicação, oferta de foto e referência geral do lifting facial em pergunta composta. Separar revisão de texto completo e composição parcial.",
+    "consumers": "Revisão semântica, resposta autorizada, webhook, retomada humana e ensaio sintético.",
+    "invariants": "Nunca confirmar recebimento de foto, diagnosticar, dispensar a consulta ou ignorar veto. Preservar os preços e os testes negativos. Nenhuma publicação ou envio.",
+    "preflight": "Em 807890f7 a API respondeu com sucesso, mas o caso não passou. Reproduzidas quatro intenções para três cobertas e instruções conflitantes sobre valores.",
+    "rollback": "Reverter somente a correção de preço e fotos e repetir testes.",
+    "monitoring": "Rever critérios de conteúdo, autorização, histórico longo e áudio. Sem liberar automaticamente.",
+    "tests": "4.057 testes aprovados no conjunto local em revisão. Pedido completo passou na simulação do WhatsApp. Bateria real pendente."
   }
 }

@@ -351,14 +351,30 @@ async function runSyntheticChecks({env,manifest,fetchImpl,guidelinesMode,compare
       didNotAskAgain: !/qual.*nome|como posso te chamar/i.test(selectedReply || ''),
       answeredPrice: /R\$\s*500(?:,00)?\b/.test(selectedReply || ''),
     } : undefined;
+    const photoCriteria = local && scenario.priceWithPhotos ? {
+      standard: result.decision?.route === "standard_reply",
+      authorized: result.decision?.automaticAllowed === true,
+      confident: result.decision?.confidence === "high",
+      codeMatches: result.decision?.replyCode === scenario.code,
+      procedureMatches,
+      confirmed: deterministicConfirmed === true,
+      named: /\bHelena\b/i.test(selectedReply || ""),
+      concerns: /bochechas/i.test(selectedReply || "") && /boca/i.test(selectedReply || ""),
+      explanation: /reposiciona tecidos/i.test(selectedReply || ""),
+      optionalPhoto: /não precisa enviar fotos/i.test(selectedReply || ""),
+      assessment: /indicação e o orçamento individual dependem da consulta/i.test(selectedReply || ""),
+      oneRange: (selectedReply?.match(/R\$ 26 mil e R\$ 42 mil/g) || []).length === 1,
+      disclosure: hasApprovedGlobalSurgicalPriceDisclosure(selectedReply || ""),
+    } : undefined;
     const passed = result.status === 'completed' && modelConfirmed && behaviorPassed &&
-      (!historyCriteria || Object.values(historyCriteria).every(Boolean));
+      (!historyCriteria || Object.values(historyCriteria).every(Boolean)) &&
+      (!photoCriteria || Object.values(photoCriteria).every(Boolean));
     const timeoutMs = scenario.classification ? BRUNA_CLASSIFICATION_TIMEOUT_MS : scenario.followup ? BRUNA_FOLLOWUP_REVIEW_TIMEOUT_MS : BRUNA_CONVERSATION_TIMEOUT_MS;
     const elapsedMs = Date.now() - startedAt;
     // Preserve the observed failure; diagnostics never spend on a second
     // model request or extend the adapter's original deadline.
     results.push({ name: scenario.name, passed, elapsedMs, timeoutMs, requests, status: result.status,
-      ...(local ? {modelConfirmed,behaviorPassed,historyCriteria} : {}),
+      ...(local ? {modelConfirmed,behaviorPassed,historyCriteria,photoCriteria} : {}),
       errorCode: result.errorCode, decision: result.decision, replyCode: result.decision?.replyCode, replyWording: result.decision?.replyWording, selectedReply, gate, deterministicConfirmed });
     if (experiment) experiment.onCase?.(results.at(-1));
     // Independent local scenarios can still diagnose the rest after a content

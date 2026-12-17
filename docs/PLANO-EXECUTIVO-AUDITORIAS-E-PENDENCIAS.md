@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Correção local do pedido de preço com fotos · 17/12/2026
+
+Reproduzidas duas falhas na versão anterior. O pedido também incluía informações sobre lifting e a resposta prevista cobria só três de quatro assuntos. O modelo recebia orientações incompatíveis sobre incluir ou omitir a faixa. O recibo anterior não permite recuperar o texto produzido naquele momento.
+
+Passaram 4.057 testes no conjunto local em revisão, inclusive a simulação integral de WhatsApp. Na versão 2026-12-17.integrada.14, revalidar com modelo real as 32 conversas, três áudios e dois casos de redação. Conferir especialmente a explicação do lifting, a natureza opcional das fotos, as queixas e a faixa global única. Manter o controle de acesso e o limite de US$ 5. Sem autorização de publicação.
+
 ## Pedidos de agendamento da Bruna · 17/12/2026
 
 **Somente local.** Na simulação inicial, 12 de 21 pedidos diretos terminavam sem resposta nem alerta. Após a correção, 63 de 63 pedidos geraram uma resposta com a preferência e um alerta, incluindo 21 diretos, 21 complementos ao texto do site e 21 substituições do texto com referência. As 42 entradas do site mantiveram a atribuição simulada. Foram testadas mastopexia, prótese de mama e abdominoplastia.

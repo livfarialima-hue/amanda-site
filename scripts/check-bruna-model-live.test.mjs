@@ -222,7 +222,15 @@ async function syntheticResponse(url, request) {
       }
       if (appointment) Object.assign(decision, { route: 'appointment_review', automaticAllowed: false, suggestedReply: '', replyCode: '' });
       if (input.replyContract.unresolvedIntents.includes('photo_assessment_request')) {
-        decision.suggestedReply = `Helena, entendi suas dúvidas sobre as bochechas e as linhas perto da boca. As fotos ajudam a contextualizar sua dúvida; a indicação e o orçamento individual são definidos na consulta.${body.instructions.includes("serão anexados literalmente") ? "" : "\n\n" + hints.deterministicReplyPreview}`;
+        if (hints.deterministicReplyPreview.includes("não precisa enviar fotos")) {
+          assert.doesNotMatch(body.instructions,/serão anexados literalmente/);
+          assert.match(hints.deterministicReplyPreview,/reposiciona tecidos/i);
+          decision.replyWording="approved_exact";
+          decision.suggestedReply=hints.deterministicReplyPreview;
+        } else {
+          if (body.instructions.includes("serão anexados literalmente")) assert.doesNotMatch(body.instructions,/copie de policyHints/);
+          decision.suggestedReply = `Helena, entendi suas dúvidas sobre as bochechas e as linhas perto da boca. As fotos ajudam a contextualizar sua dúvida; a indicação e o orçamento individual são definidos na consulta.${body.instructions.includes("serão anexados literalmente") ? "" : "\n\n" + hints.deterministicReplyPreview}`;
+        }
       }
     } else {
       decision = { recommendedStatus: 'Novo', confidence: 'high', professional: 'amanda', procedure: 'unknown', summary: 'Dúvida sobre avaliação.',
@@ -547,6 +555,9 @@ test("a bateria local confere a mesma matriz, histórico, áudios e redação se
   assert.deepEqual(failures,[]);
   assert.equal(report.status,"passed",JSON.stringify({...report,usage:report.usage.halted}));
   assert.equal(report.historyPassed,2);
+  const photo=report.scenarios.find(s=>s.name==="approved_price_with_photo_request");
+  assert.equal(photo.deterministicConfirmed,true);
+  assert.ok(Object.values(photo.photoCriteria).every(Boolean));
   assert.equal(report.scenarios.length,32);
   assert.equal(report.voices.length,3);
   assert.equal(report.writer.length,2);

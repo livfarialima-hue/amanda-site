@@ -11,7 +11,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { normalizeAIUsage, summarizeAIExecution } from "./ai-usage.mjs";
 import { sendBrunaResponse } from "./bruna-response-transport.mjs";
 import { writeOperationalLog } from "./operational-log.mjs";
-import { ACTIVE_GUIDELINES_MODE, buildConversationInstructions, priceReviewInstructions } from "./conversation-guidelines.mjs";
+import { ACTIVE_GUIDELINES_MODE, buildConversationInstructions, priceReviewInstructions, needsPhotoPriceIntroduction } from "./conversation-guidelines.mjs";
 import {
   BRUNA_CONVERSION_EXPERIENCE_VERSION,
   isBrunaConversionExperienceEnabled,
@@ -1177,6 +1177,10 @@ export async function runOpenAIShadow(
     if (namedConsultation) {
       normalizedPolicyHints.deterministicReplyPreview = addressConsultationPreview(namedConsultation, requestedName);
     }
+    const reviewPhotoPrice = conversionExperienceEnabled && guidelinesMode === "modular" &&
+      normalizedReplyContract?.unresolvedIntents?.includes("photo_assessment_request") &&
+      Boolean(priceReviewInstructions({contract:normalizedReplyContract,hints:normalizedPolicyHints,
+        relationship:normalizedPatientRelationship,urgent:deterministicUrgent,humanPending:hasPendingHumanObligation}));
     const firstContactVerified = Boolean(eventId && opportunityId && professional === "amanda" &&
       durable?.opportunityId === opportunityId && durable.professional === professional &&
       Array.isArray(durable.turns) && durable.coverage?.returnedTurns === durable.turns.length &&
@@ -1214,7 +1218,7 @@ export async function runOpenAIShadow(
           urgent: deterministicUrgent, humanPending: hasPendingHumanObligation,
         }) + (requestedName
           ? "\nA pessoa pediu para usar a forma de tratamento já indicada por ela. Use requestedName uma vez, sem pedir o nome de novo. É apenas uma forma de tratamento. Preserve o profissional, o código de resposta e o procedimento da prévia se ela responder ao pedido, inclusive unknown quando não há cirurgia definida."
-          : "") + (!redRisk && !deterministicUrgent && !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
+          : "") + (!reviewPhotoPrice && !redRisk && !deterministicUrgent && !hasPendingHumanObligation && normalizedReplyContract?.owner === "bruna" &&
           normalizedReplyContract.allowedResponseKind === "direct_answer" && normalizedPolicyHints?.deterministicReplyPreview
           ? "\nPriorize o complemento escrito pelo paciente sobre o botão do site. Confira se a prévia cobre todas as perguntas, respeita o histórico, os limites clínicos e as regras de preço. Só em caso de plena segurança e correspondência integral, use standard_reply, confidence high, automaticAllowed true, replyWording approved_exact e copie de policyHints os campos deterministicReplyCode, deterministicReplyProcedure e deterministicReplyPreview para replyCode, procedure e suggestedReply. Pedir os dias e o período preferidos sem reservar horário (AMANDA-AGENDA-PREFERENCE-01) é coleta inicial. Use appointment_review quando a preferência já foi dada e precisa de conferência. Preserve pedidos de pausa e revisão humana."
           : "") + (!deterministicUrgent && !hasPendingHumanObligation &&
@@ -1391,8 +1395,7 @@ export async function runOpenAIShadow(
       return { ...parsed, decision: { ...parsed.decision, replyCode: CONTEXT_CLARIFICATION_CODE,
         suggestedReply: priceSubjectQuestion(text), reviewReason: "context_clarification:price_subject" } };
     }
-    if (guidelinesMode === "modular" && normalizedReplyContract?.unresolvedIntents?.includes("photo_assessment_request") &&
-        priceReviewInstructions({ contract: normalizedReplyContract, hints: normalizedPolicyHints, relationship: normalizedPatientRelationship, urgent: deterministicUrgent, humanPending: hasPendingHumanObligation })) {
+    if (reviewPhotoPrice && needsPhotoPriceIntroduction(normalizedReplyContract, normalizedPolicyHints)) {
       const decision = parsed.decision;
       const paragraphs = normalizedPolicyHints.deterministicReplyPreview.split(/\n\s*\n/);
       const index = paragraphs.indexOf(literalPriceDisclosure);

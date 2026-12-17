@@ -1,5 +1,7 @@
 # Fase 1 — candidato local de 1 de dezembro de 2026
 
+2026-12-17.integrada.14 · Candidata local. O pedido de informações e preço de lifting facial com oferta de fotos passa a incluir a explicação do procedimento. A revisão do texto integral e a redação de um complemento são alternativas exclusivas. O teste local verifica os componentes da resposta e guarda somente indicadores.
+
 2026-12-17.integrada.13 · Candidata local. O pedido de usar a forma de tratamento indicada no começo da conversa passa a acompanhar a prévia da consulta e a escolha da resposta aprovada. Divergências seguem para revisão. O cadastro é preservado. O ensaio local discrimina os critérios do histórico longo sem guardar o texto e pode terminar os demais casos após uma reprovação de conteúdo.
 
 2026-12-17.integrada.12 · Candidata local. A desistência encerra a oferta mesmo depois de uma pergunta sobre preço. A recusa explícita de contato veta também a retomada já aprovada. Pedir uma resposta sem link preserva a pergunta. A Bruna pode unir a estimativa aprovada e a galeria ao receber uma oferta de foto, sem pedir imagem. A preferência por uma alternativa não invasiva impede presumir a cirurgia do anúncio.
