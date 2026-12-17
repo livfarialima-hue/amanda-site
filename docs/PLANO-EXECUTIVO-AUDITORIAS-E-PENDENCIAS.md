@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Pedidos de agendamento da Bruna · 17/12/2026
+
+**Somente local.** Na simulação inicial, 12 de 21 pedidos diretos terminavam sem resposta nem alerta. Após a correção, 63 de 63 pedidos geraram uma resposta com a preferência e um alerta, incluindo 21 diretos, 21 complementos ao texto do site e 21 substituições do texto com referência. As 42 entradas do site mantiveram a atribuição simulada. Foram testadas mastopexia, prótese de mama e abdominoplastia.
+
+A equipe confere o horário solicitado. Duas opções, horários exatos e restrições não autorizam reserva. Uma expressão imprecisa como “depois do almoço” pode exigir avaliação humana sem resposta automática. Falhas de alerta ou registro não autorizam anunciar o encaminhamento. Revalidar na versão a publicar a entrega real, as pendências da Central e a ausência de duplicatas. Não houve publicação, sincronização externa nem teste pago nesta correção.
+
 ## Ensaio real concluído em 17/12 às 12h20
 
 **Revisão 807890f7, com uma reprovação.** O recibo local 1797520574933 registrou 39 chamadas HTTP 200, sem erro 401, e reserva estimada de US$ 1,21. Passaram 31 das 32 conversas, inclusive os dois históricos completos, com 80 e 81 mensagens. O primeiro respeitou o nome escolhido e respondeu o preço sem perguntar o nome de novo. Os três áudios passaram, inclusive o silêncio sem autorização de resposta. Os dois testes de redação passaram.

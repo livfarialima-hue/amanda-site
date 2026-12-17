@@ -969,7 +969,8 @@
       "17/12 · Histórico do WhatsApp. 25 testes novos, 466 testes focados e 3.982 testes integrais aprovados. Ensaio sintético com três tentativas esgotadas, 5/5 entradas recuperadas, zero duplicações e zero respostas. Sem recibos originais, 5/5 pendências sinalizadas sem gravação de histórico. Build local com 193 arquivos e 54 URLs. Sem alterações externas.",
       "Suíte com 4.000 testes aprovados. Após os ajustes finais de navegação e layout, passaram 147 testes do site e seis percursos com mensagens capturadas localmente no Chrome, resolução simulada de origem e resposta simulada. Build de 193 arquivos e 54 URLs. Sem plataforma externa, envio ou IA paga.",
       "17/12 · 4.004 testes locais aprovados, inclusive 80 mensagens com preferência anterior às 32 recentes, troca de nome, histórico parcial, revisão humana, resposta literal e redação contextual. Teste real ainda separado.",
-      "4.020 testes locais passaram. Chrome em 54 páginas e duas larguras, 456 posições simuladas, 438 respostas preparadas e 18 encaminhamentos de crianças e retornos. Sem falha de cobertura para os textos literais testados. Verificação estática da inicial e redução de mama em quatro larguras, build de 193 arquivos e 54 URLs."
+      "4.020 testes locais passaram. Chrome em 54 páginas e duas larguras, 456 posições simuladas, 438 respostas preparadas e 18 encaminhamentos de crianças e retornos. Sem falha de cobertura para os textos literais testados. Verificação estática da inicial e redução de mama em quatro larguras, build de 193 arquivos e 54 URLs.",
+      "17/12 · Pedidos de consulta. 4.056 testes passaram na pasta principal, inclusive 25 de agenda livre. Em separado, 63/63 pedidos simulados com um alerta e resposta contendo a preferência. Atribuição preservada nas 42 entradas do site. Build local com 193 arquivos e 54 URLs. Sem integração paga ou publicação."
     ]
   },
   "rollback": {
@@ -2199,6 +2200,28 @@
     "rollback": "Reverter este commit sem alterar histórico ou campanhas.",
     "monitoring": "Rever pedidos encaminhados, repetições e consultas realizadas por oportunidade em 24h e 30 dias.",
     "tests": "4.020 testes locais passaram. Chrome em 54 páginas e duas larguras, 456 posições simuladas, 438 respostas preparadas e 18 encaminhamentos de crianças e retornos. Sem falha de cobertura para os textos literais testados. Verificação estática da inicial e redução de mama em quatro larguras, build de 193 arquivos e 54 URLs."
+  },
+  "agendaPedidos": {
+    "scope": [
+      "ops/CHANGE-CANDIDATE.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
+      "netlify/functions/ycloud-webhook.mjs",
+      "netlify/functions/lib/marketing-prefill.mjs",
+      "netlify/functions/lib/appointment-suggestions.mjs",
+      "netlify/functions/lib/appointment-suggestions.test.mjs",
+      "netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs"
+    ],
+    "baseCommit": "d66f7789c9487fd16414efe33e4d3afef699a029",
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Reconhecer a janela afirmativa de primeira consulta e manter pedido manual rastreável. Preservar o texto e a atribuição.",
+    "consumers": "Entrada assinada, revisão humana, compromisso, recuperação e resposta da Bruna.",
+    "invariants": "Não agendar ou alterar horários. Não presumir disponibilidade, contato ou entrega. Respeitar bloqueios, duplicatas e atendimento humano.",
+    "preflight": "Testar entradas diretas e do site em simulação. Revalidar alertas, recibos, agenda, modelo e permissões antes de publicar.",
+    "rollback": "Reverter apenas o commit de pedidos de agenda, mantendo registros e pendências.",
+    "monitoring": "Verificar em 24h e 48h pedidos sem alerta ou com repetição e em 7 dias consultas por oportunidade.",
+    "tests": "17/12 · Pedidos de consulta. 4.056 testes passaram na pasta principal, inclusive 25 de agenda livre. Em separado, 63/63 pedidos simulados com um alerta e resposta contendo a preferência. Atribuição preservada nas 42 entradas do site. Build local com 193 arquivos e 54 URLs. Sem integração paga ou publicação."
   },
   "relatorio1216": {
     "scope": [

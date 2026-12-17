@@ -5658,7 +5658,8 @@ export async function handleYCloudWebhook(
         String(delivery.routeStatus || ""),
       ),
   );
-  const {addition:ownText, refusesBot} = openingContext(text);
+  const opening = openingContext(text);
+  const {addition:ownText, refusesBot} = opening;
   const semanticRouteAssessmentEligible =
     !refusesBot && pendingSemanticRoute &&
     !["other_professional_fee","human_requested","contact_refused","individual_assessment","technique_question"].includes(preliminaryAutomationPlan.reason) &&
@@ -6004,7 +6005,7 @@ export async function handleYCloudWebhook(
     baseAutomationPlan.automaticAllowed && (!baseAutomationPlan.professional || baseAutomationPlan.professional === "amanda") &&
     ["ai_safety_triage","open_question_for_ai"].includes(baseAutomationPlan.reason)
     ? firstVisitPreferenceAnswer(text,conversationHistory,contactAt) : null;
-  const windowRequest = preferenceAnswer || requestedWindow(ownText);
+  const windowRequest = preferenceAnswer || requestedWindow(ownText, { allowAlternatives:true });
   if (delivery.routed && delivery.professional === "amanda" && (!baseAutomationPlan.professional || preferenceAnswer) &&
       ["ai_safety_triage","open_question_for_ai"].includes(baseAutomationPlan.reason) &&
       (windowRequest || isSchedulingRequest(ownText)) && normalizedMessageType === "text" &&
@@ -6112,7 +6113,7 @@ export async function handleYCloudWebhook(
       latestConsultationModality(text, conversationHistory) !== "remote") {
     if (windowRequest.monthUnknown) {
       firstVisit = { text, continuation:Boolean(preferenceAnswer), body:buildFacePreferenceReceipt({patientName:patientDisplayName, ...windowRequest}) };
-    } else if (windowRequest.when && !windowRequest.dated && !windowRequest.excluded && !/cedo|antes das|até as/i.test(windowRequest.when) &&
+    } else if (!windowRequest.reviewOnly && windowRequest.when && !windowRequest.dated && !windowRequest.excluded && !/cedo|antes das|até as/i.test(windowRequest.when) &&
         (preferenceAnswer || /^(?:queria marcar|quero marcar|quero agendar|tem|pode ser|(?:eu )?(?:só|so|apenas|somente) (?:consigo|posso)) /iu.test(text.trim()))) {
       const calendar = await getAvailableAppointmentSlots("amanda").catch(() => null);
       const offer = calendar?.ok && buildLiveConsultationOffer(calendar.slots, windowRequest.when);
@@ -6225,7 +6226,21 @@ export async function handleYCloudWebhook(
   const shouldQueueExtremeNightEmail =
     extremeNightDeferral &&
     !priorExtremeNightAcknowledgement;
+  // A retry can see the commitment written just before an interrupted alert.
+  // Reconcile only that event, never reopen another request or contact the patient.
+  const retrySchedulingAlert = backgroundExecution && durableRetry && exactMessageDuplicate &&
+    recoveryRegistration.status === "duplicate" && recoveryRegistration.reason === "already_pending" &&
+    !suppressExactDuplicate && conversationAction.allowAlert && !pendingHumanCommitmentAcknowledgement &&
+    patientAutomationReady && delivery.professional === "amanda" && automationMode === "active" &&
+    normalizedMessageType === "text" && !humanTakeoverActive && !extremeNightDeferral &&
+    !alertInput.urgent && !automationPlan.paymentReview && !opening.stop && !refusesBot &&
+    !blocksAutomatedPatientMessages(patientRelationship) &&
+    delivery.pendingCommitments?.some(task => task?.kind === "scheduling" && task.status === "pending" &&
+      task.eventId === String(eventId) && task.requestId === String(eventId) &&
+      (!task.professional || task.professional === "amanda") &&
+      (!task.opportunityId || task.opportunityId === delivery.opportunityId));
   const shouldQueueAppointmentReview =
+    !retrySchedulingAlert &&
     delivery.ok &&
     !pendingHumanCommitmentAcknowledgement &&
     !extremeNightDeferral &&
@@ -6273,6 +6288,17 @@ export async function handleYCloudWebhook(
     unresolvedSemanticRoute &&
       !shouldQueueSemanticRouteClarification,
   );
+  // A new request can require the team even if the calendar integration is
+  // off and the window is too complex to repeat safely. Alert internally only.
+  const reviewWithoutWindow = appointmentReviewCandidate && !facePreference &&
+    !shouldQueueAppointmentReview && alertInput.newContact && patientAutomationReady &&
+    delivery.professional === "amanda" && normalizedMessageType === "text" &&
+    automationMode === "active" && automationPlan.route === "standard_reply" &&
+    automationPlan.automaticAllowed && !blocksAutomatedPatientMessages(patientRelationship) &&
+    !patientRelationship?.hasPendingHumanTask && !pendingHumanCommitmentAcknowledgement &&
+    !opening.declined && !opening.stop && !opening.paused && !opening.interestEnded &&
+    !humanTakeoverActive && !suppressExactDuplicate && !extremeNightDeferral &&
+    conversationAction.allowAlert && isSchedulingRequest(ownText);
   let shouldQueueReviewAlert =
     (delivery.ok || alertInput.urgent) &&
     !pendingHumanCommitmentAcknowledgement &&
@@ -6286,11 +6312,13 @@ export async function handleYCloudWebhook(
       // Use the ordinary team inbox when no calendar lookup is enabled,
       // or when a fee question needs to accompany the preference.
       (appointmentReviewCandidate && Boolean(facePreference)) ||
+      reviewWithoutWindow || retrySchedulingAlert ||
       shouldSendReviewAlertForPlan(automationPlan) ||
       unresolvedSemanticRouteNeedsReview
     );
   const faceHandoff = Boolean(facePreference && appointmentReviewCandidate &&
     (shouldQueueAppointmentReview || shouldQueueReviewAlert));
+  const schedulingReceiptRequired = faceHandoff || reviewWithoutWindow || retrySchedulingAlert;
   const shouldQueueImageAcknowledgement =
     delivery.ok &&
     !extremeNightDeferral &&
@@ -6332,7 +6360,7 @@ export async function handleYCloudWebhook(
     !suppressExactDuplicate &&
     conversationAction.allowHoldingReply &&
     !priceReviewCandidate &&
-    !faceHandoff &&
+    !schedulingReceiptRequired &&
     Boolean(overnightReason) &&
     outsideHumanServiceHours &&
     (
@@ -6356,7 +6384,7 @@ export async function handleYCloudWebhook(
   let aiReviewTopic;
   let aiActiveReplySent = false;
   let humanResumeScheduleStatus = "skipped";
-  let commitmentSyncStatus = "skipped";
+  let commitmentSyncStatus = retrySchedulingAlert ? "duplicate" : "skipped";
   let professionalFactReplySent = false;
   let professionalFactReplyStatus = "not_queued";
   let approvedPriceReplyQueued = false;
@@ -6522,6 +6550,7 @@ export async function handleYCloudWebhook(
     !humanTakeoverActive && !extremeNightDeferral && !suppressExactDuplicate &&
     !pendingHumanCommitmentAcknowledgement && conversationAction.allowAlert;
   const patientCommitment =
+    !retrySchedulingAlert &&
     !reusedPriceCommitment &&
     delivery.ok &&
     !suppressExactDuplicate &&
@@ -6531,7 +6560,7 @@ export async function handleYCloudWebhook(
           phone,
           plan: automationPlan,
           appointmentReview:
-            shouldQueueAppointmentReview || faceHandoff,
+            shouldQueueAppointmentReview || schedulingReceiptRequired,
           semanticDecision: semanticReviewAssessment?.status === 'completed' ? semanticReviewAssessment.decision : null,
           receivedAt: String(
             message.sendTime ||
@@ -6551,7 +6580,7 @@ export async function handleYCloudWebhook(
         professional: delivery.opportunityId && ["amanda", "daniel"].includes(delivery.professional) ? delivery.professional : "",
         requestId: String(eventId) });
     commitmentSyncStatus = commitmentResult.ok
-      ? (paymentAlert || faceHandoff || (shouldQueuePriceHolding && automationPlan.procedure === 'lipo_papada')) &&
+      ? (paymentAlert || schedulingReceiptRequired || (shouldQueuePriceHolding && automationPlan.procedure === 'lipo_papada')) &&
           commitmentResult.responseData?.created !== true && commitmentResult.responseData?.duplicate !== true
         ? "receipt_unconfirmed"
         : commitmentResult.responseData?.duplicate
@@ -6807,7 +6836,7 @@ export async function handleYCloudWebhook(
     const urgent = reviewInput.urgent === true;
     if (urgent) urgentAlertPending = true;
     const notifyTeam = () => completeReviewAlert(reviewInput);
-    const durableReview = (paymentAlert || urgent) && durableIntakeAvailable;
+    const durableReview = (paymentAlert || urgent || schedulingReceiptRequired) && durableIntakeAvailable;
     const receipt = durableReview
       ? await ensureCareAlertImpl({ eventId: String(eventId), rawBody, ...(urgent ? { urgent: true } : {}) }, notifyTeam)
       : await notifyTeam();
@@ -6834,7 +6863,7 @@ export async function handleYCloudWebhook(
     const alertPromise = deliverReviewAlert(reviewInput);
     reviewAlertQueued = true;
 
-    if (reviewInput.urgent || receiptRequired || paymentAlert || shouldQueuePriceHolding || examReturn || faceHandoff) {
+    if (reviewInput.urgent || receiptRequired || paymentAlert || shouldQueuePriceHolding || examReturn || schedulingReceiptRequired) {
       // A queued promise is not a delivered alert. Do not promise a return
       // until the existing transport has an accepted WhatsApp or email receipt.
       reviewAlertReceipt = await alertPromise;
@@ -6979,7 +7008,7 @@ export async function handleYCloudWebhook(
     }
   }
 
-  const faceHandoffRecorded = reviewAlertDelivered &&
+  const schedulingRecorded = reviewAlertDelivered &&
     ["completed", "duplicate"].includes(commitmentSyncStatus);
   const review = semanticReviewAssessment?.decision;
   const includeConsultationFee = facePreference?.feeQuestion &&
@@ -6988,7 +7017,7 @@ export async function handleYCloudWebhook(
     !review.urgent && review.professional === "amanda" && delivery.professional === "amanda" &&
     !patientRelationship?.knownPatient && !patientRelationship?.hasPendingHumanTask &&
     !conversationHistory.length && latestConsultationModality(text, conversationHistory) !== "remote";
-  const faceReceipt = faceHandoff && faceHandoffRecorded &&
+  const faceReceipt = faceHandoff && schedulingRecorded &&
     conversationAction.allowHoldingReply && automationMode === "active" &&
     !semanticReviewAssessment?.decision?.urgent && !extremeNightDeferral
       ? buildFacePreferenceReceipt({ patientName: patientDisplayName, ...facePreference,
@@ -7581,7 +7610,7 @@ export async function handleYCloudWebhook(
       (!patientCommitment || ["completed", "duplicate"].includes(commitmentSyncStatus)))) &&
     (!receiptRequired || !shouldQueueReviewAlert || reviewAlertDelivered) &&
     (!examReturn || !shouldQueueReviewAlert || reviewAlertDelivered) &&
-    (!faceHandoff || faceHandoffRecorded) &&
+    (!schedulingReceiptRequired || schedulingRecorded) &&
     (!shouldQueuePriceHolding || (reviewAlertDelivered && priceCommitmentRecorded)) &&
     (!aiActiveQueued || !["failed", "deferred"].includes(aiActiveStatus)) &&
     (!priceHoldingQueued || terminalSendStatuses.has(priceHoldingStatus)) &&
@@ -7736,6 +7765,10 @@ export async function handleYCloudWebhook(
   if (urgentAlertPending && !durableIntakeAvailable) {
     return json({ received: false, leadRecorded: true, automaticWorkFinished: false,
       urgentAlertPending: true, recoveryStatus, error: "urgent_alert_unconfirmed" }, 503);
+  }
+  if (schedulingReceiptRequired && !schedulingRecorded && !durableIntakeAvailable) {
+    return json({ received:false, leadRecorded:true, automaticWorkFinished:false,
+      recoveryStatus, commitmentSyncStatus, error:"scheduling_review_unconfirmed" }, 503);
   }
 
   return json({

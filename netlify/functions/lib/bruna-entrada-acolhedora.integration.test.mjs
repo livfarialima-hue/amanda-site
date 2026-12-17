@@ -10,14 +10,14 @@ import { planAutomation } from "./whatsapp-automation.mjs";
 import { metaLiftingEntry } from "./patient-replies.mjs";
 
 // Signed synthetic inbound -> real webhook/policy/send boundary; no network or patient data.
-async function exercise(t, { resolveJourney, modelUnavailable = false, mode = "active", delivery = {}, providerStatus = 200, expectedStatus = 200, priorReceipt, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history, preference, audioResult } = {}) {
+async function exercise(t, { retryAlert, commitmentReceipt, resolveJourney, modelUnavailable = false, mode = "active", delivery = {}, providerStatus = 200, expectedStatus = 200, priorReceipt, message = {}, confirmCandidate = false, draft, alertTeam = false, previousText = "", failAlert = false, slots = [], history, preference, audioResult } = {}) {
   const env = {
     WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED: audioResult ? "true" : undefined,
     YCLOUD_WEBHOOK_SECRET: "synthetic-welcome-secret", YCLOUD_API_KEY: "synthetic-key",
     GOOGLE_SHEETS_WEBHOOK_URL: "https://sheets.example.test/webhook", GOOGLE_SHEETS_WEBHOOK_SECRET: "synthetic-secret",
     WHATSAPP_AUTOMATION_MODE: mode, WHATSAPP_HUMAN_REPLY_GUARD_MS: "0",
     WHATSAPP_REPLY_DEBOUNCE_DETERMINISTIC_MS: "0", WHATSAPP_REPLY_DEBOUNCE_AI_MS: "0",
-    WHATSAPP_INBOUND_BACKGROUND_ENABLED: audioResult ? "true" : "false", BRUNA_CONVERSION_EXPERIENCE_V1: draft ? "1" : undefined,
+    WHATSAPP_INBOUND_BACKGROUND_ENABLED: audioResult || retryAlert ? "true" : "false", BRUNA_CONVERSION_EXPERIENCE_V1: draft ? "1" : undefined,
     WHATSAPP_ALERT_NUMBER: alertTeam ? "+5511900000099" : undefined, OPENAI_API_KEY: confirmCandidate ? "synthetic" : undefined,
   };
   const previous = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
@@ -28,7 +28,7 @@ async function exercise(t, { resolveJourney, modelUnavailable = false, mode = "a
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
   } });
   t.mock.method(console, "log", () => {});
-  const models = [], patientMessages = [], leads = [], previews = [], alerts = [], appointmentChanges = [];
+  const models = [], patientMessages = [], leads = [], previews = [], alerts = [], commitments = [], appointmentChanges = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     const body = JSON.parse(options.body);
     if (url === env.GOOGLE_SHEETS_WEBHOOK_URL) {
@@ -50,7 +50,10 @@ async function exercise(t, { resolveJourney, modelUnavailable = false, mode = "a
           professional: "unknown", patientRelationship: { found: false, relationshipState: "unknown" }, ...delivery });
       }
       if (body.action === "get_available_slots") return Response.json({ok:true, slots:typeof slots === "function" ? slots() : slots});
-      if (body.action === "record_patient_commitment") return Response.json({ok:true, created:true});
+      if (body.action === "record_patient_commitment") {
+        commitments.push(body);
+        return Response.json(commitmentReceipt ?? {ok:true, created:true});
+      }
       return Response.json({ ok: true });
     }
     if (url === "https://api.openai.com/v1/responses") {
@@ -91,8 +94,10 @@ async function exercise(t, { resolveJourney, modelUnavailable = false, mode = "a
   const timestamp = "1721908800";
   const signature = createHmac("sha256", env.YCLOUD_WEBHOOK_SECRET).update(`${timestamp}.${rawBody}`).digest("hex");
   const response = await handleYCloudWebhook(new Request("http://localhost/api/ycloud/webhook", {
-    method: "POST", body: rawBody, headers: { "YCloud-Signature": `t=${timestamp},s=${signature}` },
-  }), audioResult ? {livInboundBackground:true} : {}, {
+    method: "POST", body: rawBody, headers: { ...(retryAlert ? {"X-LIV-Durable-Retry":"1"} : {}), "YCloud-Signature": `t=${timestamp},s=${signature}` },
+  }), audioResult || retryAlert ? {livInboundBackground:true} : {}, {
+    ...(retryAlert ? {registerInboundRecoveryImpl:async()=>({status:"duplicate",reason:"already_pending"}),
+      ensureCareAlertImpl:retryAlert, queueConversationArchiveImpl:async()=>({status:"completed"})} : {}),
     ...(resolveJourney ? {resolveAttributionImpl:resolveJourney} : {}),
     ...(audioResult ? {
       transcribeYCloudAudioImpl:async()=>audioResult,
@@ -115,7 +120,7 @@ async function exercise(t, { resolveJourney, modelUnavailable = false, mode = "a
     }),
   } : {}) });
   assert.equal(response.status, expectedStatus);
-  return { models, result: await response.json(), patientMessages, leads, previews, alerts, appointmentChanges };
+  return { models, result: await response.json(), patientMessages, leads, previews, alerts, commitments, appointmentChanges };
 }
 
 for (const [text, changes] of [
@@ -1879,7 +1884,7 @@ test("jornada local · recusas, alternativas e outros atendimentos não são pre
 });
 
 test("jornada local · sem confirmação de alerta não afirmar que a equipe recebeu",async t=>{
-  const v=await fromAd(t,"Quero marcar uma avaliação para mastopexia. Posso ir segunda de manhã?",{failAlert:true});
+  const v=await fromAd(t,"Quero marcar uma avaliação para mastopexia. Posso ir segunda de manhã?",{failAlert:true,expectedStatus:503});
   assert.doesNotMatch(v.patientMessages.join(" "),/pedi à equipe|avisei|confirmad|reservad/i);
   assert.deepEqual(v.appointmentChanges,[]);
 });
@@ -1939,4 +1944,139 @@ test("guia integrado · texto extra exige nova avaliação, inclusive antes da r
       assert.equal(guideQuestionIntent(opening.replace("\n", " "+extra+"\n")),undefined);
     }
   }
+});
+
+const agendaOpening = "Olá! Gostaria de saber quais horários estão disponíveis para uma consulta com a Dra. Amanda sobre mastopexia.";
+const agendaSuffix = "\n\nRef. teste_local-mastopexia\nJID: J1_abcdefghijklmnopqrstuv.";
+const agendaExact = "Queria marcar uma avaliação para mastopexia, posso ir segunda às 10h30?";
+const agendaJourney = async () => ({
+  version:1, first_touch:{channel:"google_ads",campaign_code:"G26TEST",page_path:"/mastopexia/"},
+  cta:{location:"hero",page_path:"/mastopexia/"},
+});
+for (const [body, when] of [
+  [agendaExact, "segunda às 10h30"],
+  [agendaExact + agendaSuffix, "segunda às 10h30"],
+  [agendaOpening + " " + agendaExact + agendaSuffix, "segunda às 10h30"],
+  [agendaOpening + " Segunda ou quinta, depois das 15h." + agendaSuffix, "segunda ou quinta depois das 15h"],
+  ["Queria agendar uma consulta para abdominoplastia na segunda de manhã.", "segunda de manhã"],
+  ["Quero marcar uma avaliação para prótese de mama. Posso ir segunda de manhã ou quinta à tarde?", "segunda de manhã ou quinta à tarde"],
+  ["Quero marcar uma consulta para mastopexia na sexta às 20h.", "sexta às 20h"],
+]) test("agenda livre · " + body.split("\n")[0] + (body.includes("Ref.") ? " com referência" : ""), async t => {
+  let reads = 0;
+  const v = await fromAd(t, body, {resolveJourney:agendaJourney, slots:()=>{ reads++; return []; }});
+  assert.equal(v.result.automaticWorkFinished, true);
+  assert.equal(v.alerts.length, 1);
+  assert.equal(v.commitments.length, 1);
+  assert.ok(JSON.stringify(v.commitments[0]).includes(when));
+  assert.ok(JSON.stringify(v.alerts[0]).includes(when));
+  assert.equal(v.patientMessages.length, 1);
+  assert.ok(v.patientMessages[0].includes(when), v.patientMessages[0]);
+  assert.doesNotMatch(v.patientMessages[0], /reservad|confirmad|marcad|quais dias|Ref\.|teste_local|JID/i);
+  if (body.includes("Ref.")) assert.equal(v.leads[0].lead.attribution.campaignCode,"G26TEST");
+  assert.equal(reads, 0);
+  assert.deepEqual(v.appointmentChanges, []);
+});
+
+for (const [label,options] of [
+  ["alerta recusado", {failAlert:true}],
+  ["registro sem recibo", {commitmentReceipt:{ok:true}}],
+  ["falha no registro", {commitmentReceipt:{ok:false}}],
+]) test("agenda livre · manter pendente diante de " + label, async t=>{
+  const v = await fromAd(t, agendaExact, {...options, expectedStatus:503});
+  assert.equal(v.result.error,"scheduling_review_unconfirmed");
+  assert.equal(v.result.automaticWorkFinished, false);
+  assert.equal(v.patientMessages.length, 0);
+  assert.deepEqual(v.appointmentChanges, []);
+});
+
+for (const [label,delivery] of [
+  ["atendimento humano", {humanTakeoverToday:true}],
+  ["mensagem já respondida", {duplicate:true,duplicateReason:"message_id"}],
+  ["recusa de robô", {patientRelationship:{found:true, neverBotReply:true, contactPreferenceChecked:true}}],
+]) test("agenda livre · não responder durante " + label, async t=>{
+  const v = await fromAd(t, agendaExact, {delivery});
+  assert.equal(v.patientMessages.length, 0);
+  assert.deepEqual(v.appointmentChanges, []);
+});
+
+test("agenda livre · um pedido com janela não interpretada chega à equipe sem propor vaga", async t=>{
+  const v = await fromAd(t, "Queria marcar uma avaliação para mastopexia. Posso ir segunda depois do almoço?");
+  assert.equal(v.alerts.length, 1);
+  assert.equal(v.commitments.length, 1);
+  assert.doesNotMatch(v.patientMessages.join(" "), /reservad|confirmad|\d+h/i);
+  assert.deepEqual(v.appointmentChanges, []);
+});
+
+test("agenda livre · falha de agenda não gera oferta sem disponibilidade verificada", async t=>{
+  let reads = 0;
+  const v = await fromAd(t, "Quero marcar segunda de manhã.", {
+    slots:()=>{ reads++; throw new Error("agenda simulada indisponível"); },
+  });
+  assert.ok(reads > 0);
+  assert.equal(v.alerts.length, 1);
+  assert.equal(v.commitments.length, 1);
+  assert.doesNotMatch(v.patientMessages.join(" "), /reservad|confirmad|\d+h|disponível/i);
+  assert.deepEqual(v.appointmentChanges, []);
+});
+
+test("agenda livre · expressão imprecisa e falha de alerta não encerram o pedido", async t=>{
+  const v = await fromAd(t, "Queria marcar uma avaliação para mastopexia. Posso ir segunda depois do almoço?", {failAlert:true,expectedStatus:503});
+  assert.equal(v.result.automaticWorkFinished, false);
+  assert.equal(v.patientMessages.length, 0);
+  assert.equal(v.commitments.length, 1);
+});
+
+test("agenda livre · modelo indisponível não apaga a preferência nem confirma vaga", async t=>{
+  const v = await fromAd(t, agendaExact, {modelUnavailable:true});
+  assert.equal(v.alerts.length, 1);
+  assert.equal(v.commitments.length, 1);
+  assert.doesNotMatch(v.patientMessages.join(" "), /reservad|confirmad/i);
+  assert.deepEqual(v.appointmentChanges, []);
+});
+
+for (const [label,receipt] of [
+  ["alerta já aceito", {status:"completed"}],
+  ["entrega incerta", {status:"unconfirmed"}],
+]) test("agenda livre · recuperação do mesmo compromisso com " + label, async t=>{
+  let checks = 0;
+  const v = await fromAd(t, agendaExact, {
+    priorReceipt:"missing",
+    retryAlert:async input=>{ checks++; assert.equal(input.eventId,"synthetic-welcome"); return receipt; },
+    delivery:{duplicate:true,duplicateReason:"event_id", opportunityId:"opp-1", pendingCommitments:[
+      {eventId:"synthetic-welcome",requestId:"synthetic-welcome", status:"pending",kind:"scheduling",
+        professional:"amanda", opportunityId:"opp-1",owner:"Amanda/equipe"},
+    ]},
+  });
+  assert.equal(checks, 1);
+  assert.equal(v.result.automaticWorkFinished, receipt.status === "completed");
+  assert.equal(v.commitments.length, 0);
+  assert.equal(v.alerts.length, 0);
+  assert.equal(v.patientMessages.length, 0);
+  assert.deepEqual(v.appointmentChanges, []);
+});
+
+for (const [label,opportunityId] of [["mesma oportunidade","opp-1"],["outra oportunidade","opp-2"]]) {
+  test("agenda livre · repetir somente alerta recusado da " + label, async t=>{
+    let attempts = 0;
+    const v = await fromAd(t, agendaExact, {
+      priorReceipt:"missing",
+      retryAlert:async (input, notify)=>{ attempts++; return notify(); },
+      delivery:{duplicate:true,duplicateReason:"event_id", opportunityId:"opp-1", pendingCommitments:[
+        {eventId:"synthetic-welcome",requestId:"synthetic-welcome", status:"pending",kind:"scheduling",
+          professional:"amanda", opportunityId, owner:"Amanda/equipe"},
+      ]},
+    });
+    assert.equal(attempts, opportunityId === "opp-1" ? 1 : 0);
+    assert.equal(v.alerts.length, attempts);
+    assert.equal(v.commitments.length, 0);
+    assert.equal(v.patientMessages.length, 0);
+    assert.deepEqual(v.appointmentChanges, []);
+  });
+}
+
+test("agenda livre · recusa depois da preferência interrompe a abordagem", async t=>{
+  const v = await fromAd(t, agendaExact + " Não me mandem mais mensagens.");
+  assert.equal(v.patientMessages.length, 0);
+  assert.ok(!v.commitments.some(item=>item.commitment.kind === "scheduling"));
+  assert.deepEqual(v.appointmentChanges, []);
 });

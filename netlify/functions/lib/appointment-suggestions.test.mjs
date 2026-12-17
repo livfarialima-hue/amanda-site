@@ -435,3 +435,50 @@ test("o pedido de preferência não recomeça a conversa e mantém o contexto pa
     assert.equal(answer?.manual,true);
   }
 });
+
+import { requestedWindow } from "./appointment-suggestions.mjs";
+
+test("agenda livre · sete construções em três procedimentos e dois formatos de origem",()=>{
+  for (const [slug,procedure] of [["mastopexia","mastopexia"],["protese-de-mama","prótese de mama"],["abdominoplastia","abdominoplastia"]]) {
+    const start = "Quero marcar uma avaliação para " + procedure;
+    for (const [text,when] of [
+      [start+". Posso ir segunda de manhã?", "segunda de manhã"],
+      [start.replace("Quero","Queria")+". Posso ir segunda de manhã?", "segunda de manhã"],
+      [start+", posso ir segunda de manhã?", "segunda de manhã"],
+      [start+". Posso ir na segunda pela manhã?", "segunda pela manhã"],
+      [start+". Posso ir segunda à tarde?", "segunda à tarde"],
+      [start+". Posso ir segunda às 10h?", "segunda às 10h"],
+      ["Queria agendar uma consulta para "+procedure+" na segunda de manhã.", "segunda de manhã"],
+    ]) for (const tail of ["","\n\nRef. teste_local-"+slug]) {
+      const result = requestedWindow(text+tail);
+      assert.equal(result?.when, when, text+tail);
+      assert.equal(result.reviewOnly, true);
+    }
+  }
+});
+
+test("agenda livre · limites, dois dias e relógio são preferências para revisão",()=>{
+  for (const [text,when] of [
+    ["Segunda ou quinta, depois das 15h.", "segunda ou quinta depois das 15h"],
+    ["Posso ir na terça-feira às 09:30?", "terça às 09h30"],
+    ["Só consigo no sábado às 10h.", "sábado às 10h"],
+    ["Quarta às 14h ou quinta às 16h", "quarta às 14h ou quinta às 16h"],
+  ]) {
+    const result = requestedWindow(text, {allowAlternatives:true});
+    assert.equal(result?.when, when);
+    assert.ok(result.strict && result.manual && result.reviewOnly);
+  }
+});
+
+test("agenda livre · uma janela não apaga restrições, outros pedidos ou recusa",()=>{
+  const start = "Queria marcar uma avaliação para mastopexia";
+  for (const text of [
+    "Não "+start+" na segunda de manhã.", start+" na segunda às 24h", start+" na segunda às 10h60",
+    start+" na segunda às 10h se o valor for baixo", start+" na segunda às 10h. Estou com febre.",
+    start+" na segunda às 10h. Não me mandem mensagens.", start+" na segunda às 10h para minha filha.",
+    start+" na segunda às 10h\nRef. teste-mastopexia\nNão quero mais.", start+" na segunda às 10h\nRef. desconhecido",
+    "Quero marcar cirurgia segunda às 10h", "Quero marcar um retorno segunda às 10h",
+    "Quero marcar uma consulta com o Dr. Daniel na segunda às 10h", "segunda ou quinta ou sexta às 10h",
+    "Segunda não, quinta ou sexta às 10h", "Segunda às 10h\nRef. teste-mastopexia",
+  ]) assert.equal(requestedWindow(text, {allowAlternatives:true}), null, text);
+});

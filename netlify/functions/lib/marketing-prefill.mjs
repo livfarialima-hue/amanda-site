@@ -58,6 +58,15 @@ const AREA_REFERENCE = /(?:^|\r?\n)Ref\.[ \t]+[A-Za-z0-9_-]{1,220}-(?:mastopexia
 // Pediatric contact remains for individual review, never an automatic slot.
 const PROCEDURE_TOPICS = ["mastopexia", "mastopexia com prótese", "mamoplastia redutora", "prótese de mama", "procedimentos injetáveis", "cervicoplastia (lifting cervical)", "lipo de papada", "lip lifting", "otoplastia", "lipoaspiração", "abdominoplastia", "cirurgia pós-bariátrica", "braquioplastia", "ninfoplastia"];
 const AREA_TOPICS = [...PROCEDURE_TOPICS, "cirurgia de mama", "cirurgia de contorno corporal", "cirurgia plástica"];
+
+// A patient can replace the entire opening while keeping its final reference.
+// Use this view only for matching an affirmative, complete consultation request.
+export function withoutTrailingAreaReference(value) {
+  const text = String(value || "").trim();
+  const suffix = AREA_REFERENCE.exec(text);
+  return suffix?.index > 0 && suffix.index + suffix[0].length === text.length
+    ? text.slice(0, suffix.index).trimEnd() : text;
+}
 // Match only complete guide questions. Never discard text added by a patient.
 const ADULT_OTO_INFO = "Olá! Tenho interesse em otoplastia em adultos com a Dra. Amanda e gostaria de entender melhor como funciona a avaliação.";
 const FIRST_VISIT_TIMES = "Olá! Gostaria de saber quais horários estão disponíveis para uma primeira consulta com a Dra. Amanda.";

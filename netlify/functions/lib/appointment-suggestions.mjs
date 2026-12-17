@@ -1,4 +1,4 @@
-import { faceTimesRequest, openingContext } from "./marketing-prefill.mjs";
+import { faceTimesRequest, openingContext, withoutTrailingAreaReference } from "./marketing-prefill.mjs";
 import { asksForAppointmentAlternatives } from "./appointment-confirmation.mjs";
 import { NO_SAFE_REVIEW_SUGGESTION } from "./human-review-envelope.mjs";
 import { latestConsultationModality } from "./patient-turn-context.mjs";
@@ -141,8 +141,8 @@ export function facePreferenceForReview(addition) {
   if (/^(?:(?:qual (?:e )?|e )?o )?(?:primeiro|ultimo) horario(?: (?:disponivel|da semana|do dia|de atendimento)){0,2}$/.test(request)) {
     return { manual: true, feeQuestion: fee.test(text), detail: "qual é o " + (request.includes("ultimo") ? "último" : "primeiro") + " horário" };
   }
-  const window = requestedWindow(request);
-  if (window && (window.strict || window.excluded || window.monthUnknown || /cedo|se possivel|marcar|consigo/.test(request))) return {...window, feeQuestion:fee.test(text)};
+  const window = requestedWindow(request, { allowAlternatives:true });
+  if (window && (window.reviewOnly || window.strict || window.excluded || window.monthUnknown || /cedo|se possivel|marcar|consigo/.test(request))) return {...window, feeQuestion:fee.test(text)};
   if (!hasAppointmentPreference(preference)) return null;
   const remaining = preference
     .replace(/\b(?:[01]?\d|2[0-3])(?::[0-5]\d|h(?:[0-5]\d)?|\s+horas?)\b/g, " ")
@@ -636,12 +636,50 @@ export function isAppointmentAlertEnabled(env = process.env) {
     .toLowerCase() === "true";
 }
 
+// A complete request or an explicit clock/alternative is for human review.
+// Never turn a time limit into a slot, or mix the two days' periods.
+const VISIT_PREFIX = /^(?:(?:oi|ola)[!,.]? )?(?:eu )?(?:quero|queria|gostaria de) (?:marcar|agendar) (?:uma |a )?(?:primeira )?(?:consulta|avaliacao)(?: com a dra\.? amanda)?(?: (?:para|de|sobre) (?:mastopexia(?: com protese)?|protese de mama|mamoplastia redutora|abdominoplastia|cirurgia de mama|(?:cirurgia de )?contorno corporal|lifting facial|lifting cervical|blefaroplastia|lipoaspiracao))?(?:[,.!;]? )/;
+const REVIEW_DAY = /^(?:(?:na|no|para|pra) )?(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:-feira)?(?:,? (.*))?$/;
+const REVIEW_TIME = /^(as|depois das|apos as|antes das|a partir das|ate as) ([01]?\d|2[0-3])(?:h([0-5]\d)?|:([0-5]\d)| horas?)$/;
+
+function reviewDay(clause) {
+  const match = REVIEW_DAY.exec(clause);
+  if (!match) return null;
+  const [, name, period = ""] = match;
+  const clock = REVIEW_TIME.exec(period);
+  if (!clock && !/^(?:de manha|pela manha|a tarde|a noite|cedo)?$/.test(period)) return null;
+  const day = name.replace("terca","terça").replace("sabado","sábado");
+  const time = clock
+    ? clock[1].replace(/^as$/, "às").replace(/^apos /,"após ").replace(/^ate /,"até ") +
+      " " + clock[2] + "h" + (clock[3] || clock[4] || "")
+    : period.replace("manha","manhã").replace(/^a /,"à ");
+  return { day, time, exact:clock?.[1] === "as", clock:Boolean(clock) };
+}
+
+function manualConsultationWindow(value, allowAlternatives) {
+  const spoken = withoutTrailingAreaReference(value);
+  const text = normalize(spoken).replace(/\s+/g," ").replace(/[?.!]+$/, "");
+  const prefix = VISIT_PREFIX.exec(text);
+  if (!prefix && spoken !== String(value || "").trim()) return null;
+  const clause = text.slice(prefix?.[0].length || 0)
+    .replace(/^(?:posso ir|prefiro|pode ser|(?:eu )?(?:so|apenas|somente) (?:consigo|posso)(?: ir)?) /, "");
+  const choices = clause.split(" ou ");
+  if (choices.length > (allowAlternatives ? 2 : 1)) return null;
+  const [first, second] = choices.map(reviewDay);
+  if (!first || (choices.length === 2 && (!second || second.day === first.day))) return null;
+  if (!prefix && !second && !first.exact) return null;
+  const only = /\b(?:so|apenas|somente) (?:consigo|posso)\b/.test(text);
+  const when = [first.day, first.time, second && "ou", second?.day, second?.time].filter(Boolean).join(" ");
+  return { manual:true, reviewOnly:true, when, needsPeriod:!first.time && !second?.time,
+    strict:only || first.clock || Boolean(second?.clock),
+    detail:"a disponibilidade para " + (only ? "somente " : "") + when };
+}
+
 // Only return a bounded preference. Never copy arbitrary prose to the receipt.
-export function requestedWindow(value) {
-  // First visit only. Keep a complete, affirmative request and a single
-  // bounded window. Do not extract a day from clinical or negative prose.
-  const text = normalize(value).replace(/\s+/g," ").replace(/[?.!]+$/, "")
-    .replace(/^quero (?:marcar|agendar) uma (?:consulta|avaliacao) (?:para|de) (?:mastopexia|protese de mama|abdominoplastia|cirurgia de mama|contorno corporal)[.!] posso ir (?=(?:na )?(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira)? (?:de manha|pela manha|a tarde|a noite)$)/, "prefiro ");
+export function requestedWindow(value, { allowAlternatives = false } = {}) {
+  const manual = manualConsultationWindow(value, allowAlternatives);
+  if (manual) return manual;
+  const text = normalize(value).replace(/\s+/g," ").replace(/[?.!]+$/, "");
   const day = "(domingo|segunda|terca|quarta|quinta|sexta|sabado)";
   const exact = text.match(/^dia ([1-9]|[12]\d|3[01]) as ([01]?\d|2[0-3])h(?: da)?$/);
   if (exact) return { manual:true, monthUnknown:true, requestedTime:exact[1] + " às " + exact[2] + "h", detail:"o mês e a disponibilidade para o dia " + exact[1] + " às " + exact[2] + "h" };
@@ -685,7 +723,7 @@ export function firstVisitPreferenceAnswer(text, history, at) {
   const questionText = String(question.text || "");
   if ((questionText.endsWith(PREFERENCE_QUESTION) || questionText.endsWith(PRIOR_PREFERENCE_QUESTION)) &&
       !hasAppointmentPreference(request.text)) {
-    const window = requestedWindow(text);
+    const window = requestedWindow(text, { allowAlternatives:true });
     if (window && !/quanto custa/.test(value)) return window;
     const period = /^(?:prefiro )?(de manha|pela manha|a tarde|a noite)$/.exec(value)?.[1];
     if (period) {

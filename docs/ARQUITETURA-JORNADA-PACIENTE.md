@@ -1,5 +1,11 @@
 # Arquitetura da jornada da paciente
 
+## Pedidos de primeira consulta com preferência de horário · 17/12/2026
+
+`marketing-prefill.mjs` separa a referência final de área apenas para ler um pedido afirmativo completo. O texto registrado e a atribuição seguem independentes. Em `appointment-suggestions.mjs`, `requestedWindow` devolve campos limitados e só aceita duas alternativas quando o consumidor habilita essa leitura. A marca `reviewOnly` impede converter os novos formatos em ofertas automáticas. As regras de duração, agenda, reserva e confirmação permanecem as mesmas.
+
+Em `ycloud-webhook.mjs`, a resposta sobre o encaminhamento exige registro do compromisso e entrega do alerta. Um pedido novo destinado à equipe sem horário interpretável nem consulta automática da agenda segue para conferência interna. Se faltar recibo, o processamento permanece incompleto. Sem fila persistente, a entrada devolve HTTP 503. Na recuperação em segundo plano, o mesmo evento com compromisso de agenda pendente pode consultar o recibo persistente. Uma entrega incerta não autoriza reenvio. Um compromisso de outra oportunidade não serve como prova para esse evento.
+
 ## Forma de tratamento no histórico integral · 17/12/2026
 
 O módulo profile-name resolve a preferência apenas para a resposta. O adaptador openai-shadow lê o contexto da oportunidade e do profissional atuais, sem ampliar as janelas operacionais de agendamento, consentimento ou entrega. A recuperação de uma preferência antiga exige histórico íntegro, um pedido atual e evidência da própria pessoa. Uma correção posterior, dados incompletos ou possível contato compartilhado impedem reutilizar a informação antiga.
