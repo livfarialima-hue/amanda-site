@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Revisão integrada e liberação · 17/12/2026
+
+Daniel confirmou a revisão clínica e as autorizações de uso das imagens. A versão local passou em 4.096 testes. A Central preserva a ação anterior de agendamento e acrescenta a confirmação do registro da seleção. Conferidos os cabeçalhos da LEADS, a integração ativa, a chave de produção e o manual. A validação de texto, histórico e áudio ocorre na publicação da Netlify. Se a IA falhar diante de um pedido isolado de foto, conferir o alerta e o histórico antes de responder. Um encaminhamento não representa uma consulta marcada.
+
 ## Continuidade depois do preço e atalhos de contato · 17/12/2026
 
 **Somente local.** A simulação reproduziu três pedidos de horário após o preço que terminavam sem resposta nem alerta. Agora os três seguem para conferência com compromisso e recibo. Perguntas sobre inclusão ou abatimento do valor da consulta seguem para revisão humana. O pedido de foto sem resposta prevista ficou com alerta e processamento pendente quando o modelo simulado falhou. Verificar essa situação antes de publicar.

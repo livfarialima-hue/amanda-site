@@ -2465,5 +2465,86 @@
       ],
       "releaseProof": false
     }
+  },
+  "revisaoPublicacao1712": {
+    "baseCommit": "96645faace9d8b3e5e6ef71d3c85aa00ad817b2d",
+    "scope": [
+      "ops/CHANGE-CANDIDATE.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md"
+    ],
+    "status": "tested_local",
+    "contracts": [
+      "appointment-registration",
+      "appointment-reminders",
+      "bot-decision-observability",
+      "bruna-claim-shadow",
+      "bruna-conversation-safety",
+      "bruna-global-price-reference",
+      "bruna-model-runtime",
+      "bruna-regression-governance",
+      "central-agenda-compatibilidade",
+      "durable-storage-conditional-writes",
+      "face-local",
+      "followup-message-copy",
+      "google-ads-acquisition-conversion",
+      "patient-care-milestones",
+      "patient-journey-funnel-followups",
+      "patient-lifecycle-governance",
+      "professional-routing",
+      "propostas-cirurgicas-liv",
+      "reply-continuity",
+      "site-editorial-copy",
+      "website-conversation-continuity",
+      "ycloud-delivery-cost-observability",
+      "archive-history-reconciliation"
+    ],
+    "consumers": [
+      "Central LIV",
+      "Bruna",
+      "site Amanda",
+      "funil e relatórios"
+    ],
+    "invariants": [
+      "Preservar deployment, permissões e protocolo anterior da Central",
+      "Sem mudar flags, anúncios ou enviar mensagens de teste a pacientes",
+      "Apenas um build com validação integral antes de liberar"
+    ],
+    "preflight": {
+      "at": "2026-12-17T16:09:05.649Z",
+      "central": {
+        "at": "2026-12-17T16:06:38.793Z",
+        "version": 193,
+        "files": 37,
+        "changed": [
+          "BusinessMilestones.gs",
+          "CentralAtendimento.gs",
+          "Code.gs",
+          "ConversationArchive.gs",
+          "FunnelDashboards.gs",
+          "FunnelReconciliation.gs",
+          "GoogleAdsFunnelReview.gs",
+          "LeadClassification.gs",
+          "LembretesConsultas.gs",
+          "OpportunityStore.gs",
+          "Retomadas.gs",
+          "WhatsAppCosts.gs",
+          "ArchiveReconciliation.gs"
+        ],
+        "runtime": "V8",
+        "timezone": "America/Sao_Paulo",
+        "sha256": "2598e6aa9f5b23db5cd40240d1dbb5c0c91601b9ef170f9fb4faeccab299ddbc",
+        "rollback": "f966ce8a4826a30f365cb89ed980935c8828503ed9715f35f9c09ae3697c50e4",
+        "newDuplicateFunctions": 0
+      },
+      "netlifyPrevious": "8c302dac4b0a996ccbcbd61f97056ffa6ed04fbf",
+      "automationMode": "active",
+      "productionCredential": "Conferência por sufixo mascarado, projeto e atividade da conta de serviço. Chave local distinta.",
+      "sheets": "Cabeçalhos de retomadas, oportunidades, pendências e Consultas conferidos. Amostra limitada de 15 sugestões, sete mencionam valor. Sem escrita.",
+      "clinical": "Daniel confirmou a revisão concluída e a autorização para uso das imagens, inclusive no repositório público.",
+      "tests": "4096/4096, arquitetura, escopo, build local e site sem erros. 14 simulações pós-preço. Na falha simulada de IA do pedido isolado de foto, o caso permanece pendente com alerta interno.",
+      "hosted": "O próprio build de produção exige validação real para liberar site e funções."
+    },
+    "rollback": "Voltar à implantação anterior na Netlify e restaurar Central v193 e editor se necessário, preservando recibos e sem reenvio.",
+    "monitoring": "Verificar versões, rotas, acesso a imagens, encaminhamento e entregas naturais. Conferir 24h, 48h e 7 dias."
   }
 }
