@@ -216,7 +216,7 @@
       </div>
     </section>
     <nav class="wrap am-options v-routes" aria-label="Conheça o atendimento">
-      <a href="#areas">Ver procedimentos <span aria-hidden="true">↓</span></a>
+      <a href="#formacao">Formação da médica <span aria-hidden="true">↓</span></a>
       <a href="#consulta">Como é a consulta? <span aria-hidden="true">↓</span></a>
     </nav>
     <span class="legacy-anchor" id="medica"></span>
@@ -446,69 +446,6 @@
       </div>
     </section>
     <!-- acompanhamento -->
-    <section class="areasMore wrap">
-      <div class="eyebrow">Áreas de atuação</div>
-      <h2>O que você gostaria <em>de avaliar?</em></h2>
-      <nav id="areas" class="routes wrap" aria-label="Escolha por interesse">
-        <a class="row" href="/avaliacao-facial/"
-          ><span><strong>Face e pescoço</strong><small>Pálpebras, papada e contorno do rosto</small></span
-          ><svg
-            width="21"
-            height="21"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
-        ><a class="row" href="/mama/"
-          ><span><strong>Mamas</strong><small>Queda, volume e desconforto</small></span
-          ><svg
-            width="21"
-            height="21"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
-        ><a class="row" href="/contorno-corporal/"
-          ><span><strong>Corpo</strong><small>Abdômen, flacidez e gordura localizada</small></span
-          ><svg
-            width="21"
-            height="21"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
-        ><a class="row" href="/procedimentos/"
-          ><span><strong>Ver todos os procedimentos</strong></span
-          ><svg
-            width="21"
-            height="21"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3 12h17m-6-6 6 6-6 6" /></svg
-        ></a>
-      </nav>
-    </section>
     <!-- consulta --><span class="legacy-anchor" id="onde-atende"></span>
     <section class="clinic soft space" id="clinica">
       <div class="wrap duo">
@@ -591,6 +528,69 @@
           </div>
         </div>
       </div>
+    </section>
+    <section class="areasMore wrap">
+      <div class="eyebrow">Áreas de atuação</div>
+      <h2>O que você gostaria <em>de avaliar?</em></h2>
+      <nav id="areas" class="routes wrap" aria-label="Escolha por interesse">
+        <a class="row" href="/avaliacao-facial/"
+          ><span><strong>Face e pescoço</strong><small>Pálpebras, papada e contorno do rosto</small></span
+          ><svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+        ><a class="row" href="/mama/"
+          ><span><strong>Mamas</strong><small>Queda, volume e desconforto</small></span
+          ><svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+        ><a class="row" href="/contorno-corporal/"
+          ><span><strong>Corpo</strong><small>Abdômen, flacidez e gordura localizada</small></span
+          ><svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 12h17m-6-6 6 6-6 6" /></svg></a
+        ><a class="row" href="/procedimentos/"
+          ><span><strong>Ver todos os procedimentos</strong></span
+          ><svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 12h17m-6-6 6 6-6 6" /></svg
+        ></a>
+      </nav>
     </section>
   </main>
   <!-- rodape-institucional -->

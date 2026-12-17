@@ -204,7 +204,9 @@
       finalButton.removeAttribute('aria-label');
       wrap.append(copyWrap, finalButton);
       finalCta.append(wrap);
-      main.append(finalCta);
+      const next = main.querySelector('.am-read-next');
+      if (next) next.before(finalCta);
+      else main.append(finalCta);
     }
   }
 
@@ -215,6 +217,16 @@
     if (title) title.textContent = 'Consulta em Pinheiros';
     if (copy) copy.textContent = 'A Dra. Amanda atende na Clínica LIV Faria Lima, na Rua Pais Leme, 215, conjunto 710.';
     if (button) button.textContent = 'Conversar sobre a consulta';
+
+    // In one column the two cards touch. Merge only identical contact options.
+    const context = aside?.querySelector('.btn');
+    const details = aside?.querySelector('.article-consultation-details');
+    if (details && context && button && context.href === button.href &&
+        context.dataset.procedure === button.dataset.procedure &&
+        context.dataset.prefillIntent === button.dataset.prefillIntent) {
+      details.append(makeElement('span', 'am-address', 'Rua Pais Leme, 215, conjunto 710'));
+      finalCta.dataset.sameVisit = 'true';
+    }
   }
 
   const navCta = document.querySelector('.nav-cta');

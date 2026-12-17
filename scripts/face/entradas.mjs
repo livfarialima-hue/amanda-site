@@ -113,6 +113,9 @@ function guide(page, html) {
 }
 
 function ears(page, html) {
+  const videos = /<section [^>]*id="conteudos-selecionados"[^>]*>[\s\S]*?<\/section>/;
+  const more = html.match(videos)?.[0];
+  if (more) html = replaceOnce(html, videos, "").replace("</main>", more + "</main>");
   const family = page === child;
   const code = family ? "oti2" : "ota2";
   const text = family
@@ -202,8 +205,31 @@ function supportingPages(page, html) {
     '$1<nav class="am-links" aria-label="Entender a cirurgia">' + links[page] + "</nav>");
 }
 
+// The general guide used to offer the same three reading lists.
+// Keep the quick links in the opening and all the useful questions in one comparison.
+function budgetReading(html) {
+  const groups = /<section class="cv-article-block"><span class="cv-eyebrow">Guias por procedimento<\/span>[\s\S]*?<\/section>\s*<section class="cv-article-block"><span class="cv-eyebrow">Comparação de propostas<\/span>[\s\S]*?(<div class="cv-grid cv-grid--2">[\s\S]*?)<\/section>/;
+  const grid = html.match(groups)?.[1];
+  if (!grid) throw Error("Revisar os guias de custo por cirurgia");
+  const choices = grid
+    .replace("Além do lifting, alguma proposta inclui enxerto de gordura no rosto?", "É um minilifting ou um lifting completo? O orçamento inclui o pescoço ou enxerto de gordura no rosto?")
+    .replace("Quais pálpebras serão operadas? Onde será a cirurgia e qual a anestesia prevista?", "Quanto muda se eu operar só as pálpebras superiores? Onde será a cirurgia e qual a anestesia prevista?")
+    .replace("A proposta inclui retirar gordura abaixo do queixo ou tratar o músculo do pescoço?", "A proposta inclui o rosto ou só o pescoço? E a retirada de gordura abaixo do queixo ou o tratamento do músculo?");
+  html = replaceOnce(html, groups, "");
+  const closing = /<section class="cv-section"><div class="cv-shell"><div class="cv-heading"><span class="cv-eyebrow">Leia também<\/span><h2>Custos por procedimento<\/h2>[\s\S]*?<\/section>/;
+  html = replaceOnce(html, closing, '<section class="cv-section"><div class="cv-shell"><div class="cv-heading">' +
+    '<span class="cv-eyebrow">Custos por procedimento</span><h2>O que perguntar antes de comparar preços?</h2>' +
+    '<p>Confira se as propostas incluem as mesmas áreas e os mesmos cuidados.</p></div>' + choices +
+    '<p class="am-budget-note">Para saber mais sobre cicatrizes, recuperação ou resultados possíveis, consulte a página da cirurgia.</p></div></section>');
+
+  // Leave the overview, coverage, safety, checklist and sources in the normal reading flow.
+  return html.replace(/<section class="cv-article-block"><span class="cv-eyebrow">(?:Anestesia e segurança|Cirurgião auxiliar|Gastos com hospital|Reembolso|Antes de falar com o plano|Planejamento em casa)<\/span><h2>([^<]+)<\/h2>([\s\S]*?)<\/section>/g,
+    '<details class="am-budget"><summary>$1</summary><div class="cv-article-block">$2</div></details>');
+}
+
 function articles(page, html) {
   if (page === faceBudget) {
+    html = budgetReading(html);
     html = replaceOnce(html, /<h1>[^<]+<\/h1><p class="cv-lead">[^<]+<\/p>/,
       '<div class="cv-hero-copy"><h1>Quanto custa uma cirurgia plástica facial em São Paulo?</h1>' +
       '<nav class="am-links" aria-label="Custos por região"><a href="/conteudos/quanto-custa-blefaroplastia-sao-paulo/">Pálpebras</a><a href="/conteudos/quanto-custa-lifting-facial-sao-paulo/">Rosto</a><a href="/conteudos/quanto-custa-lifting-cervical-sao-paulo/">Pescoço</a></nav>' +

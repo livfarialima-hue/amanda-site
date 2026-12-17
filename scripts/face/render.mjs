@@ -75,10 +75,10 @@ function teamSection(source, home) {
     '<p>' + training + '</p></details>' + end;
 }
 
-function consultationSection(source, home) {
+function consultationSection(source) {
   const [guides, visit, extra] = source.split("<!-- primeira consulta -->");
   if (!guides || !visit || extra !== undefined) throw new Error("Revisar seções de consulta e orçamentos");
-  return home ? visit + guides : guides + visit;
+  return visit + guides;
 }
 
 // The same excerpts are used throughout. Only the dedicated section leads with a quote.
@@ -105,7 +105,7 @@ export function render(name, root = siteRoot) {
   const read = (file) => {
     const source = readFileSync(path.join(root, "scripts/face", file), "utf8");
     if (file === "acompanhamento.inc") return teamSection(source, name === "inicio");
-    if (file === "consulta.inc") return consultationSection(source, name === "inicio");
+    if (file === "consulta.inc") return consultationSection(source);
     return source;
   };
   const relative = routes[name].slice(1) + "index.html";

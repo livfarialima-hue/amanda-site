@@ -16,7 +16,7 @@ function compactBar({ home, profile, bio, visit, gallery, clinic, procedures }) 
     ["/procedimentos/", "Todos os procedimentos", true], ["#consulta", "Consulta e horários", true],
   ] : profile ? [
     ["#formacao", "Formação"], ["#planejamento", "O que perguntar"], ["#pesquisa", "Publicações"],
-    ["#areas", "Procedimentos"], ["#consulta", "Consulta e horários"], ["#clinica", "Clínica"],
+    ["#consulta", "Consulta e horários"], ["#clinica", "Clínica"], ["#areas", "Procedimentos"],
   ] : [
     [bio, "A cirurgiã"], [procedures, "Procedimentos"], [gallery, "Antes e depois"],
     [visit, visit === "#etapas" ? "Etapas da consulta" : "Consulta e horários"], [clinic, "Como chegar"],
@@ -42,7 +42,50 @@ function entry(html, profile) {
   return html.replace("</header>", '</header>\n  <div class="am-entry">' + start + '</div>');
 }
 
+// Some older procedure pages have a second introduction after the consultation.
+// Keep the individual assessment and the clinic card, even without JavaScript.
+function procedureIntro(html) {
+  const trust = html.match(/<section class="internal-trust-section">[\s\S]*?<\/section>/)?.[0];
+  const visit = /<section\b[^>]*id="consulta"[^>]*>/;
+  if (!trust || !visit.test(html)) return html;
+  const card = trust.match(/<div class="(?:safety-note|container) internal-trust-card">[\s\S]*?<\/a>\s*<\/div>/)?.[0];
+  if (!card) return html;
+  const bio = html.match(/<section id="medica" class="cg-bio">[\s\S]*?<\/section>/)?.[0];
+  const localLink = '<a class="btn ghost" href="' + doctor + '">Perfil da Dra. Amanda</a>';
+  const specific = card.match(/RQE 110472\. ((?:Na avaliação|No planejamento) [^<]+)<\/p>/)?.[1];
+  const training = "A Dra. Amanda cursou Medicina e fez residência em Cirurgia Plástica na Unicamp. Tem pós-graduação pelo Einstein.";
+  const credentials = '<p>CRM-SP 191605 · RQE 110472</p>';
+  const detail = specific ? "<p>" + specific + "</p>" : "";
+  if (!bio) {
+    const section = trust.replace('<section ', '<section id="medica" ')
+      .replace(/<h[23]>Dra\. Amanda Schroeder[^<]*<\/h[23]><p>[^<]+<\/p>/,
+        '<h2>Dra. Amanda Schroeder</h2><p>' + training + '</p>' + detail + credentials)
+      .replace(/<a class="btn ghost" href="\.\.\/#quem-conduz">[^<]+<\/a>/, localLink);
+    return html.replace(trust, "").replace(visit, first => section + first);
+  }
+
+  const single = bio.replace("A Dra. Amanda fez residência em Cirurgia Plástica na Unicamp.", training)
+    .replace(credentials, detail + credentials);
+  const location = trust.includes('class="location-card"') ? trust.replace(card, "") : "";
+  return html.replace(trust, location).replace(bio, single);
+}
+
+// Close the article with the safety guidance, then consultation and further reading.
+function articleOrder(html) {
+  const links = html.match(/<section class="article-related">[\s\S]*?<\/section>/)?.[0]
+    ?? html.match(/<div class="article-related">[\s\S]*?<\/div>\s*<\/div>/)?.[0];
+  if (!links) return html;
+  const safety = html.match(/<section class="article-block article-safety">[\s\S]*?<\/section>/)?.[0];
+  const next = /<(?:div class="am-prompt"|details class="article-references")/;
+  if (safety && html.search(next) > 0 && html.search(next) < html.indexOf(safety)) {
+    html = html.replace(safety, "").replace(next, first => safety + first);
+  }
+  return html.replace(links, "").replace("</main>",
+    '<div class="container am-read-next">' + links + '</div></main>');
+}
+
 export function navigation(file, html) {
+  html = procedureIntro(html);
   const home = file === "index.html";
   const profile = file === "dra-amanda-schroeder/index.html";
   const has = id => html.includes('id="' + id + '"');
@@ -64,7 +107,7 @@ export function navigation(file, html) {
     html = html.replace(bioSection, section => {
       if (section.includes(doctor)) return section;
       return section.replace(/(<a class="cg-route"[^>]*>[\s\S]*?<\/a>)/,
-        '$1 <a class="am-profile" href="' + doctor + '">Ver perfil completo <span aria-hidden="true">→</span></a>');
+        '$1 <a class="am-profile" href="' + doctor + '">Perfil da Dra. Amanda <span aria-hidden="true">→</span></a>');
     });
   }
   if (!bioId && !profile && file.startsWith("conteudos/")) {
@@ -74,6 +117,7 @@ export function navigation(file, html) {
     html = html.replace("</main>", "</main>\n" + options);
   }
   html = briefVisit(file, html);
+  if (file.startsWith("conteudos/")) html = articleOrder(html);
   const procedures = file === "procedimentos/index.html" ? "#face" : "/procedimentos/";
   const bar = compactBar({ home, profile, bio, visit, gallery, clinic, procedures });
   return html.replace("</header>", "</header>\n  " + bar)

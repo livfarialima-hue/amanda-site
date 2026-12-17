@@ -655,8 +655,54 @@
     clinic.innerHTML = '<div class="container auxiliary-clinic-grid"><div><span class="eyebrow">Clínica LIV Faria Lima</span><h2>Consultório em Pinheiros</h2><p>A clínica fica perto da estação Pinheiros e tem estacionamento pago no local.</p><p class="auxiliary-clinic-address">Rua Pais Leme, 215, conjunto 710 · São Paulo<br>Atendimento particular com emissão de nota fiscal.</p></div><div class="auxiliary-clinic-media"><img src="/campanhas/assets/amanda-clinica-consultorio-desktop.webp" alt="Dra. Amanda Schroeder no consultório da Clínica LIV Faria Lima" loading="lazy" decoding="async"><button type="button" class="auxiliary-clinic-video" data-curated-video data-content-id="clinica-liv-apresentacao" data-video-disclaimer="" data-video-eyebrow="Clínica LIV Faria Lima" data-video-title="Conheça a Clínica LIV Faria Lima" data-video-summary="Um passeio breve pelo prédio e pelos ambientes de atendimento da Clínica LIV Faria Lima, em Pinheiros." data-video-poster="/campanhas/assets/amanda-clinica-consultorio-desktop.webp" data-video-src="/campanhas/assets/video-apresentacao-clinica-liv.mp4"><span aria-hidden="true">▶</span><span><strong>Conheça a Clínica LIV</strong><small>Veja o prédio e os ambientes de atendimento</small></span></button></div></div>';
 
     anchor.insertAdjacentElement('beforebegin', team);
-    anchor.insertAdjacentElement('beforebegin', contents);
-    anchor.insertAdjacentElement('beforebegin', clinic);
+    var contact = main.querySelector('.cta');
+    var faq = main.querySelector('#faq');
+    // Keep the original location and link available if the enhancement never runs.
+    var oldLocation = main.querySelector('.liv-reference-section, .internal-trust-section .location-card');
+    if (oldLocation) {
+      var card = oldLocation.closest('.internal-trust-section') || oldLocation;
+      var copy = oldLocation.querySelector('p');
+      var link = oldLocation.querySelector('a');
+      var address = clinic.querySelector('.auxiliary-clinic-address');
+      if (copy && link && address && !card.querySelector('.internal-trust-card')) {
+        var extra = copy.textContent.match(/Quando necessário,[^.]+\./);
+        if (extra || oldLocation.matches('.location-card')) {
+          clinic.querySelector('h2').textContent = 'Consulta em um ambiente reservado';
+          var info = document.createElement('p');
+          info.textContent = extra ? extra[0] : 'Se precisar de avaliação cardiológica, você pode fazê-la na própria clínica.';
+          address.before(info);
+        }
+        // The new section is already the clinic. Preserve the direct map shortcut.
+        if (link.href.indexOf('#clinica-liv') === -1) address.after(link);
+        card.remove();
+      }
+    }
+    if (faq) {
+      faq.after(clinic);
+      var directions = document.querySelector('#am-shortcuts a[href="/#clinica-liv"]');
+      if (directions) directions.setAttribute('href', '#clinica-liv');
+    } else anchor.before(clinic);
+    if (contact && faq) {
+      var title = contact.querySelector('h2');
+      var text = contact.querySelector('p');
+      if (title && text && title.textContent === 'Consulta em Pinheiros') {
+        title.textContent = 'Horários de consulta';
+        text.textContent = 'Em alguns casos, a primeira consulta pode ser por vídeo. A equipe pode orientar você pelo WhatsApp.';
+      }
+    }
+    var reading = main.querySelector('.am-read-next .article-related-grid');
+    if (reading) {
+      // Two guides share a procedure's extra links. Show one reading list.
+      var destinations = new Set(Array.from(reading.querySelectorAll('a'), function (a) { return a.href; }));
+      contents.querySelectorAll('a').forEach(function (a) {
+        if (destinations.has(a.href)) return;
+        a.textContent = a.querySelector('strong').textContent;
+        a.className = 'article-related-link';
+        reading.appendChild(a);
+      });
+      reading.id = contents.id;
+    } else if (contact) contact.after(contents);
+    else clinic.after(contents);
     carouselControls(team.querySelector('.auxiliary-team-carousel'));
   }
 
@@ -716,7 +762,9 @@
       document.body.classList.toggle('has-cookie-consent', !!document.querySelector('.cookie-consent'));
     }
     syncCookieState();
-    new MutationObserver(syncCookieState).observe(document.body, { childList: true, subtree: false });
+    // On first visit the banner is inside the introduction. Reopening privacy
+    // preferences puts it directly under body. Observe removal in both places.
+    new MutationObserver(syncCookieState).observe(document.body, { childList: true, subtree: true });
 
     if ('IntersectionObserver' in window && window.matchMedia('(max-width: 760px)').matches) {
       var visibleMedia = new Set();

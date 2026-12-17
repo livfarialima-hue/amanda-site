@@ -258,16 +258,6 @@
         </details>
       </div>
     </section>
-    <div class="prices">
-      <div class="wrap">
-        <h3>Quanto custa uma cirurgia de mama?</h3>
-        <div class="minilinks">
-          <a class="textlink" href="/conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/"
-            >Como comparar orçamentos<!-- icone out 15 --></a
-          ><!-- contato custos price_explanation textlink -->
-        </div>
-      </div>
-    </div>
     <span class="legacy-anchor" id="quem-conduz"></span>
     <section class="space wrap duo bio" id="medica">
       <figure class="editorial">
@@ -354,6 +344,16 @@
         </details>
       </div>
     </section>
+    <div class="prices">
+      <div class="wrap">
+        <h3>Quanto custa uma cirurgia de mama?</h3>
+        <div class="minilinks">
+          <a class="textlink" href="/conteudos/quanto-custa-cirurgia-plastica-mama-sao-paulo/"
+            >Como comparar orçamentos<!-- icone out 15 --></a
+          ><!-- contato custos price_explanation textlink -->
+        </div>
+      </div>
+    </div>
     <span class="legacy-anchor" id="clinica-liv"></span>
     <section class="clinic soft space" id="clinica">
       <div class="wrap duo">

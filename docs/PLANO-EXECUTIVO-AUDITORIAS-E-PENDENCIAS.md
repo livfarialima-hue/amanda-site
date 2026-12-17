@@ -1,5 +1,15 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Leitura no celular · 16/12/2026
+
+Revisão das 54 páginas da Dra. Amanda. O perfil apresenta a consulta, os custos e a clínica antes da escolha por área. As páginas de mama e contorno corporal também explicam a consulta antes dos guias de preço. Em dez cirurgias a apresentação da médica vem antes da consulta. Orientações e dúvidas frequentes precedem as leituras complementares. No guia de custos faciais, três listas deram lugar a uma comparação por cirurgia e seis perguntas podem ser abertas por toque.
+
+Os títulos dos resumos dos artigos passam a ocupar uma linha própria. As orientações da otoplastia em adultos ficam na leitura vertical. Em 12 artigos o celular reúne botões equivalentes com o endereço, mantendo separados o planejamento e o retorno. Nas páginas com botão flutuante, a ação dá espaço ao contato no texto e ao rodapé. A recusa de cookies já não mantém o botão oculto após o fechamento do aviso.
+
+Comparação com b357e242. As 54 páginas preservam os 307 links estáticos do WhatsApp com suas mensagens e parâmetros, as 311 referências de imagens, vídeos e fontes de mídia, os endereços canônicos e as âncoras anteriores. No Chrome local foram avaliadas as larguras de 320, 360, 390, 768 e 1.366 pixels. Não houve rolagem horizontal da página, palavras partidas nos títulos nem erros de execução. A 390 pixels, com as perguntas recolhidas, a altura do guia de custos faciais caiu de 19.779 para 12.410 pixels. A recusa de cookies, o retorno e a apresentação dos contatos foram verificados nas 54 páginas com toque simulado. Passaram 71 testes específicos, 3.763 testes locais e as verificações técnicas do site.
+
+Somente na versão local. O teste em navegador com toque simulado não inclui aparelhos físicos. Após eventual publicação autorizada, comparar leitura, contatos e consultas por origem, página e dispositivo. O efeito sobre conversão ainda não foi medido.
+
 ## Escolha por área na página inicial · 16/12/2026
 
 O atalho “Sobre a cirurgiã” leva à apresentação da Dra. Amanda. Os exemplos de face, mamas e corpo e a galeria continuam no percurso. Depois da equipe, avaliações, consulta, custos e clínica, a lista “Cirurgias por área” dá acesso a face e pescoço, mamas, corpo e todos os procedimentos. O convite para tirar uma dúvida encerra a página sem exigir a escolha de uma cirurgia. Os atalhos do menu permanecem disponíveis desde o começo.

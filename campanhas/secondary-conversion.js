@@ -128,11 +128,12 @@
           '<div class="secondary-practical__facts" aria-label="Informações da consulta">' +
             '<div><span>Consulta presencial</span><strong>R$ 500</strong></div>' +
             '<div><span>Pagamento</span><strong>Pix, débito ou parcelamento</strong></div>' +
-            '<div><span>Nota fiscal</span><strong>Emitida pela clínica</strong></div>' +
-            '<div><span>Local</span><strong>Clínica LIV Faria Lima · Pinheiros</strong></div>' +
           '</div>' +
         '</div>';
-      anchor.insertAdjacentElement("beforebegin", practical);
+      // Keep the procedure-specific question near the assessment. The FAQ
+      // and directions separate it from the last opportunity to book.
+      var questions = document.querySelector("#faq");
+      (questions || anchor).insertAdjacentElement("beforebegin", practical);
     }
 
     var finalCta = document.querySelector(".cta [data-track='whatsapp']");

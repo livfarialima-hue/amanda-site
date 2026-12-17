@@ -118,9 +118,36 @@ html body :is(.breadcrumb.container,header.article-hero.container,.article-layou
   margin-inline: auto;
 }
 html body main header.article-hero .article-summary { gap: 10px; }
-html body main header.article-hero .article-summary-item { padding: 14px; }
-html body main header.article-hero .article-summary-item span { margin-top: 4px; }
-html body main header.article-hero .article-summary-item strong { color: #664634; }
+/* Long Portuguese labels need a full line on a phone. */
+html body main header.article-hero .article-summary-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 12px 14px;
+}
+html body main header.article-hero .article-summary-item span { margin: 0; }
+html body main header.article-hero .article-summary-item strong {
+  color: #664634;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+html body main:is(#principal, #conteudo-principal) :is(p.hero-note, p.am-pay, p.cv-editorial-review, .studies p, .proof p, p.reg),
+html body main:is(#principal, #conteudo-principal) .cookie-consent p.cookie-question {
+  font-size: var(--reading-help) !important;
+  line-height: 1.48 !important;
+}
+
+/* Actions outside running text, including the return links at the foot of a page. */
+html body main :is(a.textlink, a.more, a.line, a.text-link, a.cl-text-link, button#reset),
+html body a.back-top, html body > .wrap a.line {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--reading-tap) !important;
+  max-width: 100%;
+  white-space: normal;
+}
+html body main :is(a.textlink, a.more, a.line, a.text-link, a.cl-text-link) svg { flex: none; }
 html body main :is(.article-meta,.hero .studies,.trust-item span,.article-summary-item span,.cv-clinic-feature p),
 html body .cv-footer :is(.cv-footer-brand p,.cv-footer-brand p a,.cv-footer-meta span) {
   color: #2e4843;
@@ -345,4 +372,61 @@ html body main .article-summary-item, html body main .article-summary-item span 
   @container reading-intro (max-width: 16rem) {
     html body main .hero .eyebrow { flex-wrap: wrap; white-space: normal; overflow-wrap: normal; }
   }
+}
+
+/* Details and address stay with the single appointment action on narrow screens. */
+html body main .article-consultation-details span.am-address { display: block; }
+html body main > .cta[data-same-visit="true"] { display: none !important; }
+
+/* The opening already gives the registration and location. Training follows in the bio. */
+html[data-secondary-premium="true"] main:has(#medica):has(.hero-note) > .trust {
+  display: none;
+}
+html[data-secondary-premium="true"] main .secondary-practical__grid { gap: 18px; }
+html[data-secondary-premium="true"] main .secondary-practical__facts { padding-block: 6px; }
+
+html body main details.cv-card > summary {
+  min-height: var(--reading-tap);
+  align-content: center;
+}
+
+/* Text and safety information should never require a sideways gesture. */
+@media (max-width: 740px) {
+  html body main#conteudo-principal :is(.ota2-anatomy-grid, .ota2-fit-grid, .ota2-natural-grid,
+    .ota2-timeline, .ota2-safety-grid) {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-columns: auto;
+    margin-right: 0;
+    padding-right: 0;
+    overflow: visible;
+    gap: 12px;
+  }
+  html body main#conteudo-principal :is(.ota2-anatomy-card, .ota2-fit-card, .ota2-natural-card,
+    .ota2-time, .ota2-safety-card) {
+    min-height: 0;
+    padding-block: 18px;
+  }
+
+  /* Keep the gallery controls, with exactly one full caption per slide. */
+  html body main#conteudo-principal :is(.ota2-mobile-carousel-track, .oti2-mobile-carousel-track, .cv-results) {
+    grid-auto-columns: 100%;
+    margin-right: 0;
+    padding-right: 0;
+    column-gap: max(18px, 5vw) !important;
+  }
+  html body main#conteudo-principal .cv-results > .cv-result { flex-basis: 100%; }
+  html body main #consulta .cv-price-box dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(7.4rem, 100%), 1fr));
+    gap: 12px;
+  }
+  html body main #consulta .cv-price-box dl > div { display: block; padding: 8px 0; border: 0; }
+  html body main #consulta .cv-price-box dd { text-align: left; margin: 4px 0 0; }
+}
+
+html.am-inline-contact body :is(.whatsapp-float, .cv-sticky, .cl-sticky, .ota2-sticky, .oti2-sticky):not(:focus-within),
+html body:has(main input[type="search"]:focus) .cl-sticky {
+  visibility: hidden !important;
+  pointer-events: none !important;
 }

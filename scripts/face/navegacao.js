@@ -46,6 +46,29 @@
   addEventListener("pagehide", () => expand(false));
   showBar();
 
+  // The institutional pages manage their two-button dock in face.js. On
+  // the other templates leave the page action and footer clear when visible.
+  if ("IntersectionObserver" in window && !document.getElementById("contactbar")) {
+    const visible = new Set();
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const target = entry.target;
+        if (entry.isIntersecting && (target.matches("footer") || entry.intersectionRatio >= 0.5)) {
+          visible.add(target);
+        } else {
+          visible.delete(target);
+        }
+      }
+      document.documentElement.classList.toggle("am-inline-contact", visible.size > 0);
+    }, { rootMargin: "-54px 0px 0px", threshold: [0, 0.5] });
+    const watch = () => {
+      document.querySelectorAll('main a[href^="https://wa.me/"], body > footer').forEach(node => observer.observe(node));
+    };
+    // Some article and procedure actions are added just after DOMContentLoaded.
+    if (document.readyState === "complete") watch();
+    else addEventListener("load", watch, { once: true });
+  }
+
   // An explicit academic link may open the matching section, never a clinical gallery.
   function openAcademic(hash) {
     const target = document.getElementById(hash.slice(1));

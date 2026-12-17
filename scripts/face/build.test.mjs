@@ -273,7 +273,7 @@ test("Somente o início antecipa o acompanhamento, destaca a inclusão da cardio
     assert.equal(html.includes('class="team-training"'), route === "/", route);
   }
   const profile = pages[routes.amanda];
-  assert.match(profile, /HC-FMUSP[\s\S]*?incluída no valor da[\s\S]*?class="prices"[\s\S]*?id="consulta"/);
+  assert.match(profile, /HC-FMUSP[\s\S]*?incluída no valor da[\s\S]*?id="consulta"[\s\S]*?class="prices"[\s\S]*?id="clinica"[\s\S]*?id="areas"/);
 });
 
 test("Início e perfil oferecem caminhos por região e preservam o motivo do contato", () => {
@@ -728,6 +728,25 @@ test("As 54 rotas mantêm zoom, retorno, atalhos e estilos, com perguntas locais
       const who = visit.search(/class="(?:visit-care|am-care(?: am-direct)?)"/);
       const action = visit.search(/class="fee"|https:\/\/wa\.me\//);
       assert.ok(who >= 0 && (action === -1 || who < action), file);
+    }
+    if (html.includes('class="article-related"')) {
+      const related = html.indexOf('class="article-related"');
+      assert.ok(related > html.indexOf('class="cta"') && related > html.indexOf('class="article-aside-card"'), file);
+      assert.equal(html.split('class="container am-read-next"').length - 1, 1, file);
+      const safety = html.indexOf('class="article-block article-safety"');
+      if (safety >= 0) {
+        for (const marker of ['class="am-prompt"', 'class="article-references"']) {
+          assert.ok(!html.includes(marker) || safety < html.indexOf(marker), file);
+        }
+      }
+    }
+    if (html.includes('class="cg-bio"') || html.includes('id="medica" class="internal-trust-section"')) {
+      assert.equal(html.split('id="medica"').length, 2, file);
+      assert.ok(html.indexOf('id="medica"') < html.indexOf('id="consulta"'), file);
+      assert.match(html, /id="medica"[\s\S]*?href="\/dra-amanda-schroeder\/">Perfil da Dra\. Amanda/, file);
+      assert.doesNotMatch(html, /class="cg-bio"[\s\S]*?internal-trust-card/, file);
+      if (file === "abdominoplastia/index.html") assert.match(html, /examina pele, parede abdominal, cicatrizes e gordura/);
+      if (file === "lipoaspiracao/index.html") assert.match(html, /examina a distribuição da gordura, a pele e as proporções/);
     }
     if (file === "procedimentos/index.html") {
       assert.equal(html.split('id="medica"').length, 2);

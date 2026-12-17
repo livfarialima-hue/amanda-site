@@ -92,6 +92,14 @@ test("A abertura leva à apresentação e a escolha por área encerra a leitura,
   assert.match(closing, /mesmo sem saber qual cirurgia procurar[\s\S]*?data-chat="equipe"[\s\S]*?Tirar uma dúvida/);
 });
 
+test("A consulta precede os guias de preço no perfil e nas duas áreas de cirurgia", () => {
+  for (const path of ["/dra-amanda-schroeder/", "/mama/", "/contorno-corporal/"]) {
+    const main = page(path).split("</main>")[0];
+    assert.match(main, /id="medica"[\s\S]*?id="consulta"[\s\S]*?class="prices"[\s\S]*?id="clinica"/, path);
+  }
+  assert.match(page("/dra-amanda-schroeder/"), /id="clinica"[\s\S]*?id="areas"/);
+});
+
 test("As aberturas e a informação de quem acompanha a cirurgia continuam independentes da galeria", () => {
   for (const path of ["/", "/dra-amanda-schroeder/"]) {
     const html = page(path);
@@ -122,6 +130,18 @@ test("As galerias vêm com orientação para observar os casos e mantêm o acess
       assert.ok(html.indexOf('id="resultados"') < html.indexOf('class="cv-quick-answer"'));
       assert.equal(html.split('id="resultados"').length, 2);
     }
+  }
+});
+
+test("Os guias e vídeos complementares vêm depois das orientações e da consulta", () => {
+  const costs = page("/conteudos/quanto-custa-cirurgia-plastica-facial-sao-paulo/");
+  assert.equal(costs.split('<details class="am-budget">').length - 1, 6);
+  assert.match(costs, /Três partes do orçamento[\s\S]*?Quem participa da cirurgia[\s\S]*?A nota fiscal garante reembolso[\s\S]*?Perguntas para conferir o orçamento[\s\S]*?data-section="final"[\s\S]*?Custos por procedimento/);
+  for (const slug of ["lifting-facial", "blefaroplastia", "lifting-cervical"]) {
+    assert.equal(costs.split('href="../quanto-custa-' + slug + '-sao-paulo/"').length - 1, 1);
+  }
+  for (const path of ["/otoplastia-adulto/", "/otoplastia-infantil/"]) {
+    assert.match(page(path), /id="seguranca"[\s\S]*?id="faq"[\s\S]*?id="contato"[\s\S]*?id="conteudos-selecionados"/);
   }
 });
 

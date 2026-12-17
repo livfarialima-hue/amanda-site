@@ -144,6 +144,15 @@ body .am-options {
   align-items: center;
   padding-block: 12px;
 }
+body main .am-read-next {
+  width: min(90%, 1080px);
+  margin-inline: auto;
+  padding-block: clamp(28px, 5vw, 56px) 12px;
+}
+html body main .am-read-next .article-related { margin: 0; padding-top: 0; border: 0; }
+body main .am-read-next .article-related h2 { margin-top: 0; }
+body main .article-consultation-details span.am-address { display: none; }
+
 body .am-options.am-guide {
   width: min(90%,1120px);
   margin: 0 auto;
@@ -432,3 +441,24 @@ body main .cg-info details.am-answer > summary::after { color: #94512c; }
   body main :is(.buttons,.cg-pair,.am-links):has(> .am-answer[open]) { flex-wrap: wrap; }
   body.avaliacao main .hero-actions .buttons:has(> .am-answer[open]) > a { grid-column: 1 / -1; }
 }
+
+/* Extra questions in the guide to estimates. Native disclosure works without scripts. */
+body main .am-budget { border-bottom: 1px solid #d4cdc1; }
+body main .am-budget > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25em;
+  color: #19453d;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.45;
+  padding-block: 18px;
+}
+body main .am-budget summary::-webkit-details-marker { display: none; }
+body main .am-budget > summary::after { content: "+"; font-size: 1.4em; line-height: 1; }
+body main .am-budget[open] > summary::after { content: "−"; }
+body main .am-budget > .cv-article-block { margin: 0; padding: 0 0 20px; border: 0; }
+body main .am-budget-note { margin-top: 20px; }
