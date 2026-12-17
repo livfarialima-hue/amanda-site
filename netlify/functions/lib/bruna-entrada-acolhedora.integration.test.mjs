@@ -1493,3 +1493,155 @@ for (const detail of ["Papada flácida", "Papada flácida. Quanto custa a consul
     if(detail.includes("Não me mandem")) assert.deepEqual(patientMessages,[]);
   });
 }
+
+// One pending block, in chronological order. The ad is not an answer from the patient.
+function fragmentedOpening(t, ...turns) {
+  const last = turns.pop();
+  const history = turns.map((turn, i) => ({
+    ...(typeof turn === "string" ? {role:"user",source:"patient",text:turn} : turn),
+    eventId:"synthetic-frag-" + i,
+    at:new Date(Date.parse("2026-10-04T16:05:00Z") - (turns.length-i)*17000).toISOString(),
+  }));
+  return fromAd(t, last, {history});
+}
+
+for (const [origin, first, last, region] of [
+  [facial,"Oi, gostaria de saber o valor","Tenho flacidez na papada",/flacidez na papada/i],
+  [facial,"Qual o preço?","Minha papada está flácida",/flacidez na papada/i],
+  [facial,"Oi, quanto custa?","Pele solta embaixo do queixo",/queixo/i],
+  [facial,"Bom dia, valor?","Flacidez no pescoço",/flacidez no pescoço/i],
+  [facial,"Papada flácida","Queria saber quanto fica",/flacidez na papada/i],
+  [cervical,"Bom dia valor","Papada flacida",/flacidez na papada/i],
+  [facial,"O valor por favor","Papada flacida",/flacidez na papada/i],
+  [facial,"Valor","Minha preocupação é ficar artificial",/expressão|natural/i],
+  [facial,"Valor","Flacidez facial",/avalia a flacidez/i],
+  [facial,"Preço","Tenho papada flácida. Vocês parcelam?",/parcelado/i],
+  [facial,"Quanto fica?","Tenho papada flácida. Onde vocês ficam?",/Pais Leme/i],
+  [facial,"Valor da consulta e da cirurgia","Tenho papada flácida",/500/],
+  [facial,"Bom dia valor","Papada flacida. Tem antes e depois?",/flacidez na papada/i],
+]) {
+  test("contexto1712 · preço e detalhe · "+first+" / "+last, async t => {
+    const {patientMessages,appointmentChanges} = await fragmentedOpening(t, origin, first, last);
+    assert.equal(patientMessages.length,1);
+    const [answer] = patientMessages;
+    assert.match(answer,origin===facial ? /lifting facial do anúncio.*26 mil.*42 mil/i : /lifting cervical.*18 mil.*26 mil/i);
+    assert.match(answer,region);
+    if (last.includes("papada")) assert.match(answer,/flacidez na papada/i);
+    assert.match(answer,/não é um orçamento fechado/);
+    assert.doesNotMatch(answer,/lipo de papada|12 mil|qual (?:cirurgia|procedimento)|horários|você precisa/i);
+    if (last.includes("antes e depois")) {
+      assert.match(answer,/#resultados/);
+      assert.match(answer,/privacidade/i);
+    }
+    assert.deepEqual(appointmentChanges,[]);
+  });
+}
+
+for (const last of ["Só a papada","Não quero lifting, só a papada","Quero fazer só o pescoço",
+    "Bolsas nos olhos","Flacidez no rosto e no pescoço","Pálpebras caídas","É só embaixo do queixo",
+    "Tenho flacidez na papada e não quero cirurgia","Não tenho papada, é flacidez no pescoço","É para papada."]) {
+  test("contexto1712 · não herda preço quando o pedido muda · "+last, async t => {
+    const {patientMessages,previews,alerts,appointmentChanges} = await fragmentedOpening(t, facial, "Quanto custa?", last);
+    assert.equal(alerts.length,1);
+    assert.match(alerts[0].alert.messageText,/Quanto custa/i);
+    assert.ok(alerts[0].alert.messageText.includes(last));
+    assert.match(alerts[0].alert.messageText,/sem pedir que escolha/);
+    for (const body of [...patientMessages,...previews.map(p=>p.deterministicReplyPreview||"")]) {
+      assert.doesNotMatch(body,/R\$|mil\b|qual procedimento|qual cirurgia|você quer saber o valor de/i);
+    }
+    assert.deepEqual(appointmentChanges,[]);
+  });
+}
+
+for (const last of ["Não quero receber mensagem","Não me mande mensagem","Pare de mandar mensagem","Não envie mais mensagens"]) {
+  test("contexto1712 · recusa prevalece · "+last, async t => {
+    const {patientMessages,appointmentChanges,previews} = await fragmentedOpening(t,facial,"Quanto custa?",last);
+    assert.deepEqual(patientMessages,[]);
+    assert.deepEqual(appointmentChanges,[]);
+    assert.ok(previews.every(p=>p.reason==="contact_refused" && !p.automaticAllowed && !p.deterministicReplyPreview));
+  });
+}
+
+test("contexto1712 · consulta e queixa sem pedir preço de cirurgia", async t => {
+  const {patientMessages} = await fragmentedOpening(t,facial,"Quanto custa a consulta?","Só a papada");
+  assert.match(patientMessages[0],/500/);
+  assert.doesNotMatch(patientMessages[0],/mil\b/);
+});
+
+test("contexto1712 · só quero saber o valor não restringe a região nem autoriza agendar", async t => {
+  const {patientMessages,appointmentChanges} = await fragmentedOpening(t,facial,"Não quero agendar","Só quero saber o valor");
+  assert.match(patientMessages[0],/26 mil.*42 mil/);
+  assert.doesNotMatch(patientMessages[0],/horários/);
+  assert.deepEqual(appointmentChanges,[]);
+});
+
+test("contexto1712 · falha no aviso não equivale a encaminhamento concluído", async t => {
+  const r = await fromAd(t,"Só a papada",{previousText:facial+" Quanto custa?",failAlert:true});
+  assert.equal(r.result.aiActiveStatus,"failed");
+  assert.equal(r.result.aiActiveReason,"pending_block_alert_failed");
+  assert.deepEqual(r.patientMessages,[]);
+});
+
+test("contexto1712 · sugestão de preço do modelo não supera a correção da pessoa", async t => {
+  const r = await fromAd(t,"Só a papada",{
+    previousText:facial+" Quanto custa?",
+    draft:()=>({procedure:"lifting_facial",replyCode:"LIFTING-PRICE-RANGE-01",suggestedReply:"O lifting facial fica entre R$ 26 mil e R$ 42 mil."}),
+  });
+  assert.equal(r.alerts.length,1);
+  assert.doesNotMatch(r.alerts[0].alert.messageText,/26 mil|42 mil/);
+  assert.deepEqual(r.patientMessages,[]);
+});
+
+const acknowledgedLifting = {role:"assistant",source:"bruna",text:"Olá, sou a Bruna da Clínica LIV. O que você gostaria de saber sobre o lifting facial?"};
+test("contexto1712 · saudação intermediária preserva pergunta e queixa", async t => {
+  const r = await fragmentedOpening(t,facial,acknowledgedLifting,"Bom dia valor","Papada flácida");
+  assert.match(r.patientMessages[0],/lifting facial do anúncio.*26 mil.*42 mil.*flacidez na papada/is);
+  assert.doesNotMatch(r.patientMessages[0],/sou a Bruna|horários/i);
+});
+
+test("contexto1712 · saudação intermediária não anula a restrição", async t => {
+  const r = await fragmentedOpening(t,facial,acknowledgedLifting,"Quanto custa?","Só a papada");
+  assert.equal(r.alerts.length,1);
+  assert.deepEqual(r.patientMessages,[]);
+});
+
+test("contexto1712 · assunto antigo, mudança de profissional e mensagem da equipe não reabrem anúncio", async () => {
+  const {liftingOpeningDetails} = await import("./patient-turn-context.mjs");
+  const patient = {role:"patient",source:"paciente",text:facial};
+  for (const history of [[patient,{...acknowledgedLifting,source:"equipe_humana"}],
+    [patient,{...acknowledgedLifting,text:"A consulta com o Dr. Daniel é presencial."}],
+    [patient,acknowledgedLifting,{...patient,text:"Queria uma consulta."}]]) {
+    assert.equal(liftingOpeningDetails("Preço. Papada flácida",history),null);
+  }
+});
+
+for (const detail of ["Tenho 16 anos","Operei ontem, estou com falta de ar"]) {
+  test("contexto1712 · protege caso de risco após preço · "+detail, async t => {
+    const r = await fragmentedOpening(t,facial,"Bom dia valor","Papada flácida",detail);
+    assert.ok(r.alerts.length>0);
+    assert.doesNotMatch(r.patientMessages.join(" "),/R\$|mil\b|horários/);
+    assert.deepEqual(r.appointmentChanges,[]);
+  });
+}
+
+test("contexto1712 · se restringiu à consulta, o convite não bloqueia a resposta", async t => {
+  const r = await fragmentedOpening(t,facial,"Quanto custa?","Quero saber só o preço da consulta");
+  assert.equal(r.patientMessages.length,1);
+  assert.match(r.patientMessages[0],/500/);
+  assert.doesNotMatch(r.patientMessages[0],/horário|mil\b|consulta presencial acontece/);
+  assert.equal(r.alerts.length,0);
+});
+
+test("contexto1712 · taxa da consulta e incômodo são preservados juntos", async t => {
+  const r = await fragmentedOpening(t,facial,"Qual o valor da consulta?","Papada flácida");
+  assert.match(r.patientMessages[0],/500.*flacidez na papada/is);
+  assert.doesNotMatch(r.patientMessages[0],/26 mil|42 mil/);
+});
+
+test("contexto1712 · sem pergunta de preço, a falha do modelo mantém a queixa para a equipe", async t => {
+  const r = await fragmentedOpening(t,facial,"Bom dia","Papada flácida");
+  assert.deepEqual(r.patientMessages,[]);
+  assert.equal(r.alerts.length,1);
+  assert.match(r.alerts[0].alert.messageText,/Bom dia.*Papada flácida/is);
+  assert.doesNotMatch(r.alerts[0].alert.messageText,/26 mil|42 mil/);
+});

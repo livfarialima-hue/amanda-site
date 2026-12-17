@@ -1,3 +1,4 @@
+import { liftingOpeningDetails } from './patient-turn-context.mjs';
 import { detectNamedProcedure, hasUnresolvedNamedProcedure } from './procedure-context.mjs';
 
 // The original wording remains in use for follow-ups, compound requests and
@@ -135,6 +136,10 @@ export function containsPreviouslySharedBlefaroplastiaRange(body) {
 export function resolveSurgicalPricePlan(plan, recentConversation = []) {
   if (!plan || !['price_initial_information', 'surgical_price_review',
     'price_without_confirmed_procedure', 'lifting_price_range_direct', 'otoplasty_price_range_direct', 'lipo_papada_price_range_direct', 'blefaroplastia_price_range_direct'].includes(plan.reason)) return plan;
+  // Relationship metadata must not restore a range vetoed in the current block.
+  if (liftingOpeningDetails(plan.currentText, recentConversation)?.conflict) {
+    return {...plan, route:'human_review', reason:'surgical_price_review', procedure:null, priceScopeChanged:true, automaticAllowed:false, replyCode:null};
+  }
   const scope = !plan.procedure || plan.procedure === 'otoplastia'
     ? earPriceScope(plan.currentText, recentConversation) : '';
   if (scope) return {...plan, route:'human_review', reason:'surgical_price_review',

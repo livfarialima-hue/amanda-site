@@ -1,4 +1,4 @@
-import { isConsultationCostInquiry, consultationQuestionTopics, asksPostoperativeStay, expressedConcern } from "./patient-turn-context.mjs";
+import { isConsultationCostInquiry, consultationQuestionTopics, asksPostoperativeStay, expressedConcern, liftingOpeningDetails, wantsInformationOnly } from "./patient-turn-context.mjs";
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { usableProfileFirstName } from "./profile-name.mjs";
 import {
@@ -315,7 +315,7 @@ const EVALUATION_OPENING_QUESTIONS = Object.freeze({
   cirurgias_combinadas: "Quais procedimentos você tem em mente?",
 });
 
-const NATURAL_RESULT_REPLY = "Você pode contar à Dra. Amanda quais traços da sua expressão quer preservar e o que seria um resultado natural para você. Na avaliação, ela explica o que pode mudar e quais são os limites.";
+export const NATURAL_RESULT_REPLY = "Você pode contar à Dra. Amanda quais traços da sua expressão quer preservar e o que seria um resultado natural para você. Na avaliação, ela explica o que pode mudar e quais são os limites.";
 
 // These replies describe the consultation and the team's role. They cannot
 // decide whether an individual patient needs surgery or can safely defer it.
@@ -614,9 +614,16 @@ export function buildConsultationInformationReply({
     : concern ? "" : "Claro.";
   const answer = GUIDE_REPLIES[guideQuestionIntent(currentText)];
   if (answer) return [introduceBruna && introduction, answer].filter(Boolean).join(" ");
-  if (conciseFee && consultationPriceRequested && !locationRequested && !availabilityRequested && !siteRequested) {
-    return [introduceBruna && introduction, AMANDA_CONSULTATION_PRICE_REPLY,
-      !concern && consultationNextStep === "offer_availability" && "Se quiser, posso verificar opções de horário com a equipe."].filter(Boolean).join(" ");
+  const lifting = consultationPriceRequested && liftingOpeningDetails(currentText);
+  const feeOnly = lifting && wantsInformationOnly(currentText) &&
+    !/como funciona|pagamento|parcel|endere[çc]o|nota fiscal|pix|hor[áa]rio/i.test(currentText);
+  const regionDetail = lifting?.region && !lifting.conflict && !consultationContextPreviouslyShared
+    ? "Na consulta, a Dra. Amanda avalia " + (lifting.looseSkin ? "a flacidez " : "o que te incomoda ") +
+      lifting.region + " e explica quais são as opções."
+    : "";
+  if ((conciseFee || feeOnly) && consultationPriceRequested && !locationRequested && !availabilityRequested && !siteRequested) {
+    return [introduceBruna && introduction, AMANDA_CONSULTATION_PRICE_REPLY, regionDetail,
+      !feeOnly && !concern && consultationNextStep === "offer_availability" && "Se quiser, posso verificar opções de horário com a equipe."].filter(Boolean).join(" ");
   }
   if (briefOpening && !concern && !consultationPriceRequested && !locationRequested && !siteRequested &&
       !availabilityRequested && !consultationNextStep && !consultationContextPreviouslyShared) {
@@ -632,7 +639,7 @@ export function buildConsultationInformationReply({
     : concern === "scar" && PROCEDURE_LABELS[procedure] && !SENSITIVE_PROCEDURES.has(procedure)
       ? "Na consulta, você pode perguntar à Dra. Amanda onde ficaria a cicatriz e como ela costuma mudar com o tempo. Ela examina a região e explica as opções."
       : "";
-  const consultationContext = detail || (consultationPriceRequested
+  const consultationContext = detail || regionDetail || (consultationPriceRequested
     ? consultationContextPreviouslyShared
       ? ""
       : conversionExperienceEnabled && ["otoplastia", "blefaroplastia"].includes(procedure)

@@ -872,7 +872,8 @@
       "node --test --test-reporter=spec campanhas/site-communication.test.mjs scripts/face/entradas.test.mjs scripts/face/build.test.mjs",
       "node --test netlify/functions/lib/site-content.test.mjs netlify/functions/lib/conversation-guidelines.test.mjs netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
       "node --test campanhas/site-communication.test.mjs scripts/face/entradas.test.mjs scripts/face/build.test.mjs campanhas/conversion-tracking.test.mjs campanhas/site-whatsapp-attribution.test.mjs",
-      "node --test netlify/functions/lib/conversation-archive-outbox.test.mjs netlify/functions/lib/post-consult-followup-endpoint.test.mjs netlify/functions/lib/ycloud-recovery.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs"
+      "node --test netlify/functions/lib/conversation-archive-outbox.test.mjs netlify/functions/lib/post-consult-followup-endpoint.test.mjs netlify/functions/lib/ycloud-recovery.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs",
+      "node --test --test-reporter=spec --test-name-pattern='contexto1712|papada1712' netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs"
     ],
     "results": [
       "Validação anterior, no commit 12b90bfd, antes da revisão dos textos.",
@@ -917,7 +918,8 @@
       "17/12/2026. No WhatsApp, quem pedir antes e depois recebe um link do site, a explicação sobre a privacidade de cada paciente e a possibilidade de ver outros casos na consulta com a Dra. Amanda. Vale também para contatos vindos do Instagram e de anúncios da Meta. A Bruna indica a galeria do procedimento quando disponível e a seleção geral nos demais casos. O exemplo de mama e abdômen é apresentado como cirurgia combinada, com acesso para maiores de 18 anos. A equipe tem uma sugestão de resposta para o Direct no manual local. As 17 verificações específicas passaram, incluindo mensagens em sequência, anúncios de lifting facial e cervical, pergunta sobre o valor da consulta, recusa de link, foto própria, dúvida de cuidados e bloqueio por revisão humana. No Chrome local com largura de 390 pixels, a seleção geral e as sete galerias abriram na seção indicada. A bateria de 3.780 testes locais e as verificações do site, de escopo e de arquitetura passaram. Aguardam autorização a publicação conjunta do site e da Bruna e a conferência dos links em produção. O site publicado ainda não tem o seletor de casos da versão local. O Direct continua manual. Os testes usaram dados sintéticos e respostas simuladas, sem contato com pacientes. Continuam pendentes o ensaio com o modelo real, áudio e histórico completo e a revisão clínica.",
       "17/12/2026. Auditoria documental do conjunto 5bfe0efb. Consulta de produção, análise das mensagens e do arquivo de 16 e 17/12 e testes sintéticos. Bloqueios e etapas programadas no plano executivo. A publicação segue suspensa.",
       "17/12/2026 · Bruna 2026-12-17.integrada.7, site e Central locais. 3.843 testes da suíte e 123 do recorte do site passaram, com sobreposição. Build local e verificação técnica sem erros. 54 páginas em 320, 390 e 1.280 px. 14 caminhos dos botões para a Bruna exercitados com respostas simuladas. Alertas, falhas de recibo e repetição simulados sem transporte externo. Modelo real e entrega real pendentes.",
-      "17/12 · referência do anúncio e flacidez na papada. 3.850 testes locais passaram, incluindo sete casos simulados do fluxo. Conferência da Central em leitura. Sem contato, modelo real ou publicação."
+      "17/12 · referência do anúncio e flacidez na papada. 3.850 testes locais passaram, incluindo sete casos simulados do fluxo. Conferência da Central em leitura. Sem contato, modelo real ou publicação.",
+      "17/12 · Abertura em partes, queixa, correção, consulta, recusa e revisão por falha. 3.889 testes locais passaram, incluindo 46 casos dirigidos. Modelo, transporte e alerta simulados. Sem publicação ou contato com pacientes."
     ]
   },
   "rollback": {
@@ -1709,5 +1711,74 @@
     "risk": "Confundir referência facial com orçamento de papada.",
     "rollback": "Reverter o ajuste de redação local e repetir os cenários.",
     "monitoring": "Verificar referência, encaminhamento e tempo de resposta após eventual liberação."
+  },
+  "contexto1712": {
+    "scope": [
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/estrategia-abordagem-bruna.md",
+      "netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
+      "netlify/functions/lib/bruna-policy/CHANGELOG.md",
+      "netlify/functions/lib/bruna-policy/manifest.json",
+      "netlify/functions/lib/conversation-guidelines.mjs",
+      "netlify/functions/lib/marketing-prefill.mjs",
+      "netlify/functions/lib/outbound-reply-gate.mjs",
+      "netlify/functions/lib/patient-replies.mjs",
+      "netlify/functions/lib/patient-turn-context.mjs",
+      "netlify/functions/lib/surgical-price-policy.mjs",
+      "netlify/functions/lib/surgical-price-review.mjs",
+      "netlify/functions/lib/whatsapp-automation.mjs",
+      "netlify/functions/ycloud-webhook.mjs",
+      "ops/CHANGE-CANDIDATE.json"
+    ],
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "baseCommit": "b4fc67eab10523fea62ce55faf2bda34b459212e",
+    "contracts": [
+      "Leitura das mensagens pendentes após texto de origem",
+      "Preço autorizado pelo escopo e pela pergunta, encaminhamento e proteção de saída",
+      "Recusa de contato no envio e nas retomadas"
+    ],
+    "consumers": [
+      "Bruna, webhook YCloud, revisão da equipe e WhatsApp Web",
+      "Classificação, agenda e retomada que leem openingContext",
+      "Validação final da resposta"
+    ],
+    "invariants": [
+      "Sem ampliar preços, indicar cirurgia, prometer resultado ou alterar agenda",
+      "Recusa interrompe contato comercial. Urgência e menores conservam proteções.",
+      "Texto de origem não substitui a pergunta. Rascunho não é entrega."
+    ],
+    "risk": "O preço do anúncio pode ser atribuído à queixa, inclusive após correção. A resposta pode perder perguntas ou a recusa.",
+    "rollback": "Reverter somente o commit desta revisão na pasta principal e revalidar o candidato. Não reenviar mensagens.",
+    "monitoring": "Após autorização e publicação, conferir blocos fragmentados, preços, correções, recusas, alertas e primeira resposta útil nos dois canais em 24 h.",
+    "observed": "Revisão dirigida de 447 mensagens vinculadas a 43 oportunidades da Dra. Amanda de 01 a 17/12, corte 08h21 BRT. Rascunho rejeitado e resposta distinta via WhatsApp Web. Nenhuma intervenção no histórico.",
+    "analysis": {
+      "blocks": 142,
+      "fragmented": 48,
+      "fragmentedOpportunities": 19,
+      "fragmentedFirstRecordedOutbound": {
+        "teamChannel": 42,
+        "bruna": 2,
+        "noOutboundInBlock": 4
+      },
+      "medianSecondsLastInboundToFirstRecordedOutbound": {
+        "fragmented": 754,
+        "single": 230
+      },
+      "limitations": "Somente blocos com saída para as medianas, tempo corrido, sem controle por assunto, canal ou horário. Uma saída não equivale a resolução ou a consulta."
+    },
+    "validation": {
+      "version": "2026-12-17.integrada.9",
+      "tests": 3889,
+      "focused": 46,
+      "failed": 0,
+      "skipped": 0,
+      "network": "Sem envio a paciente, modelo ou provedor real. Leitura de registros operacionais.",
+      "guardChecks": "Retomadas bloqueadas 4/4. Recusas específicas 3/3. Preço veto na política e na saída em 2 origens.",
+      "pending": [
+        "Revisão clínica e validação com modelo real",
+        "Autorização para publicar e conferência da entrega após implantação"
+      ]
+    }
   }
 }

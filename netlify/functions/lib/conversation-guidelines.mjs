@@ -362,9 +362,9 @@ export function buildConversationGuidelines({ conversionExperienceEnabled = fals
   }
   if (context.contract?.owner === "bruna" && context.contract.allowedResponseKind === "direct_answer" &&
       !context.urgent && !context.humanPending && context.contract.risk !== "red") {
-    if (context.hints?.deterministicReplyPreview?.includes("lifting facial do anúncio") &&
-        context.hints.deterministicReplyPreview.includes("flacidez na papada")) {
-      parts.push("Preserve a distinção entre a referência do lifting facial do anúncio e a queixa de flacidez na papada. Não atribua essa faixa à papada, não indique técnica e não peça que a pessoa escolha uma cirurgia para receber a informação.");
+    if (/lifting facial do anúncio|lifting cervical/i.test(context.hints?.deterministicReplyPreview || "") &&
+        /papada|queixo|flacidez|expressão|contorno do pescoço/i.test(context.hints.deterministicReplyPreview)) {
+      parts.push("Leia todas as mensagens seguidas. O anúncio explica a origem. Preserve na mesma resposta a referência autorizada do procedimento e o que a pessoa contou com as próprias palavras. Não atribua o preço à queixa, não indique técnica e não peça que a pessoa escolha uma cirurgia. Se ela corrigiu o assunto ou restringiu a região, não use a faixa anterior. Respeite recusas.");
     }
     const grouped = context.hints?.unansweredPatientBlock || context.contract.unresolvedIntents?.length > 1 ||
       (context.currentText?.match(/\?/g) || []).length > 1;

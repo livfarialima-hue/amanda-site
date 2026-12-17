@@ -218,7 +218,7 @@ export function openingContext(text) {
   return { original, origin:prefix?.[0].trim() || "", addition, correction, human, refusesBot, identityQuestion, naturalResultConcern,
     beneficiary:/\b(?:pra|para) (?:a )?minha mae\b/.test(folded) ? "mother" : "",
     referrer:/\bdra?\.? [a-z]+ me indicou a dra\.? amanda\b/.test(folded) ? "other" : "",
-    stop: /\b(?:nao (?:me )?(?:chamem?|contatem?|contactem?|procurem?|liguem?) mais|nao (?:me )?(?:mand(?:a|e|em)|envi(?:a|e|em)) (?:mais (?:nenhuma )?mensagens?|mensagens? mais)|par(?:a|e|em) de (?:me )?(?:mandar|enviar) mensagens?|nao (?:quero|desejo|gostaria de) (?:mais )?(?:receber )?(?:mais )?(?:mensagens?|contato)|prefiro nao receber (?:mais )?mensagens?|(?:retirem?|removam?|tirem?) (?:o )?meu (?:numero|contato) da lista)\b/.test(folded),
+    stop: /\b(?:nao (?:me )?(?:chamem?|contatem?|contactem?|procurem?|liguem?) mais|nao (?:me )?(?:mand(?:a|e|em)|envi(?:a|e|em)) (?:mais (?:nenhuma )?)?mensage(?:m|ns)|par(?:a|e|em) de (?:me )?(?:mandar|enviar) mensage(?:m|ns)|nao (?:quero|desejo|gostaria de) (?:mais )?(?:receber )?(?:mais )?(?:mensage(?:m|ns)|contato)|prefiro nao receber (?:mais )?mensage(?:m|ns)|(?:retirem?|removam?|tirem?) (?:o )?meu (?:numero|contato) da lista)\b/.test(folded),
     paused:!folded.includes("?") && (/^(?:entendi[.!, ]+)?(?:(?:muito )?obrigad[ao][.!, ]+)?(?:assim que|quando) (?:eu )?puder (?:eu )?vou (?:marcar|agendar)(?: (?:a |uma )?consulta)?(?:\s*\([^?()]*\))?[!. ]*$/.test(folded) ||
       /\b(?:vou pensar|era so isso mesmo)\b/.test(folded) ||
       /\b(?:preciso pensar|vou avaliar com calma|vou deixar (?:pra|para) depois|ficou (?:acima|fora) do (?:meu )?orcamento)(?: melhor| com calma)?[.! ,]*(?:obrigad[ao][.!]*)?$/.test(folded)),

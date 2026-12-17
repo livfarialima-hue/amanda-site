@@ -1,5 +1,7 @@
 # Fase 1 — candidato local de 1 de dezembro de 2026
 
+2026-12-17.integrada.9 · Candidata local. Ler o pedido de preço e a queixa juntos mesmo após uma saudação. Se o assunto mudar ou a pessoa restringir a região, interromper a faixa do anúncio e encaminhar o bloco completo para revisão. A recusa de mensagens no singular também interrompe o contato. Mantidas as faixas e as ressalvas financeiras. Pendente de revisão clínica, modelo real e autorização.
+
 2026-12-17.integrada.8 · Revisão local. Preço de lifting facial e queixa de flacidez na papada no mesmo bloco de mensagens. Informar a referência autorizada do anúncio, distinguir o custo da queixa e deixar a indicação para a médica. Sem novo preço ou envio retroativo.
 
 2026-12-17.integrada.7 · Candidata local. As perguntas dos guias mantêm o assunto do botão. A Bruna respeita recusas de contato e links, separa galeria, uso de imagem, cuidados e retorno e preserva perguntas combinadas. Alertas de rotina priorizam o e-mail confirmado. Urgências mantêm as duas vias. Recusa ou recibo duvidoso gera revisão sem reenvio automático. Pendente de revisão clínica, modelo real e liberação conjunta com a Central e o site.

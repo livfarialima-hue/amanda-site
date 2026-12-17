@@ -1,5 +1,5 @@
 import { faceQuestionTopic, foldMarketingText, isLikelyMarketingPrefilledMessage, siteQuestionAddition } from "./marketing-prefill.mjs";
-import { isOnlyNamedProcedure } from "./procedure-context.mjs";
+import { detectNamedProcedure, hasUnresolvedNamedProcedure, isOnlyNamedProcedure } from "./procedure-context.mjs";
 
 // Pure linguistic signals. Acceptance needs an explicit offer in the caller;
 // it never authorizes a procedure, payment, booking or clinical recommendation.
@@ -167,7 +167,7 @@ export function mentionsFacialFocus(body) {
 // establish a diagnosis. Do not infer fear from a price or a body part.
 export function expressedConcern(value) {
   const text = foldMarketingText(value);
-  if (/\b(?:nao quero (?:ficar (?:muito )?artificial|perder (?:a |minha )?expressao)|(?:medo|receio) de (?:ficar (?:muito )?artificial|(?:mudar|perder) (?:a |minha )?expressao|parecer outra pessoa))\b/.test(text)) return "expression";
+  if (/\b(?:minha preocupacao e ficar (?:muito )?artificial|nao quero (?:ficar (?:muito )?artificial|perder (?:a |minha )?expressao)|(?:medo|receio) de (?:ficar (?:muito )?artificial|(?:mudar|perder) (?:a |minha )?expressao|parecer outra pessoa))\b/.test(text)) return "expression";
   if (/\b(?:medo|receio|preocupad[ao]|me preocupa)\b[^.!?]{0,40}\bcicatriz(?:es)?\b/.test(text)) return "scar";
   if (/\b(?:medo|receio|insegur[ao]|preocupad[ao]|me preocupa)\b/.test(text)) return "concern";
   return "";
@@ -411,6 +411,50 @@ export function priceChoiceRequest(text, history = []) {
 export function asksPapadaStartingPrice(text) {
   const question = foldMarketingText(text).replace(/^(?:ola|oi|bom dia|boa tarde|boa noite)[!,.\s]+/, "");
   return /^(?:as? )?lipo de papada(?: isolada)?,? (?:(?:e|sao|voces fazem) )?a partir de quanto[.!?]*$/.test(question);
+}
+
+// Inspect the whole unanswered block, not an arbitrary old campaign in CRM.
+// Only the person's addition can describe the concern or change the scope.
+// These signals cannot authorize a price, diagnosis, booking or contact.
+function liftingOrigin(value) {
+  const folded = foldMarketingText(value);
+  const ad = /^(?:ola[!,.\s]+)?quero saber sobre lifting (facial|cervical) com a dra\.? amanda(?:[.!\s]+|$)/.exec(folded);
+  const site = !ad && /^ola[!,.\s]+tenho interesse em lifting (facial|cervical) com a dra\.? amanda e gostaria de entender melhor como funciona a avaliacao(?:[.!\s]+|$)/.exec(folded);
+  const prefix = ad || site;
+  if (!prefix) return null;
+  const addition = folded.slice(prefix[0].length)
+    .replace(/^(?:ref\.?\s*:?\s*(?:m26|g26|site-)[\w-]+[.!\s]*)?(?:jid:\s*j1_[\w-]+[.!\s]*)?/, "");
+  return {procedure:"lifting_" + prefix[1], ad:Boolean(ad), addition};
+}
+
+export function liftingOpeningDetails(text, recentConversation = []) {
+  let origin = liftingOrigin(text);
+  if (!origin) {
+    // Allow one intervening Bruna greeting. Never search older campaigns or
+    // treat a team message, another topic or an old symptom as the request.
+    const last = recentConversation?.at(-1);
+    const prior = recentConversation?.at(-2);
+    if (last?.role !== "assistant" || last.source !== "bruna" || !["user", "patient"].includes(prior?.role)) return null;
+    origin = liftingOrigin(prior.text);
+    if (!origin || origin.addition || detectNamedProcedure(last.text)?.key !== origin.procedure) return null;
+    origin.addition = foldMarketingText(text);
+  }
+  const {procedure, ad} = origin;
+  const own = origin.addition.replace(/[,!?.\s]+/g, " ").trim();
+  const named = detectNamedProcedure(own);
+  const chin = /\b(?:papada|(?:abaixo|embaixo|debaixo) do queixo|queixo duplo)\b/.test(own);
+  const neck = /\bpescoco\b/.test(own);
+  const face = /\b(?:rosto|face)\b/.test(own);
+  const otherRegion = /\b(?:olhos?|palpebras?|nariz|orelhas?|mamas?|seios?|barriga|abdomen)\b/.test(own);
+  const declined = /\b(?:nao (?:e|quero|pretendo|tenho interesse (?:em|no))|sem) (?:fazer )?(?:o |uma )?(?:lifting|cirurgia|(?:me )?operar)\b/.test(own);
+  const corrected = /\bnao (?:e|tenho|quero|me incomoda) (?:flacidez |tratar )?(?:n?[ao] |minha |meu )?(?:papada|pescoco|queixo|rosto)\b/.test(own);
+  const narrowed = /\b(?:so|apenas|somente|exclusivamente|na verdade|em vez disso|(?:valor|preco) (?:da|do|para)|(?:e |seria )?(?:pra|para)) (?:quero |me interessa |me incomoda )?(?:(?:a|o|na|no|da|do|minha|meu|regiao|de) )*(?:papada|pescoco|(?:abaixo|embaixo|debaixo) do queixo|queixo duplo)\b/.test(own) ||
+    /\b(?:papada|pescoco) (?:apenas|somente|isolad[oa])\b/.test(own);
+  const conflict = Boolean(declined || corrected || narrowed || otherRegion || (face && (neck || chin || procedure === "lifting_cervical")) ||
+    (named && named.key !== procedure) || hasUnresolvedNamedProcedure(own) || /\bmini ?lifting\b/.test(own));
+  const looseSkin = /\b(?:flacidez|flacid[ao]s?|pele (?:solta|caida|sobrando)|sobra de pele)\b/.test(own);
+  const region = chin ? (own.includes("papada") ? "na papada" : "abaixo do queixo") : neck ? "no pescoço" : "";
+  return {procedure, ad, conflict, region, looseSkin, expression:expressedConcern(own)==="expression"};
 }
 
 export function needsPapadaStartingPriceReview(text) {

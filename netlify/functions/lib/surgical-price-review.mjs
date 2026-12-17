@@ -1,10 +1,11 @@
 import { BRUNA_INTRODUCTION } from "./patient-facing-identity.mjs";
 import { resolveContactIdentity, usableProfileFirstName } from "./profile-name.mjs";
-import { asksPapadaStartingPrice, resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern, wantsInformationOnly, expressedConcern } from "./patient-turn-context.mjs";
+import { liftingOpeningDetails, asksPapadaStartingPrice, resolveOfferedInformationChoice, consultationQuestionTopics, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern, wantsInformationOnly, expressedConcern } from "./patient-turn-context.mjs";
 import { approvedProcedureInformationFacts } from "./lifting-information.mjs";
 import { hasApprovedGlobalSurgicalPriceDisclosure, isAutomaticSurgicalPriceProcedure, hasIsolatedLipoPapadaScope, hasBlefaroplastiaRangeScope, BLEFAROPLASTIA_PRICE_LINE, facialPriceLines, earPriceScope, SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
 import { asksForResults, isDirectSiteRequest, getRecommendedSiteResource } from "./site-content.mjs";
 import {
+  NATURAL_RESULT_REPLY,
   buildConsultationInformationReply,
   buildBeforeAfterReply,
   hasClinicLocationInConversation,
@@ -51,7 +52,7 @@ const CLINIC_LOCATION_REPLY = [
   "Google Maps: https://maps.app.goo.gl/yDFBmbcn5oDpHSM46",
 ].join("\n");
 const LOCATION_REQUEST_PATTERN =
-  /\b(?:onde\s+fica|qual\s+(?:e|é)\s+o\s+endere[cç]o|endere[cç]o|localiza[cç][aã]o|como\s+chegar)\b/i;
+  /\b(?:onde\s+(?:voc[eê]s\s+)?ficam?|qual\s+(?:e|é)\s+o\s+endere[cç]o|endere[cç]o|localiza[cç][aã]o|como\s+chegar)\b/i;
 const INITIAL_PRICE_TERMS_PATTERN =
   /\b(?:parcel(?:am|amento|ar)|quantas?\s+vezes|formas?\s+de\s+pagamento)\b|\b(?:inclu[ií](?:do|da|dos|das)?|inclus[oa]s?)\b.{0,55}\b(?:hospital|anestes(?:ia|ista))\b|\b(?:hospital|anestes(?:ia|ista))\b.{0,55}\b(?:inclu[ií](?:do|da|dos|das)?|inclus[oa]s?)\b/i;
 const OTOPLASTY_OVERVIEW_REQUEST_PATTERN =
@@ -545,17 +546,18 @@ function facialReferenceParagraph(currentText, recentConversation, opening) {
   return `Para você ter uma noção de valores, o ${label.toLowerCase()} tem uma referência ${range}.`;
 }
 
-// Wording only. Require both the facial ad and the person's own two details.
-// An explicit request about a different surgery must keep its own price scope.
-function facialAdChinConcern(currentText) {
-  const text = foldMarketingText(currentText);
-  const ad = /^(?:ola[!,.\s]+)?quero saber sobre lifting facial com a dra\.? amanda[.! ]+(?:ref\.?\s*m26f\w+-\w+[. ]+)?/;
-  if (!ad.test(text)) return false;
-  const own = text.replace(ad,"").replace(/[,.!?]+/g," ").replace(/\s+/g," ").trim();
-  const amount = /\b(?:(?:bom dia|boa tarde|boa noite|oi|ola) )?(?:qual (?:e )?(?:o )?|quero saber (?:o )?)?(?:valor(?:es)?|preco|quanto custa|quanto fica)\b/;
-  const concern = /\b(?:papada (?:muito )?flacida|flacidez (?:na |da |de )?papada|pele solta na papada)\b/;
-  return amount.test(own) && concern.test(own) &&
-    !own.replace(amount,"").replace(concern,"").trim();
+// The price belongs to the named procedure. The person's concern is not a diagnosis.
+function liftingConcernReply(details) {
+  if (!details || details.conflict) return "";
+  const {region, looseSkin, expression} = details;
+  const focus = looseSkin ? "a flacidez " + region : "o que te incomoda " + region;
+  const concern = region
+    ? "O valor para tratar " + focus + " pode ser diferente. A Dra. Amanda avalia a região na consulta antes de dizer se há indicação de cirurgia."
+    : looseSkin ? "Na consulta, a Dra. Amanda avalia a flacidez e explica se há indicação de cirurgia." : "";
+  return [
+    concern,
+    expression ? NATURAL_RESULT_REPLY : "",
+  ].filter(Boolean).join("\n\n");
 }
 
 export function buildSurgicalPriceSuggestedReply({
@@ -570,7 +572,8 @@ export function buildSurgicalPriceSuggestedReply({
   offerNextStep = true,
   includeGreeting = true,
 }) {
-  if ((!procedure || procedure === 'otoplastia') && earPriceScope(currentText, recentConversation)) {
+  const lifting = liftingOpeningDetails(currentText, recentConversation);
+  if (lifting?.conflict || ((!procedure || procedure === 'otoplastia') && earPriceScope(currentText, recentConversation))) {
     return buildSurgicalPriceHoldingReply({patientName, procedure, recentConversation, currentText, introduceBruna});
   }
   const approvedBlefaroplastia = procedure === 'blefaroplastia' &&
@@ -586,17 +589,9 @@ export function buildSurgicalPriceSuggestedReply({
     ? PAYMENT_TERMS
     : "";
   if (directToPatient || procedure === 'lipo_papada' || approvedBlefaroplastia) {
-    const opening = directToPatient && includeGreeting && introduceBruna && !recentConversation.length
+    const concern = lifting?.procedure === procedure ? liftingConcernReply(lifting) : "";
+    const opening = concern ? {facialAd:lifting.ad} : directToPatient && includeGreeting && introduceBruna && !recentConversation.length
       ? firstPriceOpening(procedure, currentText) : null;
-    if (directToPatient && includeGreeting && procedure === "lifting_facial" && facialAdChinConcern(currentText)) {
-      const reference = facialReferenceParagraph(currentText, recentConversation, {facialAd:true});
-      return [
-        directPriceGreeting(patientName, recentConversation, introduceBruna),
-        reference,
-        "Para a flacidez na papada, o valor pode ser diferente. A Dra. Amanda avalia a pele e o contorno do pescoço antes de indicar se há necessidade de cirurgia.",
-        FIRST_PRICE_DISCLOSURE,
-      ].filter(Boolean).join("\n\n");
-    }
     const range = procedure === 'lifting_facial'
       ? facialReferenceParagraph(currentText, recentConversation, opening)
       : procedure === 'lifting_cervical'
@@ -610,10 +605,11 @@ export function buildSurgicalPriceSuggestedReply({
             ? `Para a otoplastia, a estimativa fica ${OTOPLASTY_RANGE}.`
             : `A otoplastia tem uma referência ${OTOPLASTY_RANGE}.`;
     return [
-      includeGreeting ? directPriceGreeting(patientName, recentConversation, introduceBruna) + (opening ? " 😊" : "") : '',
+      includeGreeting ? directPriceGreeting(patientName, recentConversation, introduceBruna) + (opening && !concern ? " 😊" : "") : '',
       procedure === "lifting_facial" && faceHospitalQuestion(currentText)
         ? "A referência global considera as despesas hospitalares." : "",
       range,
+      concern,
       opening ? FIRST_PRICE_DISCLOSURE : SURGICAL_PRICE_DISCLOSURE,
       approvedBlefaroplastia
         ? 'Na consulta, a Dra. Amanda examina as pálpebras e explica as opções e o acompanhamento pós-operatório.'
@@ -624,7 +620,7 @@ export function buildSurgicalPriceSuggestedReply({
       asksForResults(currentText)
         ? buildBeforeAfterReply({siteResource:getRecommendedSiteResource({procedure, currentMessage:currentText, recentConversation})})
         : requestedPriceGuide(procedure, currentText, recentConversation),
-      offerNextStep && !asksForResults(currentText) && !expressedConcern(currentText) && !wantsInformationOnly(currentText, recentConversation) ? opening?.invitation || priceNextStep(recentConversation, currentText, procedure) : '',
+      offerNextStep && !concern && !asksForResults(currentText) && !expressedConcern(currentText) && !wantsInformationOnly(currentText, recentConversation) ? opening?.invitation || priceNextStep(recentConversation, currentText, procedure) : '',
     ].filter(Boolean).join('\n\n');
   }
   if (procedure === "lifting_cervical") {
@@ -773,6 +769,9 @@ export function buildSurgicalPriceHoldingReply({
     recentConversation,
     introduceBruna,
   );
+  if (liftingOpeningDetails(currentText, recentConversation)?.conflict) {
+    return [opening, "Vou confirmar com a equipe qual referência de valor se aplica ao que você descreveu."].join("\n\n");
+  }
   const reference = PRICE_REFERENCES[procedure];
   const returnTiming = overnight ? "pela manhã" : "por aqui";
   const text = String(currentText || "");

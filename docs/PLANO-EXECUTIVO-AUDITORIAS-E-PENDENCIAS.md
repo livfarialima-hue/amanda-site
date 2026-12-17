@@ -1,5 +1,19 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Mensagens em sequência e resposta útil · 17/12/2026
+
+Candidata local da Bruna 2026-12-17.integrada.9. Esta revisão amplia a correção anterior. A publicação permanece bloqueada até autorização específica.
+
+**O que aconteceu.** A automação preparou a faixa do lifting facial, sem tratar a queixa na papada. O provedor recusou aquela tentativa. A saída registrada pelo WhatsApp Web 23 min 38 s após a última mensagem reconheceu a queixa e pediu que a pessoa escolhesse uma cirurgia antes de receber uma referência. Não há confirmação do motivo individual da recusa, da causa de todo o intervalo ou de perda de consulta.
+
+**Frequência.** Entre 01/12 e 17/12 às 8h21 de Brasília, 447 mensagens da Dra. Amanda se vinculavam a 43 oportunidades no CRM. Para esta análise, a resposta da clínica ou um intervalo superior a 30 minutos entre entradas separa os blocos. Dos 142 blocos, 48 tinham mais de uma entrada, distribuídos por 19 das 43 oportunidades. A primeira saída associada a esses 48 veio em 42 pelo canal da equipe e em dois pela Bruna. Quatro ficaram sem saída associada no recorte. Há conversas administrativas e de acompanhamento. Esses números não medem falhas nem oportunidades perdidas. A categoria do canal não identifica quem escreveu. Os registros automáticos do Drive complementaram a conferência do caso. Não havia nova exportação manual do mês na pasta conferida.
+
+**Tempo de resposta.** Entre os blocos com saída observada, a mediana da última entrada até a primeira saída foi de 12 min 34 s nos 44 blocos de várias mensagens e de 3 min 50 s nos 79 blocos de mensagem única. O cálculo usa tempo corrido. Inclui assuntos e horários diferentes, sem ajuste por horário de atendimento ou disponibilidade do provedor. Uma saída pode não resolver a dúvida. Só um bloco de várias mensagens tinha a referência M26 explícita no texto. Não se pode atribuir a diferença ao anúncio ou à escrita em partes.
+
+**Como prevenir.** Ler a pergunta e a queixa juntas. Uma informação adicional pode explicar o pedido, mudar o assunto ou interromper o contato. Se a pessoa restringir a região ou negar a cirurgia, a referência do anúncio deixa de ser uma resposta segura. A equipe recebe o contexto para conferir. Quem assumir no WhatsApp Web verifica o envio e responde ao que falta, sem duplicar a mensagem. Uma resposta preparada ou uma recusa de transporte não contam como atendimento entregue.
+
+**Verificação.** Sete variações de linguagem antes perdiam a queixa. Três pedidos restritos à papada ou ao pescoço herdavam o preço facial. Houve ainda recusa de mensagens no singular não reconhecida na simulação. Passaram os 3.889 testes locais, incluindo 46 cenários dirigidos com entradas sintéticas, provedor e modelo simulados. Em uma checagem adicional, quatro recusas impediram retomadas e três recusas específicas não bloquearam todo o contato. Conferir com modelo real e revisão da Dra. Amanda antes da liberação. Nas primeiras 24 h após eventual implantação, conferir nos dois canais se a primeira resposta útil cobre valor e queixa, se a pergunta precisou ser repetida, o tempo até essa resposta, a entrega dos alertas e qualquer contato após recusa. Revisar imediatamente qualquer faixa atribuída à região errada. Acompanhar agendamentos por oportunidade sem atribuir ganho ao texto antes de medir.
+
 ## Preço do lifting e queixa de papada · 17/12/2026
 
 Versão local 2026-12-17.integrada.8. A resposta observada demorou cerca de 24 minutos e pediu que a pessoa escolhesse o procedimento. A reprodução local anterior informava a faixa facial e não tratava a queixa. A revisão separa os dois pontos sem presumir indicação nem agendar. Revisar a redação com a Dra. Amanda. Sem contato retroativo ou publicação.

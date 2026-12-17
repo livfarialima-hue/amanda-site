@@ -9,7 +9,7 @@ import { archiveEnabled, archiveRecordFromEnvelope, queueConversationArchive } f
 import { isReactionMessageType } from "./lib/inbound-message-kind.mjs";
 import { extractInboundText } from "./lib/extract-inbound-text.mjs";
 import { audioTranscriptionEnabled, transcribeYCloudAudio } from "./lib/audio-transcription.mjs";
-import { PENDING_AUDIO_TEXT, priceSubjectQuestion, latestConsultationModality, needsMinorReview, wantsInformationOnly } from "./lib/patient-turn-context.mjs";
+import { PENDING_AUDIO_TEXT, liftingOpeningDetails, priceSubjectQuestion, latestConsultationModality, needsMinorReview, wantsInformationOnly } from "./lib/patient-turn-context.mjs";
 export { extractInboundText } from "./lib/extract-inbound-text.mjs";
 import { refreshInboundReplyContext } from "./lib/inbound-reply-context.mjs";
 import { buildConsultationQuestionBundle } from './lib/consultation-question-bundle.mjs';
@@ -1661,6 +1661,12 @@ function prepareReviewAlertInput(input, { decision, plan, preference, pendingDet
   if (plan?.reason === "contact_refused") {
     return wrap({actionRequired:"Não entrar em contato. Conferir o bloqueio de novas mensagens e retomadas.", messageText:context()});
   }
+  if (plan?.reason === "surgical_price_review" && plan.priceScopeChanged) {
+    return wrap({
+      actionRequired:"Revisar o pedido completo. O preço do anúncio pode não se aplicar. Responder ao que a pessoa descreveu sem pedir que escolha uma cirurgia.",
+      messageText:context(),
+    });
+  }
   if (partialAnswer) {
     return wrap({
       actionRequired: "Confirmar somente: " + partialAnswer.pendingQuestion,
@@ -3037,7 +3043,26 @@ async function completeOpenAIActive({
         reason:timeoutCopy ? "selected" : "ineligible",sourceId:input.eventId});
     }
 
+    // Refresh can reveal a changed price request after the initial alert decision.
+    // Give the team the same block, including when the reader was unavailable.
+    const newBlockForReview = unansweredPatientBlock.coalesced && !humanContextContinuationCandidate &&
+      !reviewAlertAlreadyQueued && !humanTakeoverToday && !exactDuplicate && !hasPendingHumanObligation &&
+      !input.deterministicUrgent && !activeResult.decision?.urgent;
+    const changedPriceScope = newBlockForReview && plan?.reason === "surgical_price_review" && plan.priceScopeChanged;
+    const referPendingBlock = async () => {
+      const receipt = await deliverReviewAlert(prepareReviewAlertInput(
+        {...alertInput, messageText:input.text}, {plan},
+      ));
+      return receipt.status === "completed" || receipt.emailStatus === "completed"
+        ? {status:"reviewed", errorCode:changedPriceScope ? "surgical_price_review" : "patient_concern_review", replySent:false}
+        : {status:"failed", errorCode:"pending_block_alert_failed", replySent:false};
+    };
     if (activeResult.status !== "completed") {
+      const details = newBlockForReview && plan?.reason === "known_procedure" &&
+        liftingOpeningDetails(input.text, input.recentConversation);
+      if (changedPriceScope || details?.region || details?.expression || details?.looseSkin) {
+        return await referPendingBlock();
+      }
       await queueAiSafetyFallback(Boolean(pendingDetails.length || personalOpening || appointmentPreferenceBody || clarifyPrice));
       return {
         status: "failed",
@@ -3159,6 +3184,8 @@ async function completeOpenAIActive({
       });
       return { status: "superseded", replySent: false };
     }
+
+    if (changedPriceScope) return await referPendingBlock();
 
     if (activeResult.decision.route === "appointment_review") {
       if (

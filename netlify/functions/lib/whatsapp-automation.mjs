@@ -5,7 +5,7 @@ import { isProfessionalExperienceDetailRequest } from "./professional-fact-revie
 import {
   PRICE_SUBJECT_QUESTION, BOOKING_PAYMENT_REQUEST, priceChoiceRequest, isClearInformationAcceptance,
   hasPossibleUrgentSymptoms, needsIndividualClinicalReview, careOrImageConsentQuestion,
-  isAutomatedBusinessReply, isGenericPatientOpening, needsMinorReview, needsPapadaStartingPriceReview, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics,
+  isAutomatedBusinessReply, isGenericPatientOpening, needsMinorReview, needsPapadaStartingPriceReview, liftingOpeningDetails, isPriceAmountInquiry, isConsultationCostInquiry, consultationQuestionTopics,
   latestConsultationModality, resolveOfferedInformationChoice, withoutNegatedSchedulingMentions,
   asksCostToBook, isEvaluationSelection, reportsPersonalPayment, followsPaymentAttempt, needsBookingPaymentReview, declinesPriceWithoutNewRequest,
 } from "./patient-turn-context.mjs";
@@ -323,7 +323,8 @@ export function enrichAutomationPlanFromConversation(
     return minorReviewPlan(plan.procedure, plan.professional, plan.currentText);
   }
   // A previous ad or offer cannot resolve a combined or ambiguous new request.
-  if (plan.reason === "surgical_price_review" && needsPapadaStartingPriceReview(plan.currentText)) return plan;
+  if (plan.reason === "surgical_price_review" && (needsPapadaStartingPriceReview(plan.currentText) ||
+      liftingOpeningDetails(plan.currentText, recentConversation)?.conflict)) return plan;
   if (plan.priceDeclined || (!plan.paymentReview && plan.reason === "existing_patient_administrative_followup") ||
       ["surgical_cardiology_package", "unclear_cardiology_cost", "pediatric_review",
         "liv_professional_correction", "liv_clarification"].includes(plan.reason)) return plan;
@@ -997,7 +998,9 @@ function buildAutomationPlan({
   }
   const asksPriceAmount = isPriceAmountInquiry(normalizedText);
   const asksPriceTerms = PRICE_TERMS_PATTERN.test(normalizedText);
-  const requestsAmountAlongsideTerms = /\bquanto\s+(?:custa|fica|sai|[eé])\b|\bqual\s+(?:[eé]\s+)?(?:o\s+)?(?:valor|pre[cç]o|custo)\b|\b(?:saber|passar|informe|informa|manda|mande)\b.{0,30}\b(?:valor|pre[cç]o|faixa|m[eé]dia)\b/i.test(normalizedText);
+  const separateAmount = asksPriceTerms && liftingOpeningDetails(normalizedText) &&
+    normalizedText.split(/\r?\n/).some(line => /^(?:(?:bom dia|boa tarde|boa noite|oi|ola)[,\s]+)?(?:valor(?:es)?|preco)[?!.\s]*$/.test(foldMarketingText(line)));
+  const requestsAmountAlongsideTerms = separateAmount || /\bquanto\s+(?:custa|fica|sai|[eé])\b|\bqual\s+(?:[eé]\s+)?(?:o\s+)?(?:valor|pre[cç]o|custo)\b|\b(?:saber|passar|informe|informa|manda|mande)\b.{0,30}\b(?:valor|pre[cç]o|faixa|m[eé]dia)\b/i.test(normalizedText);
   const asksPrice = asksPriceAmount || asksPriceTerms;
   const asksScheduling = SCHEDULING_PATTERN.test(withoutNegatedSchedulingMentions(normalizedText));
   const marketingPrefilledMessage =
@@ -1047,6 +1050,10 @@ function buildAutomationPlan({
     return {route:'standard_reply', reason:'open_question_for_ai', replyCode:null,
       professional:mentionsAmanda || procedure ? 'amanda' : null, procedure:procedure?.key || null,
       automaticAllowed:true, currentText:normalizedText};
+  }
+  if (asksPrice && !onlyConsultationFee && liftingOpeningDetails(normalizedText)?.conflict) {
+    return {route:"human_review", reason:"surgical_price_review", replyCode:null, priceScopeChanged:true,
+      professional:"amanda", procedure:null, automaticAllowed:false, questionTopics};
   }
   if (needsPapadaStartingPriceReview(normalizedText)) {
     return {route:"human_review", reason:"surgical_price_review", replyCode:null,
