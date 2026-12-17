@@ -2438,6 +2438,35 @@
         "WhatsApp"
       ],
       "requiresReadOnlyPreflight": true
+    },
+    {
+      "id": "archive-history-reconciliation",
+      "ownerFiles": [
+        "apps-script/clinica-liv-leads/ConversationArchive.gs",
+        "apps-script/clinica-liv-leads/ArchiveReconciliation.gs"
+      ],
+      "consumerFiles": [
+        "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+        "apps-script/clinica-liv-leads/LeadClassification.gs",
+        "apps-script/clinica-liv-leads/OpportunityStore.gs",
+        "apps-script/clinica-liv-leads/Retomadas.gs",
+        "apps-script/clinica-liv-leads/Code.gs"
+      ],
+      "coveredPaths": [
+        "apps-script/clinica-liv-leads/ConversationArchive.gs",
+        "apps-script/clinica-liv-leads/ArchiveReconciliation.gs",
+        "apps-script/clinica-liv-leads/ArchiveReconciliation.test.mjs",
+        "apps-script/clinica-liv-leads/ConversationArchive.test.mjs"
+      ],
+      "requiredTestFiles": [
+        "apps-script/clinica-liv-leads/ArchiveReconciliation.test.mjs",
+        "apps-script/clinica-liv-leads/ConversationArchive.test.mjs",
+        "apps-script/clinica-liv-leads/CentralAtendimento.test.mjs"
+      ],
+      "requiredCommands": [
+        "node --test apps-script/clinica-liv-leads/ArchiveReconciliation.test.mjs apps-script/clinica-liv-leads/ConversationArchive.test.mjs apps-script/clinica-liv-leads/CentralAtendimento.test.mjs"
+      ],
+      "requiresReadOnlyPreflight": true
     }
   ]
 }

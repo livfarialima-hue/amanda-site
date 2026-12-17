@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Histórico do WhatsApp e LEADS · 17/12/2026
+
+**Local, desligado.** Cinco entradas de texto do dia 16 estavam no arquivo e ausentes do histórico. A causa não foi confirmada. O candidato inclui conferência automática do arquivo, recuperação restrita por recibo e aviso consolidado no cabeçalho Fila da Central. O ensaio sintético cobriu os cinco fragmentos, atendimento humano, reexecução, perda de confirmação, divergências de identidade e falhas de leitura.
+
+17/12 · Histórico do WhatsApp. 25 testes novos, 466 testes focados e 3.982 testes integrais aprovados. Ensaio sintético com três tentativas esgotadas, 5/5 entradas recuperadas, zero duplicações e zero respostas. Sem recibos originais, 5/5 pendências sinalizadas sem gravação de histórico. Build local com 193 arquivos e 54 URLs. Sem alterações externas.
+
+Antes de ativar, revalidar IDs, estrutura, acionadores, cotas e permissões, revisar o código de forma independente e obter autorização. Começar por auditoria e verificar as pendências do primeiro ciclo antes de avaliar reparo. Conferir os cinco itens históricos separadamente. Não houve alteração em produção, instalação, envio ou sincronização do Drive. Monitorar o primeiro ciclo, 24 e 48 horas após eventual ativação.
+
 ## Ensaio local com API · 17/12/2026 às 11h20
 
 **Validação incompleta.** A versão 6ca02a83 foi testada exclusivamente com dados fictícios. Das 32 conversas, 18 passaram, a 19ª falhou e 13 ficaram sem execução, inclusive os históricos de 80 e 81 mensagens. O modelo concluiu a chamada de orçamento com fotos em 10,4 segundos. O recibo não contém o texto retornado. A prévia parcial desse ensaio divergia da resposta completa preparada pelo WhatsApp.

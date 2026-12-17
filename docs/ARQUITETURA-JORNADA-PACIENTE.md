@@ -1,5 +1,15 @@
 # Arquitetura da jornada da paciente
 
+## Conferência do histórico do WhatsApp · 17/12/2026
+
+ConversationArchive registra apenas a referência e o resumo criptográfico de cada entrada de texto depois da releitura do arquivo privado. ArchiveReconciliation confere o histórico em separado. A rotina começa desligada. Uma publicação isolada não instala o acionador nem inicia reparos.
+
+- Após autorização própria, configurar a propriedade LIV_ARCHIVE_CHECK_MODE em `audit` e executar instalarConferenciaArquivo_ no editor. Confirmar um único acionador de conferirHistoricoArquivado a cada 15 minutos. A auditoria atualiza a sinalização e seus controles internos. O histórico permanece intacto.
+- A fila de recibos aguarda 30 minutos. A leitura complementar da pasta cobre inicialmente os sete dias anteriores à margem de espera e depois avança por data de modificação, com páginas de 20 arquivos. Uma lacuna antiga sem recibo autenticado exige conferência humana. Identificar o arquivo pelo prefixo da revisão no cabeçalho Fila. O horário usa São Paulo. O aviso vermelho inclui até 30 detalhes, saldo adicional e atraso superior a 45 minutos. Conferir permissões do Drive, horários, falhas, volume e tempo sob trava antes de qualquer liberação.
+- Somente com autorização adicional, usar `repair`. A rotina relê arquivo, hash, IDs, rotas, oportunidade aberta preexistente e linha visível. Conflitos e dados insuficientes impedem inclusão. A única gravação de conversa permitida usa recordLeadMessageOnly_ para entradas de texto verificadas e ausentes, sob trava comum e com releitura. A rotina não dispara resposta, classificação, agenda, conversão ou alteração cadastral. Leitores posteriores passam a considerar o histórico corrigido pelo horário original.
+- O ciclo verifica até 20 itens vencidos, priorizando novidades. Pendências voltam após uma hora e, se persistirem, após 24 horas. A fila tem limite de 400 referências. Se encher, a leitura complementar conserva a posição e requer revisão. Uma falha de gravação ou confirmação exige nova leitura antes de outra tentativa.
+- Para interromper, remover a propriedade de modo e desinstalar o acionador dedicado. Preservar a fila, os recibos e os registros já verificados. Interromper diante de duplicidade, vínculo indevido ou alteração dos controles da equipe.
+
 ## Preferência, desistência e recusa de contato · 17/12/2026
 
 A entrada separa o texto da campanha da decisão pessoal em marketing-prefill.mjs. A retomada verifica as entradas da pessoa antes da aprovação e do envio. Retomadas.gs reproduz as duas regras puras de encerramento e recusa, com teste de paridade. O controlador de conversa mantém a pausa até nova iniciativa. O classificador registra quem deve agir, sem poder autorizar envio.

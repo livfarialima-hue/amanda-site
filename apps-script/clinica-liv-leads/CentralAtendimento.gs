@@ -3581,6 +3581,10 @@ function escreverCentralAtendimento_(sheet, items, now) {
   }
 
   configurarDecisoesRetomadasCentral_(sheet, items);
+  if (typeof sinalizarConferenciaArquivo_ === "function") {
+    try { sinalizarConferenciaArquivo_(sheet); }
+    catch (_) { console.warn("archive_check_display_unavailable"); }
+  }
 }
 
 function aplicarLinksWhatsappCentral_(sheet, items) {

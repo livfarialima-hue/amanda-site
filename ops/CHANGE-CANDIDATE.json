@@ -317,7 +317,10 @@
       "scripts/face/rodape.inc",
       "scripts/jornada-amanda.mjs",
       "scripts/jornada-amanda.test.mjs",
-      "scripts/run-tests.mjs"
+      "scripts/run-tests.mjs",
+      "apps-script/clinica-liv-leads/ConversationArchive.gs",
+      "apps-script/clinica-liv-leads/ArchiveReconciliation.gs",
+      "apps-script/clinica-liv-leads/ArchiveReconciliation.test.mjs"
     ],
     "contracts": [
       "appointment-registration",
@@ -344,7 +347,8 @@
       "site-editorial-copy",
       "site-publication",
       "website-conversation-continuity",
-      "ycloud-delivery-cost-observability"
+      "ycloud-delivery-cost-observability",
+      "archive-history-reconciliation"
     ]
   },
   "impact": {
@@ -622,7 +626,9 @@
       "scripts/face/rodape-institucional.inc",
       "scripts/face/rodape.inc",
       "scripts/run-tests.mjs",
-      "scripts/static-site-artifact.mjs"
+      "scripts/static-site-artifact.mjs",
+      "apps-script/clinica-liv-leads/ConversationArchive.gs",
+      "apps-script/clinica-liv-leads/ArchiveReconciliation.gs"
     ],
     "preservedInvariants": [
       "A origem, o modelo do anúncio e a ausência de um nome não substituem a dúvida escrita. Manter a aprovação semântica, o profissional, os limites de cada fato e a revisão pela equipe.",
@@ -665,7 +671,8 @@
       "A escolha de área fica no fim da inicial. Preservar atalhos por região, explicações, destinos, textos de WhatsApp, preferência de cookies, sinais de atribuição e galerias.",
       "Na revisão para celular, preservar argumentos únicos, informações de segurança, destinos e atribuição do WhatsApp, consentimento, galeria fechada e a seleção de fotos.",
       "Antes e depois no WhatsApp da Amanda só a pedido, com página oficial compatível ou seletor de casos, sem arquivos, promessas ou identificação de pacientes. Preservar origens, consentimento, atendimento humano, bloqueios clínicos e perguntas simultâneas.",
-      "Recusa de contato prevalece. Evitar fotos ou cobrança inicial no pós-operatório. Recibo incerto não autoriza repetição. Alertas de rotina ficam no e-mail e na Central. Preservar urgências e atribuição."
+      "Recusa de contato prevalece. Evitar fotos ou cobrança inicial no pós-operatório. Recibo incerto não autoriza repetição. Alertas de rotina ficam no e-mail e na Central. Preservar urgências e atribuição.",
+      "Desligado por padrão. Sem envio, replay, fila de classificação, alteração de cadastro, evento comercial ou criação de oportunidade. Bloquear conflitos."
     ],
     "liveReadOnlyPreflight": [
       {
@@ -777,6 +784,11 @@
         "contract": "ycloud-delivery-cost-observability",
         "system": "Apps Script, Google Sheets LEADS, Netlify, YCloud",
         "reference": "14/12/2026. Registros de publicação do Netlify 8c302dac e Central v193 em f4d0895c. Leitura das mensagens recentes na LEADS. Evidência apenas para o candidato local. Revalidar os destinos e o saldo antes de publicação."
+      },
+      {
+        "contract": "archive-history-reconciliation",
+        "system": "Drive restrito, LEADS e CRM",
+        "reference": "17/12/2026. Cinco entradas de texto de 16/12 no arquivo, sem correspondência por ID na LEADS, em oportunidade aberta com atendimento humano. Não comprova a causa. Revalidar alvos, acionadores, recibos, estrutura e cota antes de eventual ativação."
       }
     ]
   },
@@ -899,7 +911,8 @@
       "node --test campanhas/site-communication.test.mjs scripts/face/entradas.test.mjs scripts/face/build.test.mjs campanhas/conversion-tracking.test.mjs campanhas/site-whatsapp-attribution.test.mjs",
       "node --test netlify/functions/lib/conversation-archive-outbox.test.mjs netlify/functions/lib/post-consult-followup-endpoint.test.mjs netlify/functions/lib/ycloud-recovery.test.mjs netlify/functions/lib/ycloud-review-alert.test.mjs netlify/functions/lib/outbound-reply-gate.test.mjs",
       "node --test --test-reporter=spec --test-name-pattern='contexto1712|papada1712' netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
-      "node --test apps-script/clinica-liv-leads/FunnelDashboards.test.mjs apps-script/clinica-liv-leads/FunnelReconciliation.test.mjs apps-script/clinica-liv-leads/IntegridadeJornada1712.test.mjs"
+      "node --test apps-script/clinica-liv-leads/FunnelDashboards.test.mjs apps-script/clinica-liv-leads/FunnelReconciliation.test.mjs apps-script/clinica-liv-leads/IntegridadeJornada1712.test.mjs",
+      "node --test apps-script/clinica-liv-leads/ArchiveReconciliation.test.mjs apps-script/clinica-liv-leads/ConversationArchive.test.mjs apps-script/clinica-liv-leads/CentralAtendimento.test.mjs"
     ],
     "results": [
       "Validação anterior, no commit 12b90bfd, antes da revisão dos textos.",
@@ -949,7 +962,8 @@
       "17/12 · Integridade da jornada. Passaram os 3.902 testes locais, incluindo 27 de funil e jornada. Os casos das 10h30 e 10h45 foram bloqueados na simulação, com e sem evento separado de intervenção humana. Em leitura, as 627 projeções da Amanda conferiram após normalizar datas em B e I. Sem escrita operacional, envio ou publicação.",
       "17/12 · Autoria dos marcos. 3.911 testes locais aprovados, incluindo 55 de classificador e integridade da jornada. A rotina de leitura aplicada em memória a dados das fontes canônicas reproduziu os 57 vínculos individuais em nove oportunidades, 19 com direção incompatível e 38 que requerem contexto. Modelo e envio real não acionados. Sem publicação nem correção retroativa.",
       "17/12 · 3.941 testes locais aprovados, incluindo 30 cenários desta revisão da Bruna. Conferidos os menus e o seletor de casos com a barra do WhatsApp em tela de 320 × 568 até desktop. Teste real com o modelo, histórico completo e áudio continua pendente. A auditoria semanal foi reativada para segunda-feira às 15h de Brasília. Sem envio nem publicação.",
-      "17/12 · 45 testes offline aprovados para o diagnóstico. Validação real incompleta em 6ca02a83, 18/32 cenários aprovados, 1 reprovado e 13 não executados. HTTP 401 na primeira transcrição. Nenhuma repetição paga."
+      "17/12 · 45 testes offline aprovados para o diagnóstico. Validação real incompleta em 6ca02a83, 18/32 cenários aprovados, 1 reprovado e 13 não executados. HTTP 401 na primeira transcrição. Nenhuma repetição paga.",
+      "17/12 · Histórico do WhatsApp. 25 testes novos, 466 testes focados e 3.982 testes integrais aprovados. Ensaio sintético com três tentativas esgotadas, 5/5 entradas recuperadas, zero duplicações e zero respostas. Sem recibos originais, 5/5 pendências sinalizadas sem gravação de histórico. Build local com 193 arquivos e 54 URLs. Sem alterações externas."
     ]
   },
   "rollback": {
@@ -2021,5 +2035,28 @@
     "rollback": "Reverter o commit de EXT-1612 e repetir os testes de roteamento. Nenhuma migração ou limpeza de dados.",
     "monitoring": "Após autorização e implantação conferir falsas rotas externas, ordem da promessa e da assinatura, continuidade do vínculo e ausência de mensagens automáticas durante a pausa. Revisar separadamente lacunas de arquivo sem reprocessar contatos.",
     "tests": "3.957/3.957 testes locais, incluindo 13 de EXT-1612. Três reproduções falharam antes da correção. Sintaxe, escopo e arquitetura conferidos. Sem modelo pago ou reprocessamento."
+  },
+  "historico1712": {
+    "baseCommit": "a6ecfa5a2155b31799d8694316a737df9a9adcf3",
+    "scope": [
+      "apps-script/clinica-liv-leads/ConversationArchive.gs",
+      "apps-script/clinica-liv-leads/ArchiveReconciliation.gs",
+      "apps-script/clinica-liv-leads/ArchiveReconciliation.test.mjs",
+      "apps-script/clinica-liv-leads/CentralAtendimento.gs",
+      "ops/CHANGE-CANDIDATE.json",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
+      "ops/IMPACT-REGISTRY.json"
+    ],
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Conferir recibos privados de entrada, recuperar somente texto de oportunidade única após a fila normal, sinalizar pendências na Central.",
+    "consumers": "Arquivo de conversas, histórico LEADS, CRM em leitura, Central, retomadas e classificação como leitores do histórico.",
+    "invariants": "Desligado por padrão. Sem envio, replay, fila de classificação, alteração de cadastro, evento comercial ou criação de oportunidade. Bloquear conflitos.",
+    "preflight": "Cinco entradas sem registro em 16/12. Antes da ativação validar IDs, permissões, recibos, acionadores, cabeçalhos, carga e revisão independente.",
+    "rollback": "Desligar modo e remover acionador dedicado. Preservar recibos, pendências e histórico. Restaurar código anterior.",
+    "monitoring": "Conferir primeiro ciclo, 24h e 48h. Interromper em duplicidade, vínculo errado ou alteração de controles.",
+    "integratedHead": "32c9f21abfdcdf1ded4aaddcb9f932d594720fd2",
+    "tests": "17/12 · Histórico do WhatsApp. 25 testes novos, 466 testes focados e 3.982 testes integrais aprovados. Ensaio sintético com três tentativas esgotadas, 5/5 entradas recuperadas, zero duplicações e zero respostas. Sem recibos originais, 5/5 pendências sinalizadas sem gravação de histórico. Build local com 193 arquivos e 54 URLs. Sem alterações externas."
   }
 }

@@ -109,6 +109,11 @@ function arquivarLoteConversasNoDrive_(input) {
         hashArquivoConversas_(file.getBlob().getDataAsString("UTF-8")) !== digest) return { ok: false, error: "archive_readback_failed" };
     receipts.push({ revision: entry.revision, fileId: file.getId(), sha256: digest, verifiedAt: new Date().toISOString() });
   }
+  if (typeof registrarReciboConferencia_ === "function") {
+    // Audit can rediscover a missed pointer. Never stall the primary backup.
+    try { receipts.forEach((receipt, i) => registrarReciboConferencia_(properties, entries[i].record, receipt)); }
+    catch (_) { console.warn("archive_check_pointer_deferred"); }
+  }
   if (receipts.length) state.lastReceipt = receipts[receipts.length - 1];
   properties.setProperty(CONVERSATION_ARCHIVE.stateProperty, JSON.stringify(state));
   return { ok: true, status: receipts.length ? "archived" : "caught_up", rows: receipts.length, receipts: receipts };
