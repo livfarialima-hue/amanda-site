@@ -2080,3 +2080,33 @@ test("agenda livre · recusa depois da preferência interrompe a abordagem", asy
   assert.ok(!v.commitments.some(item=>item.commitment.kind === "scheduling"));
   assert.deepEqual(v.appointmentChanges, []);
 });
+
+const visitWithFee = "Queria agendar uma consulta para mastopexia na segunda às 10h. Quanto custa a consulta?";
+for (const [label,options] of [
+  ["sucesso",{}], ["alerta recusado",{failAlert:true,expectedStatus:503}],
+  ["registro incerto",{commitmentReceipt:{ok:true},expectedStatus:503}],
+]) test("agenda e valor · " + label, async t=>{
+  const v = await fromAd(t,visitWithFee,options);
+  assert.equal(v.commitments.length,1);
+  assert.equal(v.commitments[0].commitment.kind,"scheduling");
+  assert.match(v.commitments[0].commitment.summary,/segunda às 10h.*valor da consulta/);
+  assert.equal(v.alerts.length,options.failAlert ? 0 : 1);
+  assert.equal(v.result.automaticWorkFinished,label === "sucesso");
+  assert.equal(v.patientMessages.length,label === "sucesso" ? 1 : 0);
+  if (v.patientMessages.length) {
+    assert.match(v.patientMessages[0],/segunda às 10h/);
+    assert.match(v.patientMessages[0],/valor da consulta|R\$\s*500/);
+    assert.doesNotMatch(v.patientMessages[0],/reservad|confirmad|marcad/i);
+  }
+  assert.deepEqual(v.appointmentChanges,[]);
+});
+
+for (const text of [
+  "Antes de marcar uma consulta para mastopexia na segunda às 10h. Quanto custa a consulta?",
+  "Não quero agendar uma consulta para mastopexia na segunda às 10h. Quanto custa a consulta?",
+  "Segunda às 10h. Quanto custa a consulta?",
+]) test("agenda e valor · sem autorização explícita · " + text,async t=>{
+  const v = await fromAd(t,text);
+  assert.ok(!v.commitments.some(item=>item.commitment.kind === "scheduling"));
+  assert.deepEqual(v.appointmentChanges,[]);
+});

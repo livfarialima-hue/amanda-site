@@ -670,7 +670,7 @@ function manualConsultationWindow(value, allowAlternatives) {
   if (!prefix && !second && !first.exact) return null;
   const only = /\b(?:so|apenas|somente) (?:consigo|posso)\b/.test(text);
   const when = [first.day, first.time, second && "ou", second?.day, second?.time].filter(Boolean).join(" ");
-  return { manual:true, reviewOnly:true, when, needsPeriod:!first.time && !second?.time,
+  return { manual:true, reviewOnly:true, visitRequested:Boolean(prefix), when, needsPeriod:!first.time && !second?.time,
     strict:only || first.clock || Boolean(second?.clock),
     detail:"a disponibilidade para " + (only ? "somente " : "") + when };
 }

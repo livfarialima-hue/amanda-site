@@ -1,5 +1,9 @@
 # Arquitetura da jornada da paciente
 
+## Agendamento e valor da consulta · 17/12/2026
+
+A propriedade `visitRequested` identifica o prefixo afirmativo completo em `appointment-suggestions.mjs`. A entrada da Bruna pode associar a pergunta final sobre o valor da consulta à mesma preferência manual. A referência de preço permanece sujeita aos critérios de revisão vigentes. A pergunta de preço não autoriza oferecer nem reservar horários.
+
 ## Revisão da referência de preço com oferta de fotos · 17/12/2026
 
 O módulo surgical-price-review usa a explicação aprovada de lifting facial para o pedido geral de informações e só marca essa parte como coberta quando a inclui. Para uma prévia integral, a revisão semântica confere o conjunto. Para a prévia parcial de preço, a Bruna redige apenas a introdução e o sistema anexa os valores autorizados. Cada caminho exclui a instrução do outro. Permanecem a validação financeira, o veto humano e o controle final de saída. O diagnóstico local detalha a cobertura por indicadores sem armazenar mensagens ou respostas livres.

@@ -6064,7 +6064,12 @@ export async function handleYCloudWebhook(
     });
   // Only an affirmative preference added by the patient can start a team
   // review. A missing transport ID cannot by itself select a slot or a price.
-  const preferenceText = siteTimes?.addition || ((!priorInteractionKnown || preferenceAnswer) && !patientRelationship?.knownPatient &&
+  const combinedVisit = !siteTimes && !priorInteractionKnown && !patientRelationship?.knownPatient &&
+    normalizedMessageType === "text" && isConsultationPriceRequest(ownText)
+    ? facePreferenceForReview(ownText) : null;
+  const preferenceText = siteTimes?.addition ||
+    (combinedVisit?.visitRequested && combinedVisit.feeQuestion && ownText) ||
+    ((!priorInteractionKnown || preferenceAnswer) && !patientRelationship?.knownPatient &&
     !isConsultationPriceRequest(text) && (windowRequest ? ownText : bookingAfterIntroduction(text)));
   const facePreference = !reviewBeforeBooking && preferenceText &&
     automationMode === "active" && patientAutomationReady && delivery.professional === "amanda" &&
@@ -6073,7 +6078,7 @@ export async function handleYCloudWebhook(
     automationPlan.automaticAllowed && !blocksAutomatedPatientMessages(patientRelationship) &&
     !patientRelationship?.hasPendingHumanTask && !delivery.pendingCommitments?.length &&
     !humanTakeoverActive && !suppressExactDuplicate
-      ? windowRequest || facePreferenceForReview(preferenceText)
+      ? windowRequest || combinedVisit || facePreferenceForReview(preferenceText)
       : null;
   const appointmentRequestCandidate = !reviewBeforeBooking && !automationPlan.paymentReview &&
     (siteTimes || facePreference ? Boolean(facePreference) : isAppointmentReviewCandidate(
@@ -6575,7 +6580,8 @@ export async function handleYCloudWebhook(
     const commitmentResult =
       await recordPatientCommitment({ ...patientCommitment,
         ...(patientCommitment.kind === "scheduling" && faceHandoff && facePreference?.when
-          ? {summary: "Conferir " + facePreference.detail + " e responder com opções válidas."} : {}),
+          ? {summary: "Conferir " + facePreference.detail + (facePreference.feeQuestion
+              ? " e responder também sobre o valor da consulta." : " e responder com opções válidas.")} : {}),
         opportunityId: delivery.opportunityId && ["amanda", "daniel"].includes(delivery.professional) ? delivery.opportunityId : "",
         professional: delivery.opportunityId && ["amanda", "daniel"].includes(delivery.professional) ? delivery.professional : "",
         requestId: String(eventId) });

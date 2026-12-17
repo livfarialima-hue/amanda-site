@@ -1,5 +1,9 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Agendamento e valor da consulta · 17/12/2026
+
+Um pedido explícito de primeira consulta com horário e pergunta final sobre o valor da consulta gera uma única pendência com os dois assuntos. Sem confirmação do registro e da entrega do alerta, a Bruna não afirma que encaminhou. A pergunta de preço isolada não autoriza iniciar a agenda. Verificado localmente, sem publicação.
+
 ## Correção local do pedido de preço com fotos · 17/12/2026
 
 Reproduzidas duas falhas na versão anterior. O pedido também incluía informações sobre lifting e a resposta prevista cobria só três de quatro assuntos. O modelo recebia orientações incompatíveis sobre incluir ou omitir a faixa. O recibo anterior não permite recuperar o texto produzido naquele momento.
