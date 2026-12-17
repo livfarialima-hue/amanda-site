@@ -1,6 +1,6 @@
 # Diretrizes ativas da Bruna — atendimento e conversão no WhatsApp
 
-> Revisão local de 17/12/2026. As alterações desta revisão ainda aguardam autorização para publicação.
+> Revisão de 17/12/2026 publicada e verificada. Bruna 2026-12-17.integrada.14, site da Dra. Amanda e Central LIV v195.
 
 ## Quando a pessoa oferece fotos para planejar gastos · 17/12/2026
 

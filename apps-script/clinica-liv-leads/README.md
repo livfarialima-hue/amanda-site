@@ -1,5 +1,9 @@
 # Apps Script da Clínica LIV
 
+## Central LIV v195 · 17/12/2026
+
+A rotina de retomadas comerciais reconhece a recusa de novos lembretes antes da IA. A confirmação de consulta e as configurações de envio foram preservadas. Versão anterior para retorno no mesmo endereço e editor, se necessário, v194.
+
 ## Central LIV v194 · 17/12/2026
 
 Publicada às 13h10 de Brasília a partir de 19eada45. O editor e a implantação conferem com os 37 arquivos. Serviço e página de orçamento responderam HTTP 200. A Central aceita as duas formas de registrar o pedido de horário. Mantidos o endereço, as permissões e as configurações de agenda. Conferir a conversa antes de agir sobre uma retomada ou um pedido em aberto. Para reverter, restaurar a v193 no editor e na mesma implantação, preservando os registros e sem repetir envios.

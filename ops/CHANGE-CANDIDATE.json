@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "changeId": "BRUNA-AMANDA-UNICA-1512",
   "title": "Site da Amanda e Bruna com revisão clínica, segurança de preços, agenda e validação prévia",
-  "status": "tested_local",
+  "status": "published_verified",
   "baseCommit": "f4d0895c5efa2ed484acedd29980717e5a61a25b",
   "authorization": {
     "recording": "external_release_preflight",
@@ -69,6 +69,7 @@
       "apps-script/clinica-liv-leads/WhatsAppCosts.gs",
       "apps-script/clinica-liv-leads/production-target.json",
       "apps-script/clinica-liv-leads/site-contrast.test.mjs",
+      "auditorias/bruna-amanda-unica-1512/PUBLICACAO.json",
       "avaliacao-facial/index.html",
       "blefaroplastia/index.html",
       "braquioplastia/index.html",
@@ -1014,14 +1015,7 @@
     ]
   },
   "externalChecksPending": [
-    "Antes de publicar, obter aprovação específica para o mesmo HEAD da branch principal, conferir as fotos com a médica, histórico e versão de cada destino, saldo da Netlify, modelo real, histórico completo e áudio, compatibilidade da Central e sincronização documental. Não ativar campanhas, recursos de cadastro ou de agenda por este recibo.",
-    "Antes de publicar, submeter a redação à médica e rever as galerias com base no Manual de Publicidade Médica do CFM, inclusive a de pálpebras com três casos e a de mama e abdômen com um caso em três vistas. Mesmas fotos na prévia local. Permanece a divergência anterior do manual da Bruna com a projeção do Drive.",
-    "Bruna no WhatsApp em 16/12. Validar conversas completas e áudio com o modelo real, revisar textos e faixas com a médica, conferir a Central e a projeção do manual antes de liberar o conjunto autorizado.",
-    "16/12. Não liberar sem aval médico das galerias, termos, respostas e cobertura dos alertas. Reconciliar a Central, preservar cadastro desligado e conferir cota, versões e autorização do commit. A validação de modelo, histórico, áudio e redação na Netlify não ocorreu. O plano de medição por origem começa no instante de implantação.",
-    "Versão integrada.5. Aguardar chave exclusiva de teste para a API, revisão médica dos 57 itens e dos casos, decisões sobre as 19 páginas, termos e restrições de acesso, responsáveis por turno e teste interno autorizado. Reconfirmar cota, Central, fila, destinos e versão antes de pedir autorização de publicação a Daniel. Neste momento, não atualizar o manual ativo, publicar, ativar cadastro, testar com pacientes ou modificar campanhas.",
-    "16/12. Conferir com a médica a exposição em sete rotas públicas com elementos de imagem do caso combinado e sem aviso detectado no HTML. Validar acesso direto e versões em cache antes da liberação do candidato. Nenhuma mudança de produção autorizada.",
-    "YCloud · crédito confirmado, conferir a próxima entrega legítima, alerta da equipe e consumo em 24 e 48 horas. Não reenviar respostas recusadas. Aprovação do pagamento não libera publicação.",
-    "17/12 · Validar a candidata integrada.10 com modelo real, áudio, histórico completo e revisão clínica. Conferir a fila real e o consentimento, o aceite do procedimento, a resposta sobre Pix e a revisão de documentos. Examinar duplicidades e fórmulas da linha de cardiologia antes de qualquer saneamento autorizado. Conferir a entrega pelo YCloud e os recibos do funil."
+    "Acompanhar a próxima entrega legítima, alertas e recibos, sem reenvio. Medir consultas confirmadas por origem em 24h, 48h e sete dias. Sem ativação de novos recursos, alteração de anúncios ou saneamento de cadastros neste pacote."
   ],
   "integratedSources": [
     "94036692dac4db1b2fcdcff46d1a6a8e1c83efdc",
@@ -2474,7 +2468,7 @@
       "ops/CHANGE-CANDIDATE.json",
       "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md"
     ],
-    "status": "tested_local",
+    "status": "published_verified",
     "contracts": [
       "appointment-registration",
       "appointment-reminders",
@@ -2613,7 +2607,51 @@
       "http": 200,
       "health": true,
       "verifiedAt": "2026-12-17T16:11:25.685Z"
-    }
+    },
+    "encerramento": {
+      "baseCommit": "c3f9c85baec0d685bc5fc23aa4209b0703459bb0",
+      "scope": [
+        "ops/CHANGE-CANDIDATE.json",
+        "netlify/functions/lib/bruna-policy/manifest.json",
+        "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+        "docs/whatsapp-clinica-liv-operacao.md",
+        "docs/estrategia-abordagem-bruna.md",
+        "auditorias/bruna-amanda-unica-1512/PUBLICACAO.json",
+        "apps-script/clinica-liv-leads/production-target.json",
+        "apps-script/clinica-liv-leads/README.md",
+        "ops/IMPACT-REGISTRY.json"
+      ],
+      "contracts": [
+        "bruna-regression-governance",
+        "bruna-model-runtime",
+        "central-agenda-compatibilidade",
+        "change-governance"
+      ],
+      "consumers": [
+        "manual da Bruna",
+        "plano executivo",
+        "Netlify",
+        "Apps Script"
+      ],
+      "invariants": [
+        "Não disparar novo build",
+        "Não alterar código de atendimento nem configurações"
+      ],
+      "preflight": "Versão, implantação, rotas e validação sintética conferidas no destino.",
+      "rollback": "Restaurar somente a implantação anterior compatível, sem reenvios.",
+      "monitoring": "Primeira entrega natural, 24h, 48h e sete dias.",
+      "driveVerifiedAt": "2026-12-17T16:36:17.804Z"
+    },
+    "preflightHistorico": [
+      "Antes de publicar, obter aprovação específica para o mesmo HEAD da branch principal, conferir as fotos com a médica, histórico e versão de cada destino, saldo da Netlify, modelo real, histórico completo e áudio, compatibilidade da Central e sincronização documental. Não ativar campanhas, recursos de cadastro ou de agenda por este recibo.",
+      "Antes de publicar, submeter a redação à médica e rever as galerias com base no Manual de Publicidade Médica do CFM, inclusive a de pálpebras com três casos e a de mama e abdômen com um caso em três vistas. Mesmas fotos na prévia local. Permanece a divergência anterior do manual da Bruna com a projeção do Drive.",
+      "Bruna no WhatsApp em 16/12. Validar conversas completas e áudio com o modelo real, revisar textos e faixas com a médica, conferir a Central e a projeção do manual antes de liberar o conjunto autorizado.",
+      "16/12. Não liberar sem aval médico das galerias, termos, respostas e cobertura dos alertas. Reconciliar a Central, preservar cadastro desligado e conferir cota, versões e autorização do commit. A validação de modelo, histórico, áudio e redação na Netlify não ocorreu. O plano de medição por origem começa no instante de implantação.",
+      "Versão integrada.5. Aguardar chave exclusiva de teste para a API, revisão médica dos 57 itens e dos casos, decisões sobre as 19 páginas, termos e restrições de acesso, responsáveis por turno e teste interno autorizado. Reconfirmar cota, Central, fila, destinos e versão antes de pedir autorização de publicação a Daniel. Neste momento, não atualizar o manual ativo, publicar, ativar cadastro, testar com pacientes ou modificar campanhas.",
+      "16/12. Conferir com a médica a exposição em sete rotas públicas com elementos de imagem do caso combinado e sem aviso detectado no HTML. Validar acesso direto e versões em cache antes da liberação do candidato. Nenhuma mudança de produção autorizada.",
+      "YCloud · crédito confirmado, conferir a próxima entrega legítima, alerta da equipe e consumo em 24 e 48 horas. Não reenviar respostas recusadas. Aprovação do pagamento não libera publicação.",
+      "17/12 · Validar a candidata integrada.10 com modelo real, áudio, histórico completo e revisão clínica. Conferir a fila real e o consentimento, o aceite do procedimento, a resposta sobre Pix e a revisão de documentos. Examinar duplicidades e fórmulas da linha de cardiologia antes de qualquer saneamento autorizado. Conferir a entrega pelo YCloud e os recibos do funil."
+    ]
   },
   "recusaLembretes1712": {
     "scope": [
@@ -2627,7 +2665,7 @@
       "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md"
     ],
     "baseCommit": "adf384d1dbbf5cc5e5c9ed11c184b0febb6f818e",
-    "status": "tested_local",
+    "status": "published_verified",
     "consumers": [
       "Central",
       "endpoint de retomada",
@@ -2667,5 +2705,47 @@
     "rollback": "Manter a versão pública anterior da Netlify. Central v194 preserva o protocolo anterior.",
     "monitoring": "Comparar veto da Central e do endpoint. Revisar alertas e recibos sem repetir envios.",
     "tests": "Falhas reproduzidas antes da correção. 201 testes direcionados e suíte integral aprovados."
+  },
+  "release": {
+    "changeId": "BRUNA-AMANDA-UNICA-1512",
+    "status": "published_verified",
+    "bundleVersion": "2026-12-17.integrada.14",
+    "approvedCommit": "c3f9c85baec0d685bc5fc23aa4209b0703459bb0",
+    "approvedBy": "Daniel",
+    "approvalReference": "Autorização de publicação após revisão e correções em 17/12/2026, com confirmação de uso das imagens e da reserva.",
+    "netlifyDeployId": "6b240e330532547e8b6c5f9f",
+    "appsScriptVersion": 195,
+    "appsScriptSource": "c3f9c85baec0d685bc5fc23aa4209b0703459bb0",
+    "appsScriptFilesMatched": 37,
+    "appsScriptSha256": "15f2f149557f4d3e5fef9930a1924c95a58a2b4f7f93d69d0a155887f73e8ca9",
+    "appsScriptVerifiedAt": "2026-12-17T16:30:19.357Z",
+    "verifiedAt": "2026-12-17T16:35:55.876Z",
+    "publishedAt": "2026-12-17T16:34:29.000Z",
+    "liveModel": {
+      "status": "passed",
+      "total": 32,
+      "passed": 32,
+      "fullHistoryPassed": 2,
+      "checkedAt": "2026-12-17T16:33:56.518Z",
+      "followupDeclinedMs": 2235
+    },
+    "liveAudio": {
+      "status": "passed",
+      "passed": 3,
+      "total": 3,
+      "model": "whisper-1"
+    },
+    "writerPassed": 2,
+    "patientMessagesSent": 0,
+    "sitePages": 54,
+    "siteAssets": 31,
+    "brandLinksNormalized": 6,
+    "protectedViews": 3,
+    "localTestsPassed": 4098,
+    "drivePlanSha256": "68ade83e021da78a17bf5d2d1fdcf9190c5cf2a0f5febcd344d992daf1f0e6e2",
+    "driveManualSha256": "84e88185942999164f6f57c37ead1440ae5ac89b201964695c6d9b7ae456d133",
+    "rollbackCommit": "8c302dac4b0a996ccbcbd61f97056ffa6ed04fbf",
+    "rollbackDeployId": "6b2071b1fbc43249d57da8af",
+    "driveVerifiedAt": "2026-12-17T16:36:17.804Z"
   }
 }

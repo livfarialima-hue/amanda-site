@@ -1,0 +1,41 @@
+{
+  "changeId": "BRUNA-AMANDA-UNICA-1512",
+  "status": "published_verified",
+  "bundleVersion": "2026-12-17.integrada.14",
+  "approvedCommit": "c3f9c85baec0d685bc5fc23aa4209b0703459bb0",
+  "approvedBy": "Daniel",
+  "approvalReference": "Autorização de publicação após revisão e correções em 17/12/2026, com confirmação de uso das imagens e da reserva.",
+  "netlifyDeployId": "6b240e330532547e8b6c5f9f",
+  "appsScriptVersion": 195,
+  "appsScriptSource": "c3f9c85baec0d685bc5fc23aa4209b0703459bb0",
+  "appsScriptFilesMatched": 37,
+  "appsScriptSha256": "15f2f149557f4d3e5fef9930a1924c95a58a2b4f7f93d69d0a155887f73e8ca9",
+  "appsScriptVerifiedAt": "2026-12-17T16:30:19.357Z",
+  "verifiedAt": "2026-12-17T16:35:55.876Z",
+  "publishedAt": "2026-12-17T16:34:29.000Z",
+  "liveModel": {
+    "status": "passed",
+    "total": 32,
+    "passed": 32,
+    "fullHistoryPassed": 2,
+    "checkedAt": "2026-12-17T16:33:56.518Z",
+    "followupDeclinedMs": 2235
+  },
+  "liveAudio": {
+    "status": "passed",
+    "passed": 3,
+    "total": 3,
+    "model": "whisper-1"
+  },
+  "writerPassed": 2,
+  "patientMessagesSent": 0,
+  "sitePages": 54,
+  "siteAssets": 31,
+  "brandLinksNormalized": 6,
+  "protectedViews": 3,
+  "localTestsPassed": 4098,
+  "drivePlanSha256": "68ade83e021da78a17bf5d2d1fdcf9190c5cf2a0f5febcd344d992daf1f0e6e2",
+  "driveManualSha256": "84e88185942999164f6f57c37ead1440ae5ac89b201964695c6d9b7ae456d133",
+  "rollbackCommit": "8c302dac4b0a996ccbcbd61f97056ffa6ed04fbf",
+  "rollbackDeployId": "6b2071b1fbc43249d57da8af"
+}

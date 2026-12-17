@@ -1,5 +1,13 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Site, Bruna e Central em produção · 17/12/2026
+
+A Netlify publicou c3f9c85b no deploy 6b240e330532547e8b6c5f9f. A Central está na v195, conferida nos 37 arquivos, no serviço e na página de orçamento. Esta atualização substitui o estado local das revisões incluídas abaixo. O atendimento mantém as configurações de agenda e as confirmações humanas. Sem mudanças em anúncios.
+
+O primeiro build parou no plugin e o segundo atingiu o limite de tempo na recusa de retomada. Com a regra de pausa direta e o teste adicional de recusa indireta, passaram 32 cenários, incluindo dois históricos completos, três áudios e dois testes de redação com dados fictícios. As 54 páginas e 31 recursos do site responderam corretamente. Em seis páginas o link da marca foi normalizado pela Netlify para a raiz. As três vistas do caso combinado estão fora do acesso estático e a função exige a declaração de idade. Não há envio a pacientes nos testes.
+
+Conferir a primeira entrega natural e rever em 24h, 48h e 7 dias os pedidos de horário, os alertas sem resposta, a entrega da YCloud e as consultas confirmadas por origem. Não contar clique, pedido de horário ou retomada como consulta. Rever o alerta se houver falha de IA ao receber pedido de foto. Para reverter, usar 8c302dac no deploy 6b2071b1fbc43249d57da8af e, se necessário, restaurar a Central v194 na mesma implantação e no editor. Preservar as filas e os recibos, sem reenvio.
+
 ## Recusa de novos lembretes comerciais · 17/12/2026
 
 O ensaio de adf384d1 parou em 12 segundos na revisão de uma recusa. Nenhuma autorização de envio foi gerada. A revisão acrescenta um veto antes da IA para quem prefere não receber novos lembretes. O ensaio conserva a frase original, exige zero chamadas para ela e verifica com o modelo uma segunda recusa indireta. Permanecem os limites de tempo, a necessidade de aprovação dos 32 casos e a verificação de áudio. O lembrete administrativo de consulta segue suas regras próprias.
