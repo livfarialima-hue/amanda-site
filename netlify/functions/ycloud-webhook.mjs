@@ -2645,7 +2645,8 @@ async function completeOpenAIActive({
     const personalOpening = !metaEntry?.opening && !hasPendingHumanObligation && !humanContextContinuationCandidate &&
       input.professional === "amanda" && plan?.automaticAllowed &&
       (plan.professional === "amanda" || (!plan.professional && plan.reason === "automation_identity")) &&
-      personalOpeningCandidate(plan, input.text, introduceBruna, input.recentConversation);
+      personalOpeningCandidate(plan, input.text, introduceBruna, input.recentConversation,
+        !patientRelationship?.knownPatient && !input.pendingCommitments?.length && !unansweredPatientBlock.multipleRequests);
     const clarifyPrice = !hasPendingHumanObligation && !humanContextContinuationCandidate &&
       input.professional === "amanda" && plan?.automaticAllowed && plan.reason === "price_subject_clarification" &&
       {status:"completed", model:"deterministic-price-subject", decision:{

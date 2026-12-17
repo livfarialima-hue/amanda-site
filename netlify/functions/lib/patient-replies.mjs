@@ -1039,7 +1039,7 @@ export function shouldSendOpenAIPatientReply({
   );
 }
 
-export function personalOpeningCandidate(plan, text, introduce, history) {
+export function personalOpeningCandidate(plan, text, introduce, history, allowCervicalConcern = false) {
   const opening = openingContext(text);
   const own = foldMarketingText(opening.addition);
   let answer = "";
@@ -1064,6 +1064,16 @@ export function personalOpeningCandidate(plan, text, introduce, history) {
       answer = "Na consulta, você pode mostrar o que gostaria de mudar na região dos olhos. A Dra. Amanda examina as pálpebras e explica as opções e os limites de cada uma.";
     else if (opening.beneficiary) answer = "Na avaliação, sua mãe pode contar à Dra. Amanda o que gostaria de mudar. Depois do exame, a médica explica as opções e os limites de cada uma.";
     else if (/\bquero online\b/.test(own)) answer = "Sim, a Dra. Amanda atende por consulta online. Você pode fazer a avaliação por vídeo.";
+  } else if (plan.reason === "known_procedure" && plan.procedure === "lifting_cervical" &&
+      allowCervicalConcern && plan.professional === "amanda" &&
+      META_LIFTING_ENTRIES.lifting_cervical.references.some(ref => {
+        const prefix = META_LIFTING_ENTRIES.lifting_cervical.prefix + " Ref. " + ref;
+        return text.startsWith(prefix) && /^\s+papada[.!?]*\s*$/iu.test(text.slice(prefix.length));
+      })) {
+    answer = "O contorno da papada pode ter relação com a gordura, a pele e o formato do queixo. Na consulta, a Dra. Amanda avalia esses fatores e explica o que a cervicoplastia (lifting cervical) pode mudar.";
+    // A previous question can suppress a new one. Keep the approved copy intact.
+    if (introduce) answer += " O que mais incomoda você nessa região, o volume, a pele mais solta ou os dois?";
+
   } else if (plan.reason === "known_procedure" && plan.procedure === "lifting_cervical" && /^ola[!. ]+quero saber sobre lifting cervical com a dra\.? amanda[.! ]*$/.test(own)) {
     answer = "O lifting cervical é uma cirurgia voltada ao contorno do pescoço. Você quer saber como funciona a avaliação ou tem uma dúvida específica?";
   }

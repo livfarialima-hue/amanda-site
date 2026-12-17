@@ -230,6 +230,37 @@ async function fromAd(t, body, options = {}) {
     delivery: { professional: "amanda", routeStatus: "resolved", routed: true, ...delivery } });
 }
 
+// Use only the current, complete ad + concern. A past greeting is not a new question.
+for (const [label, origin, options] of [
+  ["abertura", cervical, {}],
+  ["retorno", h02(cervical), {returning:true}],
+  ["redação livre", cervical, {returning:true, draft:()=>({replyCode:"",procedure:"lifting_cervical",
+    suggestedReply:"A Dra. Amanda pode conversar sobre o contorno do queixo."})}],
+  ["equipe ativa", cervical, {delivery:{humanTakeoverToday:true},blocked:true}],
+  ["recusa", cervical, {preference:()=>Response.json({ok:true,relationship:{contactPreferenceChecked:true,neverBotReply:true}}),blocked:true}],
+  ["paciente em acompanhamento", cervical, {delivery:{patientRelationship:{found:true,relationshipState:"known_patient",knownPatient:true}},blocked:true}],
+]) {
+  test("contorno1712 · "+label,async t=>{
+    const history=[{role:"user",source:"patient",text:origin,eventId:"synthetic-opening",at:"2026-10-04T16:04:55Z"}];
+    if (options.returning) history.unshift({role:"assistant",source:"bruna",text:"Olá! Eu sou a Bruna. Qual é a sua dúvida?",eventId:"synthetic-old",at:"2026-08-01T12:00:00Z"});
+    const r = await fromAd(t,"Papada",{history,...options});
+    if (options.blocked) return assert.deepEqual(r.patientMessages,[]);
+    assert.equal(r.patientMessages.length,1);
+    const [body]=r.patientMessages;
+    assert.match(body,/papada.*Dra\. Amanda.*cervicoplastia/iu);
+    assert.doesNotMatch(body,/R\$|lipo|precisa de|horário|garant/i);
+    if (options.returning) assert.doesNotMatch(body,/sou a Bruna/i);
+    assert.equal(r.alerts.length,0);
+  });
+}
+for (const [origin,detail] of [[facial,"Papada"],[cervical,"Só papada"],[cervical,"Papada. E quanto custa?"],[cervical,"Papada. Não quero cirurgia"],[cervical,"Papada. Não me mandem mais mensagens."]]) {
+  test("contorno1712 · preserva outra intenção · "+detail,async t=>{
+    const r=await fragmentedOpening(t,origin,detail);
+    for (const body of [...r.patientMessages,...r.previews.map(p=>p.deterministicReplyPreview||"")])
+      assert.doesNotMatch(body,/O contorno da papada pode ter relação/i);
+  });
+}
+
 test("a cervical ad with rejected delivery stays open across the Sheets duplicate", async t => {
   const first = await fromAd(t, cervical, {providerStatus:403});
   assert.equal(first.patientMessages.length,1);

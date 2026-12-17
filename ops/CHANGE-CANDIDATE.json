@@ -1881,6 +1881,25 @@
     "monitoring": "Conferir na primeira execução e em 24/48 h os cancelamentos, filas, registros financeiros, IDs técnicos de reparo e lembretes.",
     "observed": "17/12 BRT. Produção 2026-12-07.1, Apps Script v193. Em leitura foram observados dois planos após resposta da equipe, oito sugestões antigas, divergência de cardiologia, seis reparos recorrentes, uma resposta bloqueada depois coberta pela equipe e uma consulta sem canal e consentimento. Alvos conferidos."
   },
+  "contorno1712": {
+    "baseCommit": "f74e1d3e266ad16968f80107baa9c70cde094207",
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "scope": [
+      "netlify/functions/lib/bruna-entrada-acolhedora.integration.test.mjs",
+      "netlify/functions/lib/patient-replies.mjs",
+      "netlify/functions/ycloud-webhook.mjs",
+      "ops/CHANGE-CANDIDATE.json"
+    ],
+    "contracts": "Anúncio cervical aprovado da Amanda seguido unicamente de menção à papada. Usar o texto informativo aprovado com concordância semântica.",
+    "consumers": "Webhook, resposta inicial e validação de entidades da Bruna.",
+    "invariants": "Preservar bloqueio de entidades livres, acompanhamento clínico, pausa, controle humano, recusa, preço, agenda e outros pedidos.",
+    "preflight": "17/12. WhatsApp Business, LEADS, alerta interno e Netlify confirmaram bloqueio antes do transporte. Resposta manual entregue uma vez. Sem acesso ao rascunho original.",
+    "observed": "Na simulação faltava resposta determinística. A remoção de uma pergunta repetida também alterava o texto aprovado e reproduziu o mesmo bloqueio de profissional.",
+    "rollback": "Reverter somente CONTORNO-1712 e repetir os testes de abertura.",
+    "monitoring": "Após publicação autorizada, conferir bloqueios, entrega única, pausas e perguntas repetidas nos blocos de anúncio cervical.",
+    "tests": "4.015 testes passaram sobre 807890f7 no candidato 5a2af4c79a918ee0e913d1854690a8db57ec9ade. Os 11 casos de abertura, retorno, redação livre e vetos passaram novamente após integração com os guias."
+  },
   "cervical1712": {
     "baseCommit": "65186f7a8c98865d7b7cf720efeb766fe0d15162",
     "status": "tested_local",
