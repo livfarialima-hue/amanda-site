@@ -2394,5 +2394,76 @@
     "rollback": "Reverter este commit preservando registros externos.",
     "monitoring": "Rever em 24h, 48h e sete dias conversas sem próximo passo, duplicações e consultas comprovadas.",
     "tests": "17/12 · Continuidade após preço. Suíte local com 4.096 testes aprovados. Nos 14 cenários sintéticos, três pedidos antes sem encaminhamento agora geram compromisso com alerta. Falha simulada de modelo para foto permanece pendente com alerta. Chrome local em 54 rotas, três larguras, 60 atalhos, 456 posições com origem preservada em celular e computador. Build de 193 arquivos e 54 URLs."
+  },
+  "manualFoto1712": {
+    "baseCommit": "edf552a8534a23a64ec7665c9b55507ecb0fbb7c",
+    "scope": [
+      "docs/estrategia-abordagem-bruna.md",
+      "netlify/functions/lib/bruna-policy/manifest.json",
+      "ops/CHANGE-CANDIDATE.json"
+    ],
+    "contract": "Manual e cópia vigente no Drive com mesmo conteúdo e versão. Acolher a oferta de foto sem exigir envio.",
+    "consumers": [
+      "Bruna",
+      "equipe",
+      "ops:check"
+    ],
+    "preflight": "ID ativo e SHA-256 anterior confirmados no Drive em leitura.",
+    "rollback": "Restaurar a revisão anterior no mesmo ID se a comparação falhar.",
+    "monitoring": "Reler SHA-256 remoto depois de sincronizar e conferir ops:check.",
+    "publicationAuthorized": false,
+    "driveProjectionSha256": "71d8a335f4783f6d7ca1d6e4c3e240e622d85736bc3390ca288d886f55f29338",
+    "verifiedAt": "2026-12-17T15:48:21.576Z",
+    "modelTest": {
+      "commit": "edf552a8534a23a64ec7665c9b55507ecb0fbb7c",
+      "model": "gpt-6.2-sol",
+      "syntheticOnly": true,
+      "cervicalPassed": true,
+      "suitePassed": 29,
+      "suiteTotal": 32,
+      "failed": [
+        "approved_price_with_photo_request",
+        "consultation_contextual",
+        "colloquial_consultation_price"
+      ],
+      "halted": "http_429",
+      "pending": "3 áudios e 2 casos de redação. Revisar as três falhas antes de considerar publicação.",
+      "releaseProof": false
+    },
+    "tests": "16/16 verificações locais de configuração e documentação. Na pasta compartilhada, 4093/4094, com falha nas 54 rotas em scripts/face/build.test.mjs."
+  },
+  "revisaoPrecoFotoConsulta1712": {
+    "baseCommit": "0229e4fabed5068c0cfdbb23a1a0d92fab9ac486",
+    "scope": [
+      "netlify/functions/lib/conversation-guidelines.mjs",
+      "scripts/check-bruna-model-live.test.mjs",
+      "ops/CHANGE-CANDIDATE.json"
+    ],
+    "contract": "Revisão semântica da oferta de fotos e dos pedidos de preço da consulta. Preservar exigências de segurança e critérios de aprovação.",
+    "consumers": [
+      "openai-shadow",
+      "webhook",
+      "ensaio sintético"
+    ],
+    "preflight": "Ensaio anterior com 29/32, sem envio. Conferir implantação somente antes de publicação autorizada.",
+    "rollback": "Reverter instruções se houver dispensa da foto, preço indevido ou atropelo da equipe.",
+    "monitoring": "Conferir os três casos sintéticos e revisar o primeiro ciclo após eventual publicação.",
+    "publicationAuthorized": false,
+    "guidanceSha256": "e3e0cd220cd6ea38a639279280bb26f6272ade8908bfb0a0f304d94c5d718cd6",
+    "tests": "132/132 focados e 4096/4096 locais, incluindo o teste das 54 rotas. Arquitetura e escopo aprovados.",
+    "liveRetest": {
+      "status": "blocked",
+      "model": "gpt-6.2-sol",
+      "attempts": 2,
+      "http": 429,
+      "lastError": "insufficient_quota",
+      "completedResponses": 0,
+      "pending": [
+        "approved_price_with_photo_request",
+        "consultation_contextual",
+        "colloquial_consultation_price"
+      ],
+      "releaseProof": false
+    }
   }
 }

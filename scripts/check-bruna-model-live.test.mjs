@@ -571,9 +571,17 @@ test('local diagnostics exercise both long histories and the complete WhatsApp p
   let preview="";
   const result=await checkLocalModelFixtures(async(url,req)=>{
     if(typeof req.body==="string"){
-      const input=readBrunaUserInput(JSON.parse(req.body).input);
-      if(input.replyContract?.unresolvedIntents?.includes("photo_assessment_request"))
+      const body=JSON.parse(req.body);
+      const input=readBrunaUserInput(body.input);
+      const instructions=body.instructions ?? body.input?.[0]?.content?.[0]?.text;
+      if(input.currentMessage?.startsWith("Quanto custa a consulta com a Dra. Amanda? Ainda"))
+        assert.match(instructions,/Pesquisar não cancela.*AMANDA-CONSULTA-INFO-01.*inclusive unknown/);
+      if(input.currentMessage==="qto tá a consulta c a dra")
+        assert.match(instructions,/linguagem abreviada.*KB:<id>.*copie somente answer/);
+      if(input.replyContract?.unresolvedIntents?.includes("photo_assessment_request")) {
+        assert.match(instructions,/Acolher o envio opcional.*Não dispense.*convite para agendar/);
         preview=input.policyHints.deterministicReplyPreview;
+      }
     }
     return syntheticResponse(url,req);
   });

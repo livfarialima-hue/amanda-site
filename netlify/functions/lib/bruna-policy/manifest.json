@@ -42,11 +42,11 @@
     "canonicalLocalPath": "docs/estrategia-abordagem-bruna.md",
     "driveActiveFileId": "17eOwn4Z7v7josBnnPJhBHn31wY-2P1YF",
     "conversationEvalPath": "netlify/functions/lib/bruna-policy/conversation-evals.jsonl",
-    "driveProjectionSha256": "d775394a35325bc7c4e745bdf47be4bf7dd81a7c6c6b1212b889e817fb119622",
-    "driveProjectionVerifiedAt": "2026-12-14T22:59:20.126Z",
+    "driveProjectionSha256": "71d8a335f4783f6d7ca1d6e4c3e240e622d85736bc3390ca288d886f55f29338",
+    "driveProjectionVerifiedAt": "2026-12-17T15:48:21.576Z",
     "restrictedEvidence": "Archived in the authenticated private workspace; internal folder/document identifiers omitted from public metadata.",
     "status": "pending_local",
-    "note": "Versão local em avaliação. O hash e a data referem-se ao último manual verificado no Drive. A projeção desta revisão aguarda a publicação autorizada."
+    "note": "Manual local sincronizado e verificado no mesmo arquivo do Drive em 17/12/2026. Publicação da Bruna pendente."
   },
   "reliabilityContract": "durable-storage-conditional-writes",
   "siteContinuityContract": "website-conversation-continuity",
