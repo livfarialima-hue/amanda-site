@@ -202,12 +202,27 @@ export function faceTimesRequest(text) {
   return null;
 }
 
+// Input is already folded. A preference about links, dates or prices alone
+// is not a refusal of all contact. Mirrored in Retomadas.gs, tested for parity.
+function interesseEncerradoPelaPessoa_(folded) {
+  return /(?:^|[.!?;,]\s*)(?:obrigad[ao][,.! ]+)?(?:eu )?(?:nao tenho (?:mais )?interesse|sem interesse|nao quero mais|desisti)(?: (?:por enquanto|nessa cirurgia|nesse procedimento))?(?:[,!.\s]+(?:muito )?(?:obrigad[ao]|obg))?[.! ]*$/.test(folded);
+}
+
+function contatoRecusadoPelaPessoa_(folded) {
+  const channel = /\b(?:nao (?:me )?(?:chamem?|contatem?|contactem?|procurem?|liguem?) mais|nao (?:entrem?|entrar) (?:mais )?em contato|nao (?:quero|desejo) (?:mais )?que (?:voces? )?me (?:chamem?|liguem?|procurem?|contatem?|contactem?) (?:mais|de novo)|(?:retirem?|removam?|tirem?) (?:o )?meu (?:numero|contato) da lista)\b/;
+  const sending = /\b(?:nao (?:me )?(?:mand(?:a|e|em)|envi(?:a|e|em))|par(?:a|e|em) de (?:me )?(?:mandar|enviar)|nao (?:quero|desejo|gostaria de) (?:mais )?receber|prefiro nao receber) (?:mais )?(?:(?:nenhuma )?(?:mensage(?:m|ns)|msgs?)|(?:nenhum )?contato|nada)(?! (?:de |com |sobre |por )?(?:links?|fotos?|videos?|horarios?|precos?|valores?)\b)\b/;
+  const request = /\bnao (?:quero|desejo|gostaria de) (?:mais )?(?:(?:nenhuma )?(?:mensage(?:m|ns)|msgs?)|(?:nenhum )?contato)\b(?! (?:com |sobre )?(?:links?|fotos?|videos?|horarios?|precos?|valores?)\b)/;
+  return channel.test(folded) || sending.test(folded) || request.test(folded);
+}
+
 // Keep attribution and verbatim text separate from the patient's own addition.
 export function openingContext(text) {
   const original = String(text || "").trim();
   const prefix = original.match(/^ol[áa][!. ]+[\s]*(?:tenho interesse em [^.!?]{1,90} com a dra\.? amanda e gostaria de entender melhor como funciona a avalia[çc][ãa]o|gostaria de uma faixa geral de valores para [^.!?]{1,90} como ponto de partida)[.!]\s*(?:ref\.\s*(?:g26|m26|site-)[\w-]+\s*)?/iu);
   const addition = prefix ? original.slice(prefix[0].length).replace(/^JID:\s*J1_[A-Za-z0-9_-]{22}\.?($|(?=\s))/,"").trim() : original;
   const folded = foldMarketingText(addition);
+  // Close only the current inquiry. A later substantive request can start a new one.
+  const interestEnded = interesseEncerradoPelaPessoa_(foldMarketingText(addition.split(/\n/).at(-1)));
   const correction = /\b(?:na verdade|corrigindo|mudei de ideia|nao e lifting)\b/.test(folded);
   // A refusal of automation is a channel preference, distinct from refusing contact.
   const humanRequest = /\b(?:quero|gostaria de|preciso|posso|prefiro|tem como|poderia) falar com (?:(?:uma |outra )?pessoa(?: da equipe)?|(?:um )?humano|alguem da equipe|(?:algum|um) funcionario|(?:alguma|uma) funcionaria|(?:um |uma )?atendente)\b/;
@@ -218,7 +233,8 @@ export function openingContext(text) {
   return { original, origin:prefix?.[0].trim() || "", addition, correction, human, refusesBot, identityQuestion, naturalResultConcern,
     beneficiary:/\b(?:pra|para) (?:a )?minha mae\b/.test(folded) ? "mother" : "",
     referrer:/\bdra?\.? [a-z]+ me indicou a dra\.? amanda\b/.test(folded) ? "other" : "",
-    stop: /\b(?:nao (?:me )?(?:chamem?|contatem?|contactem?|procurem?|liguem?) mais|nao (?:me )?(?:mand(?:a|e|em)|envi(?:a|e|em)) (?:mais (?:nenhuma )?)?mensage(?:m|ns)|par(?:a|e|em) de (?:me )?(?:mandar|enviar) mensage(?:m|ns)|nao (?:quero|desejo|gostaria de) (?:mais )?(?:receber )?(?:mais )?(?:mensage(?:m|ns)|contato)|prefiro nao receber (?:mais )?mensage(?:m|ns)|(?:retirem?|removam?|tirem?) (?:o )?meu (?:numero|contato) da lista)\b/.test(folded),
+    interestEnded,
+    stop: contatoRecusadoPelaPessoa_(folded),
     paused:!folded.includes("?") && (/^(?:entendi[.!, ]+)?(?:(?:muito )?obrigad[ao][.!, ]+)?(?:assim que|quando) (?:eu )?puder (?:eu )?vou (?:marcar|agendar)(?: (?:a |uma )?consulta)?(?:\s*\([^?()]*\))?[!. ]*$/.test(folded) ||
       /\b(?:vou pensar|era so isso mesmo)\b/.test(folded) ||
       /\b(?:preciso pensar|vou avaliar com calma|vou deixar (?:pra|para) depois|ficou (?:acima|fora) do (?:meu )?orcamento)(?: melhor| com calma)?[.! ,]*(?:obrigad[ao][.!]*)?$/.test(folded)),

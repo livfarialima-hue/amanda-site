@@ -2297,6 +2297,10 @@ function impedimentoAutomacaoRetomada_(decisao, seguro) {
 
 function bloqueioRetomadaComercial_(conversa, decisao, atendimento, sugestao) {
   const mensagens = conversa || [];
+  if (mensagens.some(m => m.direcao === "IN" &&
+      contatoRecusadoPelaPessoa_(normalizarTextoRetomadas_(m.texto)))) return "contact_refused";
+  const pedido = ultimaEntradaRelevanteRetomada_(mensagens);
+  if (pedido && interesseEncerradoPelaPessoa_(normalizarTextoRetomadas_(pedido.texto))) return "patient_decision_pause";
   const entrada = mensagens.slice().reverse().find(m => m.direcao === "IN");
   const ultima = mensagens[mensagens.length - 1];
   const humana = dataRetomadaValida_(atendimento);
@@ -3703,7 +3707,21 @@ function contextoSensivelRetomada_(contexto) {
   );
 }
 
+// Input is already folded. A preference about links, dates or prices alone
+// is not a refusal of all contact. Mirrored in marketing-prefill.mjs, tested for parity.
+function interesseEncerradoPelaPessoa_(folded) {
+  return /(?:^|[.!?;,]\s*)(?:obrigad[ao][,.! ]+)?(?:eu )?(?:nao tenho (?:mais )?interesse|sem interesse|nao quero mais|desisti)(?: (?:por enquanto|nessa cirurgia|nesse procedimento))?(?:[,!.\s]+(?:muito )?(?:obrigad[ao]|obg))?[.! ]*$/.test(folded);
+}
+
+function contatoRecusadoPelaPessoa_(folded) {
+  const channel = /\b(?:nao (?:me )?(?:chamem?|contatem?|contactem?|procurem?|liguem?) mais|nao (?:entrem?|entrar) (?:mais )?em contato|nao (?:quero|desejo) (?:mais )?que (?:voces? )?me (?:chamem?|liguem?|procurem?|contatem?|contactem?) (?:mais|de novo)|(?:retirem?|removam?|tirem?) (?:o )?meu (?:numero|contato) da lista)\b/;
+  const sending = /\b(?:nao (?:me )?(?:mand(?:a|e|em)|envi(?:a|e|em))|par(?:a|e|em) de (?:me )?(?:mandar|enviar)|nao (?:quero|desejo|gostaria de) (?:mais )?receber|prefiro nao receber) (?:mais )?(?:(?:nenhuma )?(?:mensage(?:m|ns)|msgs?)|(?:nenhum )?contato|nada)(?! (?:de |com |sobre |por )?(?:links?|fotos?|videos?|horarios?|precos?|valores?)\b)\b/;
+  const request = /\bnao (?:quero|desejo|gostaria de) (?:mais )?(?:(?:nenhuma )?(?:mensage(?:m|ns)|msgs?)|(?:nenhum )?contato)\b(?! (?:com |sobre )?(?:links?|fotos?|videos?|horarios?|precos?|valores?)\b)/;
+  return channel.test(folded) || sending.test(folded) || request.test(folded);
+}
+
 function retomadaComercialPermitida_(contexto) {
+  if (contatoRecusadoPelaPessoa_(normalizarTextoRetomadas_(contexto))) return false;
   if (contextoSensivelRetomada_(contexto)) {
     return false;
   }
@@ -3734,15 +3752,15 @@ function mensagemSemRetomada_(texto) {
   );
 }
 
-function retornoFuturoRecente_(conversa, agora) {
-  const entradas = conversa.filter(function (mensagem) {
+function ultimaEntradaRelevanteRetomada_(conversa) {
+  return conversa.slice().reverse().find(function (mensagem) {
     return mensagem.direcao === "IN" && !/^(?:obrigad[ao]|ok|certo|entendi|t[aá] bom)[.!\s]*$/i.test(String(mensagem.texto || "").trim());
   });
+}
 
-  if (!entradas.length) return false;
-
-  const ultimaEntrada = entradas[entradas.length - 1];
-
+function retornoFuturoRecente_(conversa, agora) {
+  const ultimaEntrada = ultimaEntradaRelevanteRetomada_(conversa);
+  if (!ultimaEntrada) return false;
   if (mensagemIndicaRetornoFuturo_(ultimaEntrada.texto)) {
     return true;
   }
@@ -3756,6 +3774,7 @@ function retornoFuturoRecente_(conversa, agora) {
 
 function mensagemIndicaRetornoFuturo_(texto) {
   const normalizado = normalizarTextoRetomadas_(texto);
+  if (interesseEncerradoPelaPessoa_(normalizado)) return true;
   if (/\b(?:prefiro (?:pausar|parar)|(?:eu |eu mesma |eu mesmo )?(?:volto|retorno|entro em contato) quando (?:eu )?(?:quiser|puder|decidir))\b/.test(normalizado)) return true;
 
   return /(?:vou|irei|pretendo) (?:entrar em contato|chamar|falar|retornar|procurar)|(?:entro|entrarei|retorno|retornarei|chamo|falarei|procuro|procurarei) (?:em contato|depois|mais tarde|voces|quando)|(?:te|lhes?) (?:chamo|aviso|procuro)|(?:falo|volto a falar) com (?:voces|a clinica)|mais pra frente|quando (?:eu )?(?:decidir|puder|conseguir)/.test(

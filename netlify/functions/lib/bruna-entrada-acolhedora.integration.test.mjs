@@ -1689,3 +1689,92 @@ for (const detail of ["Tenho 16 anos", "Não me mandem mais mensagens"]) test("c
   assert.doesNotMatch(r.patientMessages.join(" "),/R\$|18 mil|26 mil/i);
   assert.deepEqual(r.appointmentChanges,[]);
 });
+
+for (const stop of [
+  "Não me mande mais nada", "Não quero que me chamem mais",
+  "Não quero receber mais nenhuma mensagem", "Não me envie mais msgs",
+  "Não entrem mais em contato comigo", "Prefiro não receber mais mensagens",
+]) test("final1712 · interrompe o contato mesmo após pedido de valor · " + stop,async t=>{
+  const r=await fragmentedOpening(t,facial,"Valor",stop);
+  assert.deepEqual(r.patientMessages,[]);
+  assert.deepEqual(r.appointmentChanges,[]);
+  assert.ok(r.previews.every(p=>p.reason==="contact_refused" && !p.automaticAllowed && !p.deterministicReplyPreview));
+});
+
+for (const parts of [["Não tenho mais interesse"],["Não tenho mais interesse","Obrigada"],
+  ["Não tenho mais interesse, obrigada."],["Desisti, obrigada"]])
+  test("final1712 · encerra o interesse sem forçar uma oferta · "+parts.join(" / "),async t=>{
+    const r=await fragmentedOpening(t,facial,"Valor",...parts);
+    assert.deepEqual(r.patientMessages,[]);
+    assert.deepEqual(r.appointmentChanges,[]);
+  });
+
+for (const [ad,fee,name] of [[facial,/26 mil.*42 mil/,"facial"],[cervical,/18 mil.*26 mil/,"cervical"]]) {
+  for (const parts of [
+    ["Valor","Prefiro não receber links","Tem antes e depois?"],
+    ["Não quero links","Quanto custa?","Tem antes e depois?"],
+    ["Tem antes e depois?","Prefiro não receber links","Valor"],
+  ]) test("final1712 · preserva preço e privacidade sem URL · "+name+" "+parts.join(" / "),async t=>{
+    const r=await fragmentedOpening(t,ad,...parts);
+    assert.equal(r.patientMessages.length,1);
+    const [text]=r.patientMessages;
+    assert.match(text,fee);
+    assert.match(text,/privacidade/);
+    assert.match(text,/consulta/);
+    assert.doesNotMatch(text,/https?:|www\.|\.com\.br/);
+    assert.deepEqual(r.appointmentChanges,[]);
+  });
+}
+
+for (const offer of ["Se precisar posso enviar uma foto","Caso precise de foto eu envio","Se precisar de foto posso disponibilizar"])
+  test("final1712 · galeria e preço cervical com foto opcional · "+offer,async t=>{
+    const r=await fragmentedOpening(t,cervical,"Valor","Tem antes e depois?",offer);
+    assert.equal(r.patientMessages.length,1);
+    const [text]=r.patientMessages;
+    assert.match(text,/18 mil.*26 mil/);
+    assert.match(text,/valor global.*hospital.*anestesia.*materiais/is);
+    assert.match(text,/não precisa enviar foto/i);
+    assert.match(text,/privacidade/);
+    assert.match(text,/\/lifting-cervical\/#resultados/);
+    assert.equal(text.match(/https:\/\//g)?.length,1);
+    assert.deepEqual(r.alerts,[]);
+    assert.deepEqual(r.appointmentChanges,[]);
+  });
+
+for(const parts of [["Sem interesse","Obrigada"],["Quanto custa? Não tenho mais interesse, obrigada."]])
+  test("final1712 · desistência no fim da pergunta · "+parts.join(" / "),async t=>{
+    const r=await fragmentedOpening(t,facial,...parts);
+    assert.deepEqual(r.patientMessages,[]);
+    assert.deepEqual(r.appointmentChanges,[]);
+  });
+
+for(const [ad,detail] of [[facial,"Não quero nada invasivo"],[cervical,"Prefiro algo não invasivo"]])
+  test("final1712 · não presume cirurgia pelo anúncio · "+detail,async t=>{
+    const r=await fragmentedOpening(t,ad,"Valor",detail);
+    assert.deepEqual(r.patientMessages,[]);
+    assert.equal(r.alerts.length,1);
+    assert.equal(r.previews.at(-1).reason,"surgical_price_review");
+    assert.deepEqual(r.appointmentChanges,[]);
+  });
+
+for (const [withLink,parts] of [[true,["Se precisar posso enviar uma foto","Tem antes e depois?"]],
+    [false,["Não quero links","Tem antes e depois?","Se precisar posso enviar uma foto"]]])
+  test("final1712 · respeita a preferência ao combinar três pedidos · "+parts.join(" / "),async t=>{
+    const r=await fragmentedOpening(t,cervical,"Valor",...parts);
+    assert.equal(r.patientMessages.length,1);
+    const [text]=r.patientMessages;
+    assert.match(text,/18 mil.*26 mil/);
+    assert.match(text,/privacidade/);
+    assert.match(text,/não precisa enviar foto/i);
+    assert.equal(/https?:|www\.|\.com\.br/.test(text),withLink);
+    assert.deepEqual(r.alerts,[]);
+  });
+
+test("final1712 · desistência comercial preserva a revisão de situações sensíveis",()=>{
+  for (const [message,reason] of [["Tenho 16 anos, quanto é o lifting facial?","pediatric_review"],
+      ["Pela foto tenho indicação de cirurgia?","individual_assessment"],["Estou com falta de ar.","possible_urgent_symptoms"]]){
+    const plan=planAutomation({messageType:"text",text:message+" Desisti."});
+    assert.equal(plan.reason,reason,message);
+    assert.equal(plan.automaticAllowed,false);
+  }
+});

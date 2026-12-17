@@ -3,6 +3,7 @@ import { getStore } from "@netlify/blobs";
 import { getLatestInboundReplyMarker } from "./lib/reply-debounce.mjs";
 import { confirmNoHumanControl } from "./lib/human-resume-queue.mjs";
 import { handleScheduledCare } from "./lib/scheduled-care.mjs";
+import { openingContext } from "./lib/marketing-prefill.mjs";
 import { isPatientDecisionPause } from "./lib/conversation-action-controller.mjs";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { getBusinessNumber } from "./lib/business-number-registry.mjs";
@@ -522,6 +523,10 @@ export async function handleScheduledFollowup(
     return json({ ok:false, sent:false, error:"invalid_pilot_plan" },409);
   }
 
+  if (!payload.statusOnly && payload.recentConversation.some(turn =>
+      turn.direction === "IN" && openingContext(turn.text).stop)) {
+    return json({ok:false,sent:false,error:"semantic_context_review_required",semanticReason:"contact_refused"},409);
+  }
   if (!payload.statusOnly && isPatientDecisionPause("", payload.recentConversation)) {
     return json({ ok: false, sent: false, error: "semantic_context_review_required",
       semanticReason: "conversation_changed", ignoreReason: "patient_decision_pause" }, 409);

@@ -446,7 +446,8 @@ export function liftingOpeningDetails(text, recentConversation = []) {
   const neck = /\bpescoco\b/.test(own);
   const face = /\b(?:rosto|face)\b/.test(own);
   const otherRegion = /\b(?:olhos?|palpebras?|nariz|orelhas?|mamas?|seios?|barriga|abdomen)\b/.test(own);
-  const declined = /\b(?:nao (?:e|quero|pretendo|tenho interesse (?:em|no))|sem) (?:fazer )?(?:o |uma )?(?:lifting|cirurgia|(?:me )?operar)\b/.test(own);
+  const declined = /\b(?:nao (?:e|quero|pretendo|tenho interesse (?:em|no))|sem) (?:fazer )?(?:o |uma )?(?:lifting|cirurgia|(?:me )?operar)\b/.test(own) ||
+    /\b(?:nao (?:quero|desejo) (?:nada|algo|(?:um )?procedimento) invasivo|(?:prefiro|quero|busco) (?:algo|(?:um )?procedimento) nao (?:invasivo|cirurgico))\b/.test(own);
   const corrected = /\bnao (?:e|tenho|quero|me incomoda) (?:flacidez |tratar )?(?:n?[ao] |minha |meu )?(?:papada|pescoco|queixo|rosto)\b/.test(own);
   const narrowed = /\b(?:so|apenas|somente|exclusivamente|na verdade|em vez disso|(?:valor|preco) (?:da|do|para)|(?:e |seria )?(?:pra|para)) (?:quero |me interessa |me incomoda )?(?:(?:a|o|na|no|da|do|minha|meu|regiao|de) )*(?:papada|pescoco|(?:abaixo|embaixo|debaixo) do queixo|queixo duplo)\b/.test(own) ||
     /\b(?:papada|pescoco) (?:apenas|somente|isolad[oa])\b/.test(own);
@@ -477,7 +478,12 @@ export function isPriceAmountInquiry(text) {
 
 // A conditional offer of a photo is not a request for an individual quote.
 export function offersOptionalPhoto(text) {
-  const line = foldMarketingText(String(text || "").trim().split(/\n/).at(-1))
+  const lines = String(text || "").trim().split(/\n/);
+  // The last line can be a separate gallery request. Preserve an adjacent
+  // voluntary offer without treating a request for diagnosis as permission.
+  const last = foldMarketingText(lines.at(-1));
+  const gallery = /^(?:e )?(?:tem|voces tem|posso ver|queria ver|quero ver) (?:fotos? de )?antes e depois[?!. ]*$/.test(last);
+  const line = foldMarketingText(lines.at(gallery ? -2 : -1))
     .replace(/[.,!?]+/g, " ").replace(/\s+/g, " ").trim();
   const offer = /^(?:caso|se) (?:precise|precisar|for necessario) (?:de )?(.+)$/.exec(line)?.[1];
   if (!offer) return false;

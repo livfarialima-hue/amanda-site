@@ -11,8 +11,13 @@
         ></a
       >
       <nav id="menu" aria-label="Navegação principal">
-        <a href="/">Início</a><a href="#formacao">Formação</a><a href="#planejamento">O que perguntar</a
-        ><a href="#pesquisa">Publicações</a><a href="#clinica">Clínica</a>
+        <a href="/">Início</a>
+        <a href="#formacao">Formação</a>
+        <a href="#planejamento">O que perguntar</a>
+        <a href="#pesquisa">Publicações</a>
+        <a class="only-small" href="/#resultados">Antes e depois</a>
+        <a class="only-small" href="#consulta">Consulta e horários</a>
+        <a href="#clinica">Clínica</a>
         <div class="only-small">
           <a class="textlink" href="/procedimentos/"
             >Todos os procedimentos<svg

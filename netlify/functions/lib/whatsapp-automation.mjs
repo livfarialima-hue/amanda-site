@@ -902,6 +902,10 @@ function buildAutomationPlan({
       procedure:null, automaticAllowed:false};
   }
 
+  // A commercial withdrawal must never suppress clinical or payment review.
+  if (opening.interestEnded && !reportsPersonalPayment(normalizedText) && !needsBookingPaymentReview(normalizedText)) {
+    return {route:"ignore",reason:"patient_paused",replyCode:null,professional:null,procedure:null,automaticAllowed:false};
+  }
   if (guideQuestionIntent(normalizedText)) {
     return {route:"standard_reply",reason:"consultation_information_request",replyCode:"AMANDA-CONSULTA-INFO-01",
       professional:"amanda",procedure:procedure?.key || null,currentText:normalizedText,automaticAllowed:true};

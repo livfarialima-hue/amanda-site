@@ -1,5 +1,7 @@
 # Fase 1 — candidato local de 1 de dezembro de 2026
 
+2026-12-17.integrada.12 · Candidata local. A desistência encerra a oferta mesmo depois de uma pergunta sobre preço. A recusa explícita de contato veta também a retomada já aprovada. Pedir uma resposta sem link preserva a pergunta. A Bruna pode unir a estimativa aprovada e a galeria ao receber uma oferta de foto, sem pedir imagem. A preferência por uma alternativa não invasiva impede presumir a cirurgia do anúncio.
+
 2026-12-17.integrada.11 · Candidata local. A instrução do classificador distingue uma nova decisão da simples continuidade da conversa. Conferir a autoria, desconsiderar menção a orçamento antigo e separar envio de proposta de fechamento. Mantida a correção de oferta de foto e referência cervical. Nenhuma implantação.
 
 2026-12-17.integrada.10 · Revisão local. Conferir a autoria e o conteúdo antes de registrar marcos comerciais. Respeitar a vez do paciente e a atuação da equipe. Impedir mensagens repetidas e encaminhar pendências à Central. Exige a revisão correspondente do Apps Script. Sem liberação de envio ou alteração de valores.

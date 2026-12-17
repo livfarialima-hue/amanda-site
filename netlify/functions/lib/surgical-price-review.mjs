@@ -3,7 +3,7 @@ import { resolveContactIdentity, usableProfileFirstName } from "./profile-name.m
 import { liftingOpeningDetails, asksPapadaStartingPrice, resolveOfferedInformationChoice, consultationQuestionTopics, offersOptionalPhoto, isPatientPhotoAssessmentRequest, isPersonalAppearanceConcern, wantsInformationOnly, expressedConcern } from "./patient-turn-context.mjs";
 import { approvedProcedureInformationFacts } from "./lifting-information.mjs";
 import { hasApprovedGlobalSurgicalPriceDisclosure, isAutomaticSurgicalPriceProcedure, hasIsolatedLipoPapadaScope, hasBlefaroplastiaRangeScope, BLEFAROPLASTIA_PRICE_LINE, facialPriceLines, earPriceScope, SURGICAL_PRICE_DISCLOSURE, FIRST_PRICE_DISCLOSURE } from "./surgical-price-policy.mjs";
-import { asksForResults, isDirectSiteRequest, getRecommendedSiteResource } from "./site-content.mjs";
+import { asksForResults, declinesLink, isDirectSiteRequest, getRecommendedSiteResource } from "./site-content.mjs";
 import {
   NATURAL_RESULT_REPLY,
   buildConsultationInformationReply,
@@ -295,6 +295,7 @@ function priceGuideParagraph(procedure, recentConversation) {
 }
 
 function requestedPriceGuide(procedure, currentText, recentConversation) {
+  if (declinesLink(currentText)) return "";
   if (!isDirectSiteRequest(currentText) && !/\b(?:mand[ae]|envi[ae]|quero|gostaria|pode.*(?:mandar|enviar))\b.{0,70}\b(?:artigo|guia|link|material|conte[uú]do)\b/i.test(currentText)) return '';
   if (procedure === 'lifting_facial' && !conversationContainsFacialPriceGuide(recentConversation)) {
     return `Veja o que compõe o valor: ${safeLink(LIFTING_PRICE_GUIDE_URL)}`;
@@ -592,10 +593,12 @@ export function buildSurgicalPriceSuggestedReply({
     const concern = lifting?.procedure === procedure ? liftingConcernReply(lifting) : "";
     const opening = concern ? {facialAd:lifting.ad} : directToPatient && includeGreeting && introduceBruna && !recentConversation.length
       ? firstPriceOpening(procedure, currentText) : null;
+    const gallery = asksForResults(currentText);
+    const shortEstimate = opening || (gallery && ['lifting_facial','lifting_cervical'].includes(procedure) ? {} : null);
     const range = procedure === 'lifting_facial'
-      ? facialReferenceParagraph(currentText, recentConversation, opening)
+      ? facialReferenceParagraph(currentText, recentConversation, shortEstimate)
       : procedure === 'lifting_cervical'
-        ? (opening
+        ? (shortEstimate
           ? `Para a cervicoplastia (lifting cervical), a estimativa fica ${CERVICAL_RANGE}.`
           : CERVICAL_REFERENCE)
         : procedure === 'lipo_papada'
@@ -610,17 +613,17 @@ export function buildSurgicalPriceSuggestedReply({
         ? "A referência global considera as despesas hospitalares." : "",
       range,
       concern,
-      opening ? FIRST_PRICE_DISCLOSURE : SURGICAL_PRICE_DISCLOSURE,
+      shortEstimate ? FIRST_PRICE_DISCLOSURE : SURGICAL_PRICE_DISCLOSURE,
       approvedBlefaroplastia
         ? 'Na consulta, a Dra. Amanda examina as pálpebras e explica as opções e o acompanhamento pós-operatório.'
         : '',
       ...otoplastyOverviewParagraphs({procedure,currentText,recentConversation}),
       paymentContext,
       LOCATION_REQUEST_PATTERN.test(currentText) && !hasClinicLocationInConversation(recentConversation) ? CLINIC_LOCATION_REPLY.split('\n')[0] : '',
-      asksForResults(currentText)
+      gallery
         ? buildBeforeAfterReply({siteResource:getRecommendedSiteResource({procedure, currentMessage:currentText, recentConversation})})
         : requestedPriceGuide(procedure, currentText, recentConversation),
-      offerNextStep && !concern && !asksForResults(currentText) && !expressedConcern(currentText) && !wantsInformationOnly(currentText, recentConversation) ? opening?.invitation || priceNextStep(recentConversation, currentText, procedure) : '',
+      offerNextStep && !concern && !gallery && !expressedConcern(currentText) && !wantsInformationOnly(currentText, recentConversation) ? opening?.invitation || priceNextStep(recentConversation, currentText, procedure) : '',
     ].filter(Boolean).join('\n\n');
   }
   if (procedure === "lifting_cervical") {
@@ -745,6 +748,11 @@ export function buildAcceptedProcedurePriceReply({plan, currentText, recentConve
   }
   const price = buildSurgicalPriceSuggestedReply({procedure:plan.procedure,currentText:choice?.requestText || currentText,
     recentConversation,directToPatient:true,introduceBruna:optionalPhoto,includeGreeting:optionalPhoto,offerNextStep:!combined && !optionalPhoto});
+  // Credit the gallery only when its approved destination is in the actual reply.
+  if (optionalPhoto && asksForResults(currentText)) {
+    const gallery = getRecommendedSiteResource({procedure:plan.procedure, currentMessage:currentText, recentConversation});
+    if (gallery?.url && price.includes(gallery.url)) coveredIntents.add("resource");
+  }
   return {
     status:'completed', model:optionalPhoto ? 'deterministic-photo-price' : 'deterministic-approved-procedure-price',
     // Internal coverage, not model output. Extra requests still veto selection.
@@ -753,8 +761,8 @@ export function buildAcceptedProcedurePriceReply({plan, currentText, recentConve
     decision:{route:'standard_reply',confidence:'high',automaticAllowed:true,urgent:false,
       professional:'amanda',procedure:plan.procedure,replyCode:plan.replyCode,reviewReason:'',
       ...(cervical ? {replyWording:'approved_exact'} : {}),
-      suggestedReply:[choice ? 'Claro, te explico os dois.' : '',...facts.map(fact=>fact.statement),cervical && !optionalPhoto ? 'Referência para a cervicoplastia isolada:\n' + price : price,
-        optionalPhoto ? 'Para essa estimativa, não precisa enviar foto. A foto pode ajudar a mostrar o que te incomoda, mas a indicação e o orçamento individual dependem da consulta com a Dra. Amanda.' : '',
+      suggestedReply:[choice ? 'Claro, te explico os dois.' : '',...facts.map(fact=>fact.statement),cervical && !optionalPhoto && (combined || !asksForResults(currentText)) ? 'Referência para a cervicoplastia isolada:\n' + price : price,
+        optionalPhoto ? 'Para essa estimativa, não precisa enviar foto. A Dra. Amanda avalia a indicação na consulta.' : '',
         combined ? 'Essa faixa vale apenas para a cervicoplastia isolada. O orçamento dos procedimentos associados precisa ser confirmado pela equipe.' : ''].filter(Boolean).join('\n\n')},
   };
 }

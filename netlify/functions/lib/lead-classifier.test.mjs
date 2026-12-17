@@ -655,3 +655,21 @@ test("a repeated model milestone cannot turn a clinic reply or a reaction into a
     if (expected==="none") assert.equal(r.classification.recommendedStatus,"Consulta realizada");
   }
 });
+
+test("final1712 · separa preferência de formato, encerramento e nova iniciativa",()=>{
+  const classify=(...parts)=>enforceCommercialEvidenceGuard({
+    messages:["Qual o valor da consulta?",...parts].map(text=>({direction:"IN",text})),
+    classification:validClassification({expectedParty:"clinic",appointmentOutcome:"none",procedureMilestone:"none"}),
+  });
+  for (const text of ["Não me mande links.", "Prefiro não receber mais links", "Não me envie fotos"]) {
+    const c=classify(text);
+    assert.equal(c.expectedParty,"clinic",text);
+    assert.doesNotMatch(c.nextAction,/pausa solicitada/);
+  }
+  for (const text of ["Não tenho mais interesse, obrigada.","Sem interesse","Quanto custa? Desisti."]) {
+    const c=classify(text,"Obrigada.");
+    assert.equal(c.expectedParty,"patient",text);
+    assert.match(c.nextAction,/pausa solicitada/);
+    assert.equal(classify(text,"Qual o valor da consulta online?").expectedParty,"clinic");
+  }
+});

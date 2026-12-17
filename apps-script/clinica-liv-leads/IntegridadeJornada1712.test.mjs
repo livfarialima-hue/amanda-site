@@ -285,3 +285,28 @@ test("historical verification resolves an exact message and fails closed on dupl
   assert.equal(check([m],[crm],[mark,mark]),"unverified_link");
   assert.equal(check([m],[crm],[[...mark.slice(0,6),"voided"]]),undefined);
 });
+
+test("final1712 · a fila e o WhatsApp distinguem recusa de contato, pausa e preferência",()=>{
+  const c=load("Retomadas");
+  const rules=/function interesseEncerradoPelaPessoa_\([\s\S]*?function contatoRecusadoPelaPessoa_\([\s\S]*?\n\}/;
+  const node=read("../../netlify/functions/lib/marketing-prefill.mjs").match(rules)[0];
+  assert.equal(read("Retomadas.gs").match(rules)[0],node);
+  const reason=(s,dir="IN")=>c.bloqueioRetomadaComercial_([msg(dir,s,now)],null,null,"");
+  for(const s of ["Não me mande mais nada","Não quero que me chamem mais","Não me envie mais msgs",
+    "Não quero receber mais nenhuma mensagem","Não entrem mais em contato comigo"]){
+    assert.equal(reason(s),"contact_refused",s);
+    assert.notEqual(reason(s,"OUT"),"contact_refused",s);
+    assert.equal(c.retomadaComercialPermitida_(s),false,s);
+  }
+  for(const s of ["Não quero agendar","Prefiro não receber links","Não me mande links",
+      "Não quero receber mensagens com links","Não quero nada invasivo","Não tenho mais interesse"]){
+    assert.notEqual(reason(s),"contact_refused",s);
+  }
+  for(const s of ["Não quero mais","Sem interesse","Desisti","Não tenho mais interesse, obrigada."]){
+    assert.equal(c.mensagemIndicaRetornoFuturo_(s),true,s);
+    const history=[msg("IN",s,now),msg("IN","Obrigada!",now)];
+    assert.equal(c.bloqueioRetomadaComercial_(history,null,null,""),"patient_decision_pause");
+    history.push(msg("IN","Qual o valor da consulta?",now));
+    assert.equal(c.bloqueioRetomadaComercial_(history,null,null,""),"");
+  }
+});

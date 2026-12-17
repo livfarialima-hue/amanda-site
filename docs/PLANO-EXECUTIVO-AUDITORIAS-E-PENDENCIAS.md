@@ -1,5 +1,12 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Revisão final local e acompanhamento semanal · 17/12/2026
+
+- A auditoria semanal da Bruna foi reativada para segunda-feira às 15h de Brasília. Primeira execução prevista em 21/12. A rotina diária das 9h e das 17h continua separada.
+- Cruzar as conversas disponíveis no WhatsApp, LEADS e CRM dos últimos sete dias com a semana anterior. Registrar cobertura e incerteza. Apresentar até três propostas priorizadas com exemplos fictícios, evidência, risco e indicador. Daniel decide quais testar. A auditoria não envia mensagens nem altera a operação.
+- Na versão local 2026-12-17.integrada.12 passaram 3.941 testes, incluindo 30 cenários desta revisão da Bruna sobre recusas, desistências, pedidos sem link e oferta de foto junto de preço e galeria. No celular foram conferidos consulta, perfil, acesso aos casos e espaço para a barra do WhatsApp, inclusive em 320 × 568. Repetir as verificações em 24 e 48 horas depois de uma implantação autorizada.
+- Sem autorização de publicação. Continuam em aberto a conferência clínica e das imagens, o teste da versão exata com modelo real, áudio e histórico integral em ambiente controlado, a reconciliação do manual na implantação e a comprovação de entrega pelo YCloud. Cancelamentos corretos não comprovam entrega. Medir conversão só com dados posteriores à implantação.
+
 ## Retomadas da manhã · 17/12/2026 às 10h49
 
 A produção cancelou os dois contatos por intervenção prévia da equipe (human_takeover_active). A fila marcou a tentativa de processamento das 10h30 às 10h34min14s e a das 10h45 às 10h49min14s, no horário de Brasília. Nenhuma das duas linhas tem data de envio e não houve nova saída para esses contatos na conferência do histórico. Manter os dois casos encerrados para essa retomada.

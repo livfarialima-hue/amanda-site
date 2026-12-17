@@ -16,6 +16,7 @@
         <a href="#mamas">Mamas</a>
         <a href="#corpo">Corpo</a>
         <a href="#resultados">Antes e depois</a>
+        <a class="only-small" href="#consulta">Consulta e horários</a>
         <a href="#clinica-liv">Como chegar</a>
         <div class="only-small">
           <a class="textlink" href="/procedimentos/"

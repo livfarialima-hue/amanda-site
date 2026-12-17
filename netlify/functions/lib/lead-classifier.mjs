@@ -556,10 +556,15 @@ export function enforceCommercialEvidenceGuard({ currentStatus = "Novo", message
   // A later explicit pause supersedes old unanswered commercial questions.
   // Acknowledgements after the pause do not reopen it. Contact preferences
   // remain the owner of consent and the final sending veto.
-  const pauseIndex = inbound.findLastIndex(message => openingContext(message.text).stop || /\b(?:prefiro (?:pausar|parar)|(?:eu |eu mesma |eu mesmo )?(?:volto|retorno|entro em contato) quando (?:eu )?(?:quiser|puder|decidir)|n[aã]o (?:quero|desejo) (?:mais )?(?:receber mensagens|contato)|n[aã]o me (?:mande|envie|chame))\b/i.test(message.text || ""));
+  const pauseIndex = inbound.findLastIndex(message => {
+    const opening = openingContext(message.text);
+    return opening.stop || opening.interestEnded ||
+      /\b(?:prefiro (?:pausar|parar)|(?:eu |eu mesma |eu mesmo )?(?:volto|retorno|entro em contato) quando (?:eu )?(?:quiser|puder|decidir)|n[aã]o me (?:mande|envie|chame)[.! ]*$)/i.test(message.text || "");
+  });
   const renewedRequest = pauseIndex >= 0 && inbound.slice(pauseIndex + 1).some(message =>
     /\?|\b(?:quero|gostaria|preciso|pode me|como|qual|quanto|onde)\b/i.test(message.text || ""));
-  const questionAlongsidePause = pauseIndex >= 0 && /\?/.test(inbound[pauseIndex].text || "");
+  const pause = pauseIndex >= 0 && openingContext(inbound[pauseIndex].text);
+  const questionAlongsidePause = pause && !pause.interestEnded && !pause.stop && /\?/.test(inbound[pauseIndex].text || "");
   if (pauseIndex >= 0 && !renewedRequest && !questionAlongsidePause) {
     result.expectedParty = "patient";
     result.nextAction = "Aguardar iniciativa da pessoa; pausa solicitada, sem nova ação comercial.";

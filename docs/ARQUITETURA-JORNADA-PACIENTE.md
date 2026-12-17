@@ -1,5 +1,11 @@
 # Arquitetura da jornada da paciente
 
+## Preferência, desistência e recusa de contato · 17/12/2026
+
+A entrada separa o texto da campanha da decisão pessoal em marketing-prefill.mjs. A retomada verifica as entradas da pessoa antes da aprovação e do envio. Retomadas.gs reproduz as duas regras puras de encerramento e recusa, com teste de paridade. O controlador de conversa mantém a pausa até nova iniciativa. O classificador registra quem deve agir, sem poder autorizar envio.
+
+Uma restrição de formato preserva a pergunta pendente. A resposta de preço consulta o catálogo do site e só considera entregue a galeria pedida junto da oferta de foto se o endereço aprovado estiver na resposta. A preferência por opção não invasiva conflita com o procedimento cirúrgico do anúncio e segue para revisão humana.
+
 ## Evidência por mensagem · 17/12/2026
 
 O classificador só deve propor um novo marco de orçamento ou aceite com base no último turno atribuído a quem pode comprová-lo. O Apps Script relê a mensagem vinculada antes da gravação. O histórico pode explicar o contexto, mas citar um envio anterior não comprova nova proposta.

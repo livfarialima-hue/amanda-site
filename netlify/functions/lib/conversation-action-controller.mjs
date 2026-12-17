@@ -1,6 +1,7 @@
+import { openingContext } from "./marketing-prefill.mjs";
 import { PAYMENT_REASON } from "./consultation-payment.mjs";
 import { liftingFacialInformationTopics } from "./lifting-information.mjs";
-import { isDirectSiteRequest } from "./site-content.mjs";
+import { declinesLink, isDirectSiteRequest } from "./site-content.mjs";
 import { buildReplyContinuityContext } from "./reply-continuity.mjs";
 import {
   latestConsultationModality, isClearInformationAcceptance, isPersonalAppearanceConcern, isPatientPhotoAssessmentRequest, offersOptionalPhoto, cervicalPhotoPriceQuestions,
@@ -45,7 +46,7 @@ const EXPLICIT_NIGHT_PAUSE_PATTERN =
 const EXPLICIT_RETURN_LATER_PATTERN =
   /\b(?:qualquer\s+coisa\s+(?:eu\s+)?volto|qlq(?:r)?\s+coisa\s+(?:eu\s+)?volto|depois\s+(?:eu\s+)?volto|entro\s+em\s+contato\s+(?:mais\s+)?(?:pra\s+frente|adiante|tarde)|quando\s+decidir\s*[,]?\s*(?:eu\s+)?(?:volto|retorno|aviso|chamo)|se\s+eu\s+decidir\s*[,]?\s*(?:eu\s+)?(?:volto|retorno|aviso|chamo)|vou\s+(?:pensar|avaliar|analisar|decidir)(?:\s+com\s+calma)?\s+e\s+(?:depois\s+)?(?:volto|retorno|aviso|chamo))\b/i;
 const PATIENT_DECLINE_PATTERN =
-  /\b(?:n[ãa]o\s+(?:tenho\s+)?interesse|prefiro\s+n[ãa]o|n[ãa]o\s+quero|desisti|vou\s+deixar\s+(?:pra|para)\s+(?:depois|mais\s+pra\s+frente)|fora\s+do\s+meu\s+or[cç]amento|acima\s+do\s+meu\s+or[cç]amento|n[ãa]o\s+cabe\s+no\s+meu\s+or[cç]amento|muito\s+car[oa]\s+(?:pra|para)\s+mim|vou\s+me\s+programar\s+e\s+(?:retorno|volto))\b/i;
+  /\b(?:n[ãa]o\s+(?:(?:tenho|quero)\s+)?(?:mais\s+)?interesse|prefiro\s+n[ãa]o|n[ãa]o\s+quero|desisti|vou\s+deixar\s+(?:pra|para)\s+(?:depois|mais\s+pra\s+frente)|fora\s+do\s+meu\s+or[cç]amento|acima\s+do\s+meu\s+or[cç]amento|n[ãa]o\s+cabe\s+no\s+meu\s+or[cç]amento|muito\s+car[oa]\s+(?:pra|para)\s+mim|vou\s+me\s+programar\s+e\s+(?:retorno|volto))\b/i;
 const DECISION_TIME_PATTERN = /\b(?:(?:estou|t[oô])\s+precisando|preciso|quero|necessito)\s+(?:de\s+)?(?:um\s+pouco\s+(?:de\s+)?)?mais\s+(?:de\s+)?tempo(?:\s+(?:para|pra)\s+(?:pensar|avaliar|decidir|me\s+programar))?\b/i;
 const DECISION_DECLINE_PATTERN = /^(?:n[ãa]o\s+quero|prefiro\s+n[ãa]o)\s+(?:agendar|marcar|ver\s+hor[áa]rios?)(?:\s+(?:agora|por\s+enquanto))?[,!.\s]*(?:(?:obrigad[ao]|obg)[,!.\s]*)?$/i;
 const CONTEXTUAL_NOT_READY_PATTERN = /^(?:ainda\s+n[ãa]o|agora\s+n[ãa]o|por\s+enquanto\s+n[ãa]o|n[ãa]o(?:\s+agora)?)[,!.\s]*(?:(?:obrigad[ao]|obg)[,!.\s]*)?$/i;
@@ -403,7 +404,10 @@ export function hasUnresolvedPatientRequest(
 
 export function isPatientDeclineWithoutRequest(text) {
   const value = normalized(text);
-  if (declinesPriceWithoutNewRequest(value)) return true;
+  // A standalone link preference is part of the pending question, not a
+  // conversation boundary. Keep it with the patient's other fragments.
+  if (declinesLink(value) && /^(?:por favor[, ]+)?(?:prefiro n[ãa]o|n[ãa]o (?:quero|gostaria de|preciso de)|sem)\s+(?:receber\s+)?(?:(?:mais|o|os|nenhum|nenhuma)\s+)*(?:links?|site|material|p[áa]ginas?)(?:[, ]+por favor)?[.!, ]*$/i.test(value)) return false;
+  if (openingContext(text).interestEnded || declinesPriceWithoutNewRequest(value)) return true;
   return Boolean(
     value &&
       PATIENT_DECLINE_PATTERN.test(value) &&

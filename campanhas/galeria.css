@@ -212,6 +212,14 @@ body .clinical-case a.cg-meet, body .cg-bio a.cg-route { margin-right: 0; }
   .cg-pick .cg-regions a { padding-right: 3px; }
   .cg-pick .cg-regions a::after { content: none; }
 }
+/* Keep the last case selector above the WhatsApp bar on short phones. */
+@media (max-width: 740px) and (max-height: 650px) {
+  #resultados .cg-pick { padding-block: 10px; }
+  #resultados .cg-pick .wrap > p:not(.cg-foot) { margin: 0 0 10px; }
+  #resultados .cg-pick .cg-regions a { min-height: 46px; }
+  #resultados .cg-pick .cg-foot { margin-top: 9px; }
+  #visao-geral-face > summary { padding-block: 12px; }
+}
 
 /* Older templates set a second header offset and global link colors. */
 body:has(.cg-bio, .ota2-hero, .oti2-hero) :is(#consulta, #medica, #resultados, #dra-amanda, #antes-e-depois) {

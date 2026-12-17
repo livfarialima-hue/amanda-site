@@ -1081,3 +1081,33 @@ test("a different plan or human approval cannot repeat sent copy, even on fast p
     assert.equal(calls,0);
   }
 });
+
+test("final1712 · recusa de contato também veta retomada previamente aprovada",async()=>{
+  for(const humanApproved of [true,false]){
+    let calls=0;
+    const payload={...PAYLOAD,humanApproved,recentConversation:[
+      {...PAYLOAD.recentConversation[0],text:"Não me mande mais nada"},PAYLOAD.recentConversation[1],
+    ]};
+    const res=await endpoint(request(payload),scenario({
+      reviewScheduledFollowupContextImpl:async()=>{calls++;return {status:"completed",allowed:true}},
+      sendImpl:async()=>{calls++;return {status:"completed"}},
+    }));
+    assert.equal((await res.json()).semanticReason,"contact_refused");
+    assert.equal(calls,0);
+  }
+});
+
+test("final1712 · desistência mantém a retomada em pausa, inclusive com aprovação antiga",async()=>{
+  for (const text of ["Sem interesse","Quanto custa? Desisti.","Não quero mais"]) {
+    let calls=0;
+    const payload={...PAYLOAD,humanApproved:true,recentConversation:[
+      {...PAYLOAD.recentConversation[0],text},PAYLOAD.recentConversation[1],
+    ]};
+    const res=await endpoint(request(payload),scenario({
+      reviewScheduledFollowupContextImpl:async()=>{calls++;return {status:"completed",allowed:true}},
+      sendImpl:async()=>{calls++;return {status:"completed"}},
+    }));
+    assert.equal((await res.json()).ignoreReason,"patient_decision_pause",text);
+    assert.equal(calls,0);
+  }
+});

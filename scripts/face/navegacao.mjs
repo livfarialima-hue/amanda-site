@@ -12,10 +12,11 @@ const start = '<a class="am-origin" href="/">' + back + 'Página inicial</a>';
 function compactBar({ home, profile, bio, visit, gallery, clinic, procedures }) {
   const links = home ? [
     ["#medica", "A cirurgiã"], ["#face", "Face"], ["#mamas", "Mamas"], ["#corpo", "Corpo"],
-    ["#resultados", "Antes e depois"], ["#clinica-liv", "Como chegar"],
-    ["/procedimentos/", "Todos os procedimentos", true], ["#consulta", "Consulta e horários", true],
+    ["#resultados", "Antes e depois"], ["#consulta", "Consulta e horários", true],
+    ["#clinica-liv", "Como chegar"], ["/procedimentos/", "Todos os procedimentos", true],
   ] : profile ? [
     ["#formacao", "Formação"], ["#planejamento", "O que perguntar"], ["#pesquisa", "Publicações"],
+    ["/#resultados", "Antes e depois", true],
     ["#consulta", "Consulta e horários"], ["#clinica", "Clínica"], ["#areas", "Procedimentos"],
   ] : [
     [bio, "A cirurgiã"], [procedures, "Procedimentos"], [gallery, "Antes e depois"],

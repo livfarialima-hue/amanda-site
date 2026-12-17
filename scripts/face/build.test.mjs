@@ -761,6 +761,17 @@ test("As 54 rotas mantêm zoom, retorno, atalhos e estilos, com perguntas locais
     assert.doesNotMatch(html, /<a href="https:\/\/draamandaschroeder\.com\.br\//, file);
     const menu = html.match(/<nav id="am-shortcuts"[\s\S]*?<\/nav>/)[0];
     for (const [, anchor] of menu.matchAll(/href="#([^"]+)"/g)) assert.ok(ids(html).includes(anchor), file + "#" + anchor);
+    if (file === "index.html" || file === "dra-amanda-schroeder/index.html") {
+      const gallery = file === "index.html" ? "#resultados" : "/#resultados";
+      const header = html.match(/<nav id="menu"[\s\S]*?<\/nav>/)[0];
+      for (const nav of [header, menu]) {
+        const links = [...nav.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
+        for (const [href, label] of [[gallery, "Antes e depois"], ["#consulta", "Consulta e horários"]]) {
+          assert.deepEqual(links.filter(link => link[1] === href).map(link => link[2]), [label], file + href);
+        }
+        assert.ok(nav.indexOf(gallery) < nav.indexOf("#consulta"), file);
+      }
+    }
     if (file === "index.html") {
       const order = [
         'href="#medica">Sobre a cirurgiã', 'id="medica"', "é ela quem opera",
