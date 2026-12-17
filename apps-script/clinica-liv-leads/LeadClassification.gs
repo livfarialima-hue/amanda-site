@@ -2153,7 +2153,9 @@ function collectLeadMessagesForOpportunity_(
       messageId: String(row[3] || ""),
       eventId: String(row[4] || ""),
       text: String(row[5] || ""),
-      source: preserveUnknownAuthorship && direction === "OUT" &&
+      source: requireOpportunityLink && (row[1] !== "IN" && row[1] !== "OUT" ||
+        direction === "IN" && !["paciente","patient"].includes(String(row[10] || "").trim().toLowerCase()))
+        ? "unknown" : preserveUnknownAuthorship && direction === "OUT" &&
         ["bruna", "bot", "automatic", "automatica", "automático", "human", "humano", "equipe_humana", "equipe humana"].indexOf(String(row[10] || "").trim().toLowerCase()) < 0
         ? "unknown" : normalizeLeadMessageSource_(
         direction,
@@ -2517,10 +2519,11 @@ function commercialMessageProvesMilestone(message, kind) {
     .toLowerCase().replace(/\s+/g," ").trim();
   if (!text || /\?|https?:\/\/|www\.|…|\b(?:nao|nunca|se|talvez|ainda|possivel|poderia|pretendo|pretendia|pensando|aguardando|guia|referencia|estimativa|exames?|documentos?|anexos?|laudos?|consulta|avaliacao|simulacao|cancel\w*|desist\w*)\b/.test(text)) return false;
   if (kind === "quote_sent") {
-    return message.direction === "OUT" && ["human","equipe_humana"].includes(message.source) &&
-      /\b(?:enviei|enviamos|encaminhei|encaminhamos|mandei|mandamos|segue)\s+(?:(?:para voce|por e-?mail|o|seu|nosso|a|sua|nossa)\s+){0,4}(?:orcamento|proposta)\s+(?:(?:individual|personalizad[ao])\s+)?(?:cirurgic[oa]|d[ao] (?:cirurgia|procedimento|lifting|otoplastia|blefaroplastia|abdominoplastia))\b/.test(text);
+    if (message.direction !== "OUT" || !["human","equipe_humana"].includes(message.source) ||
+        /\b(?:errad\w*|engano|desconsidere|rascunho|exemplo|modelo|anterior|antig[oa]|ontem|semana passada|invalido|expir\w*|corrigir)\b/.test(text)) return false;
+    return /^(?:(?:oi|ola|bom dia|boa tarde|boa noite|pronto|conforme combinado|como combinado)[,!.\s]+)*(?:(?:te |lhe |eu )?(?:enviei|enviamos|encaminhei|encaminhamos|mandei|mandamos)|segue|acabei de enviar)\s+(?:(?:para voce|por e-?mail|o|seu|nosso|a|sua|nossa)\s+){0,4}(?:orcamento|proposta)\s+(?:(?:individual|personalizad[ao])\s+)?(?:cirurgic[oa]|(?:d[ao]|para [ao]) (?:su[ao] )?(?:cirurgia|procedimento|lifting|otoplastia|blefaroplastia|abdominoplastia))\b/.test(text);
   }
-  if (kind !== "accepted" || message.direction !== "IN" || ["bruna","human","equipe_humana"].includes(message.source)) return false;
+  if (kind !== "accepted" || message.direction !== "IN" || !["paciente","patient"].includes(message.source)) return false;
   return /^(?:(?:oi|ola|bom dia|boa tarde|boa noite|sim|eu|confirmado)[,!.\s]+)*(?:aceito|confirmo|decidi fazer|vamos fechar|fechei) (?:o |a )?(?:cirurgia|procedimento|lifting (?:facial|cervical)|otoplastia|blefaroplastia|abdominoplastia|(?:orcamento|proposta) (?:cirurgic[oa]|da cirurgia))(?: com a dra\.? amanda)?(?:[,.! ]+(?:obrigad[oa]|por favor))?[.! ]*$/.test(text);
 }
 

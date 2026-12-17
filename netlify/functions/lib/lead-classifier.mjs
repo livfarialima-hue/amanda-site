@@ -165,15 +165,16 @@ Identifique também marcos administrativos, sempre com base nas últimas mensage
 - appointmentOutcome confirmed: a pessoa confirmou explicitamente a data e o horário da consulta.
 - appointmentOutcome missed: há afirmação explícita de que a pessoa faltou ou não compareceu. Pedido de remarcação não é falta.
 - appointmentOutcome attended: há evidência explícita de que a consulta aconteceu ou de que a pessoa compareceu.
-- procedureMilestone quote_sent: a clínica enviou o orçamento pelo WhatsApp ou informou que o enviou por e-mail. Isso prova apenas que houve proposta, não que o procedimento foi fechado.
-- procedureMilestone accepted: a pessoa aceitou o procedimento, pediu para seguir, combinou sua realização ou confirmou que vai fazê-lo.
+- Para quote_sent e accepted, use somente a última mensagem como prova de um fato novo. O histórico, o resumo e a fase ajudam a entender o assunto. Nunca repita um marco antigo por causa de nova classificação, agendamento, reação, agradecimento ou anexo.
+- procedureMilestone quote_sent: a última mensagem é da equipe humana e encaminha ou confirma o envio de uma proposta individual da cirurgia. Um guia, uma faixa de preço ou a promessa de preparar um orçamento deixam o marco em none.
+- procedureMilestone accepted: a última mensagem é da pessoa e aceita expressamente a cirurgia ou proposta cirúrgica. Solicitar datas, explicar uma preferência, mandar exames ou responder apenas "sim" não basta. Na dúvida, use none e indique o que conferir internamente.
 - procedureMilestone completed: há evidência explícita de que o procedimento foi realizado.
 - procedureMilestone payment_confirmed: há evidência explícita de pagamento confirmado do procedimento. Pagamento da consulta ou avaliação nunca é marco do procedimento.
 - Use none quando o respectivo marco não estiver presente.
 
-Mensagens OUT da clínica são evidência administrativa válida de uma ação praticada pela própria clínica, como "enviei o orçamento por e-mail". Elas não comprovam, sozinhas, interesse, aceite, comparecimento ou fechamento pela pessoa. Para Paciente convertido, exija procedureMilestone accepted, completed ou payment_confirmed ligado explicitamente ao procedimento; pagamento de consulta preserva Consulta realizada. quote_sent isolado nunca é conversão.
+Mensagens OUT da clínica são evidência administrativa válida de uma ação praticada pela própria clínica, como "enviei o orçamento da cirurgia por e-mail". Elas não comprovam, sozinhas, interesse, aceite, comparecimento ou fechamento pela pessoa. Para Paciente convertido, exija procedureMilestone accepted, completed ou payment_confirmed ligado explicitamente ao procedimento; pagamento de consulta preserva Consulta realizada. quote_sent isolado nunca é conversão.
 
-Considere respostas curtas da pessoa no contexto imediato das mensagens anteriores. "Sim", "confirmo", "deu tudo certo", "pode seguir" e equivalentes podem confirmar agenda, comparecimento ou aceite quando o objeto da resposta estiver claro no turno anterior. Se houver mais de uma interpretação plausível, use confidence low.
+Considere respostas curtas da pessoa no contexto imediato das mensagens anteriores. "Sim", "confirmo", "deu tudo certo", "pode seguir" e equivalentes podem confirmar agenda ou comparecimento quando o objeto da resposta estiver claro no turno anterior. Se houver mais de uma interpretação plausível, use confidence low.
 
 Não deduza consulta realizada ou paciente convertido apenas pela passagem do tempo. Não rebaixe uma etapa por silêncio. Se não houver evidência suficiente para avançar, mantenha a situação atual.
 
@@ -311,7 +312,9 @@ function sanitizeMessages(messages) {
       direction,
       at: String(message?.at || ""),
       text:hasAddition ? opening.addition : text,
-      source: direction === "IN" ? "paciente" : ["bruna", "equipe_humana"].includes(message?.source) ? message.source : "unknown",
+      source: direction === "IN"
+        ? String(message?.direction || "").toUpperCase() === "IN" && ["patient", "paciente"].includes(message?.source) ? "paciente" : "unknown"
+        : ["bruna", "equipe_humana"].includes(message?.source) ? message.source : "unknown",
       contentUnavailable,
       messageType,
       templateId,
@@ -414,10 +417,11 @@ function commercialMessageProvesMilestone(message, kind) {
     .toLowerCase().replace(/\s+/g," ").trim();
   if (!text || /\?|https?:\/\/|www\.|…|\b(?:nao|nunca|se|talvez|ainda|possivel|poderia|pretendo|pretendia|pensando|aguardando|guia|referencia|estimativa|exames?|documentos?|anexos?|laudos?|consulta|avaliacao|simulacao|cancel\w*|desist\w*)\b/.test(text)) return false;
   if (kind === "quote_sent") {
-    return message.direction === "OUT" && ["human","equipe_humana"].includes(message.source) &&
-      /\b(?:enviei|enviamos|encaminhei|encaminhamos|mandei|mandamos|segue)\s+(?:(?:para voce|por e-?mail|o|seu|nosso|a|sua|nossa)\s+){0,4}(?:orcamento|proposta)\s+(?:(?:individual|personalizad[ao])\s+)?(?:cirurgic[oa]|d[ao] (?:cirurgia|procedimento|lifting|otoplastia|blefaroplastia|abdominoplastia))\b/.test(text);
+    if (message.direction !== "OUT" || !["human","equipe_humana"].includes(message.source) ||
+        /\b(?:errad\w*|engano|desconsidere|rascunho|exemplo|modelo|anterior|antig[oa]|ontem|semana passada|invalido|expir\w*|corrigir)\b/.test(text)) return false;
+    return /^(?:(?:oi|ola|bom dia|boa tarde|boa noite|pronto|conforme combinado|como combinado)[,!.\s]+)*(?:(?:te |lhe |eu )?(?:enviei|enviamos|encaminhei|encaminhamos|mandei|mandamos)|segue|acabei de enviar)\s+(?:(?:para voce|por e-?mail|o|seu|nosso|a|sua|nossa)\s+){0,4}(?:orcamento|proposta)\s+(?:(?:individual|personalizad[ao])\s+)?(?:cirurgic[oa]|(?:d[ao]|para [ao]) (?:su[ao] )?(?:cirurgia|procedimento|lifting|otoplastia|blefaroplastia|abdominoplastia))\b/.test(text);
   }
-  if (kind !== "accepted" || message.direction !== "IN" || ["bruna","human","equipe_humana"].includes(message.source)) return false;
+  if (kind !== "accepted" || message.direction !== "IN" || !["paciente","patient"].includes(message.source)) return false;
   return /^(?:(?:oi|ola|bom dia|boa tarde|boa noite|sim|eu|confirmado)[,!.\s]+)*(?:aceito|confirmo|decidi fazer|vamos fechar|fechei) (?:o |a )?(?:cirurgia|procedimento|lifting (?:facial|cervical)|otoplastia|blefaroplastia|abdominoplastia|(?:orcamento|proposta) (?:cirurgic[oa]|da cirurgia))(?: com a dra\.? amanda)?(?:[,.! ]+(?:obrigad[oa]|por favor))?[.! ]*$/.test(text);
 }
 
@@ -562,6 +566,9 @@ export function enforceCommercialEvidenceGuard({ currentStatus = "Novo", message
     result.evidence = "A pessoa pediu uma pausa após as mensagens anteriores.";
     result.appointmentOutcome = "none";
     result.procedureMilestone = "none";
+    result.recommendedStatus = currentStatus;
+  }
+  if (result.procedureMilestone === "quote_sent" && result.recommendedStatus === "Paciente convertido") {
     result.recommendedStatus = currentStatus;
   }
   if (["accepted","quote_sent"].includes(result.procedureMilestone) &&

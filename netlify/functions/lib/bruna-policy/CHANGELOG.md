@@ -1,5 +1,7 @@
 # Fase 1 — candidato local de 1 de dezembro de 2026
 
+2026-12-17.integrada.11 · Candidata local. A instrução do classificador distingue uma nova decisão da simples continuidade da conversa. Conferir a autoria, desconsiderar menção a orçamento antigo e separar envio de proposta de fechamento. Mantida a correção de oferta de foto e referência cervical. Nenhuma implantação.
+
 2026-12-17.integrada.10 · Revisão local. Conferir a autoria e o conteúdo antes de registrar marcos comerciais. Respeitar a vez do paciente e a atuação da equipe. Impedir mensagens repetidas e encaminhar pendências à Central. Exige a revisão correspondente do Apps Script. Sem liberação de envio ou alteração de valores.
 
 2026-12-17.integrada.9 · Candidata local. Ler o pedido de preço e a queixa juntos mesmo após uma saudação. Se o assunto mudar ou a pessoa restringir a região, interromper a faixa do anúncio e encaminhar o bloco completo para revisão. A recusa de mensagens no singular também interrompe o contato. Mantidas as faixas e as ressalvas financeiras. Pendente de revisão clínica, modelo real e autorização.

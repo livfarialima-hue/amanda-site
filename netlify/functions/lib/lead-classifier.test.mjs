@@ -615,6 +615,10 @@ test("commercial milestones require a fresh explicit message from the right part
     ["accepted","OUT","Aceito a cirurgia",false],
     ["quote_sent","OUT","Enviei o orçamento da cirurgia por e-mail.",true],
     ["quote_sent","OUT","Segue o guia de valores",false],
+    ["quote_sent","OUT","Quando enviei o orçamento da cirurgia, você ainda tinha dúvidas.",false],
+    ["quote_sent","OUT","Enviei o orçamento da cirurgia por engano, desconsidere.",false],
+    ["quote_sent","OUT","Segue o orçamento para a sua cirurgia.",true],
+    ["quote_sent","OUT","Te enviei por e-mail o orçamento da sua cirurgia.",true],
     ["quote_sent","IN","Enviei o orçamento da cirurgia",false],
     ["quote_sent","OUT","Enviei o orçamento da consulta.",false],
   ]) {
@@ -623,8 +627,31 @@ test("commercial milestones require a fresh explicit message from the right part
     const check=()=>enforceCommercialEvidenceGuard({messages,classification,currentStatus:"Consulta realizada"});
     const r=check();
     assert.equal(r.procedureMilestone,valid?kind:"none",text);
-    if(!valid) assert.equal(r.recommendedStatus,"Consulta realizada");
+    if(!valid || kind==="quote_sent") assert.equal(r.recommendedStatus,"Consulta realizada");
     messages.push({direction:"IN",text:"Documento",messageType:"document"});
     assert.equal(check().procedureMilestone,"none");
+  }
+});
+
+test("a repeated model milestone cannot turn a clinic reply or a reaction into acceptance", async()=>{
+  const accepted={direction:"IN",source:"paciente",messageType:"text",text:"Confirmo a cirurgia."};
+  for (const [messages,expected] of [
+    [[accepted],"accepted"],
+    [[{...accepted,source:"unknown"}],"none"],
+    [[{...accepted,direction:"OUT",source:"equipe_humana"}],"none"],
+    [[{...accepted,direction:"",source:"paciente"}],"none"],
+    [[accepted,{direction:"IN",source:"paciente",messageType:"reaction",text:"👍"}],"none"],
+    [[accepted,{direction:"OUT",source:"equipe_humana",text:"Nos vemos amanhã."}],"none"],
+  ]) {
+    const r=await runLeadClassifier({phone:PHONE,currentStatus:"Consulta realizada",messages},{
+      env:{OPENAI_API_KEY:"synthetic"},
+      fetchImpl:async(_url,opts)=>{
+        assert.match(JSON.parse(opts.body).instructions,/última mensagem como prova de um fato novo/);
+        return new Response(JSON.stringify(validResponse(validClassification({
+          procedureMilestone:"accepted",recommendedStatus:"Paciente convertido",confidence:"high"}))),{status:200});
+      },
+    });
+    assert.equal(r.classification.procedureMilestone,expected);
+    if (expected==="none") assert.equal(r.classification.recommendedStatus,"Consulta realizada");
   }
 });

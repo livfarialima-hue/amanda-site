@@ -1,5 +1,11 @@
 # Arquitetura da jornada da paciente
 
+## Evidência por mensagem · 17/12/2026
+
+O classificador só deve propor um novo marco de orçamento ou aceite com base no último turno atribuído a quem pode comprová-lo. O Apps Script relê a mensagem vinculada antes da gravação. O histórico pode explicar o contexto, mas citar um envio anterior não comprova nova proposta.
+
+BusinessMilestones oferece uma conferência restrita aos registros do classificador. O procedimento reconstrói a chave do evento com os mesmos três componentes da gravação e testa a identidade no CRM. Falta de vínculo, duplicidade ou divergência de telefone ou profissional impedem a atribuição. A análise não usa proximidade de horário nem altera registros. Uma coincidência de texto não atesta entrega pelo provedor, contrato assinado ou recebimento de dinheiro.
+
 ## Integridade da jornada · revisão local de 17/12/2026
 
 O classificador e a gravação no Apps Script aplicam a mesma regra de evidência comercial. O teste de paridade cobre os dois ambientes. A gravação relê a última mensagem pelo vínculo e pelo identificador. BusinessMilestones impede que uma reclassificação crie outro marco já registrado. Revisões explícitas de proposta continuam no fluxo de orçamentos.

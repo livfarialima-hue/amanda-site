@@ -175,3 +175,56 @@ function revisarMarcosComerciaisRepetidos_(book, from, until) {
   summary.review = Array.from(groups.values()).filter(group=>group.events > 1 && group.classifier);
   return summary;
 }
+
+// Read-only reconciliation. Resolve the exact message used to create each
+// event, even when later turns contain very similar wording. No fuzzy matching.
+function revisarEvidenciaMarcosComerciais_(book, from, until) {
+  if (!from || !until || !(+until > +from)) throw Error("invalid_milestone_review_window");
+  function read(name, headers) {
+    const sheet = book.getSheetByName(name);
+    if (!sheet || !sheet.getLastRow()) throw Error("missing_milestone_review_source");
+    const rows = sheet.getRange(1,1,sheet.getLastRow(),headers.length).getValues();
+    const head = rows.shift();
+    if (headers.some((v,i)=>v !== head[i])) throw Error("invalid_milestone_review_schema");
+    return rows;
+  }
+  const events = read(BUSINESS_MILESTONE_SHEET, BUSINESS_MILESTONE_HEADERS);
+  const targets = events.filter(r=>["accepted","quote_sent"].includes(r[2]) && r[4] === "whatsapp_classifier" &&
+    r[6] === "recorded" && +new Date(r[3]) >= +from && +new Date(r[3]) < +until);
+  const ids = new Map(), counts = new Map(), owners = new Map(), matches = new Map();
+  for (const row of events) counts.set(row[0], (counts.get(row[0]) || 0)+1);
+  for (const [event,id,kind] of targets) {
+    if (!ids.has(id)) ids.set(id,new Set());
+    ids.get(id).add(kind);
+    matches.set(event,[]);
+  }
+  if (!targets.length) return [];
+  for (const row of read(OPPORTUNITY_STORE_CONFIG.sheetName, OPPORTUNITY_HEADERS.slice(0,4))) {
+    if (ids.has(row[0])) owners.set(row[0],owners.has(row[0]) ? null : row);
+  }
+  for (const row of read(CONFIG.messageSheetName, LEAD_MESSAGE_HEADERS.slice(0,13))) {
+    const id = row[7];
+    if (!ids.has(id) || !row[3]) continue;
+    for (const kind of ids.get(id)) {
+      const event = "milestone_" + stableLeadHash_([id,String(row[3]),kind].join("|"));
+      if (matches.has(event)) matches.get(event).push(row);
+    }
+  }
+  return targets.map(function ([event,id,kind]) {
+    const owner = owners.get(id), found = matches.get(event), m = found[0];
+    const receipt = {ref:stableLeadHash_("marco-v1|"+id).slice(0,16),
+      eventRef:stableLeadHash_("evento-v1|"+event).slice(0,16),kind};
+    if (!id || !event || counts.get(event) !== 1 || !owner || !["amanda","daniel"].includes(owner[3]) ||
+        found.length !== 1 || m[7] !== id || m[8] !== owner[3] || !normalizePhone_(m[0]) ||
+        normalizePhone_(m[0]) !== normalizePhone_(owner[1])) {
+      receipt.reason = "unverified_link";
+    } else if (m[1] !== (kind === "accepted" ? "IN" : "OUT")) {
+      receipt.reason = "wrong_direction";
+    } else {
+      const msg = {direction:m[1],text:String(m[5] || ""),source:m[10],templateId:m[11],
+        messageType:normalizarTipoMensagemClassificacao_(m[12],m[5])};
+      receipt.reason = commercialMessageProvesMilestone(msg,kind) ? "explicit_text" : "review_context";
+    }
+    return receipt;
+  });
+}

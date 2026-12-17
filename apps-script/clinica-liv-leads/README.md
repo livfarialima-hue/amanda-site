@@ -1,5 +1,11 @@
 # Apps Script da Clínica LIV
 
+## Auditoria dos marcos do classificador · 17/12/2026
+
+Na planilha canônica, revisarEvidenciaMarcosComerciais_(book, from, until) consulta os registros de orçamento e aceite criados pelo classificador. Usar datas com fuso de Brasília, incluindo o início e excluindo o fim. A rotina lê as abas de marcos, oportunidades e mensagens uma vez cada. Não envia, não escreve e não executa invalidações.
+
+Cada referência técnica de oportunidade pode ser cruzada com revisarMarcosComerciaisRepetidos_. A referência do evento identifica uma ocorrência. Primeiro verificar unverified_link na origem. Em wrong_direction a fala é da outra parte. Em review_context conferir a oferta e a resposta, inclusive documentos e mensagens anteriores. Em explicit_text o texto atende à regra atual. Qualquer ajuste de registro exige decisão separada, fonte e recibo. Os códigos por si só não autorizam exclusões nem mudança de fase.
+
 ## Conferência de 17/12/2026 · candidata local
 
 Sem mudança no deployment ou nos gatilhos. Teste integrado em IntegridadeJornada1712.test.mjs. Para conferir os marcos use revisarMarcosComerciaisRepetidos_ com a planilha canônica e as datas inicial inclusiva e final exclusiva. O resultado soma registros e oportunidades separadamente. Verifique a mensagem original antes de invalidar um marco pelo procedimento auditado. A análise não altera o histórico.

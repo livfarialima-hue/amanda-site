@@ -8,6 +8,8 @@ Uma pergunta sobre desconto para dois pagamentos precisa de uma decisão sobre a
 
 Um pedido de informação, um guia de valores e um arquivo de exames não demonstram que o orçamento foi enviado ou que a pessoa aceitou operar. Use apenas a manifestação explícita, vinculada à oportunidade correta. Se faltar evidência, deixe o caso para conferência.
 
+Para registrar um novo orçamento enviado ou aceite, confira o que a última mensagem acrescenta. “Enviei por e-mail o orçamento da sua cirurgia” documenta o envio pela equipe. “Vi seu orçamento” só retoma o assunto. “Confirmo a cirurgia” é diferente de “confirmo a consulta”. Se a pessoa apenas disser “sim”, confira o que foi combinado antes de registrar um fechamento. A equipe pode fazer essa conferência internamente, sem pedir que a pessoa repita o que já explicou.
+
 ## Quando a pessoa escreve em partes · 17/12/2026
 
 Antes de responder, leia desde a última fala da clínica. Identifique o que veio pronto do anúncio e o que a pessoa acrescentou. Um cumprimento entre o anúncio e a pergunta não apaga o assunto. Uma correção da pessoa muda o que pode ser respondido.
@@ -300,7 +302,7 @@ O histórico documental integral anterior foi arquivado em área restrita. Esta 
 
 > **Fonte canônica:** este arquivo versionado é o único manual ativo do comportamento da Bruna. O Drive contém somente uma projeção de leitura deste conteúdo. Estratégia de aquisição e estado vivo seguem suas fontes próprias.
 
-**Versão:** 2026-12-17.integrada.10
+**Versão:** 2026-12-17.integrada.11
 
 Em novos contatos da Amanda, havendo pedido de agendamento ou pergunta direta pelos horários da consulta, conferir até duas opções válidas. Quando a pessoa já especificou um período simples, a disponibilidade precisa corresponder a ele e ser relida após a validação do texto. Quando responder à primeira pergunta de preferência com o dia ou o período, aproveitar a resposta sem recomeçar a conversa. Usar essa continuação apenas junto à pergunta recente da própria Bruna e sem responsável humano. Se o dia e a hora vierem sem mês, perguntar só o mês. Se a vaga desaparecer, não sugerir uma substituta fora do pedido. A escolha continua pendente de confirmação humana.
 

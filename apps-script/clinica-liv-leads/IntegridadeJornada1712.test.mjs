@@ -253,3 +253,35 @@ test("a dated approval link cannot revive yesterday's draft and a duplicate cann
   assert.ok(c.falhaSemanticaTerminalCentral_(duplicate));
   assert.equal(c.falhaSemanticaReaprovavelCentral_(duplicate),false);
 });
+
+test("historical verification resolves an exact message and fails closed on duplicates or mixed identities",()=>{
+  const c=load("LeadClassification","BusinessMilestones");
+  c.CONFIG.messageSheetName="messages";
+  c.OPPORTUNITY_STORE_CONFIG={sheetName:"crm"};
+  c.OPPORTUNITY_HEADERS=["Opportunity ID","Telefone (E.164)","Telefone hash","Profissional"];
+  c.normalizePhone_=s=>String(s||"").replace(/\D/g,"");
+  const source="unique-message";
+  const event="milestone_"+c.stableLeadHash_(["one",source,"accepted"].join("|"));
+  const mark=[event,"one","accepted",now,"whatsapp_classifier","high","recorded"];
+  const m=populated({0:phone,1:"IN",2:date("09:30"),3:source,5:"Confirmo a cirurgia.",7:"one",8:"amanda",10:"paciente",12:"text"});
+  const crm=["one",phone,"","amanda"];
+  const check=(turns,owners=[crm],events=[mark])=>{
+    const db=book({_OPORTUNIDADE_MARCOS:tab([vm.runInContext("BUSINESS_MILESTONE_HEADERS",c),...events]),
+      messages:tab([vm.runInContext("LEAD_MESSAGE_HEADERS",c),...turns]),crm:tab([c.OPPORTUNITY_HEADERS,...owners])});
+    const result=c.revisarEvidenciaMarcosComerciais_(db,date("00:00"),date("00:00",18));
+    assert.doesNotMatch(JSON.stringify(result),/unique-message|Confirmo|5511000000000|milestone_|amanda/);
+    return result[0]?.reason;
+  };
+  const withFields=fields=>Object.assign(m.slice(),fields);
+  assert.equal(check([m,withFields({3:"later",5:"Obrigada"})]),"explicit_text");
+  assert.equal(check([withFields({1:"OUT"})]),"wrong_direction");
+  assert.equal(check([withFields({10:"unknown"})]),"review_context");
+  assert.equal(check([withFields({12:"document"})]),"review_context");
+  assert.equal(check([withFields({8:"daniel"})]),"unverified_link");
+  assert.equal(check([withFields({0:"other"})]),"unverified_link");
+  assert.equal(check([withFields({3:"later"})]),"unverified_link");
+  assert.equal(check([m,m]),"unverified_link");
+  assert.equal(check([m],[crm,crm]),"unverified_link");
+  assert.equal(check([m],[crm],[mark,mark]),"unverified_link");
+  assert.equal(check([m],[crm],[[...mark.slice(0,6),"voided"]]),undefined);
+});

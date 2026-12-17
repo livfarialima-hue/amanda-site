@@ -1,5 +1,20 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Evidências de orçamento e aceite · 17/12/2026
+
+**Candidata local 2026-12-17.integrada.11.** Os 3.911 testes locais passaram. A rotina de conferência executada localmente, em memória e sem escrita, reproduziu a distribuição abaixo nas nove oportunidades. Preservada a correção anterior para a oferta de foto na conversa sobre lifting cervical. Sem publicação.
+
+Entre 01/12 e 17/12 às 10h22, os 57 registros comerciais analisados puderam ser relacionados a uma mensagem de origem, à oportunidade, ao telefone e ao profissional. O novo registro de orçamento às 10h16 explica a diferença em relação ao recorte anterior.
+
+| Marco | Registros | Oportunidades | Fala da outra parte | Exigem contexto |
+| --- | ---: | ---: | ---: | ---: |
+| Aceite do procedimento | 34 | 6 | 17 | 17 |
+| Orçamento enviado | 23 | 5 | 2 | 21 |
+
+As categorias se sobrepõem em duas oportunidades. Nenhum dos 57 textos isolados bastou para confirmar o marco pela regra conservadora. Isso não descarta propostas nem cirurgias. Priorizar os 19 vínculos com autoria incompatível e conferir o restante com as mensagens anteriores, o orçamento individual e o registro da equipe. Não pedir ao paciente que reconfirme automaticamente, não apagar eventos e não usar a soma como taxa de conversão.
+
+A linha da cardiologia foi conferida até o identificador da aba de origem. A projeção indevida contém apenas a fórmula padrão de tempo de resposta em P além da parte gerada. O reparo ainda depende de autorização e nova leitura. As duas reservas das 16h na Sala 1 continuam no calendário. A existência do evento não comprova o aceite da pessoa nem autoriza o envio de um lembrete.
+
 ## Atendimento, agenda e marcos comerciais · 17/12/2026
 
 **Candidata local 2026-12-17.integrada.10.** Passaram os 3.902 testes locais, incluindo 27 de funil e jornada. Mantida a produção. Não houve envio, alteração de consentimento, edição de agenda, limpeza da fila real ou exclusão do histórico.

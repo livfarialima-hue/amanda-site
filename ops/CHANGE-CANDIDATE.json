@@ -943,7 +943,8 @@
       "17/12/2026 · Bruna 2026-12-17.integrada.7, site e Central locais. 3.843 testes da suíte e 123 do recorte do site passaram, com sobreposição. Build local e verificação técnica sem erros. 54 páginas em 320, 390 e 1.280 px. 14 caminhos dos botões para a Bruna exercitados com respostas simuladas. Alertas, falhas de recibo e repetição simulados sem transporte externo. Modelo real e entrega real pendentes.",
       "17/12 · referência do anúncio e flacidez na papada. 3.850 testes locais passaram, incluindo sete casos simulados do fluxo. Conferência da Central em leitura. Sem contato, modelo real ou publicação.",
       "17/12 · Abertura em partes, queixa, correção, consulta, recusa e revisão por falha. 3.889 testes locais passaram, incluindo 46 casos dirigidos. Modelo, transporte e alerta simulados. Sem publicação ou contato com pacientes.",
-      "17/12 · Integridade da jornada. Passaram os 3.902 testes locais, incluindo 27 de funil e jornada. Os casos das 10h30 e 10h45 foram bloqueados na simulação, com e sem evento separado de intervenção humana. Em leitura, as 627 projeções da Amanda conferiram após normalizar datas em B e I. Sem escrita operacional, envio ou publicação."
+      "17/12 · Integridade da jornada. Passaram os 3.902 testes locais, incluindo 27 de funil e jornada. Os casos das 10h30 e 10h45 foram bloqueados na simulação, com e sem evento separado de intervenção humana. Em leitura, as 627 projeções da Amanda conferiram após normalizar datas em B e I. Sem escrita operacional, envio ou publicação.",
+      "17/12 · Autoria dos marcos. 3.911 testes locais aprovados, incluindo 55 de classificador e integridade da jornada. A rotina de leitura aplicada em memória a dados das fontes canônicas reproduziu os 57 vínculos individuais em nove oportunidades, 19 com direção incompatível e 38 que requerem contexto. Modelo e envio real não acionados. Sem publicação nem correção retroativa."
     ]
   },
   "rollback": {
@@ -1875,5 +1876,31 @@
     "monitoring": "Após eventual autorização e implantação verificar bloqueios de preço e recibos de saída para ofertas de foto em texto.",
     "tests": "3.909/3.909 testes locais sobre a versão integrada.10, incluindo 7 casos cervical1712 com serviços simulados. change:check e architecture:check passaram.",
     "sourceCommit": "253147b2a12abd191f61e3f27d4813b9a74c7086"
+  },
+  "prova1712": {
+    "baseCommit": "f2423baecc6cce57e19bc2302699bf3f13124b3b",
+    "scope": [
+      "apps-script/clinica-liv-leads/BusinessMilestones.gs",
+      "apps-script/clinica-liv-leads/IntegridadeJornada1712.test.mjs",
+      "apps-script/clinica-liv-leads/LeadClassification.gs",
+      "apps-script/clinica-liv-leads/README.md",
+      "docs/ARQUITETURA-JORNADA-PACIENTE.md",
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "docs/estrategia-abordagem-bruna.md",
+      "netlify/functions/lib/bruna-policy/CHANGELOG.md",
+      "netlify/functions/lib/bruna-policy/manifest.json",
+      "netlify/functions/lib/lead-classifier.mjs",
+      "netlify/functions/lib/lead-classifier.test.mjs",
+      "ops/CHANGE-CANDIDATE.json"
+    ],
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Autoria e novidade de marcos de orçamento e aceite. Revisão histórica sem escrita por evento e mensagem de origem.",
+    "consumers": "Classificador, CRM e auditoria administrativa do Apps Script.",
+    "invariants": "Nenhum reenvio ou alteração de fases históricas, identificação de paciente, agenda, consentimento ou investimento. Preservar as revisões manuais de propostas.",
+    "preflight": "LEADS canônica em 17/12 às 10h22. 57 registros de dezembro relacionados à mensagem exata, incluindo 17 aceites ancorados em saídas da clínica e dois orçamentos em entradas. A projeção comercial do Daniel tem só a fórmula padrão em P. Alvos conferidos.",
+    "rollback": "Reverter o commit local isolado e testar de novo. Se publicado posteriormente, restaurar a versão verificada sem reprocessar mensagens.",
+    "monitoring": "Na primeira classificação autorizada e em 24/48 horas conferir mensagens de origem, alertas e divergências sem corrigir histórico automaticamente.",
+    "tests": "3.911 testes locais aprovados, incluindo 55 de classificador e integridade da jornada. A rotina de leitura aplicada em memória a dados das fontes canônicas reproduziu os 57 vínculos individuais em nove oportunidades, 19 com direção incompatível e 38 que requerem contexto."
   }
 }
