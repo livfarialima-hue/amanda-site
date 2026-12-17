@@ -187,6 +187,8 @@
       "netlify/functions/lib/conversation-archive-outbox.test.mjs",
       "netlify/functions/lib/conversation-guidelines.mjs",
       "netlify/functions/lib/conversation-guidelines.test.mjs",
+      "netlify/functions/lib/external-professional-context.mjs",
+      "netlify/functions/lib/external-professional-context.test.mjs",
       "netlify/functions/lib/extreme-night-policy.mjs",
       "netlify/functions/lib/extreme-night-webhook.test.mjs",
       "netlify/functions/lib/face-contact.integration.test.mjs",
@@ -196,6 +198,7 @@
       "netlify/functions/lib/human-resume-processor.test.mjs",
       "netlify/functions/lib/human-resume-queue.test.mjs",
       "netlify/functions/lib/human-review-envelope.mjs",
+      "netlify/functions/lib/inbound-background-intake.test.mjs",
       "netlify/functions/lib/inbound-burst-context.mjs",
       "netlify/functions/lib/inbound-recovery.mjs",
       "netlify/functions/lib/inbound-reply-context.mjs",
@@ -1995,5 +1998,28 @@
     "rollback": "Reverter somente este ajuste do ensaio local.",
     "monitoring": "Conferir primeiro HTTP de áudio, categoria de acesso e contagem de requisições.",
     "tests": "46 testes offline aprovados. Apenas uma requisição de áudio na simulação de 401, sem texto sensível."
+  },
+  "ext1612": {
+    "baseCommit": "acf6744b63e3071b8db9644a5b63d8ac0ea2e9b7",
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "scope": [
+      "netlify/functions/lib/external-professional-context.mjs",
+      "netlify/functions/lib/external-professional-context.test.mjs",
+      "netlify/functions/lib/inbound-background-intake.test.mjs",
+      "netlify/functions/ycloud-webhook.mjs",
+      "ops/CHANGE-CANDIDATE.json"
+    ],
+    "contracts": [
+      "professional-routing",
+      "durable-storage-conditional-write"
+    ],
+    "consumers": "Webhook YCloud, histórico de atendimento, fila de recuperação e registro de profissional externo.",
+    "preflight": "17/12. WhatsApp Business confirmou uma resposta da equipe em duas partes. LEADS registrou a primeira como nome externo formado por um verbo e as duas entradas de cortesia seguintes ficaram fora do histórico. Verificados alerta, rotas externas e recibos de recuperação em leitura.",
+    "change": "Recusar frases de agenda confundidas com nomes e ignorar a classificação genérica inválida também na leitura. Considerar autoria, ordem, janela da memória e destino explícito antes de herdar um profissional. Preservar o histórico da equipe e a pausa.",
+    "invariants": "Sem alteração de agenda, consentimento, flags, credenciais ou dados históricos. Encaminhamento externo legítimo continua sem resposta automática. Eventos antigos não substituem rota salva mais recente.",
+    "rollback": "Reverter o commit de EXT-1612 e repetir os testes de roteamento. Nenhuma migração ou limpeza de dados.",
+    "monitoring": "Após autorização e implantação conferir falsas rotas externas, ordem da promessa e da assinatura, continuidade do vínculo e ausência de mensagens automáticas durante a pausa. Revisar separadamente lacunas de arquivo sem reprocessar contatos.",
+    "tests": "3.957/3.957 testes locais, incluindo 13 de EXT-1612. Três reproduções falharam antes da correção. Sintaxe, escopo e arquitetura conferidos. Sem modelo pago ou reprocessamento."
   }
 }

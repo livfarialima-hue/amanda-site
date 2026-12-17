@@ -96,6 +96,7 @@ import {
 } from "./lib/lead-deduplication.mjs";
 import {
   appendConversationTurn,
+  conversationTurnWithinMemoryWindow,
   hydrateConversationMemory,
   readConversationTurns,
   toOpenAIConversation,
@@ -112,8 +113,8 @@ import {
   clearExternalProfessionalContext,
   detectExternalProfessionalAppointment,
   getExternalProfessionalContext,
-  isExplicitAmandaInquiry,
   markExternalProfessionalContext,
+  resolveExternalAppointment,
 } from "./lib/external-professional-context.mjs";
 import { runOpenAIShadow } from "./lib/openai-shadow.mjs";
 import { proposeKnowledgeCandidate } from "./lib/knowledge-candidate.mjs";
@@ -4282,6 +4283,8 @@ export async function handleYCloudWebhook(
   context,
   {
     resolveAttributionImpl = resolveAttributionJourney,
+    readConversationTurnsImpl = readConversationTurns,
+    getExternalProfessionalContextImpl = getExternalProfessionalContext,
     readOutboundReplyStatusImpl = readOutboundReplyStatus,
     refreshInboundReplyContextImpl = refreshInboundReplyContext,
     registerInboundRecoveryImpl = registerInboundRecovery,
@@ -5088,48 +5091,31 @@ export async function handleYCloudWebhook(
     );
     return completion.status;
   };
-  let rememberedConversation = null;
-  let externalProfessionalContext =
-    await getExternalProfessionalContext(phone);
-  const directExternalProfessionalRequest =
-    detectExternalProfessionalAppointment(text);
-  if (!externalProfessionalContext) {
-    rememberedConversation = await readConversationTurns(phone);
-    const rememberedExternalAppointment = rememberedConversation.turns
-      .map((turn) => detectExternalProfessionalAppointment(turn.text))
-      .find(Boolean);
-
-    if (directExternalProfessionalRequest || rememberedExternalAppointment) {
-      const detectedProfessional =
-        directExternalProfessionalRequest || rememberedExternalAppointment;
-      await markExternalProfessionalContext({
-        phone,
-        at: contactAt,
-        professional: detectedProfessional.key,
-        displayName: detectedProfessional.displayName,
-      });
-      externalProfessionalContext = {
-        professional: detectedProfessional.key,
-        displayName: detectedProfessional.displayName,
-      };
-      await deliverSheetsAction(
-        "record_external_professional_contact",
-        {
-          contact: {
-            phone,
-            professional: detectedProfessional.displayName,
-            eventId: String(eventId),
-            messageId: String(message.wamid || message.id || eventId),
-            at: contactAt,
-          },
-        },
-      );
-    }
+  const storedExternal = await getExternalProfessionalContextImpl(phone);
+  const rememberedConversation = await readConversationTurnsImpl(phone);
+  const incomingAt = Date.parse(contactAt);
+  const external = resolveExternalAppointment({
+    text, stored: storedExternal,
+    turns: rememberedConversation.turns.filter(turn =>
+      turn.eventId !== eventId && conversationTurnWithinMemoryWindow(turn, incomingAt)),
+  });
+  // Never let an older delivery rewrite a newer routing decision.
+  const canUpdateRoute = !storedExternal || incomingAt >= Date.parse(storedExternal.updatedAt);
+  if (storedExternal && !external && canUpdateRoute) {
+    await clearExternalProfessionalContext(phone);
   }
-  if (
-    externalProfessionalContext &&
-    !isExplicitAmandaInquiry(text)
-  ) {
+  if (external && external.key !== storedExternal?.professional && canUpdateRoute) {
+    await markExternalProfessionalContext({
+      phone, at: contactAt, professional: external.key, displayName: external.displayName,
+    });
+    await deliverSheetsAction("record_external_professional_contact", {
+      contact: {
+        phone, professional: external.displayName, eventId: String(eventId),
+        messageId: String(message.wamid || message.id || eventId), at: contactAt,
+      },
+    });
+  }
+  if (external) {
     if (isReviewAlertConfigured()) {
       await completeReviewAlert({
         from: String(message.to || ""),
@@ -5157,12 +5143,6 @@ export async function handleYCloudWebhook(
       aiActiveQueued: false,
       recoveryStatus,
     });
-  }
-  if (
-    externalProfessionalContext &&
-    isExplicitAmandaInquiry(text)
-  ) {
-    await clearExternalProfessionalContext(phone);
   }
   const journeyResolution = await resolveInboundAttributionJourney(rawInboundText, {
     claimantId: attributionClaimantId(String(eventId)),

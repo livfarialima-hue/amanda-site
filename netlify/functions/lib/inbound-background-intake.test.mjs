@@ -500,3 +500,95 @@ test('failed human memory remains retryable before secondary writes', async t =>
   }));
   assert.equal(response.status,503);assert.equal((await response.json()).error,'human_memory_pending');assert.equal(remoteCalls(),0);
 });
+
+test("EXT-1612 · a promessa da equipe e a assinatura são preservadas separadamente", async t => {
+  const calls = setup(t);
+  const memory = [], queue = [], pauses = [];
+  const texts = ["A Dra está em cirurgia. Vamos conferir a agenda de 12/02.", "Equipe da clínica"];
+  for (const [i, body] of texts.entries()) {
+    const id = "synthetic-echo-" + i;
+    const echo = { id, type:"whatsapp.smb.message.echoes", createTime:payload.createTime,
+      whatsappMessage:{ id, type:"text", from:payload.whatsappInboundMessage.to,
+        to:payload.whatsappInboundMessage.from, sendTime:payload.createTime, text:{body} } };
+    const result = await handleYCloudWebhook(request(echo), {}, dependencies({
+      markHumanTakeoverImpl:async input => { pauses.push(input.eventId); return {status:"completed"}; },
+      appendConversationTurnImpl:async turn => { memory.push(turn); return {status:"completed", historyAfter:memory}; },
+      registerInboundRecoveryImpl:async job => { queue.push(job); return {status:"completed"}; },
+    }));
+    assert.equal(result.status, 202);
+    assert.equal((await result.json()).processingMode, "durable_human_echo");
+  }
+  assert.deepEqual(memory.map(turn=>turn.text), texts);
+  assert.ok(memory.every(turn=>turn.source==="human"));
+  assert.equal(new Set(pauses).size, 2);
+  assert.equal(new Set(queue.map(job=>job.eventId)).size, 2);
+  assert.ok(queue.every(job=>!job.humanEcho.appointment));
+  assert.equal(calls(), 0);
+});
+
+const routingTurn = (source, text, secondsAgo) => ({
+  role: source === "patient" ? "user" : "assistant", source, text,
+  eventId: "synthetic-turn-" + secondsAgo,
+  at: new Date(Date.parse(payload.createTime) - secondsAgo * 1000).toISOString(),
+});
+const priorExternal = routingTurn("patient", "Quero marcar com o Dr. Laerte na quinta.", 600);
+const clinicTurn = routingTurn("human", "Vou conferir o retorno com a Dra. Amanda.", 300);
+const clinicPromise = routingTurn("human", "A Dra está em cirurgia. Vou ver a agenda de 12/02.", 120);
+const signature = routingTurn("human", "Equipe da clínica", 100);
+
+for (const [label, history, texts] of [
+  ["troca de volta para a clínica", [priorExternal, clinicTurn, clinicPromise, signature], ["Certo", "Muito obrigada"]],
+  ["fala da equipe sem nome", [clinicPromise, signature], ["Olá", "Pode ser à tarde?", "Obrigada pelo aviso"]],
+  ["menção antiga fora da janela", [{...priorExternal, at:"2026-07-01T12:00:00Z"}], ["Tudo bem"]],
+  ["evento posterior à entrada", [{...priorExternal, at:"2026-09-25T01:00:00Z"}], ["Bom dia"]],
+  ["retorno explícito da paciente", [priorExternal], ["Quero uma consulta com a Dra. Amanda amanhã"]],
+]) test("EXT-1612 · " + label + " preserva a conversa sem envio automático", async t => {
+  setup(t);
+  const actions = [], destinations = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    destinations.push(String(url));
+    const action = JSON.parse(options.body);
+    actions.push(action);
+    return Response.json({ok:true, inserted:true, routed:true, professional:"amanda",
+      routeStatus:"resolved", opportunityId:"synthetic", humanTakeoverToday:true,
+      patientRelationship:{found:true,professional:"amanda"}});
+  });
+  for (const [i, body] of texts.entries()) {
+    const id = "synthetic-reply-" + i;
+    const event = {...payload, id, whatsappInboundMessage:{...payload.whatsappInboundMessage,id,text:{body}}};
+    const response = await handleYCloudWebhook(request(event), {livInboundBackground:true}, dependencies({
+      readConversationTurnsImpl:async () => ({status:"completed",turns:history}),
+      getHumanResumeControlImpl:async () => ({status:"human_active", generation:"g1", lastHumanAt:signature.at}),
+    }));
+    const result = await response.json();
+    assert.equal(result.automation?.route, "human_takeover_active");
+    assert.equal(result.aiActiveQueued, false);
+  }
+  assert.deepEqual(actions.filter(x=>x.action==="append_lead").map(x=>x.lead.eventId),
+    texts.map((_,i)=>"synthetic-reply-"+i));
+  assert.ok(!actions.some(x=>/external_professional|reserve|confirm_appointment/.test(x.action)));
+  assert.ok(destinations.every(url=>url==="https://sheets.test/webhook"));
+});
+
+for (const [label, history, body, stored] of [
+  ["pedido atual", [clinicTurn], "Quero consulta com a Dra. Marina Silva na quinta."],
+  ["histórico externo mais recente", [clinicTurn, routingTurn("patient",priorExternal.text,120)], "Obrigada"],
+  ["assinatura não muda o profissional", [priorExternal,signature], "Obrigada"],
+  ["contexto legítimo salvo", [], "Pode ser de manhã?", {professional:"dr_laerte",displayName:"Dr. Laerte"}],
+]) test("EXT-1612 · mantém o encaminhamento externo em caso de " + label, async t => {
+  setup(t);
+  const actions = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    actions.push(JSON.parse(options.body).action);
+    return Response.json({ok:true});
+  });
+  const event = {...payload, whatsappInboundMessage:{...payload.whatsappInboundMessage,text:{body}}};
+  const response = await handleYCloudWebhook(request(event), {livInboundBackground:true}, dependencies({
+    readConversationTurnsImpl:async () => ({status:"completed",turns:history}),
+    getExternalProfessionalContextImpl:async () => stored || null,
+  }));
+  const result = await response.json();
+  assert.equal(result.ignoreReason, "external_professional_conversation");
+  assert.equal(result.aiActiveQueued,false);
+  assert.ok(!actions.includes("append_lead"));
+});
