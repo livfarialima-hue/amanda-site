@@ -1,5 +1,11 @@
 # Plano executivo — auditorias, pendências e prazos
 
+## Retomadas da manhã · 17/12/2026 às 10h49
+
+A produção cancelou os dois contatos por intervenção prévia da equipe (human_takeover_active). A fila marcou a tentativa de processamento das 10h30 às 10h34min14s e a das 10h45 às 10h49min14s, no horário de Brasília. Nenhuma das duas linhas tem data de envio e não houve nova saída para esses contatos na conferência do histórico. Manter os dois casos encerrados para essa retomada.
+
+O bloqueio na execução já funcionou em produção. Evitar a criação dos planos continua sendo uma mudança da candidata local. A entrega pelo YCloud após a recarga ainda exige um comprovante de envio e entrega de uma mensagem legítima. Não reativar planos cancelados para testar o provedor.
+
 ## Evidências de orçamento e aceite · 17/12/2026
 
 **Candidata local 2026-12-17.integrada.11.** Os 3.911 testes locais passaram. A rotina de conferência executada localmente, em memória e sem escrita, reproduziu a distribuição abaixo nas nove oportunidades. Preservada a correção anterior para a oferta de foto na conversa sobre lifting cervical. Sem publicação.

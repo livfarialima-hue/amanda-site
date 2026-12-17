@@ -1902,5 +1902,20 @@
     "rollback": "Reverter o commit local isolado e testar de novo. Se publicado posteriormente, restaurar a versão verificada sem reprocessar mensagens.",
     "monitoring": "Na primeira classificação autorizada e em 24/48 horas conferir mensagens de origem, alertas e divergências sem corrigir histórico automaticamente.",
     "tests": "3.911 testes locais aprovados, incluindo 55 de classificador e integridade da jornada. A rotina de leitura aplicada em memória a dados das fontes canônicas reproduziu os 57 vínculos individuais em nove oportunidades, 19 com direção incompatível e 38 que requerem contexto."
+  },
+  "monitoramentoFila1712": {
+    "baseCommit": "96042bd82e2347f836c5202538a4f7a7040afc6f",
+    "scope": [
+      "docs/PLANO-EXECUTIVO-AUDITORIAS-E-PENDENCIAS.md",
+      "ops/CHANGE-CANDIDATE.json"
+    ],
+    "status": "tested_local",
+    "publicationAuthorized": false,
+    "contracts": "Somente evidência de monitoramento. Nenhuma alteração de código ou plataforma.",
+    "consumers": "Plano executivo e revisão da fila.",
+    "invariants": "Não reprocessar, reativar ou reenviar. Não atribuir o cancelamento à versão local.",
+    "preflight": "Em 17/12 às 10h49, as duas linhas da fila real registravam human_takeover_active, sem envio e sem nova saída para os dois contatos. Os horários foram conferidos pelos valores de data completos.",
+    "rollback": "Reverter apenas o registro documental em caso de evidência divergente.",
+    "monitoring": "Confirmar separadamente o primeiro recibo de uma mensagem legítima da Bruna após a recarga."
   }
 }
